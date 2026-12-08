@@ -85,6 +85,7 @@ describe('MCP 2026-07-28 basics', () => {
     const mismatch = await post(agencyKey, { jsonrpc: '2.0', id: 2, method: 'tools/list', params: { _meta: meta() } }, { 'mcp-protocol-version': V, 'mcp-method': 'tools/call' });
     expect(mismatch.status).toBe(400);
     expect(mismatch.json.error.code).toBe(-32020);
+    expect(mismatch.json.error.message).toContain('does not match the method in the body');
     const name64 = await post(agencyKey, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'ghl_list_projects', arguments: {}, _meta: meta() } }, { 'mcp-method': 'tools/call', 'mcp-name': `=?base64?${Buffer.from('ghl_list_projects').toString('base64')}?=` });
     expect(name64.status).toBe(200);
     const unknown = await modern(agencyKey, 'nope/nothing');

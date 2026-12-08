@@ -171,7 +171,8 @@ describe('reporting a bug', () => {
     expect(tk).toMatchObject({ category: 'Error', priority: 'hoch', source: 'App', status: 'New', contact_email: 'chef@example.com' });
     expect(tk.tags).toContain('fehlermeldung');
     expect(tk.first_response_due_at).toBeTruthy();
-    expect(tk.description).toContain('Erwartet:');
+    expect(tk.description).toContain('Expected:');
+    expect(tk.description).toContain('Reported by');
     expect(tk.description).toContain('Agency admin');
     const meta = (await t.api.get('/api/tickets/meta', { 'x-location-id': supportLoc })).data;
     expect(meta.pipelines.map((p: any) => p.name)).toEqual(['Support', 'Bugs & requests']);

@@ -127,7 +127,7 @@ export class S3Client {
   }
 
   private async putMultipart(key: string, file: string, size: number): Promise<void> {
-    const init = await this.ok(await this.send('POST', this.url(key, { uploads: '' })), `Upload starten ${key}`);
+    const init = await this.ok(await this.send('POST', this.url(key, { uploads: '' })), `Start upload ${key}`);
     const uploadId = tag(init, 'UploadId');
     if (!uploadId) throw new Error("S3: no UploadId received");
     const parts: { n: number; etag: string }[] = [];
@@ -137,11 +137,11 @@ export class S3Client {
         const buf = Buffer.alloc(Math.min(PART_SIZE, size - pos));
         await fh.read(buf, 0, buf.length, pos);
         const res = await this.send('PUT', this.url(key, { partNumber: String(n), uploadId }), { body: buf });
-        await this.ok(res, `Teil ${n} von ${key}`);
+        await this.ok(res, `Part ${n} of ${key}`);
         parts.push({ n, etag: String(res.headers.etag ?? '') });
       }
       const xml = `<CompleteMultipartUpload>${parts.map((p) => `<Part><PartNumber>${p.n}</PartNumber><ETag>${p.etag.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</ETag></Part>`).join('')}</CompleteMultipartUpload>`;
-      const done = await this.ok(await this.send('POST', this.url(key, { uploadId }), { body: Buffer.from(xml), headers: { 'content-type': 'application/xml' } }), `Upload abschließen ${key}`);
+      const done = await this.ok(await this.send('POST', this.url(key, { uploadId }), { body: Buffer.from(xml), headers: { 'content-type': 'application/xml' } }), `Complete upload ${key}`);
       if (/<Error>/.test(done)) throw new Error(`S3 complete upload ${key}: ${tag(done, 'Message') || tag(done, 'Code')}`);
     } catch (e) {
       await this.send('DELETE', this.url(key, { uploadId })).then((r) => r.resume()).catch(() => undefined);
@@ -186,7 +186,7 @@ export class S3Client {
     for (let page = 0; page < 1000; page++) {
       const q: Record<string, string> = { 'list-type': '2', prefix, 'max-keys': '1000' };
       if (token) q['continuation-token'] = token;
-      const xml = await this.ok(await this.send('GET', this.url('', q)), `Liste ${prefix}`);
+      const xml = await this.ok(await this.send('GET', this.url('', q)), `List ${prefix}`);
       for (const m of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) out.push({ key: tag(m[1], 'Key'), size: Number(tag(m[1], 'Size')) || 0, lastModified: tag(m[1], 'LastModified') });
       token = tag(xml, 'IsTruncated') === 'true' ? tag(xml, 'NextContinuationToken') : '';
       if (!token) break;

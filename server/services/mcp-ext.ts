@@ -71,12 +71,12 @@ export function decodeHeader(v: string): string {
 export function headerProblem(headers: Record<string, unknown>, msg: Json, version: string): string | null {
   const h = (k: string) => (typeof headers[k] === 'string' ? (headers[k] as string) : undefined);
   const pv = h('mcp-protocol-version');
-  if (pv !== undefined && pv !== version) return `MCP-Protocol-Version „${pv.slice(0, 40)}“ passt nicht zu _meta (${version})`;
+  if (pv !== undefined && pv !== version) return `MCP-Protocol-Version “${pv.slice(0, 40)}” does not match _meta (${version})`;
   const method = h('mcp-method');
-  if (method !== undefined && method !== msg.method) return `Mcp-Method „${method.slice(0, 60)}“ passt nicht zur Methode im Body`;
+  if (method !== undefined && method !== msg.method) return `Mcp-Method “${method.slice(0, 60)}” does not match the method in the body`;
   const name = h('mcp-name');
   const bodyName = msg.params?.name ?? msg.params?.uri;
-  if (name !== undefined && bodyName !== undefined && decodeHeader(name) !== String(bodyName)) return 'Mcp-Name passt nicht zum Body';
+  if (name !== undefined && bodyName !== undefined && decodeHeader(name) !== String(bodyName)) return 'Mcp-Name does not match the body';
   return null;
 }
 

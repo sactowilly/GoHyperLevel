@@ -218,7 +218,7 @@ export async function restoreSnapshot(cfg: OffsiteConfig, o: { stamp?: string; d
   try {
     manifest = await readManifest(s3, cfg, stamp, o.dir);
   } catch (e) {
-    problems.push(`Manifest fehlt oder ist unlesbar: ${(e as Error).message}`);
+    problems.push(`Manifest is missing or unreadable: ${(e as Error).message}`);
   }
   const dbFile = join(o.dir, 'pghl.db');
   rmSync(dbFile, { force: true });
@@ -229,7 +229,7 @@ export async function restoreSnapshot(cfg: OffsiteConfig, o: { stamp?: string; d
   if (manifest) {
     const diff = Object.entries(manifest.rows).filter(([t, n]) => rows[t] !== n);
     rowsMatch = diff.length === 0;
-    if (!rowsMatch) problems.push(`Row counts do not match: ${diff.map(([t, n]) => `${t} ${rows[t] ?? '–'} statt ${n}`).join(', ')}`);
+    if (!rowsMatch) problems.push(`Row counts do not match: ${diff.map(([t, n]) => `${t} ${rows[t] ?? '–'} instead of ${n}`).join(', ')}`);
   }
   let filesChecked = 0;
   const list = manifest?.files ?? [];
@@ -243,7 +243,7 @@ export async function restoreSnapshot(cfg: OffsiteConfig, o: { stamp?: string; d
     try {
       await downloadDecrypted(s3, key, dst, cfg.keys);
       const got = (await stat(dst)).size;
-      if (got !== size) problems.push(`${rel}: ${got} statt ${size} Bytes`);
+      if (got !== size) problems.push(`${rel}: ${got} instead of ${size} bytes`);
       filesChecked++;
     } catch (e) {
       problems.push(`${rel}: ${(e as Error).message}`);

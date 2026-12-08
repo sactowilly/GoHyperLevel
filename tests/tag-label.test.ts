@@ -13,4 +13,11 @@ describe('tagLabel', () => {
     expect(tagLabel('VIP')).toBe('VIP');
     expect(tagLabel('webinar-registered')).toBe('webinar-registered');
   });
+
+  it('translates built-in feedback tags while preserving their stored identifiers', () => {
+    expect(tagLabel('fehlermeldung')).toBe('Bug report');
+    expect(tagLabel('wunsch')).toBe('Feature request');
+    expect(tagLabel('frage')).toBe('Question');
+    expect(tagLabel('auto-fehler')).toBe('Automatic error');
+  });
 });

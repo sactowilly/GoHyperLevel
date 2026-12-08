@@ -10,6 +10,7 @@ import { createLocation } from '../modules/core.js';
 import { upsertContact } from './contacts.js';
 import { deliverEmail } from './messaging.js';
 import {
+  AREA_LABELS,
   CATEGORY_OF,
   EXT,
   FEEDBACK_CATEGORIES,
@@ -276,11 +277,11 @@ export function createItem(app: App, input: NewItem): FeedbackRow {
   if (kind === 'auto') lines.push(body);
   else {
     lines.push(body || title);
-    if (expected) lines.push('', 'Erwartet:', expected);
+    if (expected) lines.push('', 'Expected:', expected);
     if (steps) lines.push('', "Steps:", steps);
     lines.push('', '—');
-    if (user) lines.push(`Gemeldet von ${user.name || user.email} (${ROLE_LABEL(user)})${origin ? ` · Sub-Account „${origin.name}“` : ''}`);
-    const where = [diag.route || diag.url ? `Seite: ${diag.route || diag.url}` : '', severity ? `Schweregrad: ${SEVERITY_TEXT[severity] ?? severity}` : '', input.area && kind === 'wish' ? `Bereich: ${input.area}` : '', input.platform === 'android' ? 'aus der Android-App' : ''].filter(Boolean);
+    if (user) lines.push(`Reported by ${user.name || user.email} (${ROLE_LABEL(user)})${origin ? ` · Sub-account “${origin.name}”` : ''}`);
+    const where = [diag.route || diag.url ? `Page: ${diag.route || diag.url}` : '', severity ? `Severity: ${SEVERITY_TEXT[severity] ?? severity}` : '', input.area && kind === 'wish' ? `Area: ${AREA_LABELS[input.area] ?? input.area}` : '', input.platform === 'android' ? 'from the Android app' : ''].filter(Boolean);
     if (where.length) lines.push(where.join(' · '));
   }
   const tags = uniq([...(input.tags ?? []), kind === 'bug' ? 'fehlermeldung' : kind === 'wish' ? 'wunsch' : kind === 'question' ? 'frage' : 'auto-fehler', ...(input.platform === 'android' ? ['android'] : [])]);

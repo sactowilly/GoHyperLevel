@@ -1,4 +1,8 @@
 const BUILT_IN_TAG_LABELS: Record<string, string> = {
+  fehlermeldung: 'Bug report',
+  wunsch: 'Feature request',
+  frage: 'Question',
+  'auto-fehler': 'Automatic error',
   'webinar-teilgenommen': 'Webinar attended',
   'webinar-verpasst': 'Webinar missed',
   'webinar-angebot-geklickt': 'Webinar offer clicked',
