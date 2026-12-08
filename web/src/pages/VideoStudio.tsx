@@ -1062,13 +1062,13 @@ export function OpenShortsSetup() {
   };
   const i = v.info;
   const FEATURE_LABELS: [string, string][] = [
-    ['uploads', 'Datei-Uploads'],
-    ['youtube_studio', 'YouTube-Studio'],
+    ['uploads', 'File uploads'],
+    ['youtube_studio', 'YouTube Studio'],
     ['thumbnails', 'Thumbnails'],
-    ['ai_shorts', 'KI-Shorts'],
-    ['translate', 'Vertonung'],
-    ['subtitles', 'Untertitel-Stile'],
-    ['rerender', 'Bildausschnitt'],
+    ['ai_shorts', 'AI shorts'],
+    ['translate', 'Voiceover'],
+    ['subtitles', 'Subtitle styles'],
+    ['rerender', 'Crop'],
   ];
   const clear = (field: string) => save({ [field]: null });
   return (

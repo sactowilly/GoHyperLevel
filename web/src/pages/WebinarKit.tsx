@@ -31,7 +31,7 @@ export function WebinarPicker({ value, onChange, placeholder = "any webinar" }: 
       on = false;
     };
   }, []);
-  return <Select value={value} onChange={onChange} placeholder={placeholder} options={list.map((w) => [w.id, `${w.title}${w.status === 'draft' ? ' (Entwurf)' : ''}`] as [string, string])} />;
+  return <Select value={value} onChange={onChange} placeholder={placeholder} options={list.map((w) => [w.id, `${w.title}${w.status === 'draft' ? ' (Draft)' : ''}`] as [string, string])} />;
 }
 
 /** A section with a heading in the editor tabs. */

@@ -85,7 +85,7 @@ export function UmzugConnect({
       <Tabs
         tabs={[
           ['api', 'Connect with API key'],
-          ['file', 'Export-Datei hochladen'],
+          ['file', 'Upload export file'],
         ]}
         value={mode}
         onChange={(m) => onMode(m as 'api' | 'file')}
