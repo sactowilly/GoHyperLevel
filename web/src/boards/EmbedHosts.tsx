@@ -46,7 +46,7 @@ export function EmbedHosts({ onClose }: { onClose: () => void }) {
             ))}
           </div>
           <Field label="Custom hosts (one per line)" hint="For example, reports.example.com. Subpages and subdomains are included.">
-            <Textarea value={text} onChange={setText} rows={5} disabled={!data.can_edit} placeholder="berichte.example.org" />
+            <Textarea value={text} onChange={setText} rows={5} disabled={!data.can_edit} placeholder="reports.example.org" />
           </Field>
         </>
       )}

@@ -596,7 +596,7 @@ export function ExportTab({ st, onChange }: { st: any; onChange: () => void }) {
         {!st.datev_ready && <p className="bo-warn">Enter your advisor and client numbers under “Settings → DATEV” first.</p>}
         <div className="row">
           <a className={`btn${!st.datev_ready || !p?.entries ? ' disabled' : ''}`} aria-disabled={!st.datev_ready || !p?.entries} href={st.datev_ready && p?.entries ? dlHref('/api/accounting/datev/export', { from, to }) : undefined} data-tour="acc-datev-export">
-            <Icon name="download" /> Buchungsstapel (EXTF, CSV)
+            <Icon name="download" /> Posting batch (EXTF, CSV)
           </a>
           <a className="btn secondary" href={dlHref('/api/accounting/datev/documents', { from, to })} data-tour="acc-datev-docs">
             <Icon name="download" /> Receipts (ZIP with document.xml)
@@ -613,7 +613,7 @@ export function ExportTab({ st, onChange }: { st: any; onChange: () => void }) {
         </p>
         <div className="row" style={{ alignItems: 'flex-end' }}>
           <div style={{ width: 110 }}>
-            <Field label="Jahr">
+            <Field label="Year">
               <Input type="number" value={year} onChange={(v) => setYear(Number(v) || thisYear())} />
             </Field>
           </div>

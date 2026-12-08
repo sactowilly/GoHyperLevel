@@ -17,7 +17,7 @@
         300
       ],
       "webhookId": "3f0a8af2-83b5-462c-a812-56ddbd5416af",
-      "notes": "Send JSON with email, first_name, last_name, phone, and the optional nachricht field. The webhook creates or merges the contact and adds the message as a note.",
+      "notes": "Send JSON with email, first_name, last_name, phone, and an optional message field. The legacy nachricht field is also accepted. The webhook creates or merges the contact and adds the message as a note.",
       "notesInFlow": true
     },
     {
@@ -54,7 +54,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ contact_id: $json.id, body: $(\"Lead from website/tool\").item.json.body.nachricht || \"New lead via n8n\" }) }}",
+        "jsonBody": "={{ JSON.stringify({ contact_id: $json.id, body: $(\"Lead from website/tool\").item.json.body.message || $(\"Lead from website/tool\").item.json.body.nachricht || \"New lead via n8n\" }) }}",
         "options": {}
       },
       "id": "cb1e0551-af98-4668-a25d-cc07accbf696",
