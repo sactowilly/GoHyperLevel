@@ -745,6 +745,7 @@ describe('pay when booking', () => {
     const r = await addHold(cal.slug, at('13:00'));
     expect(r.due_cents).toBe(5000);
     expect(stripeCalls.at(-1)!.params.get('line_items[0][price_data][product_data][name]')).toBe('Deposit: Workshop');
+    expect(stripeCalls.at(-1)!.params.get('line_items[0][price_data][product_data][description]')).toContain('The remaining balance of €150.00 will be paid in person.');
     await pay(holdOf(r.hold_token).session_id);
     const hold = holdOf(r.hold_token);
     expect(t.app.db.get<any>('SELECT total_cents FROM invoices WHERE id = ?', hold.invoice_id)!.total_cents).toBe(5000);

@@ -212,7 +212,7 @@ function MetaComposerPanel({ channel, contact, st, onSent, draft }: { channel: s
     if (!r) return;
     if (r.status === 'failed') toast(`Not sent: ${r.error}`);
     else {
-      toast(`Per ${CHANNEL_LABELS[channel]} gesendet`);
+      toast(`Sent via ${CHANNEL_LABELS[channel]}`);
       if (draft && mode === 'text') await finishDraft(draft.id);
     }
     setBody('');

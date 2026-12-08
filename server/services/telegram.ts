@@ -131,7 +131,7 @@ export function parseUpdate(u: any): TgMessage | null {
     const own = String(m.contact.user_id ?? '') === fromId;
     const num = clip(m.contact.phone_number, 30).replace(/[^\d+]/g, '');
     if (own && num) phone = num.startsWith('+') ? num : `+${num}`;
-    body = `📇 Kontakt geteilt: ${[m.contact.first_name, m.contact.last_name].filter(Boolean).join(' ')} ${num}`.trim();
+    body = `📇 Shared contact: ${[m.contact.first_name, m.contact.last_name].filter(Boolean).join(' ')} ${num}`.trim();
   }
   let start: string | null = null;
   const cmd = String(m.text ?? '').match(/^\/start(?:@\w+)?(?:\s+(\S+))?\s*$/);

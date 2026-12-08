@@ -335,7 +335,7 @@ export function purgeIds(app: App, pageIds: string[]) {
 export function restoreVersion(app: App, ctx: Ctx, page: PageRow, space: SpaceRow, versionId: string): PageRow {
   const v = app.db.get<any>('SELECT * FROM wiki_versions WHERE id = ? AND page_id = ?', versionId, page.id);
   if (!v) throw notFound("Version not found");
-  const label = `Wiederhergestellt aus Version vom ${new Date(v.saved_at).toLocaleString('en-GB', { timeZone: app.location(ctx.locationId)?.timezone || 'Europe/Berlin' })}`;
+  const label = `Restored from version on ${new Date(v.saved_at).toLocaleString('en-GB', { timeZone: app.location(ctx.locationId)?.timezone || 'Europe/Berlin' })}`;
   return updatePage(app, ctx, page, space, { title: v.title, body: v.body }, { force: true, note: label });
 }
 

@@ -226,7 +226,7 @@ describe('wiki: saving, versions and conflicts', () => {
     expect(res.data.body).toBe('drei');
     expect(res.data.version).toBe(6);
     v = (await admin('GET', `/api/wiki/pages/${p.id}/versions`)).data;
-    expect(v[0].note).toMatch(/^Wiederhergestellt/);
+    expect(v[0].note).toMatch(/^Restored from version on/);
     expect(v).toHaveLength(4);
     // a version of another page is not reachable
     const q = await mkPage('Fremd');

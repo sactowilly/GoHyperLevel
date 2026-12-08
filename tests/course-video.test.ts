@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp } from './helpers.js';
 import { fakeFfmpeg, fakeMp4, memberGet, memberJson, memberLogin, memberPost, urlsIn } from './creatordepth-helpers.js';
-import { signMedia } from '../server/services/course-video.js';
+import { langLabel, signMedia } from '../server/services/course-video.js';
 
 let t: Awaited<ReturnType<typeof startTestApp>>;
 const ff = fakeFfmpeg();
@@ -28,6 +28,16 @@ const page = async (cookie: string, l = lesson) => {
   return { status: r.status, html: await r.text(), headers: r.headers };
 };
 const mediaUrl = (html: string, file: string) => urlsIn(html, new RegExp(`(?:src|poster)="([^"]*${file.replace('.', '\\.')}[^"]*)"`))[0];
+
+describe('English subtitle language labels', () => {
+  it('uses English language names while keeping language codes intact', () => {
+    expect(langLabel('fr')).toBe('French');
+    expect(langLabel('es-MX')).toBe('Spanish');
+    expect(langLabel('tr')).toBe('Turkish');
+    expect(langLabel('de')).toBe('German');
+  });
+});
+
 const report = (cookie: string, body: Record<string, unknown>, headers: Record<string, string> = { 'x-course-player': '1' }, l = lesson) => memberJson(t, `${lessonUrl(l)}/playback`, body, cookie, headers);
 
 beforeAll(async () => {

@@ -237,7 +237,7 @@ function Campaigns() {
           onDone={async () => {
             const r = dialog.row!;
             setDialog(null);
-            await run(() => api.post(`/api/ads/campaigns/${encodeURIComponent(r.id ?? `${r.platform}:${r.remote_id}`)}/status`, { status: 'active', confirm: true }), 'Aktiviert');
+            await run(() => api.post(`/api/ads/campaigns/${encodeURIComponent(r.id ?? `${r.platform}:${r.remote_id}`)}/status`, { status: 'active', confirm: true }), 'Activated');
           }}
         />
       )}

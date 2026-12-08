@@ -384,7 +384,7 @@ function ServerDetail({ agency, base, id, onClose, onEdit }: { agency: boolean; 
         )}
         {v.editable && (
           <div className="row" style={{ gap: 6 }}>
-            <button className="btn small" disabled={!v.tools.length} onClick={async () => (await act(() => api.put(`${base}/${id}/tools`, { enabled }), 'Freigaben gespeichert')) && s.reload()}>
+            <button className="btn small" disabled={!v.tools.length} onClick={async () => (await act(() => api.put(`${base}/${id}/tools`, { enabled }), 'Permissions saved')) && s.reload()}>
             Save enabled tools
             </button>
             <button className="btn small ghost" onClick={async () => (await run('reload', () => api.get(`${base}/${id}/tools?refresh=1`), 'Tools reloaded')) && s.reload()}>

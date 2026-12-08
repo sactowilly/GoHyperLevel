@@ -418,7 +418,7 @@ export function createTicket(app: App, locationId: string, input: TicketInput, a
   if (t.owner_id || t.team_id) {
     addTicketEvent(app, t, 'assigned', { data: { owner_id: t.owner_id, team_id: t.team_id, auto: !input.owner_id } });
     app.events.emit(locationId, 'ticket.assigned', { contactId: t.contact_id, ticketId: t.id, ticket: brief, ownerId: t.owner_id, teamId: t.team_id, previousOwnerId: null });
-    if (t.owner_id && t.owner_id !== actor.userId) notifyOwner(app, locationId, t.owner_id, t, 'Neues Ticket für dich');
+    if (t.owner_id && t.owner_id !== actor.userId) notifyOwner(app, locationId, t.owner_id, t, 'New ticket assigned to you');
   }
   return t;
 }
@@ -536,7 +536,7 @@ export function updateTicket(app: App, locationId: string, ticketId: string, pat
   const next = getTicketRow(app, locationId, t.id);
   const brief = ticketBrief(app, next);
   for (const [type, data] of emits) app.events.emit(locationId, type, { contactId: next.contact_id, ticketId: next.id, ticket: brief, ...data });
-  if (upd.owner_id && upd.owner_id !== t.owner_id && upd.owner_id !== actor.userId) notifyOwner(app, locationId, upd.owner_id, next, 'Ticket an dich zugewiesen');
+  if (upd.owner_id && upd.owner_id !== t.owner_id && upd.owner_id !== actor.userId) notifyOwner(app, locationId, upd.owner_id, next, 'Ticket assigned to you');
   if (next.contact_id && upd.status_kind && upd.status_kind !== t.status_kind && (upd.status_kind === 'resolved' || upd.status_kind === 'closed')) {
     logActivity(app, locationId, next.contact_id, 'ticket.resolved', `Ticket #${next.number} ${upd.status_kind === 'closed' ? 'closed' : 'resolved'}`, { ticketId: next.id });
   }

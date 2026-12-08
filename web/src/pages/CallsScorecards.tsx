@@ -34,7 +34,7 @@ function ScoreView({ score, onChanged }: { score: any; onChanged: () => void }) 
       const cur = k.review ? k.review.score : k.ai?.score ?? null;
       return v.score !== cur || v.comment !== (k.review?.comment ?? '') || !!k.review;
     }));
-    const r = await act(() => api.put(`/api/call-intel/${score.intel_id}/scores/${score.id}/review`, { scores, comment }), 'Bewertung gespeichert');
+    const r = await act(() => api.put(`/api/call-intel/${score.intel_id}/scores/${score.id}/review`, { scores, comment }), 'Review saved');
     if (r) {
       setEdit(false);
       onChanged();

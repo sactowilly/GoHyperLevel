@@ -426,7 +426,7 @@ export function AiPanel({ conversationId, refreshKey }: { conversationId: string
   const d = st.data;
   if (!d?.enabled) return null;
   const setBot = async (bot_status: string) => {
-    const r = await act(() => api.patch(`/api/ai/conversations/${conversationId}`, { bot_status }), bot_status === 'active' ? 'Bot wieder aktiv' : 'Bot pausiert');
+    const r = await act(() => api.patch(`/api/ai/conversations/${conversationId}`, { bot_status }), bot_status === 'active' ? 'Bot resumed' : 'Bot paused');
     if (r) st.setData(r);
   };
   return (

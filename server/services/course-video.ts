@@ -277,7 +277,7 @@ export function saveCaption(app: App, v: CourseVideo, lang: string, label: strin
 
 export const captionsOf = (app: App, videoId: string) => app.db.all<Caption>('SELECT * FROM course_captions WHERE video_id = ? ORDER BY lang', videoId);
 
-const LANG_NAME: Record<string, string> = { de: "German", en: 'English', fr: 'Français', es: 'Español', it: 'Italiano', nl: 'Nederlands', pl: 'Polski', pt: 'Português', tr: 'Türkçe' };
+const LANG_NAME: Record<string, string> = { de: 'German', en: 'English', fr: 'French', es: 'Spanish', it: 'Italian', nl: 'Dutch', pl: 'Polish', pt: 'Portuguese', tr: 'Turkish' };
 export const langLabel = (lang: string) => LANG_NAME[lang.split('-')[0]] ?? lang;
 
 const aiRunning = new Set<string>();

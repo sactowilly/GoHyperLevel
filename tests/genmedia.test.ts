@@ -259,11 +259,11 @@ describe('kie.ai', () => {
     expect(tj.status).toBe('succeeded');
     expect(last('/api/v1/flux/kontext/generate')!.body).toMatchObject({ prompt: 'Logo', model: 'flux-kontext-max' });
     expect(last('/api/v1/flux/kontext/record-info')!.url).toContain('taskId=fk-1');
-    // kie's own error codes come through in German context
+    // kie's own error codes include an English recovery hint
     const broke = await create({ capability: 'image', connection_id: 'c-kie', model: 'google/nano-banana', prompt: 'x' });
     const bj = await settle(broke.data.id);
     expect(bj.status).toBe('failed');
-    expect(bj.error).toContain('Guthaben aufladen');
+    expect(bj.error).toContain('add credits');
   });
 
   it('reads the record shapes of the different kie APIs', () => {

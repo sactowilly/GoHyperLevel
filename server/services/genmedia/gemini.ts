@@ -40,7 +40,7 @@ function textOf(r: any): string {
 }
 function blocked(r: any): string | null {
   const reason = r?.promptFeedback?.blockReason ?? (r?.candidates?.[0]?.finishReason && !['STOP', 'MAX_TOKENS'].includes(r.candidates[0].finishReason) ? r.candidates[0].finishReason : null);
-  return reason ? `Gemini hat die Anfrage abgelehnt (${reason})` : null;
+  return reason ? `Gemini rejected the request (${reason})` : null;
 }
 
 /** Gemini TTS sends raw PCM (audio/L16;codec=pcm;rate=24000) – wrap it so players understand it. */

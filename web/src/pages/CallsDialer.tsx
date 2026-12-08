@@ -228,7 +228,7 @@ function Session({ list, onBack }: { list: any; onBack: () => void }) {
     if (d.kind === 'callback' && !cb.at) return toast('Choose a date and time for the callback.');
     if (d.dnd && !confirmAsk(`${item.contact.name} will no longer be called (consent will be revoked). Continue?`)) return;
     setBusy(true);
-    const r = await act(() => api.post(`/api/dialer/items/${item.id}/disposition`, { code: d.key, note, call_id: callId || undefined, ...(d.kind === 'callback' ? { callback_at: new Date(cb.at).toISOString(), callback_user: cb.user || undefined } : {}) }), `Gespeichert: ${d.label}`);
+    const r = await act(() => api.post(`/api/dialer/items/${item.id}/disposition`, { code: d.key, note, call_id: callId || undefined, ...(d.kind === 'callback' ? { callback_at: new Date(cb.at).toISOString(), callback_user: cb.user || undefined } : {}) }), `Saved: ${d.label}`);
     setBusy(false);
     if (!r) return;
     setState({ ...state, item: null, counts: r.counts, finished: true });

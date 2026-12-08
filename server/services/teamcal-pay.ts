@@ -92,7 +92,7 @@ export async function startHold(
   const title = cfg.payment.title || cal.name;
   const when = `${formatInTz(hold.start_at, cal.timezone)} (${cal.timezone})`;
   const label = hold.mode === 'deposit' ? `Deposit: ${title}` : title;
-  const description = [when, hold.mode === 'deposit' ? `Restbetrag ${centsToMoney(hold.amount_cents - hold.due_cents, hold.currency)} wird vor Ort bezahlt.` : ''].filter(Boolean).join(' · ');
+  const description = [when, hold.mode === 'deposit' ? `The remaining balance of ${centsToMoney(hold.amount_cents - hold.due_cents, hold.currency)} will be paid in person.` : ''].filter(Boolean).join(' · ');
   if (viaRegistry) {
     try {
       const s = registry.start({

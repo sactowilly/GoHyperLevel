@@ -281,9 +281,9 @@ describe('live-chat bot', () => {
   it('hands over on low confidence, broken JSON, keywords and API errors', async () => {
     const cases: [string, () => Reply, string][] = [
       ['Habt ihr Rabatte für Vereine?', () => botJson({ confidence: 0.3 }), '30% confidence'],
-      ['Macht ihr auch Apps?', () => text('{"reply": "Ja"}'), 'unbrauchbar'],
+      ['Macht ihr auch Apps?', () => text('{"reply": "Ja"}'), 'unusable'],
       ['I have a complaint', () => botJson(), 'Keyword “complaint”'],
-      ['Geht das schnell?', () => ({ status: 401, json: { error: { message: 'bad key' } } }), 'KI nicht verfügbar'],
+      ['Geht das schnell?', () => ({ status: 401, json: { error: { message: 'bad key' } } }), 'AI unavailable'],
     ];
     for (const [i, [msg, reply, reason]] of cases.entries()) {
       respond = reply;
