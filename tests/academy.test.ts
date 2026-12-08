@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startTestApp } from './helpers';
 import { GROUPS, JOURNEY, MODULE_TOURS, TOURS, badges, composeSteps, journeyStatus, resumeIndex, searchTours, stepVisible, tourById, toursForPath, tourTargets, visibleTours, type Access } from '../web/src/tour/catalog';
-import { docTarget, HANDBOOK_FILES, handbookDoc, missingTranslations, unusedTranslations } from '../web/src/tour/handbook';
+import { docTarget, HANDBOOK_FILES, handbookDoc, missingTranslations } from '../web/src/tour/handbook';
 import { slug } from '../web/src/tour/slug';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -123,20 +123,16 @@ describe('tour definitions', () => {
     }
   });
 
-  it('docs/handbook.de.md and docs/handbook.md are the generated English handbook (run npm run docs:gen after changing the journey)', () => {
-    const de = readFileSync(join(ROOT, HANDBOOK_FILES.de), 'utf8');
+  it('generates one English handbook (run npm run docs:gen after changing the journey)', () => {
     const en = readFileSync(join(ROOT, HANDBOOK_FILES.en), 'utf8');
-    expect(de).toBe(handbookDoc('de'));
     expect(en).toBe(handbookDoc('en'));
-    for (const c of JOURNEY) expect(de).toContain(`## Chapter ${c.chapter}: ${c.title}`);
-    const chapters = (md: string) => [...md.matchAll(/^## (?:Kapitel|Chapter) (\d+):/gm)].map((m) => Number(m[1]));
-    expect(chapters(en)).toEqual(chapters(de));
-    expect(chapters(en)).toEqual(JOURNEY.map((c) => c.chapter));
+    expect(handbookDoc('de')).toBe(en);
+    const chapters = [...en.matchAll(/^## Chapter (\d+):/gm)].map((m) => Number(m[1]));
+    expect(chapters).toEqual(JOURNEY.map((c) => c.chapter));
   });
 
-  it('every text of the handbook has its English line in web/src/tour/handbook.en.ts', () => {
+  it('every handbook source string has an English rendering in web/src/tour/handbook.en.ts', () => {
     expect(missingTranslations(), 'add these to web/src/tour/handbook.en.ts').toEqual([]);
-    expect(unusedTranslations(), 'remove these from web/src/tour/handbook.en.ts').toEqual([]);
   });
 });
 

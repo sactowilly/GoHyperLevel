@@ -13,7 +13,7 @@ import { startTestApp } from './helpers';
 
 /**
  * The documentation is part of the product, so it is tested like code: links, anchors, pages, environment variables,
- * the lists and numbers the READMEs promise, the changelog's shape and the wording of the German pages. The same
+ * the lists and numbers the READMEs promise, and the changelog's shape. The same
  * rules run as `npm run docs:check` (scripts/check-docs.mjs); `npm run docs:gen` fixes what can be generated.
  */
 
@@ -148,8 +148,8 @@ describe('the repository documentation', () => {
 
   it('the numbers about the Akademie are real (chapters exactly, tours never more than exist)', () => {
     const claims = (file: string, re: RegExp) => [...read(file).matchAll(re)].map((m) => Number(m[1]));
-    for (const file of ['docs/academy.de.md', 'docs/handbook.de.md']) for (const n of claims(file, /\b(\d+) Kapitel\b/g)) expect(n, `${file}: Kapitel`).toBe(JOURNEY.length);
-    for (const file of ['docs/academy.de.md']) for (const n of claims(file, /\b(\d+)\+? Modul-Touren\b/g)) expect(n, `${file}: Modul-Touren`).toBeLessThanOrEqual(MODULE_TOURS.length);
+    for (const n of claims('docs/handbook.md', /\b(\d+) chapters\b/gi)) expect(n, 'docs/handbook.md: chapters').toBe(JOURNEY.length);
+    for (const n of claims('docs/academy.md', /\b(\d+)\+? module tours\b/gi)) expect(n, 'docs/academy.md: module tours').toBeLessThanOrEqual(MODULE_TOURS.length);
   });
 
   it('the appearance and Android numbers are real', () => {
@@ -234,62 +234,11 @@ describe('what the running app has, against what the docs say', () => {
   });
 });
 
-/** The pages written in German – their wording stays German, with one spelling of the product terms. */
-const GERMAN_PAGES = [
-  'README.de.md',
-  'docs/academy.de.md',
-  'docs/ai-assistant.de.md',
-  'docs/android-app.de.md',
-  'docs/app.de.md',
-  'docs/bug-reports.de.md',
-  'docs/collaboration.de.md',
-  'docs/email-builder.de.md',
-  'docs/email-marketing.de.md',
-  'docs/growth.de.md',
-  'docs/handbook.de.md',
-  'docs/helpdesk.de.md',
-  'docs/integrations.de.md',
-  'docs/kurs-firma-fuehren.de.md',
-  'docs/meta-channels.de.md',
-  'docs/objects.de.md',
-  'docs/office.de.md',
-  'docs/partner-program.de.md',
-  'docs/reports.de.md',
-  'docs/saas.de.md',
-  'docs/self-hosting.de.md',
-  'docs/sites.de.md',
-  'docs/social-planner.de.md',
-  'docs/stripe.de.md',
-  'docs/todoist.de.md',
-  'docs/video-studio.de.md',
-];
-
-describe('English-only documentation aliases', () => {
-  const DE = /\b(und|der|die|das|nicht|mit|für|ein|eine|einen|ist|sind|wird|werden|auf|oder|dem|den|des|zu|von|im|bei|auch|nur|wie|wenn|aus|nach|kann|dass|sich|alle|jede[rsmn]?|deine[nrms]?|dein|über|je|pro|ohne|beim|zum|zur|dazu|dann|statt|sowie)\b/gi;
-  const EN = /\b(the|and|with|for|is|are|of|to|in|on|that|this|your|you|can|it|as|by|from|not|or|an|be|when|which|only|also|all|each|every|per|but|if|at|no|its|into|than|then|their|they|will|has|have|does|do)\b/gi;
-
-  it('have no paragraphs, bullets or table rows still written in German', () => {
-    const found: string[] = [];
-    for (const file of GERMAN_PAGES) {
-      proseOf(read(file)).split('\n').forEach((line, i) => {
-        const plain = line.replace(/\]\([^)]*\)/g, ']').replace(/https?:\/\/\S+/g, '');
-        const de = (plain.match(DE) ?? []).length;
-        const en = (plain.match(EN) ?? []).length;
-        if (de >= 8 && de > en * 2) found.push(`${file}:${i + 1}: ${plain.trim().slice(0, 90)}`);
-      });
-    }
-    expect(found).toEqual([]);
-  });
-
-  it('uses the English sub-account spelling consistently', () => {
-    const wrong = /\b(Subaccounts?|Sub Accounts?|Sub-Konten|Sub-Konto|Subkonto|Subkonten|Unterkonto|Unterkonten|Unter-Accounts?|Work-Flows?|Kundenlogins?|Kunden Logins?|Mitglieder-Bereich|Wissens-Datenbank)\b|\bSub-accounts?\b/;
-    const found: string[] = [];
-    for (const file of GERMAN_PAGES) {
-      proseOf(read(file)).split('\n').forEach((line, i) => {
-        const m = line.match(wrong);
-        if (m) found.push(`${file}:${i + 1}: ${m[0]}`);
-      });
-    }
-    expect(found).toEqual([]);
+describe('English-only documentation', () => {
+  it('keeps the legacy README path as a short English pointer and removes German documentation duplicates', () => {
+    expect(read('README.de.md')).toContain('[README.md](README.md)');
+    expect(read('README.de.md')).not.toMatch(/\b(und|der|die|das|nicht|mit|für|ist|sind|wird|werden)\b/i);
+    expect(markdownFiles(ROOT).filter((file: string) => file.startsWith('docs/') && file.endsWith('.de.md'))).toEqual([]);
+    expect(readdirSync(join(ROOT, 'docs-site', 'src', 'content', 'docs')).filter((name) => name === 'de')).toEqual([]);
   });
 });

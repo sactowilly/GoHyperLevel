@@ -7,6 +7,9 @@
  * `{brand}` and `**bold**` stay as they are.
  */
 export const HANDBOOK_EN: Record<string, string> = {
+  'See the help center as customers see it, with search, categories, and a “Was this helpful?” prompt under each article.': 'See the help center as customers see it, with search, categories, and a “Was this helpful?” prompt under each article.',
+  'See how often each score was selected. If you see many 1s and 2s, read the comments below.': 'See how often each score was selected. If you see many 1s and 2s, read the comments below.',
+  'Review status, last sync, and message count. The first import runs in the background. “Sync now” starts a sync; “Reconnect” appears if access was revoked.': 'Review status, last sync, and message count. The first import runs in the background. “Sync now” starts a sync; “Reconnect” appears if access was revoked.',
   'Den Zeitraum wählen': 'Choose a date range',
   'Deine Aufgaben': 'Your tasks',
   'Alle offenen Aufgaben dieses Sub-Accounts – auch die, die an Kontakten hängen oder von Workflows angelegt wurden.': 'All open tasks for this sub-account, including tasks linked to contacts or created by workflows.',

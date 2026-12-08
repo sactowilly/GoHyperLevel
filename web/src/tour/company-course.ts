@@ -4,9 +4,7 @@ import { slug } from './slug';
 
 /**
  * The printable English course "Run your company with …" as Markdown, generated from the same data as the Academy lessons
- * (content/company.ts). The legacy `.de.md` URL remains as an English compatibility copy; tests/company-course.test.ts keeps it current:
- *
- *   node --import tsx -e "import('./web/src/tour/company-course.ts').then((m) => require('node:fs').writeFileSync('docs/kurs-firma-fuehren.de.md', m.companyCourseMarkdown('HyperLevel')))"
+ * (content/company.ts).
  */
 
 const plain = (s: string, brand: string) => s.replace(/\{brand\}/g, brand).replace(/\s+/g, ' ').trim();

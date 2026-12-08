@@ -88,7 +88,7 @@ export function Handbook() {
           <Icon name="printer" size={15} /> {t('Drucken / als PDF speichern')}
         </button>
       </PageHead>
-      <p className="muted no-print">{t('Tipp: Im Druckdialog „Als PDF speichern“ wählen – dann hast du das Handbuch als Datei. Die Markdown-Fassung liegt im Code unter docs/handbook.de.md (Englisch: docs/handbook.md).')}</p>
+      <p className="muted no-print">{t('Tipp: Im Druckdialog „Als PDF speichern“ wählen – dann hast du das Handbuch als Datei. Die Markdown-Fassung liegt im Code unter docs/handbook.md.')}</p>
       <div className="card doc-card">
         <Markdown text={handbookMarkdown(session.branding.name || 'HyperLevel', locale)} />
       </div>

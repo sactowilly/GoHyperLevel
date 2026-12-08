@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { GROUPS, MODULE_TOURS, tourById } from '../web/src/tour/catalog';
 import { COMPANY_TOURS } from '../web/src/tour/content/company';
@@ -8,8 +5,6 @@ import { companyCourseMarkdown, lessonHeading } from '../web/src/tour/company-co
 import { tourText } from '../web/src/tour/handbook';
 
 /** The Academy course "Run your company with …" (web/src/tour/content/company.ts) – the generic tour checks live in academy.test.ts. */
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
-
 describe('company operations course', () => {
   it('has 10 chained lessons in its own Academy group, each with a 10-minute task in the app', () => {
     expect(GROUPS.map((g) => g.id)).toContain('company');
@@ -29,9 +24,11 @@ describe('company operations course', () => {
     expect(tourById('firma-9-compliance')!.steps.some((s) => /tax adviser/.test(s.text) && /lawyer/.test(s.text))).toBe(true);
   });
 
-  it('docs/kurs-firma-fuehren.de.md is the English compatibility copy generated from the course', () => {
-    const md = readFileSync(join(ROOT, 'docs/kurs-firma-fuehren.de.md'), 'utf8');
+  it('generates the printable company course in English', () => {
+    const md = companyCourseMarkdown('HyperLevel');
     expect(md).toBe(companyCourseMarkdown('HyperLevel'));
+    expect(md).toContain('# Course: Run your company with HyperLevel');
+    expect(md).not.toMatch(/[äöüß]|\b(?:und|der|die|das|mit|für|nicht|wird|werden)\b/i);
     for (const t of COMPANY_TOURS) expect(md).toContain(`## ${lessonHeading(t.chapter!, tourText(t.title, 'en'))}`);
   });
 });

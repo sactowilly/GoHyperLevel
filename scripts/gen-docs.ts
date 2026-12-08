@@ -6,7 +6,6 @@
  *
  *  - docs/workflow-actions.md   "All actions" and "All triggers": adds the types of GET /api/workflow-catalog that are missing, drops vanished ones
  *  - docs/handbook.md           the printed Academy guide in English (web/src/tour/handbook.ts, texts in handbook.en.ts)
- *  - docs/handbook.de.md        the same guide in German
  *
  * Hand-written text and hand-edited cells are never touched.
  */
@@ -107,16 +106,16 @@ export async function loadCatalog(): Promise<Catalog> {
   }
 }
 
-type HandbookLang = 'de' | 'en';
+type HandbookLang = 'en';
 
-/** The handbook files in both languages: [path, text]. */
+/** The English handbook file: [path, text]. */
 async function handbooks(): Promise<[string, string][]> {
   // web code is not part of the server type-check: load it dynamically (tsx compiles it)
   const mod = (await import(pathToFileURL(join(root, 'web/src/tour/handbook.ts')).href)) as {
     HANDBOOK_FILES: Record<HandbookLang, string>;
     handbookDoc: (lang: HandbookLang, brand?: string) => string;
   };
-  return (['en', 'de'] as const).map((lang) => [join(root, mod.HANDBOOK_FILES[lang]), mod.handbookDoc(lang, 'HyperLevel')]);
+  return [[join(root, mod.HANDBOOK_FILES.en), mod.handbookDoc('en', 'HyperLevel')]];
 }
 
 async function main() {

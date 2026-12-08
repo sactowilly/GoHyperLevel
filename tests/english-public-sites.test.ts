@@ -12,13 +12,12 @@ describe('English public site defaults', () => {
     expect(cleanLanguages({})).toEqual({ default: 'en', list: [{ code: 'en', label: 'English' }] });
   });
 
-  it('keeps the docs site English-only while serving English at legacy /de URLs', () => {
+  it('keeps the docs site English-only and removes the old German section', () => {
     const config = readFileSync('docs-site/astro.config.mjs', 'utf8');
-    const alias = readFileSync('docs-site/src/content/docs/de/index.mdx', 'utf8');
+    const docsLocales = readFileSync('docs-site/src/sidebar.generated.json', 'utf8');
     expect(config).toContain("root: { label: 'English', lang: 'en' }");
     expect(config).not.toContain("de: { label: 'Deutsch'");
-    expect(alias).toContain('The open-source business OS');
-    expect(alias).not.toMatch(/Deutsch|Installationswege|KI-Agenten verbinden/);
+    expect(docsLocales).not.toContain('"de"');
   });
 });
 
