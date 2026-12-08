@@ -172,7 +172,7 @@ export const restHooksModule: Module = {
           at,
           `410 ${d.event}`,
           off ? 'disabled' : hook.status,
-          off ? `Ziel antwortet ${GONE_LIMIT}× mit 410 Gone – automatisch deaktiviert` : hook.disabled_reason,
+          off ? `Target returned 410 Gone ${GONE_LIMIT} times; automatically disabled` : hook.disabled_reason,
           at,
           hook.id,
         );
@@ -181,7 +181,7 @@ export const restHooksModule: Module = {
         const delay = shouldRetry(status) ? retryDelayMs(attempts) : null;
         state = delay === null ? 'failed' : 'retrying';
         if (delay !== null) next = new Date(Date.now() + delay).toISOString();
-        db.run(`UPDATE rest_hooks SET fail_streak = fail_streak + 1, last_delivery_at = ?, last_status = ?, updated_at = ? WHERE id = ?`, at, error ? `Fehler: ${error}` : `${status} ${d.event}`, at, hook.id);
+        db.run(`UPDATE rest_hooks SET fail_streak = fail_streak + 1, last_delivery_at = ?, last_status = ?, updated_at = ? WHERE id = ?`, at, error ? `Error: ${error}` : `${status} ${d.event}`, at, hook.id);
       }
       db.run(
         `UPDATE rest_hook_deliveries SET status = ?, attempts = ?, next_attempt_at = ?, response_status = ?, response_body = ?, error = ?, duration_ms = ?, updated_at = ? WHERE id = ?`,

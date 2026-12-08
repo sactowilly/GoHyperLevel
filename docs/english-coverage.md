@@ -751,3 +751,5 @@ Removed the generated German handbook duplicate and made the Academy's legacy `.
 ## Continuation update (2026-12-08, approval notices and import progress)
 
 Translated quote-approval role labels, send-block errors, approval and decision notifications, and audit summaries. Translated the GoHighLevel import progress log while preserving the imported records, external API values, and app route. Updated older API tests that still expected German workflow email subjects, public thank-you pages, and German-formatted invoice totals. The affected API, consent, and quote-approval suites passed (35/35). The production build and TypeScript check pass; the app-wide English checker and documentation checker (120 Markdown files) pass. This batch does not close the whole-app audit or the visual-asset/runtime review queue; English-only coverage remains uncertified.
+
+Translated the REST hook's user-visible automatic-disable reason and error prefix. The integration suite passed (12/12), and the app-wide English checker, documentation checker, TypeScript check, and production build passed again. The full multilingual-output and non-web-client audit remains open.

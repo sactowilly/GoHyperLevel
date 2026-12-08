@@ -199,6 +199,7 @@ describe('integrations: REST hooks, actions, OpenAPI, inbound webhooks, catalogu
     const hook = (await keyCall('GET', `/api/hooks/${sub.id}`)).data;
     expect(hook.status).toBe('disabled');
     expect(hook.disabled_reason).toContain('410');
+    expect(hook.disabled_reason).toContain('automatically disabled');
     calls.length = 0;
     await keyCall('POST', '/api/contacts', { email: 'after@example.com' });
     await t.app.events.flush();
