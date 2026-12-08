@@ -19,6 +19,7 @@ import { ContactService, HealthBadge, HealthFilter, useHealthScores } from './He
 import { ContactFollowUp, FollowUpFilter, followUpQs, type FollowUpView } from './ContactFollowUp';
 import { useTags } from '../tags';
 import { ContactTagInput, TagChips } from '../tag-chip';
+import { tagLabel } from '../tag-label';
 import { NotesPanel } from './NotesPlus';
 import { Later, PageSuspense, lazyPages } from '../lazy';
 import { IMPORT_CONSENT_DEFAULT, ImportConsentFields, type ImportConsent } from './ConsentKit';
@@ -282,7 +283,7 @@ export function Contacts() {
           <Input value={q} onChange={(v) => (setQ(v), setPage(0))} placeholder={t('Name, E-Mail, Telefon, Firma…')} aria-label={t('Kontakte durchsuchen')} />
         </div>
         <div style={{ width: 200 }} data-tour="contacts-tags">
-          <Select value={tag} onChange={(v) => (setTag(v), setPage(0))} placeholder={t('Alle Tags')} aria={t('Nach Tag filtern')} options={tags} />
+          <Select value={tag} onChange={(v) => (setTag(v), setPage(0))} placeholder={t('Alle Tags')} aria={t('Nach Tag filtern')} options={tags.map((x) => [x, tagLabel(x)])} />
         </div>
         <span className="filter-fold">
           <MoreFields id="contacts-filters" label={t('Weitere Filter')} values={[extraFilters || '']} count={extraFilters}>

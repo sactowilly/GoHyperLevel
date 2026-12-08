@@ -1,5 +1,6 @@
 import { Children, Fragment, createContext, isValidElement, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactElement, type ReactNode } from 'react';
 import { serverText, useT } from './i18n';
+import { tagLabel } from './tag-label';
 import { LearnLink } from './tour/learn';
 
 // --- router --------------------------------------------------------------------
@@ -441,8 +442,8 @@ export function TagInput({ value, onChange, suggestions = [], placeholder, chip 
     <div className="tag-input">
       {value.map((tag) => (
         <span key={tag} className="tag" {...chip?.(tag)}>
-          {tag}
-          <button type="button" onClick={() => onChange(value.filter((x) => x !== tag))} aria-label={t('{tag} entfernen', { tag })}>
+          {tagLabel(tag)}
+          <button type="button" onClick={() => onChange(value.filter((x) => x !== tag))} aria-label={t('{tag} entfernen', { tag: tagLabel(tag) })}>
             ×
           </button>
         </span>
@@ -466,7 +467,7 @@ export function TagInput({ value, onChange, suggestions = [], placeholder, chip 
       />
       <datalist id={listId}>
         {suggestions.filter((s) => !value.includes(s)).map((s) => (
-          <option key={s} value={s} />
+          <option key={s} value={s} label={tagLabel(s)} />
         ))}
       </datalist>
     </div>
