@@ -8,7 +8,7 @@
   "status": {
    "key": "bestaetigt",
    "board": "planned",
-   "label": "Geplant",
+   "label": "Planned",
    "tone": "purple",
    "done": false
   },
@@ -16,7 +16,7 @@
   "my_vote": true,
   "comments": 0,
   "mine": true,
-  "author": "Du",
+  "author": "You",
   "origin": "",
   "version": "",
   "reason": "",

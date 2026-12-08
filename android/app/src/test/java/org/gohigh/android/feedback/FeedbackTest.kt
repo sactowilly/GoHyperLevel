@@ -80,7 +80,7 @@ class FeedbackTest {
         assertEquals("android", created.platform)
         val wishes = ApiJson.decodeFromString(ListSerializer(Wish.serializer()), fixture("wishes.json"))
         assertEquals("planned", wishes[0].status.board)
-        assertEquals("Geplant", wishes[0].status.label)
+        assertEquals("Planned", wishes[0].status.label)
         assertTrue(wishes[0].myVote && wishes[0].mine)
         assertEquals(1, ApiJson.decodeFromString(WishDetail.serializer(), fixture("wish_created.json")).wish.votes)
         val v = ApiJson.decodeFromString(VoteResponse.serializer(), fixture("vote.json"))
