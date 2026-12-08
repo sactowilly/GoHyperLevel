@@ -756,14 +756,14 @@ export function SaasAdmin() {
         <Tabs
           tabs={[
             ['overview', "Overview"],
-            ['plans', 'Tarife'],
-            ['accounts', 'Kunden-Abos'],
+            ['plans', 'Plans'],
+            ['accounts', 'Customer subscriptions'],
             ['settings', "Settings"],
           ]}
           value={tab}
           onChange={setTab}
         />
-        {settings.data.signup_enabled && <Copy text={settings.data.signup_url} label="Anmelde-Link kopieren" />}
+        {settings.data.signup_enabled && <Copy text={settings.data.signup_url} label="Copy signup link" />}
       </div>
       {tab === 'overview' && <Overview goSettings={() => setTab('settings')} />}
       {tab === 'plans' && <Plans settings={settings.data} />}

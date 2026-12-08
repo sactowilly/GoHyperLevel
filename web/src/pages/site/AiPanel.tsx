@@ -111,10 +111,10 @@ export function SiteAiPanel({ page, blocks, selId, onApply, onClose }: { page: a
 
   const sectionChips: [string, string][] = (status.data?.commands ?? []).map((c) => [c.id, t(c.label)]);
   const PAGE_CHIPS: [string, string, string][] = [
-    ['write', t('Seite neu schreiben'), 'Schreibe diese Seite neu: klare Struktur mit Hero, Nutzen, Ablauf, häufigen Fragen und einem Aufruf am Ende.'], // i18n-ignore – instruction for the AI, not shown
-    ['trust', t('Mehr Vertrauen'), 'Ergänze Abschnitte, die Vertrauen schaffen (Ablauf, FAQ, Garantie) – für Kundenstimmen nur klar markierte Platzhalter.'], // i18n-ignore – instruction for the AI, not shown
-    ['short', t('Kürzer & klarer'), 'Mach die ganze Seite kürzer und klarer, ohne Inhalte zu erfinden.'], // i18n-ignore – instruction for the AI, not shown
-    ['du', t('Alles in Du-Form'), 'Schreibe alle Texte der Seite in die Du-Form um.'], // i18n-ignore – instruction for the AI, not shown
+    ['write', t('Seite neu schreiben'), 'Rewrite this page with a clear structure: hero, benefits, process, FAQs, and a call to action at the end.'], // i18n-ignore – instruction for the AI, not shown
+    ['trust', t('Mehr Vertrauen'), 'Add sections that build trust (process, FAQ, guarantee); use clearly marked placeholders for testimonials.'], // i18n-ignore – instruction for the AI, not shown
+    ['short', t('Kürzer & klarer'), 'Make the whole page shorter and clearer without inventing content.'], // i18n-ignore – instruction for the AI, not shown
+    ['du', t('Alles in Du-Form'), 'Rewrite all page copy in a friendly, direct tone.'], // i18n-ignore – instruction for the AI, not shown
   ];
 
   return (

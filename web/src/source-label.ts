@@ -21,6 +21,8 @@ const ENGLISH_SOURCE_LABELS: Record<string, string> = {
   'Event-Tickets': 'Event tickets',
   'Import (Community)': 'Community import',
   'Cloud-Warteliste': 'Cloud waitlist',
+  Liste: 'List',
+  Kontaktseite: 'Contact page',
   intern: 'Internal',
   umzug: 'Migration',
 };

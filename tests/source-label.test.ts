@@ -6,6 +6,8 @@ describe('sourceLabel', () => {
     expect(sourceLabel('manuell')).toBe('Manual');
     expect(sourceLabel('Terminerinnerung')).toBe('Appointment reminder');
     expect(sourceLabel('Kampagnen-Test')).toBe('Campaign test');
+    expect(sourceLabel('Liste')).toBe('List');
+    expect(sourceLabel('Kontaktseite')).toBe('Contact page');
   });
 
   it('leaves English and customer-defined source values intact', () => {
