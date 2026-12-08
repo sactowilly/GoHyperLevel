@@ -180,7 +180,7 @@ export function BugTriagePanel({ ticketId, onChanged }: { ticketId: string; onCh
               ['Type', `${KIND[f.kind]?.[0] ?? f.kind}${f.platform === 'android' ? ' · Android app' : f.platform === 'server' ? ' · Server' : ''}`],
               ["Severity", SEVERITY[f.severity] ?? f.severity],
               ['Area', f.area],
-              ['Erstes / letztes Mal', f.kind === 'auto' ? `${dt(f.first_seen_at)} / ${ago(f.last_seen_at)}` : ''],
+              ['First / last seen', f.kind === 'auto' ? `${dt(f.first_seen_at)} / ${ago(f.last_seen_at)}` : ''],
               ['Version', f.version ? `resolved in ${f.version}${f.public_note ? ` — ${f.public_note}` : ''}` : ''],
               ["Reason", f.status.key === 'abgelehnt' ? f.public_note : ''],
             ]}

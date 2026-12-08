@@ -48,10 +48,10 @@ export function JoinTab({ group, onChange }: { group: any; onChange: () => void 
         tabs={[
           ['page', 'Public page'],
           ['tiers', `Tiers (${data.tiers.length})`],
-          ['requests', `Anfragen${pending ? ` (${pending})` : ''}`],
-          ['members', 'Mitgliedschaften'],
-          ['invites', 'Einladungs-Links'],
-          ['coupons', 'Rabattcodes'],
+          ['requests', `Requests${pending ? ` (${pending})` : ''}`],
+          ['members', 'Memberships'],
+          ['invites', 'Invite links'],
+          ['coupons', 'Discount codes'],
         ]}
       />
       {sub === 'page' && <PageForm group={group} data={data} onSaved={reload} />}

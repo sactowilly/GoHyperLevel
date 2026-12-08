@@ -728,7 +728,7 @@ export function TicketTriggerFilter({ type, config, set }: { type: string; confi
         )}
         {type === 'ticket.assigned' && (
           <Field label={t('Zugewiesen an')}>
-            <Select value={config.owner_id} onChange={(v) => set({ owner_id: v })} placeholder="jede/n" options={m.agents.map((a: any) => [a.id, a.name])} />
+            <Select value={config.owner_id} onChange={(v) => set({ owner_id: v })} placeholder="Any agent" options={m.agents.map((a: any) => [a.id, a.name])} />
           </Field>
         )}
         {type.startsWith('sla.') && (

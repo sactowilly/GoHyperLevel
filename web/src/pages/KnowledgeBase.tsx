@@ -177,7 +177,7 @@ export function KnowledgeBase() {
               <Input value={q} onChange={setQ} placeholder="Search articles…" />
             </div>
             <div style={{ width: 170 }}>
-              <Select value={status} onChange={setStatus} placeholder="All statuses" options={[['published', "Published"], ['draft', 'Entwurf']]} />
+              <Select value={status} onChange={setStatus} placeholder="All statuses" options={[['published', "Published"], ['draft', 'Draft']]} />
             </div>
           </div>
           {arts.loading && !arts.data ? (

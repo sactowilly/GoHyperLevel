@@ -172,7 +172,7 @@ describe('reporting a bug', () => {
     expect(tk.tags).toContain('fehlermeldung');
     expect(tk.first_response_due_at).toBeTruthy();
     expect(tk.description).toContain('Erwartet:');
-    expect(tk.description).toContain('Agentur-Admin');
+    expect(tk.description).toContain('Agency admin');
     const meta = (await t.api.get('/api/tickets/meta', { 'x-location-id': supportLoc })).data;
     expect(meta.pipelines.map((p: any) => p.name)).toEqual(['Support', 'Bugs & requests']);
     expect(meta.pipelines[1].stages.map((x: any) => x.name)).toEqual(['New', 'Confirmed', 'In progress', 'Resolved', 'Released', 'Declined', 'Duplicate']);
@@ -184,7 +184,7 @@ describe('reporting a bug', () => {
   it('keeps sanitised diagnostics and the screenshot for the triage panel', async () => {
     const d = (await t.api.get(`/api/feedback/admin/items/${adminReport.id}`)).data;
     expect(d.diagnostics.url).toBe('https://crm.example.com/app/contacts/1?token=…');
-    expect(d.diagnostics.role).toBe('Agentur-Admin');
+    expect(d.diagnostics.role).toBe('Agency admin');
     expect(d.diagnostics.location_name).toBe('Testfirma');
     expect(d.diagnostics.server_version).toBeTruthy();
     expect(d.diagnostics.api_errors[0]).toMatchObject({ status: 500, path: '/api/contacts/1' });
@@ -192,7 +192,7 @@ describe('reporting a bug', () => {
     const img = await t.api.raw(d.files[0].url, { headers: { cookie: t.api.cookie } });
     expect(img.status).toBe(200);
     expect(img.headers.get('content-type')).toBe('image/png');
-    expect(d.reporter).toMatchObject({ name: 'Chef', role: 'Agentur-Admin' });
+    expect(d.reporter).toMatchObject({ name: 'Chef', role: 'Agency admin' });
     // By ticket id (the panel in Tickets).
     expect((await t.api.get(`/api/feedback/admin/by-ticket/${d.ticket.id}`)).data.item.id).toBe(adminReport.id);
   });
@@ -213,7 +213,7 @@ describe('reporting a bug', () => {
     const d = (await t.api.get(`/api/feedback/admin/items/${sneaky.data.id}`)).data;
     expect(d.diagnostics.location_id).toBeUndefined();
     const p = (await t.api.get(`/api/feedback/admin/items/${miaReport.id}`)).data;
-    expect(p.diagnostics).toMatchObject({ role: 'Kunden-Login (eingeschränkt)', location_name: 'Bäckerei Mia' });
+    expect(p.diagnostics).toMatchObject({ role: 'Limited customer login', location_name: 'Bäckerei Mia' });
     expect(p.ticket.priority).toBe('dringend');
   });
 
@@ -532,7 +532,7 @@ describe('MCP tools', () => {
     expect(list.find((x: any) => x.id === bug.id)).toMatchObject({ kind: 'bug', status: 'New', number: bug.number });
     const got = await call('ghl_get_bug_report', { report: `#${bug.number}` });
     expect(got).toMatchObject({ id: bug.id, title: 'Kalender zeigt falsche Zeitzone' });
-    expect(got.diagnostics.role).toBe('Kunden-Login (eingeschränkt)');
+    expect(got.diagnostics.role).toBe('Limited customer login');
     mails.length = 0;
     const upd = await call('ghl_update_bug_report', { report: bug.id, status: 'in_arbeit', reply: 'Wir haben die Ursache gefunden.' });
     expect(upd).toMatchObject({ status: 'In progress' });
