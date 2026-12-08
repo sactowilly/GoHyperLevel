@@ -517,7 +517,7 @@ export function ContactDetail({ id }: { id: string }) {
 
   return (
     <>
-      <PageHead title={c.name} sub={t('Angelegt {date} · Quelle: {source}', { date: dt(c.created_at), source: c.source || '–' })}>
+      <PageHead title={c.name} sub={t('Angelegt {date} · Quelle: {source}', { date: dt(c.created_at), source: sourceLabel(c.source) || '–' })}>
         <Link to="contacts" className="btn secondary">
           ← {t('Kontakte')}
         </Link>
