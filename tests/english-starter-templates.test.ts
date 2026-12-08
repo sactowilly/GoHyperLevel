@@ -40,7 +40,7 @@ describe('English starter templates', () => {
     expect(reached).not.toContain('start');
     expect(computeValues(lead.fields, lead.settings, { budget: '€1,000 to €5,000' }).values.score).toBe(2);
     const result = lead.settings.endings![0];
-    expect(result.tag).toBe('lead:heiss');
+    expect(result.tag).toBe('lead:hot');
     expect(interpolate(result.text, { score: 10 })).toContain('10 out of 12 points');
   });
 

@@ -236,11 +236,11 @@ describe('values of answers, variables, endings', () => {
     expect(pickEnding(undefined, {})).toBeUndefined();
   });
 
-  it('writes numbers the German way', () => {
-    expect(formatValue(1234.5)).toBe('1.234,5');
-    expect(formatValue(1234.567, 'currency')).toBe('1.234,57 €');
+  it('formats generated numbers in English', () => {
+    expect(formatValue(1234.5)).toBe('1,234.5');
+    expect(formatValue(1234.567, 'currency')).toBe('1,234.57 €');
     expect(formatValue(12, 'percent')).toBe('12 %');
-    expect(interpolate('Du hast {{score}} von {{max}} Punkten {{unbekannt}}.', { score: 7.25, max: 12 })).toBe('Du hast 7,25 von 12 Punkten .');
+    expect(interpolate('You scored {{score}} out of {{max}} points {{unknown}}.', { score: 7.25, max: 12 })).toBe('You scored 7.25 out of 12 points .');
   });
 });
 
@@ -395,7 +395,7 @@ describe('fields as the editor sends them', () => {
     bad([{ id: 'a', type: 'text', label: 'A', name: 'a' }, { id: 'a', type: 'text', label: 'B', name: 'b' }], /same ID/);
     bad([{ id: 'a', type: 'calculator', label: 'Preis', name: 'preis', formula: 'flaeche * 2' }], /Unknown variable “flaeche”/);
     bad([{ id: 'a', type: 'calculator', label: 'Preis', name: 'preis', formula: '' }], /formula is missing/);
-    bad([{ id: 'a', type: 'calculator', label: 'Preis', name: 'preis', formula: '1 +' }], /Preis: The formula ends unexpectedly/);
+    bad([{ id: 'a', type: 'calculator', label: 'Preis', name: 'preis', formula: '1 +' }], /Preis: Formula ends unexpectedly/);
     bad([{ id: 'a', type: 'payment', label: 'Z', name: 'z', product_id: 'p1' }, { id: 'b', type: 'payment', label: 'Z2', name: 'z2', product_id: 'p1' }], /only have one payment field/);
     bad([{ id: 'a', type: 'payment', label: 'Z', name: 'z', product_id: 'fremd' }], /Product not found/, 'typeform', { productOk: () => false });
     expect(() => cleanFields('kaputt')).toThrow(/Fields are missing/);
@@ -460,7 +460,7 @@ describe('answers per type', () => {
     expect(a('date', {}, '2026-10-05')).toBe('2026-10-05');
     expect(() => a('date', {}, '5.10.2026')).toThrow(/enter a date/);
     expect(() => a('date', {}, '2026-02-31')).toThrow(/enter a date/);
-    expect(a('date_range', {}, '2026-10-01/2026-10-05')).toBe('01.10.2026 – 05.10.2026');
+    expect(a('date_range', {}, '2026-10-01/2026-10-05')).toBe('10/01/2026 – 10/05/2026');
     expect(() => a('date_range', {}, '2026-10-05/2026-10-01')).toThrow(/enter a date range/);
     expect(() => a('date_range', {}, 'x')).toThrow(/enter a date range/);
     expect(a('ranking', { options: ['A', 'B', 'C'] }, ['C', 'A', 'B'])).toEqual(['C', 'A', 'B']);
@@ -497,13 +497,13 @@ describe('themes', () => {
     expect(() => cleanTheme({ bg_image: 'https://x.com/a.jpg")}body{display:none' })).toThrow(/https/);
   });
 
-  it('measures contrast and warns about hard-to-read looks', () => {
+  it('measures contrast and warns about hard-to-read looks in English', () => {
     expect(contrast('#000000', '#ffffff')).toBe(21);
     expect(contrast('#ffffff', '#ffffff')).toBe(1);
     const bad = cleanTheme({ text: '#bbbbbb', card: '#ffffff', color: '#ffff00' });
     const w = contrastWarnings(bad);
-    expect(w.some((x) => x.startsWith('Text on the card'))).toBe(true);
-    expect(w.some((x) => x.startsWith('Accent colour on the card'))).toBe(true);
+    expect(w.some((x) => x.startsWith('Text on card'))).toBe(true);
+    expect(w.some((x) => x.startsWith('Accent color on card'))).toBe(true);
     expect(themeOf(undefined).preset).toBe('standard');
     expect(themeOf({ color: '#123456' }).color).toBe('#123456');
     expect(themeOf({ theme: { preset: 'kaputt' } }).preset).toBe('standard');
@@ -545,8 +545,8 @@ describe('template gallery', () => {
     const t = templateById('lead-qualifizierung')!;
     const { values } = computeValues(t.fields, t.settings, { team: '6 to 20', budget: '€1,000 to €5,000', start: 'Right away', entscheider: 'I will decide on my own' });
     expect(values.score).toBe(10);
-    expect(pickEnding(t.settings.endings, values)?.tag).toBe('lead:heiss');
-    expect(pickEnding(t.settings.endings, computeValues(t.fields, t.settings, { team: 'Only me', budget: 'No budget' }).values)?.tag).toBe('lead:kalt');
+    expect(pickEnding(t.settings.endings, values)?.tag).toBe('lead:hot');
+    expect(pickEnding(t.settings.endings, computeValues(t.fields, t.settings, { team: 'Only me', budget: 'No budget' }).values)?.tag).toBe('lead:cold');
     const quiz = templateById('wissensquiz')!;
     const full = Object.fromEntries(quiz.fields.filter((x) => x.points).map((x) => [x.name, Object.keys(x.points!)[0]]));
     expect(computeValues(quiz.fields, quiz.settings, full).values.score).toBe(5);

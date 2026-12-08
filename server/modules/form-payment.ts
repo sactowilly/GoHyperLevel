@@ -22,7 +22,7 @@ export const formPaymentModule: Module = {
         summary: 'Someone submitted a form with points, variables, or results.',
         doc: '{{event.values.score}} is the score, {{event.ending.title}} is the displayed result, and {{event.ending.tag}} is the result tag. Useful for “Quiz result → add tag → send matching email.”',
         fields: [{ key: 'form_id', label: 'Only for form (ID)', type: 'text' }, { key: 'tag', label: 'Only when result has this tag', type: 'text' }],
-        sample: { formId: 'f1', submissionId: 's1', values: { score: 18 }, ending: { title: "Pro", tag: 'quiz:profi' } },
+        sample: { formId: 'f1', submissionId: 's1', values: { score: 18 }, ending: { title: "Pro", tag: 'quiz:expert' } },
         keywords: 'formular quiz punkte ergebnis score auswertung lead qualifizierung',
       },
       {

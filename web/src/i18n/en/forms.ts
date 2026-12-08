@@ -3,7 +3,7 @@ import type { Catalog } from '../registry';
 /**
  * English – forms & surveys: the list, the builder (field types and their options, conditions, jumps), layout & flow, design,
  * points & results, spam protection, analytics, submissions, the template gallery and the advertising consent setting
- * (pages/Forms.tsx, FormFields.tsx, FormDesign.tsx, FormConsent.tsx). The gallery's templates come from the server in German.
+ * (pages/Forms.tsx, FormFields.tsx, FormDesign.tsx, FormConsent.tsx). The gallery's starter templates are English.
  */
 export default {
   // list

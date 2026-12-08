@@ -194,7 +194,7 @@ function tokenize(src: string): Tok[] {
       continue;
     }
     const op = /^(==|!=|<=|>=|&&|\|\||[-+*/%<>!?:(),])/.exec(src.slice(i));
-    if (!op) throw new FormulaError(`Unerwartetes Zeichen „${c}“ in der Formel`);
+    if (!op) throw new FormulaError(`Unexpected character “${c}” in formula`);
     out.push({ k: 'op', v: op[1] });
     i += op[1].length;
   }
@@ -202,11 +202,11 @@ function tokenize(src: string): Tok[] {
   return out;
 }
 
-/** Formula text → syntax tree, or a FormulaError with a German message. Numbers use a dot or a comma; `a ? b : c` and `if(a, b, c)` both work. */
+/** Formula text → syntax tree, or a FormulaError with an English message. Numbers use a dot or a comma; `a ? b : c` and `if(a, b, c)` both work. */
 export function parseFormula(src: string): Ast {
   const text = String(src ?? '').trim();
-  if (!text) throw new FormulaError('Die Formel ist leer');
-  if (text.length > MAX_SRC) throw new FormulaError(`Die Formel ist zu lang (höchstens ${MAX_SRC} Zeichen)`);
+  if (!text) throw new FormulaError('Formula is empty');
+  if (text.length > MAX_SRC) throw new FormulaError(`Formula is too long (maximum ${MAX_SRC} characters)`);
   const toks = tokenize(text);
   let p = 0;
   let nodes = 0;
@@ -214,11 +214,11 @@ export function parseFormula(src: string): Ast {
   const take = () => toks[p++];
   const isOp = (v: string) => peek().k === 'op' && peek().v === v;
   const count = (depth: number) => {
-    if (++nodes > MAX_NODES) throw new FormulaError('Die Formel ist zu verschachtelt');
-    if (depth > MAX_DEPTH) throw new FormulaError('Die Formel ist zu tief verschachtelt');
+    if (++nodes > MAX_NODES) throw new FormulaError('Formula is too complex');
+    if (depth > MAX_DEPTH) throw new FormulaError('Formula is nested too deeply');
   };
   const expect = (v: string) => {
-    if (!isOp(v)) throw new FormulaError(`„${v}“ fehlt in der Formel`);
+    if (!isOp(v)) throw new FormulaError(`Missing “${v}” in formula`);
     take();
   };
   const ternary = (d: number): Ast => {
@@ -283,14 +283,14 @@ export function parseFormula(src: string): Ast {
       if (isOp('(')) {
         take();
         const spec = FORMULA_FUNCTIONS[t.v.toLowerCase()];
-        if (!spec) throw new FormulaError(`Die Funktion „${t.v}“ gibt es nicht (${Object.keys(FORMULA_FUNCTIONS).join(', ')})`);
+        if (!spec) throw new FormulaError(`Unknown function “${t.v}” (${Object.keys(FORMULA_FUNCTIONS).join(', ')})`);
         const args: Ast[] = [];
         if (!isOp(')')) {
           do args.push(ternary(d + 1));
           while (isOp(',') && take());
         }
         expect(')');
-        if (args.length < spec[0] || args.length > spec[1]) throw new FormulaError(`„${t.v}“ braucht ${spec[0] === spec[1] ? spec[0] : `${spec[0]} bis ${spec[1]}`} Werte`);
+        if (args.length < spec[0] || args.length > spec[1]) throw new FormulaError(`“${t.v}” expects ${spec[0] === spec[1] ? spec[0] : `${spec[0]} to ${spec[1]}`} arguments`);
         return { t: 'c', fn: t.v.toLowerCase(), args };
       }
       return { t: 'v', n: t.v };
@@ -300,10 +300,10 @@ export function parseFormula(src: string): Ast {
       expect(')');
       return e;
     }
-    throw new FormulaError(t.k === 'end' ? 'Die Formel endet unerwartet' : `Unerwartetes „${t.v}“ in der Formel`);
+    throw new FormulaError(t.k === 'end' ? 'Formula ends unexpectedly' : `Unexpected token “${t.v}” in formula`);
   };
   const ast = ternary(0);
-  if (peek().k !== 'end') throw new FormulaError(`Unerwartetes „${peek().v}“ in der Formel`);
+  if (peek().k !== 'end') throw new FormulaError(`Unexpected token “${peek().v}” in formula`);
   return ast;
 }
 

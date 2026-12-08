@@ -206,7 +206,7 @@ export function checkLogic(fields: FormField[], mode: FormMode): void {
 
 export function checkFormula(formula: string, known: Set<string>, what: string) {
   try {
-    for (const n of formulaVars(parseFormula(formula))) if (!known.has(n)) throw new FormulaError(`Die Variable „${n}“ gibt es nicht`);
+    for (const n of formulaVars(parseFormula(formula))) if (!known.has(n)) throw new FormulaError(`Unknown variable “${n}”`);
   } catch (e) {
     if (e instanceof FormulaError) throw bad(`${what}: ${e.message}`);
     throw e;
@@ -266,10 +266,10 @@ export function cleanFormSettings(input: Record<string, any>, fields: FormField[
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const validDate = (s: string) => DATE.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
 export const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const deDate = (s: string) => `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)}`;
+const enDate = (s: string) => `${s.slice(5, 7)}/${s.slice(8, 10)}/${s.slice(0, 4)}`;
 
 /**
- * One visitor answer per field type → what is stored (a string or a list), or throws a German message. Empty answers are not passed here.
+ * One visitor answer per field type → what is stored (a string or a list), or throws an English message. Empty answers are not passed here.
  * Files, signatures, payments and calculators are handled by the caller.
  */
 export function cleanAnswer(f: FormField, v: unknown): string | string[] {
@@ -305,8 +305,8 @@ export function cleanAnswer(f: FormField, v: unknown): string | string[] {
     }
     case 'date_range': {
       const m = /^(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/.exec(one(v));
-      if (!m || !validDate(m[1]) || !validDate(m[2]) || m[1] > m[2]) throw bad(`“${label}”: please enter a period (from before to)`);
-      return `${deDate(m[1])} – ${deDate(m[2])}`;
+      if (!m || !validDate(m[1]) || !validDate(m[2]) || m[1] > m[2]) throw bad(`“${label}”: please enter a date range with the start before the end`);
+      return `${enDate(m[1])} – ${enDate(m[2])}`;
     }
     case 'ranking': {
       const list = (Array.isArray(v) ? v : [v]).map((x) => String(x).trim());

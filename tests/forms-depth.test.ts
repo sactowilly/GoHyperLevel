@@ -200,16 +200,16 @@ describe('scoring, calculators and endings', () => {
     expect(r.data.result).toMatchObject({ title: 'We are a great fit!', text: expect.stringContaining('10 out of 12 points') });
     await settle();
     const scored = events.filter((e) => e.type === 'form.scored').at(-1)!;
-    expect(scored.data).toMatchObject({ formId: lead.id, values: { score: 10 }, ending: { title: 'We are a great fit!', tag: 'lead:heiss' } });
+    expect(scored.data).toMatchObject({ formId: lead.id, values: { score: 10 }, ending: { title: 'We are a great fit!', tag: 'lead:hot' } });
     const contact = (await t.api.get('/api/contacts?q=hanna')).data.contacts[0];
-    expect(contact.tags).toEqual(expect.arrayContaining(['lead:heiss']));
+    expect(contact.tags).toEqual(expect.arrayContaining(['lead:hot']));
     const [row] = await subs(lead.id);
     expect(row.meta.score).toEqual({ values: { score: 10 }, ending: 'We are a great fit!' });
     // no budget: jumps to the contact data, score 0..., ending "kalt"
     const cold = await submit(lead.id, { team: 'Only me', budget: 'No budget', first_name: 'Kalle', email: 'kalle@example.de', consent: 'ja' });
     expect(cold.data.result.title).toBe('Thanks for your interest');
     await settle();
-    expect((await t.api.get('/api/contacts?q=kalle')).data.contacts[0].tags).toContain('lead:kalt');
+    expect((await t.api.get('/api/contacts?q=kalle')).data.contacts[0].tags).toContain('lead:cold');
     // required answers of the path still count
     expect((await submit(lead.id, { budget: 'Up to €1,000', first_name: 'X', email: 'x@example.de', consent: 'ja' })).data.error).toMatch(/Please fill in/);
   });

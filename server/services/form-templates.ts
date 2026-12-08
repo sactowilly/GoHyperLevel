@@ -90,9 +90,9 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
       welcome: { title: 'Find out in two minutes if we are a good fit', text: 'Answer a few questions and we will follow up with you.', button: "Let’s go" },
       show_result: false,
       endings: [
-        { var: 'score', min: 9, max: null, title: 'We are a great fit!', text: 'We will call you today. You scored {{score}} out of 12 points.', redirect_url: '', tag: 'lead:heiss' },
+        { var: 'score', min: 9, max: null, title: 'We are a great fit!', text: 'We will call you today. You scored {{score}} out of 12 points.', redirect_url: '', tag: 'lead:hot' },
         { var: 'score', min: 5, max: 8, title: 'This looks promising', text: 'We will get back to you with a proposal in the next few days. You scored {{score}} out of 12 points.', redirect_url: '', tag: 'lead:warm' },
-        { var: 'score', min: null, max: 4, title: 'Thanks for your interest', text: 'We will send you some resources to help you get ready.', redirect_url: '', tag: 'lead:kalt' },
+        { var: 'score', min: null, max: 4, title: 'Thanks for your interest', text: 'We will send you some resources to help you get ready.', redirect_url: '', tag: 'lead:cold' },
       ],
     },
     drafts: [
@@ -116,7 +116,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
     description: 'Ask how likely customers are to recommend you on a scale of 0 to 10, then ask a follow-up question based on their rating.',
     kind: 'survey',
     mode: 'typeform',
-    settings: { title: 'How satisfied are you?', thank_you: 'Thank you for your feedback!', theme: { preset: 'ozean' }, auto_advance: true, tags: ['umfrage:nps'] },
+    settings: { title: 'How satisfied are you?', thank_you: 'Thank you for your feedback!', theme: { preset: 'ozean' }, auto_advance: true, tags: ['survey:nps'] },
     drafts: [
       t('nps', 'How likely are you to recommend us?', { name: 'nps', key: 'nps', required: true }),
       t('textarea', 'What do you like most?', { name: 'gut', key: 'gut', show_if: { field: '@nps', op: 'gte', value: '9' } }),
@@ -132,7 +132,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
     description: 'A two-page job application with a résumé upload, preferred start date, and salary expectations.',
     kind: 'form',
     mode: 'classic',
-    settings: { title: 'Apply to join our team', thank_you: 'Thank you for applying. We will be in touch within two weeks.', submit_text: 'Submit application', theme: { preset: 'wald' }, tags: ['bewerbung'] },
+    settings: { title: 'Apply to join our team', thank_you: 'Thank you for applying. We will be in touch within two weeks.', submit_text: 'Submit application', theme: { preset: 'wald' }, tags: ['job-application'] },
     drafts: [
       t('heading', 'About you', { key: 'h1' }),
       first(),
@@ -157,7 +157,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
     description: 'Register attendees, collect dietary preferences, and ask what they want covered.',
     kind: 'form',
     mode: 'classic',
-    settings: { title: 'Register for the event', thank_you: 'You are registered! We will email you the details.', submit_text: 'Confirm registration', theme: { preset: 'pastell' }, tags: ['event:angemeldet'] },
+    settings: { title: 'Register for the event', thank_you: 'You are registered! We will email you the details.', submit_text: 'Confirm registration', theme: { preset: 'pastell' }, tags: ['event:registered'] },
     drafts: [
       first(),
       last(),
@@ -184,9 +184,9 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
       show_result: true,
       welcome: { title: 'How well do you know online marketing?', text: 'Answer five questions in two minutes to get your results.', button: 'Start quiz' },
       endings: [
-        { var: 'score', min: 5, max: null, title: 'Expert!', text: 'You got {{score}} out of 5 correct. You know your stuff. Would you like to talk about the next step?', redirect_url: '', tag: 'quiz:profi' },
-        { var: 'score', min: 3, max: 4, title: 'Well done', text: 'You got {{score}} out of 5 correct. A few more tips could help you improve.', redirect_url: '', tag: 'quiz:fortgeschritten' },
-        { var: 'score', min: null, max: 2, title: 'Keep practising', text: 'You got {{score}} out of 5 correct. We will send you a guide to the basics.', redirect_url: '', tag: 'quiz:einsteiger' },
+        { var: 'score', min: 5, max: null, title: 'Expert!', text: 'You got {{score}} out of 5 correct. You know your stuff. Would you like to talk about the next step?', redirect_url: '', tag: 'quiz:expert' },
+        { var: 'score', min: 3, max: 4, title: 'Well done', text: 'You got {{score}} out of 5 correct. A few more tips could help you improve.', redirect_url: '', tag: 'quiz:advanced' },
+        { var: 'score', min: null, max: 2, title: 'Keep practising', text: 'You got {{score}} out of 5 correct. We will send you a guide to the basics.', redirect_url: '', tag: 'quiz:beginner' },
       ],
     },
     drafts: [
@@ -208,7 +208,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
     description: 'Collect the trade, property details, timing, and photos needed to prepare a quote.',
     kind: 'form',
     mode: 'typeform',
-    settings: { title: 'Request a quote', thank_you: 'Thanks for your request. We usually send a quote within two business days.', theme: { preset: 'warm' }, auto_advance: true, tags: ['anfrage:handwerk'] },
+    settings: { title: 'Request a quote', thank_you: 'Thanks for your request. We usually send a quote within two business days.', theme: { preset: 'warm' }, auto_advance: true, tags: ['inquiry:trades'] },
     drafts: [
       choice('radio', 'What kind of work do you need?', ['Painting', 'Electrical work', 'Plumbing and heating', 'Carpentry', 'Gardening and landscaping', "Other"], { name: 'gewerk', key: 'gewerk', required: true }),
       choice('radio', 'What type of property is it?', ['Apartment', 'Single-family home', 'Multi-family home', 'Commercial property'], { name: 'objekt', key: 'objekt', required: true }),
@@ -227,7 +227,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
     description: 'Collect goals, urgency, and availability before the introductory call.',
     kind: 'form',
     mode: 'typeform',
-    settings: { title: 'Schedule an introductory call', thank_you: 'Thanks! I will suggest some times within 24 hours.', theme: { preset: 'pastell' }, welcome: { title: 'Welcome', text: 'Tell me a little about your situation so we can make the most of our call.', button: "Next" }, tags: ['coaching:erstgespraech'] },
+    settings: { title: 'Schedule an introductory call', thank_you: 'Thanks! I will suggest some times within 24 hours.', theme: { preset: 'pastell' }, welcome: { title: 'Welcome', text: 'Tell me a little about your situation so we can make the most of our call.', button: "Next" }, tags: ['coaching:intro-call'] },
     drafts: [
       t('textarea', 'What is your biggest goal for the next six months?', { name: 'ziel', key: 'ziel', required: true }),
       t('textarea', 'What has been holding you back?', { name: 'hindernis', key: 'hindernis' }),
@@ -317,7 +317,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
     description: 'Collect the attendee\'s name, email address, and topics of interest.',
     kind: 'form',
     mode: 'classic',
-    settings: { title: 'Register for the free webinar', thank_you: 'You are registered! We will email you the link.', submit_text: 'Reserve your spot', theme: { preset: 'ozean' }, tags: ['webinar:angemeldet'] },
+    settings: { title: 'Register for the free webinar', thank_you: 'You are registered! We will email you the link.', submit_text: 'Reserve your spot', theme: { preset: 'ozean' }, tags: ['webinar:registered'] },
     drafts: [first(), email(), choice('checkbox', 'What are you most interested in?', ["Basics", 'Practical examples', 'Tools', 'Questions and answers'], { name: 'themen', key: 'themen' }), consent()],
   },
   {
@@ -327,7 +327,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
     description: 'Give the support team the order number, issue, photos, and requested priority.',
     kind: 'form',
     mode: 'classic',
-    settings: { title: 'How can we help?', thank_you: 'Thanks for getting in touch. We will get back to you as soon as possible.', submit_text: 'Send request', theme: { preset: 'standard' }, tags: ['support:anfrage'] },
+    settings: { title: 'How can we help?', thank_you: 'Thanks for getting in touch. We will get back to you as soon as possible.', submit_text: 'Send request', theme: { preset: 'standard' }, tags: ['support:request'] },
     drafts: [
       text('Order or invoice number', { name: 'bestellnummer', key: 'nr' }),
       choice('select', "What happened?", ['Damaged item', 'Wrong item delivered', 'Item does not work', 'Incorrect invoice', "Other"], { name: 'problem', key: 'problem', required: true }),
@@ -344,7 +344,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
     description: 'Estimate the price using the wall area, number of windows and doors, and ceiling work. Then collect the customer\'s contact details.',
     kind: 'form',
     mode: 'typeform',
-    settings: { title: 'Get a painting estimate in one minute', thank_you: 'Thanks! We will get back to you with a firm quote.', theme: { preset: 'warm' }, auto_advance: true, tags: ['rechner:maler'] },
+    settings: { title: 'Get a painting estimate in one minute', thank_you: 'Thanks! We will get back to you with a firm quote.', theme: { preset: 'warm' }, auto_advance: true, tags: ['calculator:painter'] },
     drafts: [
       t('number', 'What is the total wall area in square metres?', { name: 'flaeche', key: 'flaeche', required: true, min: 1, max: 2000, placeholder: 'For example, 85' }),
       t('number', 'How many windows and doors need painting?', { name: 'fenster', key: 'fenster', min: 0, max: 100, value: '0' }),
@@ -361,7 +361,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
     description: 'Ask different questions based on whether the visitor wants to buy or rent.',
     kind: 'form',
     mode: 'typeform',
-    settings: { title: 'Find your ideal property', thank_you: 'Thank you. We will look for suitable properties and get back to you.', theme: { preset: 'ozean' }, auto_advance: true, tags: ['immobilie:suche'] },
+    settings: { title: 'Find your ideal property', thank_you: 'Thank you. We will look for suitable properties and get back to you.', theme: { preset: 'ozean' }, auto_advance: true, tags: ['property:search'] },
     drafts: [
       choice('radio', 'Are you looking to buy or rent?', ['Buy', 'Rent'], {
         name: 'art',
@@ -383,7 +383,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
     description: 'Let participants choose a course and time, provide billing details, and accept the terms and conditions.',
     kind: 'form',
     mode: 'classic',
-    settings: { title: 'Register for a course', thank_you: 'Thanks for registering! We will email you a confirmation.', submit_text: 'Confirm registration', theme: { preset: 'wald' }, tags: ['kurs:angemeldet'] },
+    settings: { title: 'Register for a course', thank_you: 'Thanks for registering! We will email you a confirmation.', submit_text: 'Confirm registration', theme: { preset: 'wald' }, tags: ['course:registered'] },
     drafts: [
       t('heading', 'Your course', { key: 'h1' }),
       choice('select', "Course", ['Beginner course', 'Intermediate course', 'Intensive weekend course'], { name: 'kurs', key: 'kurs', required: true }),
@@ -404,7 +404,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
     kind: 'form',
     mode: 'typeform',
     needs_product: true,
-    settings: { title: 'Order now', thank_you: 'Thanks for your order!', theme: { preset: 'standard' }, tags: ['bestellung:formular'] },
+    settings: { title: 'Order now', thank_you: 'Thanks for your order!', theme: { preset: 'standard' }, tags: ['order:form'] },
     drafts: [
       first(),
       last(),
@@ -422,7 +422,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
     description: 'Collect entries with a contest question, acceptance of the contest rules, and an optional newsletter sign-up.',
     kind: 'form',
     mode: 'classic',
-    settings: { title: 'Enter for a chance to win', thank_you: 'Your entry is in. Good luck!', submit_text: 'Enter the draw', theme: { preset: 'knallig' }, tags: ['gewinnspiel'] },
+    settings: { title: 'Enter for a chance to win', thank_you: 'Your entry is in. Good luck!', submit_text: 'Enter the draw', theme: { preset: 'knallig' }, tags: ['giveaway'] },
     drafts: [
       first(),
       last(),
@@ -439,7 +439,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
     description: 'Ask for both addresses, the floor area, and the floor level, then calculate an estimated moving price.',
     kind: 'form',
     mode: 'typeform',
-    settings: { title: 'Plan your move', thank_you: 'Thanks! We will email you a firm quote.', theme: { preset: 'ozean' }, auto_advance: true, tags: ['anfrage:umzug'] },
+    settings: { title: 'Plan your move', thank_you: 'Thanks! We will email you a firm quote.', theme: { preset: 'ozean' }, auto_advance: true, tags: ['quote:move'] },
     drafts: [
       text('What postal code are you moving from?', { name: 'plz_von', key: 'von', required: true }),
       text('What postal code are you moving to?', { name: 'plz_nach', key: 'nach', required: true }),
@@ -477,7 +477,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
     description: 'Ask about fitness goals, training experience, and availability for a free trial session.',
     kind: 'form',
     mode: 'typeform',
-    settings: { title: 'Free trial session', thank_you: 'Thanks! We will get in touch to schedule your trial session.', theme: { preset: 'knallig' }, auto_advance: true, tags: ['probetraining'] },
+    settings: { title: 'Free trial session', thank_you: 'Thanks! We will get in touch to schedule your trial session.', theme: { preset: 'knallig' }, auto_advance: true, tags: ['trial:training'] },
     drafts: [
       choice('radio', 'What is your goal?', ['Lose weight', 'Build muscle', 'Improve fitness', 'Improve back strength and mobility', 'Make time for exercise'], { name: 'ziel', key: 'ziel', required: true }),
       t('scale', 'How much training experience do you have?', { name: 'erfahrung', key: 'erfahrung', required: true, min: 1, max: 10, style: 'slider', labels: ['Beginner', 'Expert'] }),
@@ -492,7 +492,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
     description: 'Collect business structure, revenue, support needs, and the best time to call back.',
     kind: 'form',
     mode: 'classic',
-    settings: { title: 'Request an introductory consultation', thank_you: 'Thanks! We will call you at your preferred time.', submit_text: 'Request a callback', theme: { preset: 'minimal' }, tags: ['anfrage:steuerberatung'] },
+    settings: { title: 'Request an introductory consultation', thank_you: 'Thanks! We will call you at your preferred time.', submit_text: 'Request a callback', theme: { preset: 'minimal' }, tags: ['inquiry:tax-advice'] },
     drafts: [
       choice('select', 'What is your business structure?', ['Sole proprietor or freelancer', 'GbR', 'GmbH / UG', 'Association', 'I am starting a business'], { name: 'rechtsform', key: 'rechtsform', required: true }),
       choice('select', 'What is your annual revenue?', ['Up to €25,000', '€25,000 to €100,000', '€100,000 to €500,000', 'More than €500,000'], { name: 'umsatz', key: 'umsatz' }),
@@ -508,7 +508,7 @@ const defs: (Omit<Template, 'fields'> & { drafts: Draft[] })[] = [
     description: 'Let clients choose a photography style and share the occasion, preferred dates, and contact details. Add style images in the editor.',
     kind: 'form',
     mode: 'typeform',
-    settings: { title: 'Plan your photo shoot', thank_you: 'Thanks! I will get back to you with ideas and a quote.', theme: { preset: 'elegant' }, auto_advance: true, tags: ['anfrage:foto'] },
+    settings: { title: 'Plan your photo shoot', thank_you: 'Thanks! I will get back to you with ideas and a quote.', theme: { preset: 'elegant' }, auto_advance: true, tags: ['inquiry:photography'] },
     drafts: [
       t('picture_choice', 'Which photography style do you prefer?', { name: 'stil', key: 'stil', required: true, options: ['Natural and bright', 'Dark and dramatic', 'Playful and colourful', 'Black and white'], images: ['', '', '', ''] }),
       choice('radio', 'What do you need the photos for?', ['Job application or business', 'Family or couples', 'Wedding', "Products", "Other"], { name: 'anlass', key: 'anlass', required: true }),
