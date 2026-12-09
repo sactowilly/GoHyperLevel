@@ -320,7 +320,6 @@ export default {
 
   Rechnungsdatum: 'Invoice date',
   'Bezahlt am': 'Paid on',
-  Art: 'Type',
 
 
   'Produkt/Position': 'Product/line',

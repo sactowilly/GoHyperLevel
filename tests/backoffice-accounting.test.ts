@@ -633,10 +633,10 @@ describe('journal export, documents and the audit trail', () => {
     expect(res.headers.get('content-type')).toBe('application/zip');
     const files = readZip(Buffer.from(await res.arrayBuffer()));
     const index = files.get('index.csv')!.toString('utf8');
-    expect(index.startsWith('﻿"Buchungsnummer"')).toBe(true);
+    expect(index.startsWith('﻿"Entry number"')).toBe(true);
     expect(index).toContain('RE-2025-0042');
-    expect(index).toContain('Hash stimmt');
-    expect(index).not.toContain('HASH ABWEICHEND');
+    expect(index).toContain('Hash matches');
+    expect(index).not.toContain('HASH MISMATCH');
     expect(files.size).toBeGreaterThan(3);
     const csv = await t.api.raw('/api/accounting/reports/journal.csv?year=2025', { headers: { cookie: t.api.cookie, 'x-location-id': loc, 'x-pghl': '1' } });
     const text = await csv.text();

@@ -1182,3 +1182,7 @@ Translated the six downloadable n8n workflow filenames and their README index to
 ## Continuation update (2026-12-09, ManyChat migration reference page)
 
 Translated the generated ManyChat Wiki reference headings (“Custom fields” and “Bot fields”) and its empty-tags message. The focused ManyChat integration suite passed (6/6), including the empty-tags path. Updated a stale assertion that still expected a German opt-in note; the generated note is now English. Flow names, tag names, and field names imported from the customer’s ManyChat account remain as supplied data and may themselves be German. The repository-wide audit still has unresolved source and visual review queues, so 100% English coverage is not certified.
+
+## Continuation update (2026-12-09, DATEV document archive index)
+
+Translated the generated DATEV document ZIP’s optional `index.csv` headings, missing-file/status values, invoice-type labels, fallback filename, and `document.xml` description. Kept the DATEV XML schema, EXTF links and required field identifiers unchanged. Updated the back-office guide to describe the index and type codes in English. The DATEV document suite passed (6/6), the accounting suite passed (32/32), the production build passed with its existing large-chunk warning, both translation checks passed, and the docs checker passed (121 Markdown files). The full language audit and visual review remain incomplete; do not treat this as 100% English certification.

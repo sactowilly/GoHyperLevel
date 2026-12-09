@@ -136,7 +136,7 @@ const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 function archived(app: App, d: { id: string; mime: string; name: string; sha256: string }): Found {
   const path = docPath(app, { id: d.id, mime: d.mime });
   const data = existsSync(path) ? readFileSync(path) : null;
-  return { data, name: d.name, sha256: d.sha256, check: !data ? 'fehlt' : sha(data) === d.sha256 ? 'Hash stimmt' : 'HASH ABWEICHEND' };
+  return { data, name: d.name, sha256: d.sha256, check: !data ? 'Missing' : sha(data) === d.sha256 ? 'Hash matches' : 'HASH MISMATCH' };
 }
 
 function fileFor(app: App, loc: string, x: Row): Found {
@@ -156,7 +156,7 @@ function fileFor(app: App, loc: string, x: Row): Found {
     if (f.data) return f;
   }
   const inv = x.source_id ? loadInvoice(app, loc, x.source_id) : undefined;
-  if (!inv) return { data: null, name: '', sha256: '', check: 'missing' };
+  if (!inv) return { data: null, name: '', sha256: '', check: 'Missing' };
   const out = invoicePdfOf(app, inv);
   return { data: out.pdf, name: out.filename, sha256: sha(out.pdf), check: 'generated now (not archived)' };
 }
@@ -175,7 +175,7 @@ export function datevDocumentsArchive(app: App, loc: string, from: string, to: s
   );
   const files: { name: string; data: Buffer }[] = [];
   const docs: DatevDoc[] = [];
-  const index: (string | number)[][] = [['Buchungsnummer', 'Buchungsdatum', 'Belegdatum', "Document number", 'Partner', "Amount", "File", 'SHA-256', "Check", 'Art', 'Beleglink (GUID)']];
+  const index: (string | number)[][] = [['Entry number', 'Entry date', 'Document date', 'Document number', 'Partner', 'Amount', 'File', 'SHA-256', 'Check', 'Type', 'Document link (GUID)']];
   const byKey = new Map<string, { file: string; guid: string; f: Found }>();
   const used = new Set<string>(['document.xml', 'index.csv']);
   let missing = 0;
@@ -190,13 +190,13 @@ export function datevDocumentsArchive(app: App, loc: string, from: string, to: s
       if (f.data) {
         const ext = (/\.[A-Za-z0-9]{2,5}$/.exec(f.name) ?? [''])[0].toLowerCase();
         // receipts by their document number, invoices by their own file name (a credit note's doc_ref is the invoice's number)
-        const label = x.source === 'invoice' ? f.name.replace(/\.[A-Za-z0-9]{2,5}$/, '') : x.doc_ref || 'beleg';
+        const label = x.source === 'invoice' ? f.name.replace(/\.[A-Za-z0-9]{2,5}$/, '') : x.doc_ref || 'document';
         const stem = `${String(x.seq).padStart(6, '0')}_${label.replace(/[^A-Za-z0-9._-]+/g, '-').slice(0, 60)}`;
         file = `${stem}${ext}`;
         for (let i = 2; used.has(file); i++) file = `${stem}_${i}${ext}`;
         used.add(file);
         files.push({ name: file, data: f.data });
-        docs.push({ guid, type: b.type, file, description: x.text || x.doc_ref || x.number, keywords: [x.party_name, `Buchung ${x.number}`, x.doc_date].filter(Boolean).join('; ') });
+        docs.push({ guid, type: b.type, file, description: x.text || x.doc_ref || x.number, keywords: [x.party_name, `Entry ${x.number}`, x.doc_date].filter(Boolean).join('; ') });
       } else missing++;
       d = { file, guid, f };
       byKey.set(b.key, d);
@@ -207,14 +207,14 @@ export function datevDocumentsArchive(app: App, loc: string, from: string, to: s
     } catch {
       /* no amount */
     }
-    index.push([x.number, x.date, x.doc_date, x.doc_ref, x.party_name, moneyDe(gross), d.file || '(Datei fehlt)', d.f.sha256, d.f.check, b.type === 1 ? 'Rechnungseingang' : b.type === 2 ? 'Rechnungsausgang' : '', d.file ? d.guid : '']);
+    index.push([x.number, x.date, x.doc_date, x.doc_ref, x.party_name, moneyDe(gross), d.file || '(File missing)', d.f.sha256, d.f.check, b.type === 1 ? 'Incoming invoice' : b.type === 2 ? 'Outgoing invoice' : '', d.file ? d.guid : '']);
   }
   if (index.length === 1) throw bad("There are no documents for bookings in this period");
   if (docs.length > DATEV_MAX_DOCUMENTS) throw bad(`DATEV accepts at most ${DATEV_MAX_DOCUMENTS} documents per archive; please choose a shorter period`);
   const s = getSettings(app, loc);
   const out: { name: string; data: Buffer }[] = [];
   if (docs.length) {
-    const xml = documentXml({ docs, date: o.now ?? new Date(), description: `Belege ${from} bis ${to}`, consultant: s.datev.berater, client: s.datev.mandant, clientName: app.location(loc)?.name, process: o.process });
+    const xml = documentXml({ docs, date: o.now ?? new Date(), description: `Documents ${from} to ${to}`, consultant: s.datev.berater, client: s.datev.mandant, clientName: app.location(loc)?.name, process: o.process });
     out.push({ name: 'document.xml', data: Buffer.from(xml, 'utf8') });
   }
   if (o.index !== false) out.push({ name: 'index.csv', data: Buffer.from(semicolonCsv(index), 'utf8') });
