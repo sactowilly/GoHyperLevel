@@ -4,12 +4,12 @@ These importable workflows use only built-in n8n nodes (Webhook, HTTP Request, a
 
 | File | What it does |
 | --- | --- |
-| `01-ereignisse-abonnieren.json` | Run once to register an n8n webhook URL as a REST webhook (`POST /api/hooks`) |
-| `02-ereignisse-empfangen.json` | Accepts each webhook delivery and adds a note to the contact as an example |
-| `03-formular-zu-deal.json` | Form submitted → create an opportunity in “Sales / New Lead” |
-| `04-deal-gewonnen-rechnung.json` | Deal won → create an invoice draft (net amount = deal value) and a “Review invoice” task |
-| `05-externer-lead.json` | Lead from any source → create or merge the contact and add the message as a note |
-| `06-verpasster-anruf-aufgabe.json` | Missed call → create a callback task due in two hours and send an SMS to the caller |
+| `01-subscribe-to-events.json` | Run once to register an n8n webhook URL as a REST webhook (`POST /api/hooks`) |
+| `02-receive-events.json` | Accepts each webhook delivery and adds a note to the contact as an example |
+| `03-form-to-opportunity.json` | Form submitted → create an opportunity in “Sales / New Lead” |
+| `04-won-deal-invoice.json` | Deal won → create an invoice draft (net amount = deal value) and a “Review invoice” task |
+| `05-external-lead.json` | Lead from any source → create or merge the contact and add the message as a note |
+| `06-missed-call-callback-task.json` | Missed call → create a callback task due in two hours and send an SMS to the caller |
 
 ## Setup
 
@@ -22,3 +22,5 @@ These importable workflows use only built-in n8n nodes (Webhook, HTTP Request, a
 To unsubscribe, call `DELETE /api/hooks/<id>` with the ID returned by template 01, or delete it from HyperLevel’s delivery log. To verify a signature, compute `x-pghl-signature` as SHA-256 of `secret + body`, using the secret returned by `POST /api/hooks`; for example, use a Code node.
 
 n8n can also read the OpenAPI specification at `https://YOUR-DOMAIN/api/openapi.json` (HTTP Request node → “Import cURL”, or a tool such as Postman).
+
+The template filenames are English. Existing webhook paths and payload fields, including the legacy `nachricht` alias, remain unchanged for compatibility.

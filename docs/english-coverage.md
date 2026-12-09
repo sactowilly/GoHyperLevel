@@ -1174,3 +1174,7 @@ Visually reviewed 15 assets: documentation-site dashboard and inbox screenshots,
 ## Continuation update (2026-12-09, app-feedback contact tag)
 
 The broader source review found that app feedback creates a support contact with the legacy tag `GoHigh-Nutzer`, which was shown verbatim in tag controls. The tag remains unchanged for compatibility, while its displayed label is now “HyperLevel user.” The focused tag-label test passed (5/5), TypeScript checks passed, the English catalog and app-wide source checks passed, and the production build passed with its existing large-chunk warning. The full source and visual queues remain incomplete; 100% English coverage is not certified.
+
+## Continuation update (2026-12-09, n8n template filenames)
+
+Translated the six downloadable n8n workflow filenames and their README index to English. Workflow titles, node labels, and descriptions were already English. Kept webhook paths and the legacy `nachricht` input alias unchanged as integration identifiers. All six n8n importability checks passed; the broader connector suite's other checks passed, but its live Zapier test could not connect because this environment denied loopback access. The documentation checker passed. The full source, visual, generated-content, and documentation audits remain incomplete; 100% English coverage is not certified.
