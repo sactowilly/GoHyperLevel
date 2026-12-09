@@ -57,11 +57,11 @@ The app interface defaults to English in this fork. Historical changelog entries
 
 - [Backups, alerts & status page](backups.md) · [Incident runbook](incident-runbook.md) · [Performance & sizing](performance.md)
 - [Security](security.md) · [Security review, October 2026](security-review-2026-10.md) · [Sign-in, SSO & passkeys](auth.md)
-- [Switch-over importers (Umzug)](umzug.md)
+- [Switch-over importers](umzug.md)
 
 ## Customize & extend
 
-- [Appearance & themes](theming.md) · [UI language & translating](translating.md) · [Werkstatt, plugins & Marktplatz](werkstatt.md)
+- [Appearance & themes](theming.md) · [UI language & translating](translating.md) · [Workshop, plugins & marketplace](werkstatt.md)
 
 ## Run your company on HyperLevel
 

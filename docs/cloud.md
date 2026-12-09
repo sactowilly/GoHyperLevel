@@ -101,9 +101,9 @@ with 413 and the customer is told at 90 % and 100 % ([forms.md](forms.md#limits-
 All values are defaults; the operator changes them (empty = unlimited) under *Agency → Cloud → Settings →
 Fair Use*, and chooses per metric whether reaching the limit **blocks** (with a notice) or **bills at cost plus
 markup** on the next Stripe invoice. Own provider keys (SMTP, Twilio, "bring your own key" for AI) are not
-counted against the operator. Contacts, funnels, workflows, courses … are never limited. Agency: client
-accounts are for the agency's own clients, not for reselling the software (fair use; optionally capped with
-*Kunden-Accounts im Plan Agency*).
+counted against the operator. Contacts, funnels, workflows, courses … are never limited. Agency plan client
+accounts are for the agency's own clients, not for reselling the software (fair use; optionally capped in the
+Agency plan settings).
 
 ## Operator setup
 
@@ -502,7 +502,7 @@ tenants.csv|settings|legal|signups|reconcile|abuse`, `tenants/:id[/extend-trial|
   error spikes go by e-mail, push and webhook ([backups.md → Uptime and alerts](backups.md#uptime-and-alerts)).
 - **Status page**: `/status` is on in cloud mode – components, 90 days of uptime from the instance's own health samples and the
   incidents you write under *Agency → System* ([backups.md → Status page](backups.md#status-page)). Enter its address (or an
-  external status page) as *Status-Seite* in the settings; it is linked from the pricing page and the account.
+  external status page) in the status page setting; it is linked from the pricing page and the account.
 - **Incidents**: the [incident runbook](incident-runbook.md) – contacts, the GDPR 72-hour steps with templates, restore, key rotation.
 
 ## Known limits and open questions
@@ -514,7 +514,7 @@ tenants.csv|settings|legal|signups|reconcile|abuse`, `tenants/:id[/extend-trial|
 - Taken offline are sites, their blog and help center (`/p/…`) and forms (`/f/…`); booking pages, webinars and the members' area of
   a blocked customer stay up – suspend the account to stop its logins and sending as well.
 - The operator has database-level access; consent covers the product surface only.
-- The operator's sub-account lists (`/api/me` switcher, *Agency → Projekte*, the agency overview and `/api/locations`)
+- The operator's sub-account lists (`/api/me` switcher, *Agency → Projects*, the agency overview and `/api/locations`)
   leave out customers that have not opened their account for support, so the operator lands in an own account and
   the console is the customer list. Other agency-wide views that aggregate across all accounts (reports, SaaS
   dashboard) can still count tenants; the SaaS dashboard also overcounts comped tenants' MRR – the cloud console's

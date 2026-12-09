@@ -25,11 +25,11 @@ Every login sees **only its own record** under *HR → My area* (`/api/me/hr/*`)
 
 | Principle | In the system | Not covered |
 | --- | --- | --- |
-| Entries cannot be changed or deleted (Unveränderbarkeit) | Posted entries and their lines are immutable at database level (SQLite triggers refuse `UPDATE`/`DELETE`). A correction is a **storno entry** that swaps debit and credit and references the original; the original stays. Entries carry a SHA-256 hash chained to the previous entry (`GET /api/accounting/verify` re-computes the chain and reports the first break). | Anybody with direct access to the database file can still replace the whole file – that is a hosting question (backups, access control), not something software inside the file can solve. |
-| Traceability (Nachvollziehbarkeit) | Every posting has a running number, date, text, source (invoice, payment, receipt, bank, Stripe, manual), the user, and a link to the document. The accounting **audit trail** (`acc_audit`, append-only, never pruned) records who did what and when. | The procedure documentation (Verfahrensdokumentation) is the company's own. |
+| Entries cannot be changed or deleted | Posted entries and their lines are immutable at database level (SQLite triggers refuse `UPDATE`/`DELETE`). A correction is a **reversal entry** that swaps debit and credit and references the original; the original stays. Entries carry a SHA-256 hash chained to the previous entry (`GET /api/accounting/verify` re-computes the chain and reports the first break). | Anybody with direct access to the database file can still replace the whole file – that is a hosting question (backups, access control), not something software inside the file can solve. |
+| Traceability | Every posting has a running number, date, text, source (invoice, payment, receipt, bank, Stripe, manual), the user, and a link to the document. The accounting **audit trail** (`acc_audit`, append-only, never pruned) records who did what and when. | The company's own procedural documentation is its responsibility. |
 | Completeness and order | Running numbers without gaps; the journal can be exported as CSV. | |
-| Document archive (Belegarchiv) | Receipts are archived the moment they arrive (upload, phone photo, forwarded mail) with their **SHA-256 hash**, written once, never overwritten or deleted. `GET /api/accounting/documents/:id/verify` re-hashes the file on disk. Exact duplicates (same hash) are recognised. | Retention periods and deletion after them are not automated. Privacy erasure of a *contact* only removes the link to the contact; the entries stay (retention duty). |
-| Closing a period (Festschreibung) | `POST /api/accounting/periods/lock {through: "2025-12"}` locks all months up to and including that one. A lock **cannot be undone**; no posting (not even a storno) is accepted in a locked month – corrections go into the current period. | |
+| Document archive | Receipts are archived the moment they arrive (upload, phone photo, forwarded mail) with their **SHA-256 hash**, written once, never overwritten or deleted. `GET /api/accounting/documents/:id/verify` re-hashes the file on disk. Exact duplicates (same hash) are recognised. | Retention periods and deletion after them are not automated. Privacy erasure of a *contact* only removes the link to the contact; the entries stay (retention duty). |
+| Closing a period | `POST /api/accounting/periods/lock {through: "2025-12"}` locks all months up to and including that one. A lock **cannot be undone**; no posting (not even a reversal) is accepted in a locked month – corrections go into the current period. | |
 | Timeliness | The posting date of automatic bookings follows the document (invoice date, payment date, bank date); the system records when they were made. | |
 
 ### Set-up
@@ -86,8 +86,8 @@ Matching proposes, for every line, open invoices (incoming money) or open receip
 
 All reports are computed from the ledger and are previews for the tax advisor.
 
-- **EÜR** (cash basis, by inflow/outflow): business income and expenses by group, VAT collected and paid, VAT paid to the tax office, depreciation of assets shown as asset purchases, profit. On-credit postings count when the settlement is booked (pro rata for partial payments); reverse-charge tax nets out.
-- **SuSa** (Summen- und Saldenliste) and **BWA** by groups; balance accounts carry forward from year to year, profit-and-loss accounts reset with the fiscal year.
+- **Cash-basis income statement (EÜR)**, by inflow/outflow: business income and expenses by group, VAT collected and paid, VAT paid to the tax office, depreciation of assets shown as asset purchases, and profit. On-credit postings count when the settlement is booked (pro rata for partial payments); reverse-charge tax nets out.
+- **Trial balance (SuSa)** and **management report (BWA)** by groups; balance accounts carry forward from year to year, profit-and-loss accounts reset with the fiscal year.
 - **USt-Voranmeldung:** the key figures **81, 86, 41, 43, 21, 46/47, 66, 67** and the payable amount, for a month, quarter or year, by invoice date (Soll) or by payment (Ist). *Preparation only – no ELSTER.*
 - **Open items** (receivables and payables) with age and overdue days, as of a date.
 - **Journal** as CSV (semicolon, UTF-8 with BOM, formulas neutralised).
