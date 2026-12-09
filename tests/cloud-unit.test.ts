@@ -17,6 +17,7 @@ import {
 } from '../server/services/cloud.js';
 import { composeMail } from '../server/services/cloud-mail.js';
 import { DEFAULT_LEGAL, fillLegal, openPlaceholders } from '../server/services/cloud-legal.js';
+import { CLOUD_LEGAL_LABELS } from '../web/src/pages/CloudKit.js';
 
 describe('cloud: prices and plans', () => {
   it('has the three plans of the price list and no per-seat fee', () => {
@@ -123,6 +124,14 @@ describe('cloud: slugs', () => {
 });
 
 describe('cloud: texts', () => {
+  it('shows stored legal-document IDs with English account labels', () => {
+    expect(CLOUD_LEGAL_LABELS).toEqual({
+      agb: 'Terms of service',
+      avv: 'Data processing agreement',
+      datenschutz: 'Privacy policy',
+    });
+  });
+
   it('fills the legal placeholders and keeps the unknown ones visible', () => {
     const vars = { operator: { name: 'Beispiel UG', street: 'Weg 1', zip_city: '12345 Stadt', country: 'Deutschland', email: '', phone: '', vat_id: '', register: '', representative: '' }, service: 'HyperLevel', company: 'Kunde GmbH', trial_days: 14, grace_days: 7, retention_days: 30, deletion_notice_days: 14, version: 3, date: '05.10.2026' };
     const out = fillLegal(DEFAULT_LEGAL.avv, vars);

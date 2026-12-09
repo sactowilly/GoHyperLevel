@@ -41,6 +41,13 @@ export interface CloudMe {
   status_url: string;
 }
 
+/** English labels for the legal-document IDs stored by the API. */
+export const CLOUD_LEGAL_LABELS = {
+  agb: 'Terms of service',
+  avv: 'Data processing agreement',
+  datenschutz: 'Privacy policy',
+} as const;
+
 /** Why a customer cancels (keys as the server stores them). */
 export const REASONS: [string, string][] = [
   ['price', 'Too expensive'],

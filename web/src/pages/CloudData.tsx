@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, d } from '../api';
 import { Icon } from '../icons';
 import { Badge, Field, Input, Modal, Select, act, useLoad } from '../ui';
-import type { CloudMe } from './CloudKit';
+import { CLOUD_LEGAL_LABELS, type CloudMe } from './CloudKit';
 
 /** Cloud-Konto → Daten & Konto: export, support access, contracts (AVV) and deleting the account. */
 
@@ -115,7 +115,7 @@ export function CloudData({ me, reload }: { me: CloudMe; reload: () => void }) {
           </a>
         </div>
         <p className="muted small" style={{ marginBottom: 0 }}>
-          Accepted: {(['agb', 'avv', 'datenschutz'] as const).map((k) => (last(k) ? `${k.toUpperCase()} v${last(k)!.version} (${d(last(k)!.at)})` : null)).filter(Boolean).join(' · ') || '–'}
+          Accepted: {(Object.keys(CLOUD_LEGAL_LABELS) as (keyof typeof CLOUD_LEGAL_LABELS)[]).map((k) => (last(k) ? `${CLOUD_LEGAL_LABELS[k]} v${last(k)!.version} (${d(last(k)!.at)})` : null)).filter(Boolean).join(' · ') || '–'}
         </p>
       </div>
 
