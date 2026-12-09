@@ -126,7 +126,7 @@ export const siteCmsModule: Module = {
 
     const titleOf = (c: Coll, it: Item) => display(c.fields.find((x) => x.key === c.settings.title_field), it.data[c.settings.title_field]) || it.slug;
     const uniqueSlug = (cid: string, base: string, except = '') => {
-      const root = slugify(base) || 'eintrag';
+      const root = slugify(base || 'entry');
       let slug = root;
       for (let i = 2; db.get('SELECT id FROM site_items WHERE collection_id = ? AND slug = ? AND id != ?', cid, slug, except); i++) slug = `${root}-${i}`;
       return slug;

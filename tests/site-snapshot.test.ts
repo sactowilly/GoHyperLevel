@@ -59,6 +59,9 @@ describe('site parts of a snapshot', () => {
     expect(part).toHaveLength(1);
     expect(part[0].components.map((c: any) => c.name)).toEqual(['Kopfzeile']);
     expect(part[0].collections[0].items.length).toBeGreaterThan(1);
+    part[0].collections[0].slug = '';
+    part[0].collections[0].name = '';
+    part[0].collections[0].items[0].slug = '';
 
     const made = applySnapshot(t.app, other, snap);
     const nf = made.funnels[0];
@@ -79,6 +82,8 @@ describe('site parts of a snapshot', () => {
     expect(newCol.location_id).toBe(other);
     expect(newCol.funnel_id).toBe(nf.id);
     expect(newCol.id).not.toBe(src.col.id);
+    expect(newCol.slug).toBe('collection');
+    expect(t.app.db.get('SELECT slug FROM site_items WHERE collection_id = ? ORDER BY position LIMIT 1', newCol.id)?.slug).toBe('entry-1');
     expect(blocks[2].url).toBe(`page:${pKontakt.id}`);
 
     // items, settings, redirects
