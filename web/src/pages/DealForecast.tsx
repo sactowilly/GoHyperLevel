@@ -38,7 +38,7 @@ export function DealForecastPanel({ pipelineId }: { pipelineId: string }) {
   const max = Math.max(1, ...(f?.months ?? []).map((m) => m.value));
   const month = (ym: string) => fmtDate(`${ym}-15`, { month: 'short', year: '2-digit' });
   const CARDS: [keyof Forecast['risks'], string][] = [
-    ['overdue', 'Abschluss überfällig'],
+    ['overdue', 'Close date overdue'],
     ['no_close_date', "No close date"],
     ['stale', "No activity for 14 days"],
     ['no_owner', "No owner"],

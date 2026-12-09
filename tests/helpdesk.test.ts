@@ -205,12 +205,15 @@ describe('ticket lifecycle', () => {
     r = await t.api.patch(`/api/tickets/${ticketId}`, { priority: 'raise', owner_id: me });
     expect(r.data.priority).toBe('dringend');
     expect(r.data.owner_name).toBe('Chef');
+    await t.api.patch(`/api/tickets/${ticketId}`, { category: 'Escalation' });
     expect((await t.api.post(`/api/tickets/${ticketId}/notes`, { body: 'Intern: Passwort-Reset prüfen' })).status).toBe(200);
     expect((await t.api.patch(`/api/tickets/${ticketId}`, { status: 'gibt es nicht' })).status).toBe(400);
     expect((await t.api.patch(`/api/tickets/${ticketId}`, { owner_id: 'fremd' })).status).toBe(400);
     const d = await t.api.get(`/api/tickets/${ticketId}`);
     const types = d.data.timeline.map((e: any) => e.type);
     expect(types).toEqual(expect.arrayContaining(['created', 'reply', 'status', 'priority', 'assigned', 'note']));
+    expect(d.data.timeline.find((e: any) => e.type === 'priority').body).toContain('Priority:');
+    expect(d.data.timeline.find((e: any) => e.type === 'field' && e.data.field === 'category').body).toContain('Category:');
     await settle();
     expect(events.some((e) => e.type === 'ticket.status_changed' && e.data.kind === 'waiting' && e.data.ticketId === ticketId)).toBe(true);
     expect(events.some((e) => e.type === 'ticket.assigned' && e.data.ownerId === me)).toBe(true);

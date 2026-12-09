@@ -188,7 +188,7 @@ function Detail({ p, catalogue, onClose, onChanged }: { p: Pick; catalogue: Cata
               className="btn secondary"
               onClick={async () => {
                 try {
-                  save(`board-vorlage-${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'vorlage'}.json`, await api.get(`/api/board-templates/${p.key}/export`));
+                  save(`board-template-${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'template'}.json`, await api.get(`/api/board-templates/${p.key}/export`));
                 } catch (e) {
                   toastError(e);
                 }

@@ -630,13 +630,13 @@ export function ApptDrawer({ id, tz, onClose, onChanged, teamCancel }: { id: str
                   {t(
                     (
                       {
-                        paid: 'Bezahlt',
-                        waived: 'Ohne Zahlung gebucht',
-                        refunded: 'Erstattet',
-                        refund_pending: 'Erstattung offen',
-                        pending: 'Zahlung ausstehend',
+                        paid: 'Paid',
+                        waived: 'Booked without payment',
+                        refunded: 'Refunded',
+                        refund_pending: 'Refund pending',
+                        pending: 'Payment pending',
                       } as Record<string, string>
-                    )[data.payment.status] ?? 'Zahlung',
+                    )[data.payment.status] ?? 'Payment',
                   )}
                   {data.payment.amount_cents ? ` · ${money(data.payment.due_cents ?? data.payment.amount_cents, data.payment.currency)}` : ''}
                 </p>

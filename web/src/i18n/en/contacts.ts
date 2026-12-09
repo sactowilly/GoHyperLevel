@@ -169,10 +169,6 @@ export default {
   'keine Daten': 'no data',
 
 
-  'Letzte Zufriedenheit (CSAT)': 'Latest satisfaction (CSAT)',
-  'Letzter NPS': 'Latest NPS',
-
-
   '({n} offen)': '({n} open)',
   'Keine Tickets.': 'No tickets.',
   Umfragen: 'Surveys',

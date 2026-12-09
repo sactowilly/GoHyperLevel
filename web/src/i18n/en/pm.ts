@@ -752,7 +752,6 @@ export default {
   'Für dieses Projekt ist kein Budget festgelegt. Das macht die Leitung.': 'No budget is set for this project. Managers do that.',
 
 
-  Überschritten: 'Exceeded',
 
   // PmProfit.tsx – profitability, budgets, retainers, cost rates
   Rentabilität: 'Profitability',

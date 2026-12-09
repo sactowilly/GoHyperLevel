@@ -409,7 +409,7 @@ const steps = (): StepDef[] => [
         }
         if (!list.length) lines.push('_No steps._', '');
         else {
-          lines.push('| # | Schritt | Art | Adresse |', '| --- | --- | --- | --- |');
+          lines.push('| # | Step | Type | Address |', '| --- | --- | --- | --- |');
           list.forEach((s, i) => lines.push(`| ${i + 1} | ${cell(s.name)} | ${cell(String(s.type ?? '').replace(/_/g, ' '))} | ${cell(s.url) || '–'} |`));
           lines.push('');
         }

@@ -66,7 +66,7 @@ describe('Stripe signature and line items', () => {
     expect(verifyStripeSignature(body, header, WHSEC, 300, now)).toEqual({ ok: true, t: now });
     expect(verifyStripeSignature(body, header, 'whsec_other', 300, now).ok).toBe(false);
     expect(verifyStripeSignature(body + ' ', header, WHSEC, 300, now).ok).toBe(false);
-    expect(verifyStripeSignature(body, header, WHSEC, 300, now + 301)).toEqual({ ok: false, reason: 'Zeitstempel zu alt' });
+    expect(verifyStripeSignature(body, header, WHSEC, 300, now + 301)).toEqual({ ok: false, reason: 'Timestamp is too old' });
     expect(verifyStripeSignature(body, header, WHSEC, 300, now + 299).ok).toBe(true);
     expect(verifyStripeSignature(body, undefined, WHSEC, 300, now).ok).toBe(false);
     expect(verifyStripeSignature(body, `t=${now}`, WHSEC, 300, now).ok).toBe(false);

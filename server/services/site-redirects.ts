@@ -142,7 +142,7 @@ export function parseRuleLines(text: string): { rules: { source: string; target:
       try {
         rules.push({ source: cleanSource(parts[0]).source, target: cleanTarget(parts[1]), code });
       } catch (e) {
-        errors.push(`Zeile ${i + 1}: ${(e as Error).message}`);
+        errors.push(`Row ${i + 1}: ${(e as Error).message}`);
       }
     });
   return { rules, errors };

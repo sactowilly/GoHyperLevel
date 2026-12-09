@@ -115,7 +115,6 @@ export default {
   'Neuer Smart Tag': 'New smart tag',
   Hinzufügen: 'Add',
   // forecast and risks (pages/DealForecast.tsx)
-  'Abschluss überfällig': 'Close date passed',
 
   'Prognose & Risiken': 'Forecast & risks',
   '{n} offen · {v} · gewichtet {w}': '{n} open · {v} · weighted {w}',

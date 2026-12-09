@@ -128,7 +128,7 @@ registerReviewAdapter({
       const created = iso(r?.created_time);
       reviews.push({
         externalId: story || sha256(`${r?.reviewer?.id ?? ''}|${created ?? ''}|${r?.review_text ?? ''}`).slice(0, 40),
-        author: clip(r?.reviewer?.name, 200) || 'Facebook-Nutzer',
+        author: clip(r?.reviewer?.name, 200) || 'Facebook user',
         rating: stars(r?.rating) ?? (rec === true ? 5 : rec === false ? 1 : null),
         recommend: rec,
         text: clip(r?.review_text, 5000),
@@ -176,7 +176,7 @@ registerReviewAdapter({
     const j = must(await ctx.http(`${TP}/business-units/${encodeURIComponent(unit)}/reviews?perPage=100&orderBy=createdat.desc`, h), 'Trustpilot');
     const reviews: ReviewIn[] = (Array.isArray(j?.reviews) ? j.reviews : []).map((r: any) => ({
       externalId: String(r.id),
-      author: clip(r?.consumer?.displayName, 200) || 'Trustpilot-Nutzer',
+      author: clip(r?.consumer?.displayName, 200) || 'Trustpilot user',
       rating: stars(r?.stars),
       title: clip(r?.title, 300),
       text: clip(r?.text, 5000),
@@ -246,7 +246,7 @@ registerReviewAdapter({
     const j = must(await ctx.http(`${base}/reviews?limit=20&sort_by=newest`, h), 'Yelp');
     const reviews: ReviewIn[] = (Array.isArray(j?.reviews) ? j.reviews : []).map((r: any) => ({
       externalId: String(r.id),
-      author: clip(r?.user?.name, 200) || 'Yelp-Nutzer',
+      author: clip(r?.user?.name, 200) || 'Yelp user',
       authorUrl: https(r?.user?.profile_url),
       rating: stars(r?.rating),
       text: clip(r?.text, 5000),

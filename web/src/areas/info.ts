@@ -75,12 +75,12 @@ export const AREA_DESC: Record<string, string> = {
 export const AREA_BADGE: Record<string, string> = { 'ai-studio': 'Beta' };
 
 export const AREA_KEYWORDS: Record<string, string> = {
-  'ai-studio': 'App-Builder Lovable Bolt Vibe-Coding React Website KI Claude OpenAI OpenRouter BYOK veröffentlichen', // i18n-ignore
+  'ai-studio': 'app builder Lovable Bolt vibe coding React website AI Claude OpenAI OpenRouter BYOK publish', // i18n-ignore
   opportunities: 'Opportunities Pipeline Verkaufschancen', // i18n-ignore
-  conversations: 'Posteingang Inbox Nachrichten', // i18n-ignore
-  funnels: 'Website Landingpage Seiten', // i18n-ignore
+  conversations: 'inbox messages', // i18n-ignore
+  funnels: 'website landing pages', // i18n-ignore
   workflows: 'Automation Workflow', // i18n-ignore
-  invoices: 'Angebot Gutschrift Rechnung', // i18n-ignore
+  invoices: 'quotes credit notes invoices', // i18n-ignore
   pm: 'Projektplanung Gantt', // i18n-ignore
   project: 'Projekt Firma', // i18n-ignore
   social: 'Social Planner Instagram Facebook LinkedIn', // i18n-ignore

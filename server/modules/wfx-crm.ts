@@ -510,7 +510,7 @@ export function crmActions(app: App): ActionDef[] {
       doc: 'Add line items with a name, quantity, net price (€), and tax rate (blank uses the sub-account default). Invoice numbers come from the invoice counter. “Send” emails or texts a link; online payment is available with Stripe. The action provides {{var.invoice_url}}, {{var.invoice_number}}, and {{var.invoice_id}}.',
       keywords: 'invoice quote payment send',
       fields: [
-        { key: 'kind', label: 'Art', type: 'select', options: [['invoice', "Invoice"], ['estimate', "Quote"]], default: 'invoice' },
+        { key: 'kind', label: 'Type', type: 'select', options: [['invoice', "Invoice"], ['estimate', "Quote"]], default: 'invoice' },
         { key: 'title', label: "Title", type: 'text', placeholder: 'Consulting for {{contact.company}}' },
         { key: 'rows', label: 'Line items', type: 'rows', addLabel: '+ Line item', rows: [{ key: 'name', label: 'Name', type: 'text' }, { key: 'qty', label: 'Quantity', type: 'number', default: 1 }, { key: 'price', label: "Net price (€)", type: 'text' }, { key: 'tax', label: 'Tax %', type: 'text' }] },
         { key: 'due_days', label: 'Payment due in (days)', type: 'number' },
@@ -579,7 +579,7 @@ export function crmActions(app: App): ActionDef[] {
       out.vars = { ...(out.vars ?? {}), payment_url: url };
       if (step.send) {
         const vv = { ...vars, var: { ...(vars.var ?? {}), payment_url: url } };
-        const m = await sendToContact(app, loc, { contactId: run.contact_id, channel: step.channel === 'sms' ? 'sms' : 'email', subject: "Payment link", body: render(String(step.message ?? 'You can pay here: {{var.payment_url}}'), vv), source: 'Payment link' });
+        const m = await sendToContact(app, loc, { contactId: run.contact_id, channel: step.channel === 'sms' ? 'sms' : 'email', subject: "Payment link", body: render(String(step.message ?? 'You can pay here: {{var.payment_url}}'), vv), source: 'Zahlungslink' });
         if (m.status === 'failed') throw new Error(m.error);
       }
       out.result = `Payment link created${step.send ? ' and sent' : ''}`;

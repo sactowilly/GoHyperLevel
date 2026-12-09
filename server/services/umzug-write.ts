@@ -597,7 +597,7 @@ export class Writer {
         else subject = out.text;
       }
     }
-    if (unknownTags.size) this.env.warn(`Vorlage „${clip(rec.name, 60)}“: Platzhalter ohne Entsprechung bleiben stehen: ${[...unknownTags].slice(0, 5).join(', ')}`);
+    if (unknownTags.size) this.env.warn(`Template “${clip(rec.name, 60)}”: unmatched placeholders were left in place: ${[...unknownTags].slice(0, 5).join(', ')}`);
     const isHtml = /<[a-z][\s\S]*>/i.test(html);
     if (isHtml && !html.includes(UNSUB_TOKEN) && /<\/body>/i.test(html)) this.env.warn(`Template “${clip(rec.name, 60)}” has no unsubscribe link. HyperLevel adds a footer when sending.`);
     const row = { name: clip(rec.name, 200) || "Template", channel: 'email', subject: clip(subject, 300), body: html || clip(rec.text, 200_000), is_html: isHtml ? 1 : 0, body_text: clip(rec.text || (isHtml ? stripHtml(html) : ''), 100_000), updated_at: now() };

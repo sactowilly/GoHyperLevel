@@ -7,6 +7,22 @@ This guide runs a disposable, fictional demo on your laptop. It does not publish
 - Windows with PowerShell
 - Git
 - Node.js 22.13 or later
+- Docker Desktop (for the container install below)
+
+## Local Docker demo
+
+The laptop demo currently runs from the repository Dockerfile at [http://127.0.0.1:4703](http://127.0.0.1:4703). It is bound to localhost, so it is not public. Sign in with `demo@example.com` / `demo1234`. The demo uses fictional records and logs outbound messages and payment actions instead of sending them.
+
+To rebuild it after code changes while keeping the demo database, run these commands in PowerShell from the repository folder:
+
+```powershell
+docker build -t gohyperlevel-laptop:english .
+docker stop gohyperlevel-laptop-demo
+docker rm gohyperlevel-laptop-demo
+docker run -d --name gohyperlevel-laptop-demo --restart unless-stopped -p 127.0.0.1:4703:4700 -e PGHL_BASE_URL=http://127.0.0.1:4703 -v gohyperlevel-laptop-demo-data-20261208:/data gohyperlevel-laptop:english
+```
+
+Check [http://127.0.0.1:4703/healthz](http://127.0.0.1:4703/healthz); the container also reports its health to Docker. The named volume preserves the fictional demo data across image rebuilds. To start over, remove that volume only after stopping and removing the demo container.
 
 ## First run
 

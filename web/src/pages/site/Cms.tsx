@@ -18,7 +18,7 @@ const FIELD_LABEL: Record<string, string> = {
   phone: "Phone",
   date: "Date",
   bool: "Yes/No",
-  select: 'Auswahl',
+  select: 'Dropdown',
   tags: "Tags",
   product: "Product (buy button)",
   rating: "Rating (1–5 stars)",

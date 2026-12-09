@@ -87,7 +87,7 @@ interface Meta {
   limits: { depth: number; nodes: number };
 }
 
-const FIELD_LABEL: Record<string, string> = { first_name: "First name", last_name: "Last name", email: 'E-Mail', phone: "Phone", company: "Company", address: "Address", city: 'Ort', postal_code: "Postcode", country: "Country", website: 'Website', source: 'Quelle', assigned_to: 'Zuständig', date_of_birth: "Birthday" };
+const FIELD_LABEL: Record<string, string> = { first_name: "First name", last_name: "Last name", email: 'Email', phone: "Phone", company: "Company", address: "Address", city: 'City', postal_code: "Postcode", country: "Country", website: 'Website', source: 'Source', assigned_to: 'Assigned to', date_of_birth: "Birthday" };
 const OPS: [string, string][] = [['eq', 'ist'], ['neq', "is not"], ['contains', 'enthält'], ['not_contains', "does not contain"], ['starts', "starts with"], ['empty', "is empty"], ['not_empty', "is filled in"], ['gt', "greater than"], ['lt', "less than"], ['gte', 'mindestens'], ['lte', 'höchstens'], ['before', "before (date)"], ['after', "after (date)"]];
 
 function Days({ value, onChange, optional, label }: { value: any; onChange: (v: any) => void; optional?: boolean; label?: string }) {

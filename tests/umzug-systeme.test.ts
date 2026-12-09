@@ -161,7 +161,7 @@ describe('systeme.io: import', () => {
     expect(rows[1].body).toBe('');
     const w = imported.warnings.join('\n');
     expect(w).toContain('built in the visual editor');
-    expect(w).toContain('Platzhalter ohne Entsprechung');
+    expect(w).toContain('unmatched placeholders were left in place');
   });
 
   it('builds workflow drafts from the e-mail campaign and the automation rules', () => {
@@ -193,6 +193,7 @@ describe('systeme.io: import', () => {
     const page = h.one("SELECT * FROM wiki_pages WHERE location_id = ? AND title = 'Funnels from systeme.io'");
     expect(page.space_id).toBe(space.id);
     expect(page.body).toContain('## Webinar-Funnel');
+    expect(page.body).toContain('| # | Step | Type | Address |');
     expect(page.body).toContain('| 1 | Anmeldung | squeeze | https://meinshop.systeme.io/webinar-anmeldung |');
     expect(page.body).toContain('## Alter Funnel (inaktiv)');
     expect(page.created_by_name).toBe('Migration (systeme.io)');

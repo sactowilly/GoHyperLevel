@@ -462,7 +462,7 @@ export function registerUndoEntities(app: App) {
       title: (r) => String(r.name),
       contactCol: null,
       volatile: ['updated_at', 'views'],
-      fields: { name: F('Name'), slug: F("Address"), blocks: F('Inhalt', count("Blocks")), seo: F('SEO', 'json') },
+      fields: { name: F('Name'), slug: F("Address"), blocks: F('Content', count("Blocks")), seo: F('SEO', 'json') },
     }),
   );
   undo.track({ method: 'PATCH', pattern: '/api/funnels/:id', entity: 'funnel' });

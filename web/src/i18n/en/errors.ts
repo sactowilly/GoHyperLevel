@@ -35,8 +35,6 @@ export default {
   // generic
   'Nicht gefunden': 'Not found',
   'Interner Fehler': 'Internal error',
-  'Interner Fehler (Request-ID {id})': 'Internal error (request ID {id})',
-  'Fehler {id}': 'Error {id}',
   'Diesen Eintrag gibt es schon': 'This entry already exists',
   'Der verknüpfte Datensatz existiert nicht (mehr)': 'The linked record does not exist (any more)',
   'Ungültiger Wert': 'Invalid value',

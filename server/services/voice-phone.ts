@@ -311,7 +311,7 @@ export class PhoneSession {
     m.llm_ms = Math.max(0, this.now() - tText);
     this.busy = false;
     if (this.phase !== 'live') return;
-    if (!reply) return void this.degradeNow('', 'Antwort des Agenten fehlt');
+    if (!reply) return void this.degradeNow('', 'The agent did not return a response');
     await this.deliver(reply, { metrics: m, stoppedAt });
     if (this.phase === 'live' && !this.busy && this.queued) {
       const q = this.queued;

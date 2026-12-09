@@ -12,8 +12,8 @@ export type Band = 'green' | 'yellow' | 'red';
 export const SIGNAL_LABELS: Record<HealthSignal, string> = {
   open_tickets: "Open tickets",
   overdue_tickets: "Overdue tickets (SLA)",
-  csat: 'Letzte Zufriedenheit (CSAT)',
-  nps: 'Letzter NPS',
+  csat: 'Latest satisfaction (CSAT)',
+  nps: 'Latest NPS',
   activity: "Days since last activity",
   overdue_invoices: "Overdue invoices",
   deals: "Deal status",
@@ -26,7 +26,7 @@ export interface HealthConfig {
   /** Score from which the light is green / yellow (below = red). */
   green: number;
   yellow: number;
-  /** A drop by this many points also counts as "gesunken" (besides a worse colour). */
+  /** A drop by this many points also counts as a decline (besides a worse color). */
   drop_points: number;
   /** After this many days without activity the activity signal is 0. */
   activity_days: number;
@@ -62,9 +62,9 @@ export function cleanHealthConfig(b: any, cur: HealthConfig): HealthConfig {
     out[k] = v;
   };
   range('green', 1, 100, "Green from");
-  range('yellow', 0, 99, 'Gelb ab');
-  range('drop_points', 1, 100, 'Abfall in Punkten');
-  range('activity_days', 8, 3650, 'Tage ohne Aktivität');
+  range('yellow', 0, 99, 'Amber from');
+  range('drop_points', 1, 100, 'Point decline');
+  range('activity_days', 8, 3650, 'Days without activity');
   if (out.yellow >= out.green) throw bad("“Amber from” must be lower than “Green from”");
   if (!HEALTH_SIGNALS.some((k) => out.weights[k] > 0)) throw bad("At least one signal needs a weight");
   return out;

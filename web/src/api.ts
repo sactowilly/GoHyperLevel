@@ -105,7 +105,7 @@ export const ago = (s?: string | null) => {
   return t('vor {n} T.', { n: Math.round(m / 1440) });
 };
 
-const MSG_STATUS: Record<string, string> = { queued: 'wartet', sent: 'gesendet', delivered: 'zugestellt', read: 'gelesen', logged: "saved (not sent)", failed: 'fehlgeschlagen', bounced: 'unzustellbar', complained: "marked as spam", received: 'empfangen', draft: 'Entwurf', spam: "spam (blocked)",
+const MSG_STATUS: Record<string, string> = { queued: 'queued', sent: 'sent', delivered: 'delivered', read: 'read', logged: "saved (not sent)", failed: 'failed', bounced: 'bounced', complained: "marked as spam", received: 'received', draft: 'Draft', spam: "spam (blocked)",
   // calls (channel "call")
-  initiated: "connecting", ringing: 'klingelt', 'in-progress': 'läuft', completed: 'angenommen', missed: 'verpasst', voicemail: 'Voicemail', busy: 'besetzt', 'no-answer': "no answer", canceled: 'abgebrochen' };
+  initiated: "connecting", ringing: 'ringing', 'in-progress': 'in progress', completed: 'answered', missed: 'missed', voicemail: 'Voicemail', busy: 'busy', 'no-answer': "no answer", canceled: 'canceled' };
 export const msgStatus = (s: string) => (MSG_STATUS[s] ? t(MSG_STATUS[s]) : s);

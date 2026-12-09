@@ -443,7 +443,7 @@ export function updateTicket(app: App, locationId: string, ticketId: string, pat
   if (patch.description !== undefined) upd.description = str(patch.description, "Description", { max: 50_000 });
   if (patch.category !== undefined) {
     const c = str(patch.category, "Category", { max: 60 });
-    if (c !== t.category) (upd.category = c), events.push(['field', `Kategorie: ${c || '–'}`, { field: 'category', from: t.category, to: c }]);
+    if (c !== t.category) (upd.category = c), events.push(['field', `Category: ${c || '–'}`, { field: 'category', from: t.category, to: c }]);
   }
   if (patch.tags !== undefined) upd.tags = cleanTags(patch.tags);
   if (patch.due_at !== undefined) upd.due_at = cleanDue(patch.due_at);
@@ -511,7 +511,7 @@ export function updateTicket(app: App, locationId: string, ticketId: string, pat
         if (!t.first_response_at) Object.assign(upd, { first_response_due_at: d.first_response_due_at, first_response_warn_at: d.first_response_warn_at, sla_first_state: '' });
         if (!t.resolved_at && !t.closed_at) Object.assign(upd, { resolution_due_at: d.resolution_due_at, resolution_warn_at: d.resolution_warn_at, sla_resolution_state: '' });
       }
-      events.push(['priority', `Priorität: ${t.priority} → ${p}`, { from: t.priority, to: p }]);
+      events.push(['priority', `Priority: ${t.priority} → ${p}`, { from: t.priority, to: p }]);
     }
   }
 

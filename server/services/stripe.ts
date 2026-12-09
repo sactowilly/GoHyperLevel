@@ -79,8 +79,8 @@ export type SignatureCheck = { ok: true; t: number } | { ok: false; reason: stri
  * endpoint's signing secret, constant-time compare, timestamp at most `toleranceSec` away.
  */
 export function verifyStripeSignature(rawBody: string, header: string | undefined, secret: string, toleranceSec = 300, nowSec = Math.floor(Date.now() / 1000)): SignatureCheck {
-  if (!header) return { ok: false, reason: 'Stripe-Signature fehlt' };
-  if (!secret) return { ok: false, reason: 'Kein Signing-Secret hinterlegt' };
+  if (!header) return { ok: false, reason: 'Stripe-Signature header is missing' };
+  if (!secret) return { ok: false, reason: 'Signing secret is not configured' };
   let t = NaN;
   const sigs: string[] = [];
   for (const part of header.split(',')) {
@@ -91,8 +91,8 @@ export function verifyStripeSignature(rawBody: string, header: string | undefine
     if (k === 't') t = Number(v);
     else if (k === 'v1') sigs.push(v);
   }
-  if (!Number.isInteger(t) || t <= 0) return { ok: false, reason: 'Zeitstempel fehlt' };
-  if (!sigs.length) return { ok: false, reason: 'Keine v1-Signatur' };
+  if (!Number.isInteger(t) || t <= 0) return { ok: false, reason: 'Timestamp is missing' };
+  if (!sigs.length) return { ok: false, reason: 'No v1 signature was provided' };
   const expected = createHmac('sha256', secret).update(`${t}.${rawBody}`, 'utf8').digest();
   const match = sigs.some((s) => {
     if (!/^[0-9a-f]{64}$/i.test(s)) return false;
@@ -100,7 +100,7 @@ export function verifyStripeSignature(rawBody: string, header: string | undefine
     return got.length === expected.length && timingSafeEqual(got, expected);
   });
   if (!match) return { ok: false, reason: 'Signature does not match' };
-  if (Math.abs(nowSec - t) > toleranceSec) return { ok: false, reason: 'Zeitstempel zu alt' };
+  if (Math.abs(nowSec - t) > toleranceSec) return { ok: false, reason: 'Timestamp is too old' };
   return { ok: true, t };
 }
 

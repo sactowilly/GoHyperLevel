@@ -137,7 +137,7 @@ function StatusIcon({ status }: { status: string }) {
 /** Where a conversation came from (the history list). */
 const SOURCE_LABEL: Record<string, string> = { workflow: "workflow", schedule: "Schedule", inbound: "Auto-reply", mobile: 'App', mcp: 'MCP', focus: "Focus" };
 
-const STATUS_TEXT: Record<string, string> = { running: "running …", ok: 'erledigt', error: "Error", blocked: "blocked (read only)", rejected: 'abgelehnt', deferred: "awaiting approval", pending: 'offen' };
+const STATUS_TEXT: Record<string, string> = { running: "running …", ok: 'done', error: "Error", blocked: "blocked (read only)", rejected: 'rejected', deferred: "awaiting approval", pending: 'open' };
 
 /** "query: Max · limit: 5" – the first few argument values. */
 function argSummary(args?: Record<string, unknown>) {

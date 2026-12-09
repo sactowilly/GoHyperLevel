@@ -96,7 +96,7 @@ export const openaiAdapter: Adapter = {
       };
       const r = await ctx.fetch(`${b}/audio/speech`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(body), timeoutMs: 120_000, maxBytes: 60 * 1024 * 1024 });
       ensureOk(r, 'OpenAI');
-      return { status: 'done', outputs: [{ data: r.body, mime: 'audio/mpeg' }], cost: { amount: text.length, unit: 'Zeichen' } };
+      return { status: 'done', outputs: [{ data: r.body, mime: 'audio/mpeg' }], cost: { amount: text.length, unit: 'characters' } };
     }
     if (ctx.capability === 'stt') {
       if (!ctx.input.audio) throw new ProviderError("Please give an audio or video file");

@@ -403,7 +403,7 @@ function checkValue(fl: AiField, raw: unknown, where: string, env: CheckEnv, sib
       return raw.slice(0, 50).map((row: any, i) => {
         const out: Record<string, unknown> = {};
         for (const col of fl.rows ?? []) {
-          const v = checkValue({ ...col, required: false }, row?.[col.key], `${label}, Zeile ${i + 1}`, env, out, errors, warnings);
+          const v = checkValue({ ...col, required: false }, row?.[col.key], `${label}, row ${i + 1}`, env, out, errors, warnings);
           if (v !== null) out[col.key] = v;
         }
         return out;

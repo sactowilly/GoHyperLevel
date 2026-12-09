@@ -286,8 +286,8 @@ const BUGS: ReportSource = {
   countLabel: "Number of reports",
   fields: [
     ...common,
-    { key: 'kind', label: 'Art', type: 'enum', sql: 'f.kind', options: { bug: "Error", question: "Question", auto: "Captured automatically" } },
-    { key: 'severity', label: "Severity", type: 'enum', sql: 'f.severity', options: { gering: "Minor", mittel: "Annoying", hoch: 'Blockiert', kritisch: "Critical" }, empty: '–' },
+    { key: 'kind', label: 'Type', type: 'enum', sql: 'f.kind', options: { bug: "Error", question: "Question", auto: "Captured automatically" } },
+    { key: 'severity', label: "Severity", type: 'enum', sql: 'f.severity', options: { gering: "Minor", mittel: "Annoying", hoch: 'Blocked', kritisch: "Critical" }, empty: '–' },
     { key: 'occurrences', label: "Occurrences", type: 'number', sql: 'f.occurrences', format: 'number' },
     { key: 'reporters', label: "Affected users", type: 'number', sql: '(SELECT COUNT(*) FROM feedback_links x WHERE x.feedback_id = f.id)', format: 'number' },
   ],

@@ -250,7 +250,7 @@ export function chaptersText(ch: { time: string; title: string }[]): string {
 }
 
 export function youtubeDescription(c: Record<string, any>): string {
-  return [c.intro, c.chapters?.length ? `Kapitel:\n${chaptersText(c.chapters)}` : '', (c.hashtags ?? []).join(' ')].filter(Boolean).join('\n\n');
+  return [c.intro, c.chapters?.length ? `Chapters:\n${chaptersText(c.chapters)}` : '', (c.hashtags ?? []).join(' ')].filter(Boolean).join('\n\n');
 }
 
 /** Plain text of a piece (copy button, documents, social posts). */
@@ -259,7 +259,7 @@ export function asText(kind: RecycleKind, c: Record<string, any>): string {
     case 'blog':
       return `# ${c.title}\n\n${c.markdown}`;
     case 'newsletter':
-      return [`Betreff: ${c.subject}`, c.headline, c.intro, ...(c.takeaways ?? []).map((t: any, i: number) => `${i + 1}. ${t.title}: ${t.text}`)].filter(Boolean).join('\n\n');
+      return [`Subject: ${c.subject}`, c.headline, c.intro, ...(c.takeaways ?? []).map((t: any, i: number) => `${i + 1}. ${t.title}: ${t.text}`)].filter(Boolean).join('\n\n');
     case 'linkedin':
     case 'facebook':
       return c.text;
@@ -270,7 +270,7 @@ export function asText(kind: RecycleKind, c: Record<string, any>): string {
     case 'youtube':
       return `${(c.titles ?? []).map((t: string, i: number) => `${i + 1}. ${t}`).join('\n')}\n\n${youtubeDescription(c)}`;
     case 'shownotes':
-      return [c.title, c.summary, c.chapters?.length ? `Kapitel:\n${chaptersText(c.chapters)}` : '', c.key_points?.length ? `Kernaussagen:\n${c.key_points.map((p: string) => `• ${p}`).join('\n')}` : '', c.quotes?.length ? `Zitate:\n${c.quotes.map((q: string) => `„${q}“`).join('\n')}` : ''].filter(Boolean).join('\n\n');
+      return [c.title, c.summary, c.chapters?.length ? `Chapters:\n${chaptersText(c.chapters)}` : '', c.key_points?.length ? `Key points:\n${c.key_points.map((p: string) => `• ${p}`).join('\n')}` : '', c.quotes?.length ? `Quotes:\n${c.quotes.map((q: string) => `“${q}”`).join('\n')}` : ''].filter(Boolean).join('\n\n');
     case 'community':
       return `${c.title}\n\n${c.body}`;
     case 'lesson':

@@ -179,7 +179,7 @@ describe('forms, Double-Opt-in and the confirmation page', () => {
 
     const done = await t.api.raw(path, { method: 'POST', headers: { 'user-agent': UA } });
     expect(done.status).toBe(200);
-    expect(await done.text()).toContain('Danke, das hat geklappt');
+    expect(await done.text()).toContain('Your sign-up is confirmed');
     await flush();
     const v = await consent(contactId);
     expect(v.channels.email).toMatchObject({ status: 'confirmed', legacy: false });
@@ -189,7 +189,7 @@ describe('forms, Double-Opt-in and the confirmation page', () => {
     expect(seen.find((s) => s.type === 'consent.confirmed')?.data).toMatchObject({ contactId, channel: 'email', purposes: ['newsletter'], doi: true });
     // Confirming twice is harmless.
     const twice = await t.api.raw(path, { method: 'POST' });
-    expect(await twice.text()).toContain('Danke, das hat geklappt');
+    expect(await twice.text()).toContain('Your sign-up is confirmed');
     expect(t.app.db.all(`SELECT id FROM consent_events WHERE contact_id = ? AND action = 'confirmed'`, contactId)).toHaveLength(1);
     // The timeline has it.
     expect((await t.api.get(`/api/contacts/${contactId}`)).data.activities.some((a: any) => a.type === 'consent.confirmed')).toBe(true);
@@ -247,8 +247,8 @@ describe('forms, Double-Opt-in and the confirmation page', () => {
     await t.app.services.consent.tick();
     const rem = mailTo(cid, 'Double-Opt-in reminder');
     expect(rem).toHaveLength(1);
-    expect(rem[0].subject).toMatch(/^Erinnerung: /);
-    expect(rem[0].body).toContain('Erinnerung');
+    expect(rem[0].subject).toMatch(/^Reminder: /);
+    expect(rem[0].body).toContain('quick reminder');
     expect((await t.api.get(`/api/contacts/${cid}`)).data.activities.some((a: any) => a.type === 'consent.reminded')).toBe(true);
 
     // The request runs out: events, status, timeline, and a message on the page.
@@ -371,12 +371,12 @@ describe('send gate: campaigns and workflows', () => {
     };
     const ok = await csat('ok');
     expect(ok.r.status).toBe('logged');
-    const m = t.app.db.get<any>(`SELECT purpose, consent_basis, body FROM messages WHERE contact_id = ? AND source = 'Zufriedenheit (CSAT)'`, ids.ok)!;
+    const m = t.app.db.get<any>(`SELECT purpose, consent_basis, body FROM messages WHERE contact_id = ? AND source = 'Customer satisfaction (CSAT)'`, ids.ok)!;
     expect(m).toMatchObject({ purpose: 'marketing', consent_basis: 'confirmed' });
     for (const who of ['weg', 'dnd']) {
       const { r, ticket } = await csat(who);
       expect(r, who).toMatchObject({ status: 'skipped', reason: who === 'dnd' ? expect.stringContaining('Do not disturb') : 'Consent revoked' });
-      expect(t.app.db.get<any>(`SELECT COUNT(*) AS n FROM messages WHERE contact_id = ? AND source = 'Zufriedenheit (CSAT)'`, ids[who])!.n).toBe(0);
+      expect(t.app.db.get<any>(`SELECT COUNT(*) AS n FROM messages WHERE contact_id = ? AND source = 'Customer satisfaction (CSAT)'`, ids[who])!.n).toBe(0);
       // Not counted as asked: a later consent lets it go out by hand.
       expect(t.app.db.get<any>('SELECT csat_sent_at FROM tickets WHERE id = ?', ticket)!.csat_sent_at).toBeNull();
     }
@@ -442,7 +442,7 @@ describe('unsubscribe and the preference centre', () => {
     const mail = composeEmail({ body: 'Hallo', unsubUrl: 'https://crm.de/u/1', prefsUrl: url, company: 'Firma' });
     expect(mail.html).toContain(`<a href="${url}"`);
     expect(mail.html).toMatch(/Settings<\/a> · <a href="https:\/\/crm\.de\/u\/1"[^>]*>Unsubscribe<\/a>/);
-    expect(mail.text).toContain(`Settings: ${url}`);
+    expect(mail.text).toContain(`Preferences: ${url}`);
     // A hand-built footer can use %%preferences_url%%.
     expect(composeEmail({ body: '<html><body><a href="%%preferences_url%%">x</a> <a href="%%unsubscribe_url%%">y</a></body></html>', isHtml: true, unsubUrl: 'https://crm.de/u/1', prefsUrl: url, company: 'F' }).html).toContain(`href="${url}"`);
     // Without the consent module's link the token falls back to the unsubscribe link, plain mails stay as they were.
@@ -475,7 +475,7 @@ describe('unsubscribe and the preference centre', () => {
     expect(v.channels.sms.status).toBe('revoked');
     const ev = v.events.find((e: any) => e.source_kind === 'preferences' && e.action === 'granted');
     expect(ev).toMatchObject({ purpose: 'newsletter', actor: 'contact' });
-    expect(ev.text).toContain('Newsletter');
+    expect(ev.text).toContain('newsletter');
     // And out again, then "alles abbestellen".
     await t.api.raw(path, { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'do=save' });
     expect((await consent(c.id)).channels.email.purposes.newsletter.status).toBe('revoked');
@@ -517,7 +517,7 @@ describe('proof export', () => {
     expect(proof.contact.name).toBe('Paula Beweis');
     expect(proof.events).toHaveLength(2);
     expect(proof.status.email.status).toBe('revoked');
-    expect(proof.note).toContain('Art. 7');
+    expect(proof.note).toContain('Article 7');
 
     const exp = JSON.parse(await (await t.api.raw(`/api/contacts/${c.id}/privacy-export`, { headers })).text());
     expect(Object.keys(exp.data)).toEqual(expect.arrayContaining(['consent_events', 'Consent record (summary)']));
@@ -592,7 +592,7 @@ describe('imports and the API', () => {
 describe('settings and overview', () => {
   it('validates the settings and counts the states', async () => {
     expect((await t.api.put('/api/consent/settings', { policy: 'egal' })).status).toBe(400);
-    const s = (await t.api.put('/api/consent/settings', { policy: 'confirmed', doi: { reminder_hours: 12 } })).data.settings;
+    const s = (await t.api.put('/api/consent/settings', { policy: 'confirmed', doi: { reminder_hours: 12, expiry_hours: 168 } })).data.settings;
     expect(s).toMatchObject({ policy: 'confirmed', policy_changed_at: expect.any(String) });
     expect(s.doi.reminder_hours).toBe(12);
     expect(s.doi.expiry_hours).toBe(168);

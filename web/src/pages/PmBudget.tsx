@@ -40,7 +40,7 @@ export interface BudgetStatus {
 export const STATE_TEXT: Record<string, string> = {
   ok: "On track",
   warn: "Threshold reached",
-  over: 'Überschritten',
+  over: 'Over budget',
   none: '',
 };
 export const hoursText = (h: number | null | undefined) => {

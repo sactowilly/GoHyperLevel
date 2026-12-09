@@ -164,7 +164,7 @@ export function checkBlock(raw: any, env: BlockEnv, where: string): CheckedBlock
           errors.push(`${where} (${type}) item ${i + 1}: must be an object`);
           return o;
         }
-        for (const [k, s] of Object.entries(spec.items!.fields)) field(k, s, it[k], `${where} (${type}) Eintrag ${i + 1}`, o);
+        for (const [k, s] of Object.entries(spec.items!.fields)) field(k, s, it[k], `${where} (${type}) item ${i + 1}`, o);
         const extra = Object.keys(it).filter((k) => !(k in spec.items!.fields));
         if (extra.length) warnings.push(`${where} (${type}) item ${i + 1}: unknown fields removed: ${extra.join(', ')}`);
         return o;
@@ -218,7 +218,7 @@ export function checkSection(raw: any, env: BlockEnv, where: string, known?: Set
   if (rawRows.length > SECTION_LIMITS.rowsPerSection) errors.push(`${where}: at most ${SECTION_LIMITS.rowsPerSection} rows`);
   const rows: CheckedSection['rows'] = [];
   rawRows.slice(0, SECTION_LIMITS.rowsPerSection).forEach((r, ri) => {
-    const at = rawRows.length > 1 ? `${where} Zeile ${ri + 1}` : where;
+    const at = rawRows.length > 1 ? `${where} row ${ri + 1}` : where;
     const cols = (r as any)?.columns;
     if (!Array.isArray(cols) || !cols.length || cols.some((c: unknown) => !Array.isArray(c))) return void errors.push(`${at}: “columns” must be a list of columns, and each column must be a list of blocks: [[…], […]]`);
     const layout = String((r as any)?.layout ?? (cols.length === 1 ? '1' : cols.length === 2 ? '2' : cols.length === 3 ? '3' : '4'));

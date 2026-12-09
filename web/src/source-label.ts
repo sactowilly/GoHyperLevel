@@ -3,6 +3,8 @@ const ENGLISH_SOURCE_LABELS: Record<string, string> = {
   'E-Mail': 'Email',
   eingehend: 'Inbound',
   'KI-Assistent': 'AI assistant',
+  'KI-Buchung': 'AI booking',
+  Zahlungslink: 'Payment link',
   'Live-Chat': 'Live chat',
   'Google Lead-Formular': 'Google lead form',
   'Affiliate-Programm': 'Affiliate program',

@@ -16,8 +16,8 @@ const KINDS: [string, string][] = [['new', "New"], ['open', "Open / in progress"
 const SIGNALS: [string, string][] = [
   ['open_tickets', "Open tickets"],
   ['overdue_tickets', "Overdue tickets (SLA)"],
-  ['csat', 'Letzte Zufriedenheit (CSAT)'],
-  ['nps', 'Letzter NPS'],
+  ['csat', 'Latest customer satisfaction (CSAT)'],
+  ['nps', 'Latest NPS'],
   ['activity', "Days since last activity"],
   ['overdue_invoices', "Overdue invoices"],
   ['deals', "Deal status"],

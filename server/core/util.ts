@@ -101,7 +101,7 @@ export function slugify(s: string): string {
       .replace(/ß/g, 'ss')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
-      .slice(0, 60) || 'seite'
+      .slice(0, 60) || 'page'
   );
 }
 

@@ -418,7 +418,7 @@ export const videoRecycleModule: Module = {
           if (!app.services.saveDocs) throw new HttpError(409, "The documents module is not installed");
           if (!app.baseUrl().startsWith('https://')) throw bad("Documents need an https address for HyperLevel; please copy the text");
           const url = `${app.baseUrl()}/app/video-studio/${job.id}?tab=recycling&item=${item.id}`;
-          app.services.saveDocs([{ url, title: `Shownotes: ${c.title || job.title}`.slice(0, 300), kind: 'doc', source: 'Video Recycling', summary: rc.asText(kind, c).slice(0, 2000), location_id: loc }], { force: true });
+          app.services.saveDocs([{ url, title: `Show notes: ${c.title || job.title}`.slice(0, 300), kind: 'doc', source: 'Video Recycling', summary: rc.asText(kind, c).slice(0, 2000), location_id: loc }], { force: true });
           return { ref: null, url: 'project', label: 'As a project document' };
         }
         case 'community': {
@@ -436,12 +436,12 @@ export const videoRecycleModule: Module = {
           const lesson = (course.modules ?? []).flatMap((m: any) => m.lessons ?? []).find((l: any) => l.id === lid);
           if (!lesson) throw notFound("Lesson not found");
           const url = await publicClip(best);
-          if (lesson.video_url === url || String(lesson.body ?? '').includes(url)) return { ref: lid, url: `courses/${cid}`, label: 'Schon in der Lektion' };
+          if (lesson.video_url === url || String(lesson.body ?? '').includes(url)) return { ref: lid, url: `courses/${cid}`, label: 'Already in the lesson' };
           const teaser = `**${c.title || "Preview"}** – ${c.teaser}`;
           // No video yet: the clip becomes the lesson's player; otherwise it is embedded above the text.
           const patch = lesson.video_url ? { body: `${teaser}\n\n${url}\n\n---\n\n${lesson.body ?? ''}`.trim().slice(0, 100_000) } : { video_url: url, body: `${teaser}\n\n---\n\n${lesson.body ?? ''}`.trim().slice(0, 100_000) };
           await callRoute(app, ctx, 'PATCH', `/api/courses/${encodeURIComponent(cid)}/lessons/${encodeURIComponent(lid)}`, patch, { locationId: loc });
-          return { ref: lid, url: `courses/${cid}`, label: lesson.video_url ? 'Teaser in der Lektion' : 'Clip als Lektionsvideo' };
+          return { ref: lid, url: `courses/${cid}`, label: lesson.video_url ? 'Teaser added to the lesson' : 'Clip added as the lesson video' };
         }
       }
     };
@@ -496,7 +496,7 @@ export const videoRecycleModule: Module = {
             if (!feed) throw bad("YouTube: give the channel ID (UC…) or a link with /channel/UC…; @names do not work (the channel ID is under “Share → Copy channel ID”)");
             url = feed;
           } else if (!/^https:\/\/\S+$/i.test(raw)) throw bad("Podcast: give the RSS address with https://");
-          return { id: typeof f?.id === 'string' && /^[A-Za-z0-9]{6,20}$/.test(f.id) ? f.id : id(10), type, url, label: str(f?.label, 'Name', { max: 80 }) || (type === 'youtube' ? 'YouTube-Kanal' : 'Podcast') };
+          return { id: typeof f?.id === 'string' && /^[A-Za-z0-9]{6,20}$/.test(f.id) ? f.id : id(10), type, url, label: str(f?.label, 'Name', { max: 80 }) || (type === 'youtube' ? 'YouTube channel' : 'Podcast') };
         });
       }
       return next;
@@ -892,7 +892,7 @@ const REPORT: ReportSource = {
   fields: [
     { key: 'created_at', label: "Generated on", type: 'date', sql: 'r.created_at' },
     { key: 'applied_at', label: "Adopted on", type: 'date', sql: 'r.applied_at' },
-    { key: 'kind', label: 'Art', type: 'enum', sql: 'r.kind', options: Object.fromEntries(rc.KIND_KEYS.map((k) => [k, rc.RECYCLE_KINDS[k].label])) },
+    { key: 'kind', label: 'Type', type: 'enum', sql: 'r.kind', options: Object.fromEntries(rc.KIND_KEYS.map((k) => [k, rc.RECYCLE_KINDS[k].label])) },
     { key: 'status', label: 'Status', type: 'enum', sql: 'r.status', options: { generating: "Generating", ready: "Ready", applied: "Adopted", failed: "Failed" } },
     { key: 'applied', label: "Adopted", type: 'boolean', sql: `(CASE WHEN r.applied_at IS NOT NULL THEN 1 ELSE 0 END)`, options: { 1: "Yes", 0: "No" } },
     { key: 'edited', label: "Edited", type: 'boolean', sql: '(CASE WHEN r.edited > 0 THEN 1 ELSE 0 END)', options: { 1: "Yes", 0: "No" } },

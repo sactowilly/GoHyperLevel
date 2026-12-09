@@ -116,9 +116,9 @@ export function cleanBoardLayout(raw: unknown, widgetIds: Iterable<string>): Boa
 export function cleanCanvasLayout(raw: unknown): CanvasXrLayout {
   const o = obj(raw);
   if (!o) throw new Error("Layout: an object expected");
-  const plane = cleanPose(o.plane, 'Fläche');
+  const plane = cleanPose(o.plane, 'Plane');
   const p = obj(o.plane)!;
-  return { v: 1, plane: { ...plane, curve: round(clamp(p.curve === undefined ? 0 : finite(p.curve, 'Krümmung'), 0, 1), 3) } };
+  return { v: 1, plane: { ...plane, curve: round(clamp(p.curve === undefined ? 0 : finite(p.curve, 'Curvature'), 0, 1), 3) } };
 }
 
 /** A route below /app: lower-case page, up to three more segments, no query, nothing that could leave the app. */

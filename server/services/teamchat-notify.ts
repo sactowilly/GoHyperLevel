@@ -15,9 +15,9 @@ import { hubOf, mayChat, type ChannelRow, type MessageRow } from './teamchat-sto
  * you took part in) unless a person chose otherwise per channel; a muted channel ("none") stays quiet.
  */
 
-const preview = (m: MessageRow, fileCount: number) => {
+export const messagePreview = (m: MessageRow, fileCount: number) => {
   const t = markdownToText(m.body).replace(/\s+/g, ' ').trim();
-  return (t || (fileCount ? '📎 Datei' : '')).slice(0, 160);
+  return (t || (fileCount ? '📎 Attachment' : '')).slice(0, 160);
 };
 
 export function notifyMessage(app: App, ctx: Ctx, ch: ChannelRow, row: MessageRow, mentioned: string[], opts: { fileCount?: number } = {}) {
@@ -31,7 +31,7 @@ export function notifyMessage(app: App, ctx: Ctx, ch: ChannelRow, row: MessageRo
   }
   const direct = ch.kind === 'dm' || ch.kind === 'group';
   const label = direct ? '' : `#${ch.name}`;
-  const text = preview(row, opts.fileCount ?? 0);
+  const text = messagePreview(row, opts.fileCount ?? 0);
   // Every mention also lands in the agents' event feed (modules/agent-events.ts) – an agent behind a key has no push.
   for (const uid of mentions) {
     const u = uid === row.author_id ? undefined : userById(app, uid);

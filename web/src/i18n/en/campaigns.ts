@@ -303,7 +303,6 @@ export default {
   PLZ: 'Postcode',
   Land: 'Country',
   Website: 'Website',
-  Zuständig: 'Owner',
 
   ist: 'is',
 

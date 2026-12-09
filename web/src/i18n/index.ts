@@ -177,11 +177,11 @@ export function tr(ns: Namespace): TFn {
 // --- server messages ----------------------------------------------------------------------------------------------
 /** Translate a legacy server message when the catalog has a matching entry. */
 const ERROR_PATTERNS: [RegExp, string][] = [
-  [/^Interner Fehler \(Request-ID ([\w-]+)\)$/, 'Interner Fehler (Request-ID {id})'],
-  [/^Fehler (\d{3})$/, 'Fehler {id}'],
+  [/^Interner Fehler \(Request-ID ([\w-]+)\)$/, 'Internal error (request ID {id})'],
+  [/^Fehler (\d{3})$/, 'Error {id}'],
 ];
 export function serverText(message: string): string {
-  if (current === SOURCE_LOCALE || !message) return message;
+  if (!message) return message;
   const exact = lookup(current, 'errors', message);
   if (exact !== undefined) return translate(current, 'errors', message);
   for (const [re, key] of ERROR_PATTERNS) {

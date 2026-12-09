@@ -75,7 +75,7 @@ export function buildProof(app: App, locationId: string, contactId: string): Pro
       status: s.status,
       label: STATUS_LABEL[s.status],
       legacy: s.legacy,
-      reason: s.reason || (s.status === 'unknown' && s.legacy ? `Kein Nachweis gespeichert (Quelle des Kontakts: ${contact.source || 'unbekannt'})` : ''),
+      reason: s.reason || (s.status === 'unknown' && s.legacy ? `No proof saved (contact source: ${contact.source || 'unknown'})` : ''),
       since: s.since,
       purposes: Object.fromEntries(Object.entries(s.purposes).map(([p, x]) => [p, { status: x.status, label: STATUS_LABEL[x.status], reason: x.reason, since: x.since }])),
     };
@@ -158,16 +158,16 @@ export function proofPdf(p: Proof): Buffer {
   y += 30;
   para(`${p.location.name}${p.location.address ? ` · ${p.location.address.replace(/\s*\n\s*/g, ', ')}` : ''}`, 10, { color: '#64748b', gap: 10 });
   para(`Person: ${p.contact.name}${p.contact.email ? ` <${p.contact.email}>` : ''}${p.contact.phone ? ` · ${p.contact.phone}` : ''}`, 12, { bold: true });
-  para(`Kontakt angelegt: ${deStamp(p.contact.created_at, 'Europe/Berlin', true)} · Quelle: ${p.contact.source || '–'}`, 10, { color: '#475569' });
-  para(`Erstellt am ${deStamp(p.generated_at, 'Europe/Berlin', true)} · Versandregel: ${p.policy}`, 10, { color: '#475569', gap: 14 });
+  para(`Contact created: ${deStamp(p.contact.created_at, 'Europe/Berlin', true)} · Source: ${p.contact.source || '–'}`, 10, { color: '#475569' });
+  para(`Generated on ${deStamp(p.generated_at, 'Europe/Berlin', true)} · Sending policy: ${p.policy}`, 10, { color: '#475569', gap: 14 });
 
-  para('Aktueller Stand', 13, { bold: true, gap: 4 });
+  para('Current status', 13, { bold: true, gap: 4 });
   for (const c of CHANNELS) {
     const s = p.status[c];
     room(20);
     page.text(L, y, latin(CHANNEL_LABEL[c]), 11, { bold: true });
     page.text(L + 150, y, latin(s.label), 11, { color: s.status === 'confirmed' ? '#047857' : s.status === 'revoked' ? '#b91c1c' : s.status === 'pending' ? '#b45309' : '#475569' });
-    if (s.reason || s.since) page.text(L + 290, y, latin(`${s.reason}${s.since ? `${s.reason ? ' · ' : ''}seit ${deStamp(s.since, 'Europe/Berlin', true)}` : ''}`.slice(0, 60)), 9, { color: '#64748b' });
+    if (s.reason || s.since) page.text(L + 290, y, latin(`${s.reason}${s.since ? `${s.reason ? ' · ' : ''}since ${deStamp(s.since, 'Europe/Berlin', true)}` : ''}`.slice(0, 60)), 9, { color: '#64748b' });
     y += 18;
   }
   y += 10;
@@ -176,10 +176,10 @@ export function proofPdf(p: Proof): Buffer {
   if (!p.events.length) para('No consent events saved (legacy record or no consent yet).', 10, { color: '#64748b' });
   for (const e of p.events) {
     const lines: string[] = [];
-    lines.push(`Quelle: ${e.source || '–'}${e.ip_net ? ` · IP-Netz ${e.ip_net}` : ''}${e.ua_digest ? ` · Browser ${e.ua_digest}` : ''}`);
+    lines.push(`Source: ${e.source || '–'}${e.ip_net ? ` · IP network ${e.ip_net}` : ''}${e.ua_digest ? ` · Browser ${e.ua_digest}` : ''}`);
     if (e.text) lines.push(`Text${e.text_version ? ` (Version ${e.text_version})` : ''}: „${normText(e.text)}“`);
-    if (e.proof_url) lines.push(`Nachweis-Link: ${e.proof_url}`);
-    if (e.note) lines.push(`Notiz: ${e.note}`);
+    if (e.proof_url) lines.push(`Proof link: ${e.proof_url}`);
+    if (e.note) lines.push(`Note: ${e.note}`);
     if (e.doi_id) lines.push(`Confirmation ID ${e.doi_id}`);
     const body = lines.join('\n');
     room(22 + estimate(body, W - 12, 9.5) + 8);
@@ -196,7 +196,7 @@ export function proofPdf(p: Proof): Buffer {
     y += 8;
     para('Sent messages (purpose / basis)', 13, { bold: true, gap: 4 });
     const basis: Record<string, string> = { confirmed: 'confirmed consent', legacy: 'legacy record without proof', exempt: 'service/contract (no consent needed)', override: 'deliberately overridden (test/manual)', blocked: 'blocked', '': '–' };
-    for (const m of p.messages) para(`${m.purpose === 'marketing' ? "Marketing" : m.purpose === 'transactional' ? 'Service/Vertrag' : "Conversation"}: ${m.count} × ${basis[m.basis] ?? m.basis}`, 10);
+    for (const m of p.messages) para(`${m.purpose === 'marketing' ? "Marketing" : m.purpose === 'transactional' ? 'Service/contract' : "Conversation"}: ${m.count} × ${basis[m.basis] ?? m.basis}`, 10);
   }
   room(50);
   y += 10;

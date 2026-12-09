@@ -30,24 +30,15 @@ export default {
   'vor {n} T.': '{n} d ago',
   wartet: 'queued',
   gesendet: 'sent',
-  zugestellt: 'delivered',
-  gelesen: 'read',
 
   fehlgeschlagen: 'failed',
-  unzustellbar: 'bounced',
 
-  empfangen: 'received',
 
   Entwurf: 'Draft',
 
-  klingelt: 'ringing',
   läuft: 'in progress',
-  angenommen: 'answered',
-  verpasst: 'missed',
   Voicemail: 'Voicemail',
-  besetzt: 'busy',
 
-  abgebrochen: 'cancelled',
   // boot.tsx, lazy.tsx
   'Das dauert länger als gewöhnlich – vielleicht ist die Verbindung schlecht.': 'This is taking longer than usual – the connection may be poor.',
   'Neu laden': 'Reload',

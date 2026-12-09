@@ -16,7 +16,7 @@ export const DEFAULT_VOICE = 'JBFqnCBsd6RMkjVDRZzb';
 
 const charCost = (h: Record<string, string>) => {
   const n = Number(h['character-cost'] ?? h['x-character-count']);
-  return Number.isFinite(n) && n > 0 ? { amount: n, unit: 'Zeichen' } : undefined;
+  return Number.isFinite(n) && n > 0 ? { amount: n, unit: 'characters' } : undefined;
 };
 
 export const elevenlabsAdapter: Adapter = {
@@ -52,7 +52,7 @@ export const elevenlabsAdapter: Adapter = {
       const body = { text: ctx.input.prompt, model_id: ctx.model || 'eleven_multilingual_v2', ...(ctx.input.language ? { language_code: ctx.input.language } : {}), ...(ctx.input.speed && ctx.input.speed !== 1 ? { voice_settings: { speed: Math.max(0.7, Math.min(1.2, ctx.input.speed)) } } : {}), ...p };
       const r = await ctx.fetch(`${base}/v1/text-to-speech/${voice}?output_format=mp3_44100_128`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json', accept: 'audio/mpeg' }, body: JSON.stringify(body), timeoutMs: 180_000, maxBytes: 60 * 1024 * 1024 });
       ensureOk(r, 'ElevenLabs');
-      return { status: 'done', outputs: [{ data: r.body, mime: 'audio/mpeg' }], cost: charCost(r.headers) ?? { amount: ctx.input.prompt.length, unit: 'Zeichen', estimated: true } };
+      return { status: 'done', outputs: [{ data: r.body, mime: 'audio/mpeg' }], cost: charCost(r.headers) ?? { amount: ctx.input.prompt.length, unit: 'characters', estimated: true } };
     }
     if (ctx.capability === 'audio_music') {
       const body = { prompt: ctx.input.prompt, model_id: ctx.model || 'music_v1', ...(ctx.input.duration ? { music_length_ms: Math.round(ctx.input.duration * 1000) } : {}), ...p };

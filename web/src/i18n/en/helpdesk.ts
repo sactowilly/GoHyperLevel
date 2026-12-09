@@ -375,10 +375,6 @@ export default {
   '{n} Kontakte neu berechnet': { one: '{n} contact recalculated', other: '{n} contacts recalculated' },
   'Jetzt alle neu berechnen': 'Recalculate all now',
 
-  'Letzte Zufriedenheit (CSAT)': 'Last satisfaction (CSAT)',
-  'Letzter NPS': 'Last NPS',
-
-
   // workflow step and trigger filter, form setting
   'Rückfrage von {{contact.name}}': 'Question from {{contact.name}}',
   'nach Regeln': 'by rules',

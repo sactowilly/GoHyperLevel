@@ -45,8 +45,8 @@ describe('pixels of the grid', () => {
   });
 
   it('describes a cell for screen readers in German', () => {
-    expect(describeCell({ x: 2, y: 1, w: 4, h: 3 }, 'lg')).toBe('Spalte 3, Zeile 2, 4 Spalten breit, 3 Zeilen hoch');
-    expect(describeCell({ x: 0, y: 4, w: 1, h: 2 }, 'sm')).toBe('Platz 5');
+    expect(describeCell({ x: 2, y: 1, w: 4, h: 3 }, 'lg')).toBe('Column 3, row 2, 4 columns wide, 3 rows high');
+    expect(describeCell({ x: 0, y: 4, w: 1, h: 2 }, 'sm')).toBe('Slot 5');
   });
 });
 
