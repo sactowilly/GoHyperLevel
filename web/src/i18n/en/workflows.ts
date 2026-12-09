@@ -8,6 +8,7 @@ import type { Catalog } from '../registry';
  * names are compatibility data, not display copy.
  */
 export default {
+  'Abandoned cart': 'Abandoned cart',
   // list
   Automationen: 'Automations',
   'Workflows: Auslöser → Aktionen, mit Wartezeiten und Wenn/Sonst': 'Workflows: trigger → actions, with waits and if/else',

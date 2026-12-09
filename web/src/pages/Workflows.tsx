@@ -244,10 +244,14 @@ function summary(s: Step, cat?: Catalog): string {
     }
     case 'add_tag':
     case 'remove_tag':
-      return (s.tags ?? []).join(', ');
+      return (s.tags ?? []).map((tag: string) => tag === 'warenkorbabbruch' ? t('Abandoned cart') : tag).join(', ');
     case 'if':
     case 'goal':
-      return (s.conditions ?? []).map((c: any) => `${c.field} ${c.op} ${c.value ?? ''}`).join(` ${s.match === 'any' ? t('oder') : t('und')} `);
+      return (s.conditions ?? []).map((c: any) => {
+        // Keep the stable tag ID in storage and API calls, but show English copy in workflow summaries.
+        const value = c.field === 'tag' && c.value === 'warenkorbabbruch' ? t('Abandoned cart') : c.value ?? '';
+        return `${c.field} ${c.op} ${value}`;
+      }).join(` ${s.match === 'any' ? t('oder') : t('und')} `);
     case 'create_task':
     case 'pm_create_task':
       return s.title || '';
