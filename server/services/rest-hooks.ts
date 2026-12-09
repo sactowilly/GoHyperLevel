@@ -141,7 +141,7 @@ export const SAMPLE_CONTACT = {
   last_name: 'Beispiel',
   email: 'anna@example.com',
   phone: '+4915112345678',
-  company: 'Beispiel GmbH',
+  company: 'Example LLC',
   city: 'Berlin',
   country: 'DE',
   tags: ['lead'],

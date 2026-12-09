@@ -136,7 +136,7 @@ export const HANDBOOK_EN: Record<string, string> = {
   'Firmen': 'Companies',
   'Kontakte gehören zu Firmen – automatisch über das Feld „Firma“ oder die E-Mail-Domain. Die Firmenseite zeigt alle Kontakte, Deals, Tickets und Aufgaben einer Firma.': 'Contacts belong to companies – automatically via the “Company” field or the e-mail domain. The company page shows all contacts, deals, tickets and tasks of a company.',
   'Doppelte Firmen': 'Duplicate companies',
-  'Nach einer Übernahme gibt es Firmen oft doppelt („Muster GmbH“ und „Muster“). Such nach dem Namen und führ sie auf der Firmenseite mit „Zusammenführen“ zusammen.': 'After a takeover, companies are often duplicated (“Muster GmbH” and “Muster”). Search for the name and merge them on the company page with “Merge”.',
+  'Nach einer Übernahme gibt es Firmen oft doppelt („Muster GmbH“ und „Muster“). Such nach dem Namen und führ sie auf der Firmenseite mit „Zusammenführen“ zusammen.': 'After a takeover, companies are often duplicated (“Sample Ltd” and “Sample”). Search for the name and merge them on the company page with “Merge”.',
   'Eigene Objekte': 'Custom objects',
   'Gibt es eigene Objekte wie Projekte, Verträge oder Fahrzeuge? Sie stehen hier und in der Seitenleiste – mit Datensätzen und Verknüpfungen zu Kontakten und Firmen.': 'Are there custom objects such as projects, contracts or vehicles? They are listed here and in the sidebar – with records and links to contacts and companies.',
   'Der Projekt-Steckbrief': 'The project profile',

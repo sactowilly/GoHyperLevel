@@ -117,7 +117,7 @@ Contact and company profiles, custom objects and properties, project profile, we
 4. **The history** – Everything that has happened with the client: messages, appointments, forms, purchases, notes, tasks. For important clients, read through it all once.
 5. **Tags** – Tags control newsletters, workflows and course access. Change them deliberately – removing a tag can, for example, take away access to a course.
 6. **Companies** *(Companies)* – Contacts belong to companies – automatically via the “Company” field or the e-mail domain. The company page shows all contacts, deals, tickets and tasks of a company.
-7. **Duplicate companies** – After a takeover, companies are often duplicated (“Muster GmbH” and “Muster”). Search for the name and merge them on the company page with “Merge”.
+7. **Duplicate companies** – After a takeover, companies are often duplicated (“Sample Ltd” and “Sample”). Search for the name and merge them on the company page with “Merge”.
 8. **Custom objects** *(Objects)* – Are there custom objects such as projects, contracts or vehicles? They are listed here and in the sidebar – with records and links to contacts and companies.
 9. **The project profile** *(Project)* – What is the project, what are its goals, which links, which servers? Keep it up to date – it is the company's memory.
 10. **Website monitoring** – Green = the website responds. It is checked every 10 minutes; if it goes down, you get an alert.

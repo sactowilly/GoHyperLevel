@@ -116,7 +116,7 @@ try {
     const r = await boot.request.post(`${base}/api/auth/login`, { data: { email: 'demo@example.com', password: 'demo1234' }, headers: { 'x-pghl': '1' } });
     if (!r.ok()) throw new Error(`login failed: ${r.status()}`);
     const me = await (await boot.request.get(`${base}/api/me`)).json();
-    loc = me.locations.find((l) => l.name === 'Nordlicht Digital')?.id ?? me.locations[0].id;
+    loc = me.locations.find((l) => l.name === 'Northern Lights Digital')?.id ?? me.locations[0].id;
     const convs = await (await boot.request.get(`${base}/api/conversations`, { headers: { 'x-location-id': loc } })).json();
     conv = (Array.isArray(convs) ? convs : convs.conversations ?? []).find((c) => c.unread)?.id ?? (Array.isArray(convs) ? convs : convs.conversations ?? [])[0]?.id;
     await boot.close();

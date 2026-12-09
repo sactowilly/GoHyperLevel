@@ -79,7 +79,7 @@ export const metaOf = (t: GalleryTemplate): TemplateMeta => ({ key: t.key, name:
 /** Merge fields for previews: a sample contact, the company, and the data a workflow trigger would bring. */
 export const sampleVars = (location: { name?: string; address?: string } = {}) => ({
   contact: { first_name: 'Max', last_name: 'Mustermann', name: 'Max Mustermann', full_name: 'Max Mustermann', email: 'max@example.com', company: 'Musterfirma GmbH' },
-  location: { name: location.name || 'Muster GmbH', address: location.address || "1 Sample Street, Sampletown AB1 2CD" },
+  location: { name: location.name || 'Sample Ltd', address: location.address || "1 Sample Street, Sampletown AB1 2CD" },
   event: { product_name: 'Online course', recovery_url: 'https://example.com/buy/online-course', invoice: { number: 'INV-2026-1001' } },
 });
 
