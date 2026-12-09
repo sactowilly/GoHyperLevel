@@ -18,7 +18,7 @@ export const EMAIL_PROVIDER_OPTIONS: [string, string][] = [
   ['mailgun', 'Mailgun (API)'],
 ];
 export const SMS_PROVIDER_OPTIONS: [string, string][] = [
-  ['seven', 'seven.io (Deutschland/EU)'],
+  ['seven', 'seven.io (Germany/EU)'],
   ['bird', 'Bird / MessageBird'],
   ['vonage', 'Vonage'],
   ['plivo', 'Plivo'],
