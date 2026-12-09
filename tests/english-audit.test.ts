@@ -85,6 +85,7 @@ describe('repository English audit', () => {
       '</resources>',
     ].join('\n'));
     write(root, 'docs/setup.md', '# Einrichtung\nBitte starten.');
+    write(root, 'docs/report-example.md', "A report can show `Anzahl Tickets` and `Erstellt am`.");
     write(root, 'docs/docs-site.mdx', '---\ntitle: Einstellungen\n---\n<Banner title="Bitte anmelden" />');
     write(root, 'docs/assets/preview.png', new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0]));
     write(root, 'docs/assets/preview.svg', '<svg><title>Deine Übersicht</title><text>Einladungen</text></svg>');
@@ -180,10 +181,12 @@ describe('repository English audit', () => {
       expect.objectContaining({ line: 2, text: expect.stringContaining('Uebersicht') }),
     ]);
     expect(findings('docs/setup.md', 'documentation')).toHaveLength(2);
+    expect(findings('docs/report-example.md', 'documentation').map(({ text }) => text))
+      .toEqual([expect.stringContaining('Anzahl Tickets')]);
     expect(findings('docs/docs-site.mdx', 'documentation')).toHaveLength(2);
     expect(findings('docs/assets/preview.svg', 'display')).toHaveLength(2);
     expect(findings('docs/assets/preview.png', 'visual-review')).toHaveLength(1);
-    expect(report.inventory).toMatchObject({ tracked: 17, assets: 1, excluded: 1 });
+    expect(report.inventory).toMatchObject({ tracked: 18, assets: 1, excluded: 1 });
   });
 
   it('keeps CSS comments separate from text rendered through the content property', () => {

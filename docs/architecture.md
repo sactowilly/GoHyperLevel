@@ -101,9 +101,9 @@ const ticketContact = contactJoin('t.contact_id'); // optional: contact fields a
 const TICKETS: ReportSource = {
   key: 'tickets', label: 'Tickets', area: 'conversations',          // permission that client logins need (+ SaaS plan)
   from: 'tickets t', location: 't.location_id', dateField: 'created_at',
-  requires: ['tickets'], countLabel: 'Anzahl Tickets', joins: ticketContact.joins,
+  requires: ['tickets'], countLabel: 'Ticket count', joins: ticketContact.joins,
   fields: [
-    { key: 'created_at', label: 'Erstellt am', type: 'date', sql: 't.created_at' },
+    { key: 'created_at', label: 'Created at', type: 'date', sql: 't.created_at' },
     { key: 'status', label: 'Status', type: 'enum', sql: 't.status', options: { open: 'Open', closed: 'Closed' } },
     { key: 'agent', label: 'Assignee', type: 'string', sql: 't.assigned_to', lookup: lookupTable('users', 'name'), empty: 'Unassigned' },
     { key: 'hours', label: 'Resolution time', type: 'number', sql: '(julianday(t.closed_at) - julianday(t.created_at)) * 24', format: 'number' },

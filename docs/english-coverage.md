@@ -1052,3 +1052,7 @@ The current scanner inventories 2,833 tracked paths: 2,727 text files, 104 binar
 ## Continuation update (2026-12-09, course caption language default)
 
 The server-side AI caption endpoint still defaulted to German when an API caller omitted the language, despite the course-video UI already selecting English. The endpoint now defaults to English; callers can still explicitly choose another transcription language. The course-video suite passed (18/18), including the omitted-language path; TypeScript checks and the production build passed. The build retains its existing large-chunk warning. This closes one default-language gap, not the full English audit.
+
+## Continuation update (2026-12-09, live route sweep and documentation example)
+
+Reviewed rendered text on all 63 top-level routes linked from the laptop demo's navigation. A targeted sweep for common German UI words found no matches on those screens; dialogs, nested tabs, emails, generated replies, public routes, and runtime user content were not covered by that route sweep. The documentation code example for ticket reports still contained the German labels `Anzahl Tickets` and `Erstellt am`; both are now English. Expanded the repository audit's German vocabulary with `Anzahl` so the first label is detected in future scans. This is additional evidence and a closed documentation gap, not proof of complete English-only output.

@@ -15,7 +15,7 @@ const words = (text) => new Set(text.trim().split(/\s+/));
 const germanWords = words(
   'abbrechen abgleich abgelaufen abmelden absenden abspielen anmerkung anmerkungen achtung aktiv aktiviert alle anmelden anmeldung annehmen ' +
   'anfrage anfragen anlegen anleitung anpassen anruf anrufe anrufliste antwort antworten anzeige anzeigen ' +
-  'aufgabe aufgaben auftrag auftraege ausgabe ausgewaehlt ausstehend auswahl auswaehlen auswertung bearbeiten betrifft betrachtung ' +
+  'aufgabe aufgaben auftrag auftraege anzahl ausgabe ausgewaehlt ausstehend auswahl auswaehlen auswertung bearbeiten betrifft betrachtung ' +
   'benachrichtigung benachrichtigungen benutzer bericht berichte bereit bestellung bestellungen betrieb betrag betreff bitte buchen buchung ' +
   'buchungen danke datei dateien datensatz datenschutz daten datensicherung datum deaktivieren ' +
   'dein deine deinem deinen deiner detailansicht dienst deaktiviert direkt drucken ' +
