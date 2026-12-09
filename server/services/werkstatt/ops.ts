@@ -243,7 +243,7 @@ export const OPS: Record<string, OpDef> = {
       if (!OBJECT_KEY.test(key)) throw bad("“key” is the internal object name, e.g. p_projects.");
       return { method: 'GET', path: `/api/objects/${key}/records${query({ q: str(a, 'q', 200), limit: int(a, 'limit', 1, 500), offset: int(a, 'offset', 0, 1_000_000) })}` };
     },
-    sample: () => ({ total: 1, records: [{ id: 'demo-r1', properties: { name: 'Projekt Alpha' } }] }),
+    sample: () => ({ total: 1, records: [{ id: 'demo-r1', properties: { name: 'Project Alpha' } }] }),
   },
   'objects.create': {
     doc: 'objects.create({key:"p_…", properties:{…}}) → record',
@@ -264,7 +264,7 @@ export const OPS: Record<string, OpDef> = {
       if (JSON.stringify(a.query).length > 8000) throw bad("“query” is too large.");
       return { method: 'POST', path: '/api/reports/run', body: { query: a.query } };
     },
-    sample: () => ({ columns: [{ key: 'count', label: 'Anzahl' }], rows: [{ count: 42 }], totals: { count: 42 } }),
+    sample: () => ({ columns: [{ key: 'count', label: 'Count' }], rows: [{ count: 42 }], totals: { count: 42 } }),
   },
   'ai.complete': {
     doc: 'ai.complete({prompt, system?, max_tokens?(≤1500)}) → {text}  (uses the sub-account’s AI provider and counts against its monthly limit)',

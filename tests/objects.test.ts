@@ -116,7 +116,7 @@ describe('companies', () => {
     await t.api.patch(`/api/contacts/${ben.id}`, { company: 'Neue Firma KG' });
     await flush();
     const created = (await t.api.get('/api/companies?q=Neue')).data.companies[0];
-    expect(created).toMatchObject({ name: 'Neue Firma KG', source: 'Kontakt' });
+    expect(created).toMatchObject({ name: 'Neue Firma KG', source: 'Contact' });
     const benLinks = (await t.api.get(`/api/associations?type=contact&id=${ben.id}&to_type=company`)).data;
     expect(benLinks.map((l: any) => [l.record_id, l.primary])).toEqual([[created.id, true]]);
 
@@ -546,10 +546,13 @@ describe('imports and reports', () => {
     const keys = sources.map((s) => s.key);
     expect(keys).toEqual(expect.arrayContaining(['companies', 'lead_scores', 'records_p_fahrzeuge']));
     const car = sources.find((s) => s.key === 'records_p_fahrzeuge');
+    expect(car.label).toBe('Autos (Custom object)');
+    expect(car.countLabel).toBe('Number of Autos');
     expect(car.fields.map((f: any) => f.key)).toEqual(expect.arrayContaining(['p_marke', 'p_kilometer', 'p_preis', 'p_extras', 'p_elektro', 'owner']));
     // A new object type appears after the write that created it.
     await t.api.post('/api/object-types', { singular: 'Vertrag', plural: 'Verträge', properties: [{ label: 'Laufzeit', type: 'number' }] });
-    expect((t.app.services.reportSources as any[]).some((s) => s.key === 'records_p_vertraege')).toBe(true);
+    const contracts = (t.app.services.reportSources as any[]).find((s) => s.key === 'records_p_vertraege');
+    expect(contracts).toMatchObject({ label: 'Verträge (Custom object)', countLabel: 'Number of Verträge' });
 
     const run = (q: any) => t.api.post('/api/reports/run', { query: q }).then((r) => r.data);
     const byIndustry = await run({ source: 'companies', measures: ['count', 'sum:deals_value'], group_by: ['industry'], range: 'all' });

@@ -289,7 +289,7 @@ export function Workspace({ renderPage }: { renderPage: (route: string[]) => Rea
         <Icon name="columns3" size={22} /> Workspace
       </h1>
       {!compact && (
-        <div className="ap-seg" role="radiogroup" aria-label="Anzahl Panels" data-tour="ws-count">
+        <div className="ap-seg" role="radiogroup" aria-label="Number of panels" data-tour="ws-count">
           {[2, 3, 4].map((n) => (
             <button key={n} role="radio" aria-checked={state.panels.length === n} className={state.panels.length === n ? 'on' : ''} disabled={n > max} onClick={() => setState((s) => applyCount(s, n))}>
               {n} Panels

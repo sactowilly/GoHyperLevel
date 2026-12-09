@@ -122,14 +122,14 @@ export function recordSources(app: App): ReportSource[] {
       // Object types are per sub-account: the source (and its name) is only visible there.
       locations: [...new Set(types.filter((x) => x.key === t.key).map((x) => String(x.location_id)))],
       key: `records_${t.key}`,
-      label: `${t.plural} (Objekt)`,
+      label: `${t.plural} (Custom object)`,
       description: `Records for the “${t.plural}” custom object`,
       area: 'contacts',
       from: 'object_records r JOIN object_types ot ON ot.id = r.type_id',
       location: 'r.location_id',
       where: `ot.key = '${t.key}'`,
       dateField: 'created_at',
-      countLabel: `Anzahl ${t.plural}`,
+      countLabel: `Number of ${t.plural}`,
       requires: ['object_records'],
       fields: [
         { key: 'created_at', label: "Created on", type: 'date', sql: 'r.created_at' },

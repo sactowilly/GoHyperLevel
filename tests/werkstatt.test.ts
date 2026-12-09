@@ -5,6 +5,7 @@ import { pluginAnswer, stage1Plan, stage2Plan, usage } from './werkstatt-fakes.j
 import { readFileSync } from 'node:fs';
 import { EXAMPLES } from '../server/services/werkstatt/examples.js';
 import { NAMES } from '../server/services/werkstatt/names.js';
+import { sampleFor } from '../server/services/werkstatt/ops.js';
 
 let t: Awaited<ReturnType<typeof startTestApp>>;
 let A = '';
@@ -15,6 +16,10 @@ let narrow: Call; // only "contacts" in A
 let other: Call; // member of B only
 let aiCalls: any[] = [];
 let seq = 0;
+it('uses English labels in report samples shown to plugin builders', () => {
+  expect(sampleFor('reports.run')).toMatchObject({ columns: [{ key: 'count', label: 'Count' }] });
+  expect(sampleFor('objects.list')).toMatchObject({ records: [{ properties: { name: 'Project Alpha' } }] });
+});
 /** Every stage-1 plan names its things differently (the same name twice is an error, as in real life). */
 const fresh = () => stage1Plan(` ${++seq}`);
 let plan: (input: any) => any = fresh;
@@ -65,7 +70,7 @@ describe('policy: who may build, approval, budget', () => {
   it('by default only admins build', async () => {
     const r = await member('POST', '/api/werkstatt/builds', { text: 'Ich möchte etwas Neues haben.' });
     expect(r.status).toBe(403);
-    expect(r.data.error).toContain('Admins');
+    expect(r.data.error).toContain('admins');
     const me = await member('GET', '/api/werkstatt/me');
     expect(me.data).toMatchObject({ can_build: false, who: 'admins' });
     expect((await admin('GET', '/api/werkstatt/me')).data.can_build).toBe(true);
@@ -113,7 +118,7 @@ describe('policy: who may build, approval, budget', () => {
     const b2 = await planned(member);
     await member('POST', `/api/werkstatt/builds/${b2.id}/confirm`, accept(b2));
     const rej = await admin('POST', `/api/werkstatt/builds/${b2.id}/reject`, { note: 'zu viel' });
-    expect(rej.data).toMatchObject({ status: 'rejected', error: 'Abgelehnt: zu viel' });
+    expect(rej.data).toMatchObject({ status: 'rejected', error: 'Rejected: zu viel' });
   });
 
   it('without approval a member builds right after confirming; admins never wait', async () => {
@@ -138,7 +143,7 @@ describe('policy: who may build, approval, budget', () => {
     await policy({ budgets: { [A]: 0.01 } });
     const r = await member('POST', '/api/werkstatt/builds', { text: 'Ich möchte noch etwas Neues haben.' });
     expect(r.status).toBe(409);
-    expect(r.data.error).toContain('Monatsbudget');
+    expect(r.data.error).toContain('monthly budget');
     // … but only in that sub-account
     expect((await other('GET', '/api/werkstatt/me')).data.budget.limit_usd).toBe(5);
     await policy({ budgets: {} });
@@ -159,7 +164,7 @@ describe('stage 1 „Einrichtung“: built from existing blocks, only in the req
     expect(b.plan.steps.map((s: any) => s.block)).toEqual(['object_type', 'workflow', 'tag']);
     expect(b.plan.areas).toEqual(expect.arrayContaining(['workflows', 'settings']));
     expect(b.plan.estimate.typical_usd).toBe(0);
-    expect(b.plan.summary).toContain('Formular');
+    expect(b.plan.summary).toContain('form');
     expect((await member('GET', '/api/workflows')).data.length).toBe(wfBefore);
     // a confirm that does not match the shown permissions is refused
     expect((await member('POST', `/api/werkstatt/builds/${b.id}/confirm`, { accept_scopes: [], accept_areas: [] })).status).toBe(400);
@@ -183,7 +188,7 @@ describe('stage 1 „Einrichtung“: built from existing blocks, only in the req
     // the audit log names the Werkstatt acting for the user
     const audit = (await admin('GET', '/api/audit?limit=50')).data;
     const rows = Array.isArray(audit) ? audit : audit.entries ?? audit.rows ?? [];
-    expect(JSON.stringify(rows)).toContain('Werkstatt (on behalf of');
+    expect(JSON.stringify(rows)).toContain('Workshop (on behalf of');
     // undo removes what was created
     const u = await member('POST', `/api/werkstatt/builds/${b.id}/undo`, {});
     expect(u.status).toBe(200);
@@ -206,7 +211,7 @@ describe('stage 1 „Einrichtung“: built from existing blocks, only in the req
     plan = () => ({ ...fresh(), steps: [{ block: 'workflow', title: 'x', params_json: '{"name":"x"}' }] });
     const bad = await planned(member);
     expect(bad.status).toBe('failed');
-    expect(bad.error).toContain('keinen brauchbaren Plan');
+    expect(bad.error).toContain('did not return a usable plan');
     plan = fresh;
   });
 
@@ -215,7 +220,7 @@ describe('stage 1 „Einrichtung“: built from existing blocks, only in the req
     expect(b.plan.missing_areas.length).toBeGreaterThan(0);
     const c = await narrow('POST', `/api/werkstatt/builds/${b.id}/confirm`, accept(b));
     expect(c.status).toBe(403);
-    expect(c.data.error).toContain('Recht');
+    expect(c.data.error).toContain('permission');
   });
 
   it('builds are visible to their author and to admins only', async () => {
@@ -258,11 +263,11 @@ describe('stage 2 „Mini-App“: a sandboxed plugin, private for the requester 
     const done = (await member('GET', `/api/werkstatt/builds/${b.id}`)).data;
     expect(done.status, done.error).toBe('done');
     expect(done.plugin_id).toBeTruthy();
-    expect(done.log.map((l: any) => l.text).join('\n')).toContain('Prüfungen bestanden');
+    expect(done.log.map((l: any) => l.text).join('\n')).toContain('Checks passed');
     pluginId = done.plugin_id;
     // active for the requester …
     const mine = (await member('GET', '/api/plugins')).data.plugins.find((p: any) => p.id === pluginId);
-    expect(mine).toMatchObject({ name: 'Deal-Ampel', scope: 'private', active_here: true, version: '1.0.0', can_manage: true });
+    expect(mine).toMatchObject({ name: 'Deal status overview', scope: 'private', active_here: true, version: '1.0.0', can_manage: true });
     expect((await member('GET', '/api/plugins/active')).data.map((p: any) => p.id)).toContain(pluginId);
     // … and for nobody else: not another login in the sub-account, not another sub-account
     expect((await narrow('GET', '/api/plugins/active')).data).toEqual([]);
@@ -331,8 +336,8 @@ describe('stage 2 „Mini-App“: a sandboxed plugin, private for the requester 
     // no session cookie in the document, no token
     expect(frame.text).not.toMatch(/pghl_session|x-pghl|authorization/i);
     // others get nothing
-    expect((await narrow('GET', `/plugin-host/${pluginId}?locationId=${A}`)).text).toContain('nicht aktiv');
-    expect((await other('GET', cfg.frameUrl.replace(`locationId=${A}`, `locationId=${B}`))).text).toContain('Nicht verfügbar');
+    expect((await narrow('GET', `/plugin-host/${pluginId}?locationId=${A}`)).text).toContain('not active here');
+    expect((await other('GET', cfg.frameUrl.replace(`locationId=${A}`, `locationId=${B}`))).text).toContain('Not available.');
     expect((await t.api.raw(cfg.frameUrl)).status).toBe(401);
   });
 
@@ -343,7 +348,7 @@ describe('stage 2 „Mini-App“: a sandboxed plugin, private for the requester 
     for (const op of ['contacts.list', 'tasks.create', 'conversations.list', 'ai.complete', 'reports.run']) {
       const r = await member('POST', `/api/plugins/${pluginId}/call`, { op, args: { title: 'x', prompt: 'x', query: {} } });
       expect(r.status, op).toBe(403);
-      expect(r.data.error, op).toContain('nicht angefragt');
+      expect(r.data.error, op).toContain('did not request');
     }
     expect((await member('POST', `/api/plugins/${pluginId}/call`, { op: 'no.such.op' })).status).toBe(400);
     // storage always works and is separate per plugin
@@ -359,13 +364,13 @@ describe('stage 2 „Mini-App“: a sandboxed plugin, private for the requester 
     for (let i = 0; i < 8; i++) await member('POST', `/api/plugins/${pluginId}/call`, { op: 'contacts.list' });
     const p = (await member('GET', `/api/plugins/${pluginId}`)).data;
     expect(p.status).toBe('killed');
-    expect(p.killed_reason).toContain('Fehler');
+    expect(p.killed_reason).toContain('errors');
     // a killed plugin is off everywhere: no menu entry, no bridge, no frame
     expect((await member('GET', '/api/plugins/active')).data.map((x: any) => x.id)).not.toContain(pluginId);
     expect((await member('POST', `/api/plugins/${pluginId}/call`, { op: 'opportunities.list' })).status).toBe(404);
-    expect((await member('GET', `/plugin-host/${pluginId}?locationId=${A}&entry=page`)).text).toContain('nicht aktiv');
+    expect((await member('GET', `/plugin-host/${pluginId}?locationId=${A}&entry=page`)).text).toContain('not active here');
     // the error was filed like any crash
-    const tickets = t.app.db.all(`SELECT title FROM feedback_items WHERE kind = 'auto' AND title LIKE '%Deal-Ampel%'`);
+    const tickets = t.app.db.all(`SELECT title FROM feedback_items WHERE kind = 'auto' AND title LIKE '%Deal status overview%'`);
     expect(tickets.length).toBeGreaterThan(0);
     expect((await member('POST', `/api/plugins/${pluginId}/revive`, {})).status).toBe(403);
     expect((await admin('POST', `/api/plugins/${pluginId}/revive`, {})).status).toBe(200);
@@ -409,7 +414,7 @@ describe('stage 2 „Mini-App“: a sandboxed plugin, private for the requester 
 describe('the names live in one constant', () => {
   it('the menu entries (literals in main.tsx, parsed by the menu tests) match NAMES', () => {
     const main = readFileSync('web/src/main.tsx', 'utf8');
-    expect(main).toContain(`['werkstatt', 'hammer', '${NAMES.werkstatt}', '*']`);
-    expect(main).toContain(`['marktplatz', 'store', '${NAMES.marktplatz}', '*']`);
+    expect(main).toContain(`['werkstatt', 'hammer', "${NAMES.werkstatt}", '*']`);
+    expect(main).toContain(`['marktplatz', 'store', "${NAMES.marktplatz}", '*']`);
   });
 });

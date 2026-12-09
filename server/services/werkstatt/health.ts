@@ -75,7 +75,7 @@ export function maybeSlow(app: App, pluginId: string): boolean {
   lastSlowCheck.set(pluginId, t);
   const since = new Date(t - k.window_min * 60_000).toISOString();
   const r = app.db.get<{ n: number; avg: number | null }>(`SELECT COUNT(*) AS n, AVG(ms) AS avg FROM plugin_events WHERE plugin_id = ? AND created_at >= ? AND kind IN ('call', 'job', 'action') AND ms > 0`, pluginId, since)!;
-  if (r.n >= k.min_calls && (r.avg ?? 0) >= k.latency_ms) return killPlugin(app, pluginId, `Zu langsam: im Schnitt ${Math.round(r.avg!)} ms in ${k.window_min} Minuten (Grenze ${k.latency_ms} ms, ${r.n} Aufrufe)`);
+  if (r.n >= k.min_calls && (r.avg ?? 0) >= k.latency_ms) return killPlugin(app, pluginId, `Too slow: averaging ${Math.round(r.avg!)} ms over ${k.window_min} minutes (limit ${k.latency_ms} ms, ${r.n} calls)`);
   return false;
 }
 
