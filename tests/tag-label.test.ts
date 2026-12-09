@@ -20,4 +20,13 @@ describe('tagLabel', () => {
     expect(tagLabel('frage')).toBe('Question');
     expect(tagLabel('auto-fehler')).toBe('Automatic error');
   });
+
+  it('shows English cloud-bridge labels while preserving integration tag IDs', () => {
+    expect(tagLabel('zahlung:offen')).toBe('Payment due');
+    expect(tagLabel('kuendigung:vorgemerkt')).toBe('Cancellation scheduled');
+    expect(tagLabel('loeschung:geplant')).toBe('Deletion scheduled');
+    expect(tagLabel('testphase:endet-bald')).toBe('Trial ending soon');
+    expect(tagLabel('partner:agentur')).toBe('Agency partner');
+    expect(tagLabel('presse')).toBe('Press');
+  });
 });

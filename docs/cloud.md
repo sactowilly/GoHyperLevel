@@ -426,16 +426,18 @@ tenant shows up there (`server/modules/cloud-hq-bridge.ts`):
 
 | Cloud event | In the HQ |
 | --- | --- |
-| signup / trial started (`provisioned`, `trial_started`) | contact (e-mail, company, the owner's name) + deal in **Cloud customers** → *Trial*, tag `status:testphase`, field *Trial endet am* |
+| signup / trial started (`provisioned`, `trial_started`) | contact (e-mail, company, the owner's name) + deal in **Cloud customers** → *Trial*, tag `status:trial`, field *Trial ends on* |
 | trial ending (the 3-day reminder), trial extended | tag `testphase:endet-bald` (removed again on extension or subscription) |
-| subscribed, trial converted, reactivated | *Kunde*, tag `status:kunde`, MRR on the contact and as the deal value |
+| subscribed, trial converted, reactivated | *Customer*, tag `status:customer`, MRR on the contact and as the deal value |
 | plan changed | plan, interval, MRR and the deal name updated |
 | payment failed, read-only / payment recovered | tag `zahlung:offen` set / removed (dunning) |
-| cancellation scheduled / undone, cancelled | tag `kuendigung:vorgemerkt`; on the end *Cancelled / Win-back*, tag `status:gekuendigt`, the cancel reason in *Cancellation reason* |
+| cancellation scheduled / undone, cancelled | tag `kuendigung:vorgemerkt`; on the end *Cancelled / Win-back*, tag `status:cancelled`, the cancel reason in *Cancellation reason* |
 | deletion scheduled / undone | tag `loeschung:geplant` |
 | account erased (`deleted`) | the contact is **anonymised**: name, e-mail, company and the other personal fields are cleared, its notes, tasks, messages, conversations, form submissions and timeline deleted; plan, MRR, interval, source, dates and the pseudonymous account id stay (like the tenant's own tombstone) |
 
-The stage always follows the subscription status (trialing → *Trial*, active or past due → *Kunde*, cancelled or a
+The tag values shown in backticks are stable integration identifiers. Built-in cloud tags display in English in the CRM (for example, “Payment due,” “Cancellation scheduled,” “Deletion scheduled,” and “Trial ending soon”).
+
+The stage always follows the subscription status (trialing → *Trial*, active or past due → *Customer*, cancelled or a
 trial that ran out unpaid → *Cancelled / Win-back*), so a missed event heals with the next one. Fields: *Plan*,
 *MRR*, *Billing interval* (interval), *Source* (`Cloud signup`, or `Landing page` when the person came through the waitlist
 first – matched by e-mail) and *Cloud account (ID)*; nothing else of the customer's data is copied. Every event adds one
