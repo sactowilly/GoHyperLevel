@@ -164,7 +164,7 @@ export const MODULE_SECTIONS: { id: string; label: string; modules: [route: stri
       ['products', "Products"],
       ['payment-plans', "Payment plans"],
       ['dunning', "Dunning"],
-      ['sepa', 'SEPA-Lastschrift'],
+      ['sepa', 'SEPA direct debit'],
       ['shop', "Online store"],
       ['gift-cards', "Gift cards"],
       ['affiliates', 'Affiliates'],
@@ -184,7 +184,7 @@ export const MODULE_SECTIONS: { id: string; label: string; modules: [route: stri
   },
   {
     id: 'tools',
-    label: 'Werkzeuge',
+    label: 'Tools',
     modules: [
       ['agents', "AI agents"],
       ['werkstatt', NAMES.werkstatt],

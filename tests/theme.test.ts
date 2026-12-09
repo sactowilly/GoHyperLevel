@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ALWAYS_VISIBLE, DEPT_LEVELS, DEPT_PALETTES, ICON_PACKS, MODULE_IDS, PREF_DEFAULTS, THEME_IDS } from '../server/services/appearance-model';
+import { ALWAYS_VISIBLE, DEPT_LEVELS, DEPT_PALETTES, ICON_PACKS, MODULE_IDS, MODULE_SECTIONS, PREF_DEFAULTS, THEME_IDS } from '../server/services/appearance-model';
 import { alpha, contrast, deriveAccent, ensureContrast, fromOklch, hexToRgb, luminance, mix, onColor, rgbToHex, toOklch } from '../web/src/theme/color';
 import { buildCss, buildVars, modeTokens, resolveAccent } from '../web/src/theme/css';
 import { DEPTS, DEPT_OF_ROUTE, deptColors } from '../web/src/theme/depts';
@@ -22,6 +22,23 @@ describe('brand mark without an own logo', () => {
       expect(src, f).not.toMatch(/(?:b|branding|brand|name)\)?\.slice\(0, 1\)\.toUpperCase\(\)/);
       expect(src, f).not.toMatch(/name === 'HyperLevel'|\|\| 'G'\)/);
     }
+  });
+});
+
+describe('English appearance settings', () => {
+  it('uses an English label for every selectable module section', () => {
+    expect(MODULE_SECTIONS.find((section) => section.id === 'tools')?.label).toBe('Tools');
+    expect(MODULE_SECTIONS.find((section) => section.id === 'revenue')?.modules.find(([route]) => route === 'sepa')?.[1]).toBe('SEPA direct debit');
+  });
+
+  it('keeps icon-pack descriptions in English', () => {
+    const source = read('web/src/theme/Appearance.tsx');
+    expect(source).toContain("bold: [\"Strong\", 'Thick, rounded strokes.']");
+    expect(source).not.toContain('Dicke, abgerundete Linien.');
+    expect(source).toContain('defaultValue="Focus ring"');
+    expect(source).toContain('aria-label="Example input field"');
+    expect(source).not.toContain('Fokus-Ring');
+    expect(source).not.toContain('Beispiel-Eingabefeld');
   });
 });
 

@@ -40,7 +40,7 @@ const PALETTE_LABEL: Record<DeptPalette, [string, string]> = {
 const PACKS: Record<IconPackId, [string, string]> = {
   line: ['Line', 'The default: clean outlines.'],
   fine: ['Fine', 'Thin, lightweight outlines.'],
-  bold: ["Strong", 'Dicke, abgerundete Linien.'],
+  bold: ["Strong", 'Thick, rounded strokes.'],
   square: ["Square", 'Angular, like a pixel grid.'],
   duotone: ['Duotone', 'Outlines with a subtle fill in the section color.'],
   solid: ['Filled', 'Hand-drawn, filled menu icons.'],
@@ -160,7 +160,7 @@ function AccentPicker({ p, lock }: { p: Prefs; lock: boolean }) {
           A link
         </a>
         <span className="tag">Tag</span>
-        <input type="text" defaultValue="Fokus-Ring" style={{ width: 150 }} aria-label="Beispiel-Eingabefeld" />
+        <input type="text" defaultValue="Focus ring" style={{ width: 150 }} aria-label="Example input field" />
         <span className="muted small">
           Text on color: {a.on === '#ffffff' ? 'White' : 'Black'} ({contrast(a.on, a.brand).toFixed(1)}:1) — links {contrast(a.text, k.panel).toFixed(1)}:1
         </span>
