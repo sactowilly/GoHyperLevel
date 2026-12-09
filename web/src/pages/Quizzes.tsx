@@ -261,7 +261,7 @@ function QuizzesTab() {
   };
   return (
     <Panel
-      title="Quizze"
+      title="Quizzes"
       sub="A quiz is a lesson with questions. It grades automatically and can lock the next lesson until the learner passes."
       wide
       tour="quiz-list"
@@ -310,7 +310,7 @@ function QuizzesTab() {
                 {q.gate ? ' · locks the next lesson' : ''}
               </div>
               <div className="cr-sub">
-                {q.stats.people} learner{q.stats.people === 1 ? '' : 's'} · {q.stats.attempts} attempts · {q.stats.passed} passed
+                {q.stats.people} {q.stats.people === 1 ? 'learner' : 'learners'} · {q.stats.attempts} attempts · {q.stats.passed} passed
               </div>
             </Item>
           ))}

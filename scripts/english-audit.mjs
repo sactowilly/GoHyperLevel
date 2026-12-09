@@ -22,7 +22,7 @@ const germanWords = words(
   'einfuegen eingabe eingeben eingeladen einladen einladung einladungen einrichten einrichtung einstellungen eintrag eintraege ' +
   'empfaenger empfang entfernen entwurf entwuerfe erfolgreich erforderlich erstellen erstellt exportieren fehler fehlgeschlagen ' +
   'fehlt fehlen fertig filtere formulare frage fragen freigabe freigeben fuer fuehren funktioniert gefahren gefunden geschlossen ' +
-  'gesendet gespeichert gesamtsumme gesetzgebung gestern hallo heute hinweis hinweise hinweg hinzufuegen hinzugefuegt ' +
+  'gesendet gespeichert gesamtsumme gesetzgebung gestern hallo heute hinweis hinweise hinweg hinzufuegen hinzugefuegt quizze ' +
   'importieren inhalt installieren kalender kalenderwoche kategorie kaufen keine keiner keinen keinem keines ' +
   'kontakt kontakte kunde kunden kuendigen leeren leer letzte letzten letzter letztes liste loeschen loeschung ' +
   'meldung meldungen monat monate morgen nachricht nachrichten naechste naechster naechsten pkt punkte punktestand ' +
