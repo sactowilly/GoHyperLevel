@@ -16,7 +16,7 @@ const germanWords = words(
   'abbrechen abgleich abgelaufen abmelden absenden abspielen anmerkung anmerkungen achtung aktiv aktiviert alle anmelden anmeldung annehmen buchstaben ' +
   'anfrage anfragen anlegen anleitung anpassen anruf anrufe anrufliste antwort antworten anzeige anzeigen ' +
   'aufgabe aufgaben auftrag auftraege anzahl ausgabe ausgewaehlt ausstehend auswahl auswaehlen auswertung bearbeiten betrifft betrachtung ' +
-  'benachrichtigung benachrichtigungen benutzer bericht berichte bereit bestellung bestellungen betrieb betrag betreff bitte buchen buchung ' +
+  'benachrichtigung benachrichtigungen benutzer bericht berichte bereit bestellung bestellungen betrieb betrag betreff bitte buchen buchung autohaus familie immobilien kanzlei ' +
   'buchungen danke datei dateien datensatz datenschutz daten datensicherung datum deaktivieren ' +
   'dein deine deinem deinen deiner detailansicht dienst deaktiviert direkt drucken ' +
   'einfuegen eingabe eingeben eingeladen einladen einladung einladungen einrichten einrichtung einstellungen eintrag eintraege ' +

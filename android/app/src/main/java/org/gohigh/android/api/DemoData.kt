@@ -76,7 +76,7 @@ class DemoData(private val nowMs: Long = System.currentTimeMillis(), private val
 
     fun tasks(filter: String = "today"): List<TaskItem> {
         val overdue = listOf(
-            TaskItem("t1", "Send a quote to the Braun family", dueAt = at(today.minusDays(1), 17), locationId = loc(0).id, locationName = loc(0).name, contactName = "Familie Braun"),
+            TaskItem("t1", "Send a quote to the Braun family", dueAt = at(today.minusDays(1), 17), locationId = loc(0).id, locationName = loc(0).name, contactName = "Braun Family"),
             TaskItem("t2", "Call back the tax adviser", dueAt = at(today.minusDays(2), 10), locationId = loc(2).id, locationName = loc(2).name),
         )
         val todays = listOf(
@@ -113,8 +113,8 @@ class DemoData(private val nowMs: Long = System.currentTimeMillis(), private val
             ),
         ),
         top = listOf(
-            Deal("d1", "Full renovation of a period building", 1_850_000, stageId = "s3", stageName = "Quote", pipelineId = "p1", contactName = "Familie Braun", locationId = loc(0).id, locationName = loc(0).name, updatedAt = ago(60)),
-            Deal("d2", "Office building façade", 1_240_000, stageId = "s4", stageName = "Negotiation", pipelineId = "p1", contactName = "Weber Immobilien", locationId = loc(0).id, locationName = loc(0).name, updatedAt = ago(300)),
+            Deal("d1", "Full renovation of a period building", 1_850_000, stageId = "s3", stageName = "Quote", pipelineId = "p1", contactName = "Braun Family", locationId = loc(0).id, locationName = loc(0).name, updatedAt = ago(60)),
+            Deal("d2", "Office building façade", 1_240_000, stageId = "s4", stageName = "Negotiation", pipelineId = "p1", contactName = "Weber Properties", locationId = loc(0).id, locationName = loc(0).name, updatedAt = ago(300)),
             Deal("d3", "Four-storey stairwell", 680_000, stageId = "s2", stageName = "Contacted", pipelineId = "p1", contactName = "Miller Property Management", locationId = loc(0).id, locationName = loc(0).name, updatedAt = ago(900)),
             Deal("d4", "Living room and hallway", 129_000, stageId = "s1", stageName = "New", pipelineId = "p1", contactName = "Lena Fischer", locationId = loc(0).id, locationName = loc(0).name, updatedAt = ago(30)),
         ),
@@ -127,10 +127,10 @@ class DemoData(private val nowMs: Long = System.currentTimeMillis(), private val
     )
 
     fun projects(): List<ProjectItem> = listOf(
-        ProjectItem(loc(0).id, name = loc(0).name, status = "active", website = "https://maler-fischer.example", uptime = Uptime(true, ago(2), 182), openTasks = 5, unread = 4),
+        ProjectItem(loc(0).id, name = loc(0).name, status = "active", website = "https://fisher-painting.example", uptime = Uptime(true, ago(2), 182), openTasks = 5, unread = 4),
         ProjectItem(loc(1).id, name = loc(1).name, status = "active", website = "https://yoga-lotus.example", uptime = Uptime(true, ago(2), 240), openTasks = 2, unread = 1),
-        ProjectItem(loc(2).id, name = loc(2).name, status = "active", website = "https://kanzlei-weber.example", uptime = Uptime(false, ago(4), null), openTasks = 7, unread = 3),
-        ProjectItem(loc(3).id, name = loc(3).name, status = "active", website = "https://autohaus-kraemer.example", uptime = Uptime(true, ago(2), 310), openTasks = 1, unread = 4),
+        ProjectItem(loc(2).id, name = loc(2).name, status = "active", website = "https://weber-law.example", uptime = Uptime(false, ago(4), null), openTasks = 7, unread = 3),
+        ProjectItem(loc(3).id, name = loc(3).name, status = "active", website = "https://cramer-auto-sales.example", uptime = Uptime(true, ago(2), 310), openTasks = 1, unread = 4),
         ProjectItem("loc_baeckerei", name = "Sunshine Bakery", status = "active", website = null, uptime = null, openTasks = 0, unread = 0),
     )
 
@@ -145,7 +145,7 @@ class DemoData(private val nowMs: Long = System.currentTimeMillis(), private val
     fun payments() = PaymentsResponse(
         todayCents = 274_000, monthCents = 4_268_000, openInvoicesCents = 912_500, overdueCount = 2,
         latest = listOf(
-            PaymentItem("i1", "invoice", number = "1043", title = "Invoice #1043", contactName = "Familie Braun", totalCents = 189_000, status = "paid", paidAt = ago(40), locationName = loc(0).name),
+            PaymentItem("i1", "invoice", number = "1043", title = "Invoice #1043", contactName = "Braun Family", totalCents = 189_000, status = "paid", paidAt = ago(40), locationName = loc(0).name),
             PaymentItem("i2", "invoice", number = "1044", title = "Annual yoga membership", contactName = "Jonas Becker", totalCents = 85_000, status = "paid", paidAt = ago(200), locationName = loc(1).name),
         ),
         currency = "EUR",
