@@ -14,6 +14,7 @@ const BUILT_IN_TAG_LABELS: Record<string, string> = {
   'testphase:endet-bald': 'Trial ending soon',
   'partner:agentur': 'Agency partner',
   presse: 'Press',
+  'GoHigh-Nutzer': 'HyperLevel user',
 };
 
 /** Show English for built-in tags while leaving their stored identifiers unchanged. */

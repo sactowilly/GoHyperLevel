@@ -1170,3 +1170,7 @@ The customer ZIP export now uses English-visible paths and instructions: `data/`
 ## Continuation update (2026-12-09, selected screenshot review)
 
 Visually reviewed 15 assets: documentation-site dashboard and inbox screenshots, invoice, agency, helpdesk, mobile, reports, and pipeline screenshots; Android cockpit and pipeline previews; public landing inbox and workflow screenshots; and three Open Graph images whose legacy filenames end in `-de`. Visible interface labels, sample prose, and public marketing copy in these assets are English. German-looking personal and company names and euro-denominated sample records are data values, not German interface copy. The three legacy `-de` files contain English artwork. This covers only 15 of the 134 assets in the current scan; the remaining images and videos still need review, so the app is not certified as 100% English.
+
+## Continuation update (2026-12-09, app-feedback contact tag)
+
+The broader source review found that app feedback creates a support contact with the legacy tag `GoHigh-Nutzer`, which was shown verbatim in tag controls. The tag remains unchanged for compatibility, while its displayed label is now “HyperLevel user.” The focused tag-label test passed (5/5), TypeScript checks passed, the English catalog and app-wide source checks passed, and the production build passed with its existing large-chunk warning. The full source and visual queues remain incomplete; 100% English coverage is not certified.

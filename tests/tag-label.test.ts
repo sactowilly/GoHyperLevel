@@ -29,4 +29,8 @@ describe('tagLabel', () => {
     expect(tagLabel('partner:agentur')).toBe('Agency partner');
     expect(tagLabel('presse')).toBe('Press');
   });
+
+  it('shows an English label for the legacy app-feedback contact tag', () => {
+    expect(tagLabel('GoHigh-Nutzer')).toBe('HyperLevel user');
+  });
 });
