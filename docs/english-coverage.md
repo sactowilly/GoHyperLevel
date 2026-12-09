@@ -1166,3 +1166,7 @@ The latest repository scan reports 713 display candidates, 13,279 translation-ID
 ## Continuation update (2026-12-09, tenant data exports)
 
 The customer ZIP export now uses English-visible paths and instructions: `data/`, `files/`, and `README.txt`. The JSON/CSV records, manifest fields, tables, uploaded files, and secrets-exclusion behavior are unchanged. The focused cloud-export and office-attachment export tests passed (2/2), TypeScript checks passed, and the documentation checker passed (121 Markdown files). The latest repository scan reports 708 display candidates, 13,279 translation-ID candidates, 854 comment candidates, 147 documentation candidates, 2,572 identifier candidates, 6,944 fixture candidates, 134 visual-review assets, and two unsupported paths across 2,835 tracked paths. Full review of the remaining queues, full suite, visual assets, and runtime-generated/imported content is still open; this is not a 100% English certification.
+
+## Continuation update (2026-12-09, selected screenshot review)
+
+Visually reviewed the documentation-site dashboard and inbox screenshots, the invoice screenshot, and Android cockpit and pipeline previews. The interface labels and sample prose shown in these five assets are English. German-looking personal and company names and euro-denominated sample records are data values, not German interface copy. This covers only five of the 134 assets in the current scan; the remaining images and videos still need review, so the app is not certified as 100% English.
