@@ -320,8 +320,8 @@ A theme is eight colours per mode:
 // web/src/theme/themes.ts
 mytheme: {
   id: 'mytheme',
-  name: 'Mein Theme',
-  blurb: 'One short German sentence for the card.',
+  name: 'My theme',
+  blurb: 'One short English sentence for the card.',
   //        bg         panel      text       muted      line       side       sideText   accent
   light: m('#f4f6fa', '#ffffff', '#111827', '#5d6677', '#e5e7eb', '#0f172a', '#cbd5e1', '#2563eb'),
   dark:  m('#0b1020', '#121a2e', '#e5e7eb', '#94a3b8', '#233049', '#070b16', '#cbd5e1', '#2563eb'),
@@ -332,7 +332,7 @@ mytheme: {
    is typed `Record<ThemeId, …>`, so a missing or extra entry does not compile).
 2. Add the entry above. A light `side` gives a light sidebar.
 3. Run `npm test`: `tests/theme.test.ts` checks every theme in both modes – text and muted text on the page and
-   on cards ≥ 4.5:1 (the *Kontrast* theme ≥ 7:1), sidebar text, headings and icons, the accent as a UI element
+   on cards ≥ 4.5:1 (the *High contrast* theme ≥ 7:1), sidebar text, headings and icons, the accent as a UI element
    ≥ 3:1, text on the accent, link text and focus ring, the status colours as text and all department colours (see
    below). Use `ensureContrast` from `color.ts` to find a passing value.
 4. Pick an original name; palettes may be *inspired* by well-known families but are never copies of a
@@ -352,7 +352,7 @@ The generated CSS is `@media screen` only, so printing stays light.
 effective preferences plus the generated CSS of both modes, written by the store) and sets the attributes and
 the `<style>` before the first paint; mode *system* is resolved with `matchMedia`. It is an external file
 because the app's Content-Security-Policy allows no inline scripts. The server's answer replaces the cache after
-sign-in. The old "Hell/Dunkel" choice of the account page (`pghl.theme`) is carried over once.
+sign-in. The old light/dark choice of the account page (`pghl.theme`) is carried over once.
 
 ## Accent derivation
 
