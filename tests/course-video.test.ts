@@ -297,7 +297,7 @@ describe('captions', () => {
     expect(noFfmpeg.status).toBe(409);
     expect(noFfmpeg.data.error).toMatch(/ffmpeg/);
     ff.offline = false;
-    const started = await t.api.post(`/api/courses/videos/${video.id}/captions/ai`, { language: 'en' });
+    const started = await t.api.post(`/api/courses/videos/${video.id}/captions/ai`, {});
     expect(started.status).toBe(200);
     expect(started.data).toMatchObject({ started: true, ai_status: 'running' });
     await jobs();

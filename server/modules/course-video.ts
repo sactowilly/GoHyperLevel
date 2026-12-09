@@ -248,7 +248,7 @@ export const courseVideoModule: Module = {
     });
     router.post('/api/courses/videos/:vid/captions/ai', 'location', async (ctx) => {
       const v = mustVideo(ctx.locationId, ctx.params.vid);
-      const run = await startTranscribe(app, ctx.locationId, v.id, cleanLang(ctx.body?.language ?? 'de'));
+      const run = await startTranscribe(app, ctx.locationId, v.id, cleanLang(ctx.body?.language ?? 'en'));
       background(run());
       return { ...detail(mustVideo(ctx.locationId, v.id)), started: true };
     });
