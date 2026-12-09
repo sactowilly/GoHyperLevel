@@ -281,7 +281,7 @@ export function BrandingLook({ locationId }: { locationId?: string }) {
         'modules',
         <>
           <p className="muted small">Hidden sections disappear from the menu, search, Ctrl+K, and customer login dashboards. This changes only the view; permissions (Settings → Team) remain unchanged.</p>
-          <Field label="Starter-Profil">
+          <Field label="Starter profile">
             <Select
               value={draft.defaults.profile ?? ''}
               onChange={(x) => setDraft((d) => d && { ...d, defaults: { ...d.defaults, profile: x || undefined, hidden: x ? hiddenForProfile(x) : undefined } })}

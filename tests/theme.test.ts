@@ -26,6 +26,10 @@ describe('brand mark without an own logo', () => {
 });
 
 describe('English appearance settings', () => {
+  it('labels the branding visibility preset in English', () => {
+    expect(read('web/src/theme/BrandingLook.tsx')).toContain('<Field label="Starter profile">');
+  });
+
   it('uses an English label for every selectable module section', () => {
     expect(MODULE_SECTIONS.find((section) => section.id === 'tools')?.label).toBe('Tools');
     expect(MODULE_SECTIONS.find((section) => section.id === 'revenue')?.modules.find(([route]) => route === 'sepa')?.[1]).toBe('SEPA direct debit');
