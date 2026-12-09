@@ -11,6 +11,7 @@ beforeAll(async () => {
   t = await startTestApp();
   await t.setup();
   t.app.router.get('/api/english-error-probe', 'public', () => { throw bad('Nicht angemeldet'); });
+  t.app.router.get('/api/english-error-probe-unknown', 'public', () => { throw bad('Die Hausnummer der Firma fehlt'); });
 });
 afterAll(async () => {
   await t.close();
@@ -22,6 +23,13 @@ describe('error messages', () => {
       const r = await t.api.get('/api/english-error-probe', headers);
       expect(r.status).toBe(400);
       expect(r.data.error).toBe('Not signed in');
+    }
+  });
+  it('keeps an uncatalogued German API error out of the response', async () => {
+    for (const headers of [{}, { 'x-pghl-lang': 'de' }]) {
+      const r = await t.api.get('/api/english-error-probe-unknown', headers);
+      expect(r.status).toBe(400);
+      expect(r.data.error).toBe('The request could not be completed. Please try again.');
     }
   });
   it('are English by default and for legacy German clients, field names included', async () => {
@@ -49,12 +57,13 @@ describe('error messages', () => {
     expect(errorText('Nicht angemeldet')).toBe('Not signed in');
     expect(errorText('Zu viele Anfragen')).toBe('Too many requests');
     expect(errorText('Tage: 1 bis 90')).toBe('Days: 1 to 90');
-    // a value that stays German keeps the whole message German
-    expect(errorText('Die Hausnummer der Firma fehlt')).toBe('Die Hausnummer der Firma fehlt');
-    expect(errorText('Etwas völlig Unbekanntes')).toBe('Etwas völlig Unbekanntes');
-    // a very long text is not matched against the patterns (their gaps backtrack)
+    // Unknown German errors must not escape the English-only fork.
+    expect(errorText('Die Hausnummer der Firma fehlt')).toBe('The request could not be completed. Please try again.');
+    expect(errorText('Etwas völlig Unbekanntes')).toBe('The request could not be completed. Please try again.');
+    expect(errorText('Connection reset by peer')).toBe('Connection reset by peer');
+    // A very long German message is not matched against templates and also uses the English fallback.
     const long = `Kein Zugriff auf „${'a'.repeat(3000)}“`;
-    expect(errorText(long)).toBe(long);
+    expect(errorText(long)).toBe('The request could not be completed. Please try again.');
   });
 
   it('names every area of the access rights in English (a new area needs its line)', () => {

@@ -1,9 +1,9 @@
 /**
  * A translator for texts the server builds in German, with values inside. Keys are the German texts; `{v0}`,
  * `{v1}` … stand for the values of a template literal (in order). A text matches a key exactly, or a key's fixed parts
- * with anything in the gaps (the values are translated too, when they are known texts such as field names; a value
- * that stays German prose keeps the whole text German). Lines joined
- * with " · " are translated part by part. Unknown texts stay as they are.
+ * with anything in the gaps (known values are translated recursively; an unknown German value uses the generic error).
+ * Lines joined
+ * with " · " are translated part by part. Unknown English texts pass through; unknown German text uses a generic English error.
  */
 export type Translator = (de: string) => string;
 
@@ -12,6 +12,8 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const MAX_LENGTH = 2000;
 /** A value left in German prose: filling it into an English frame would give a half-German sentence. */
 const GERMAN = /[äöüÄÖÜß]|\b(der|die|das|des|dem|den|ein|eine|einen|einer|eines|und|oder|nicht|ist|sind|für|von|vom|mit|im|zum|zur|bei|kein|keine|fehlt|ungültig)\b/i;
+const UNKNOWN_GERMAN_ERROR = 'The request could not be completed. Please try again.';
+const fallback = (s: string) => (GERMAN.test(s) ? UNKNOWN_GERMAN_ERROR : s);
 
 export function makeTranslator(map: Record<string, string>): Translator {
   let patterns: { re: RegExp; en: string; frame: number }[] | undefined;
@@ -31,21 +33,24 @@ export function makeTranslator(map: Record<string, string>): Translator {
     if (!de) return de;
     const exact = map[de];
     if (exact !== undefined) return exact;
-    // the patterns' lazy gaps backtrack: a very long text (a pasted value inside a message) stays as it is
-    if (depth > 3 || de.length > MAX_LENGTH) return de;
+    // Long messages skip pattern matching; German-looking ones use the generic English error.
+    if (depth > 3 || de.length > MAX_LENGTH) return fallback(de);
     for (const p of compiled()) {
       const m = p.re.exec(de);
       if (!m) continue;
       const vals = m.slice(1).map((v) => {
         const en = t(v ?? '', depth + 1);
-        return { en, german: en === v && GERMAN.test(v) };
+        return { en, german: en === UNKNOWN_GERMAN_ERROR && GERMAN.test(v) };
       });
-      // a value we cannot translate keeps the whole text German rather than mixing the two languages
+      // An unknown German value replaces the whole error instead of mixing languages.
       if (vals.some((v) => v.german)) continue;
       return p.en.replace(/\{v(\d)\}/g, (_, i: string) => vals[Number(i)]?.en ?? '');
     }
-    if (de.includes(' · ')) return de.split(' · ').map((x) => t(x, depth + 1)).join(' · ');
-    return de;
+    if (de.includes(' · ')) {
+      const parts = de.split(' · ').map((x) => t(x, depth + 1));
+      return parts.includes(UNKNOWN_GERMAN_ERROR) ? UNKNOWN_GERMAN_ERROR : parts.join(' · ');
+    }
+    return fallback(de);
   };
   return (de: string) => t(de, 0);
 }

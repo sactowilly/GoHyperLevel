@@ -4777,5 +4777,5 @@ export const ERRORS_EN: Record<string, string> = {
   "Einstellungen des Sub-Accounts": "Sub-account settings",
 };
 
-/** The English text of a German error message; unknown messages stay as they are. */
+/** The English text of a legacy error message; unknown German messages use the generic English fallback. */
 export const errorText = makeTranslator(ERRORS_EN);
