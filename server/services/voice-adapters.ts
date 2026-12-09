@@ -35,8 +35,8 @@ const xmlEsc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<':
 const DG_BASE = 'https://api.deepgram.com';
 /** Aura voices (the voice is the model). Not a live list – any id from the Deepgram docs works as free text. */
 export const DEEPGRAM_VOICES: VoiceEntry[] = [
-  ...['viktoria', 'julius', 'elara', 'aurelia', 'lara', 'fabian', 'kara'].map((n) => ({ id: `aura-2-${n}-de`, name: `${n[0].toUpperCase()}${n.slice(1)} (Deutsch)`, lang: 'de' })),
-  ...['thalia', 'apollo', 'andromeda', 'helena', 'arcas', 'luna'].map((n) => ({ id: `aura-2-${n}-en`, name: `${n[0].toUpperCase()}${n.slice(1)} (Englisch)`, lang: 'en' })),
+  ...['viktoria', 'julius', 'elara', 'aurelia', 'lara', 'fabian', 'kara'].map((n) => ({ id: `aura-2-${n}-de`, name: `${n[0].toUpperCase()}${n.slice(1)} (German)`, lang: 'de' })),
+  ...['thalia', 'apollo', 'andromeda', 'helena', 'arcas', 'luna'].map((n) => ({ id: `aura-2-${n}-en`, name: `${n[0].toUpperCase()}${n.slice(1)} (English)`, lang: 'en' })),
 ];
 
 export const deepgramAdapter: Adapter = {

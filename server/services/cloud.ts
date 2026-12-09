@@ -367,7 +367,7 @@ const RESERVED = new Set([
 /** A DNS-safe sub-domain label for the tenant; `taken` says whether a candidate exists already. */
 export function tenantSlug(company: string, taken: (slug: string) => boolean, rnd: () => string = () => Math.random().toString(36).slice(2, 6)): string {
   let base = slugify(company).replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/g, '');
-  if (base === 'seite' || base.length < 3) base = `firma${base.length < 3 && base ? `-${base}` : ''}`;
+  if (base === 'seite' || base.length < 3) base = `company${base.length < 3 && base ? `-${base}` : ''}`;
   if (RESERVED.has(base)) base = `${base}-co`;
   if (!taken(base)) return base;
   for (let n = 2; n <= 20; n++) if (!taken(`${base}-${n}`)) return `${base}-${n}`;

@@ -143,6 +143,7 @@ describe('Deepgram', () => {
     expect(voices).toBe(DEEPGRAM_VOICES);
     expect(voices.filter((v) => v.lang === 'de').length).toBeGreaterThanOrEqual(5);
     expect(voices.every((v) => /^aura-2-[a-z]+-(de|en)$/.test(v.id))).toBe(true);
+    expect(voices.every((v) => !/\b(Deutsch|Englisch)\b/.test(v.name))).toBe(true);
   });
 });
 

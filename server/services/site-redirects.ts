@@ -109,14 +109,14 @@ export function findLoop(rules: RedirectRule[], next: RedirectRule): string | un
   for (let i = 0; i < 10; i++) {
     if (/^https?:\/\//i.test(to)) return undefined;
     const path = normPath(to.replace(/\$\d|:splat/g, 'x'));
-    if (seen.has(path)) return `Umleitungs-Schleife: ${[...seen, path].join(' → ')}`;
+    if (seen.has(path)) return `Redirect loop: ${[...seen, path].join(' → ')}`;
     seen.add(path);
     const m = matchRedirect(all, path);
     if (!m) return undefined;
     to = m.to;
     at = path;
   }
-  return `Zu viele Umleitungen hintereinander ab ${at}`;
+  return `Too many redirects in a row starting at ${at}`;
 }
 
 /** The absolute address the visitor is sent to: relative targets live on the site's own root. */

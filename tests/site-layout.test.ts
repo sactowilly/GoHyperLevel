@@ -91,8 +91,8 @@ describe('design tokens', () => {
     expect(c.header).toMatchObject({ enabled: true, brand: 'X', logo: '', menu: 'main' });
     expect(c.footer.columns).toHaveLength(4);
     expect(c.favicon).toBe('https://x/y.ico');
-    expect(() => cleanSiteSettings({ menus: { 'Bad Name': [] } }, {})).toThrow(/Menü-Name/);
-    expect(cleanSiteSettings({ languages: { default: 'xx!', list: [{ code: 'en', label: 'English' }] } }, {}).languages).toEqual({ default: 'de', list: [{ code: 'de', label: 'Deutsch' }, { code: 'en', label: 'English' }] });
+    expect(() => cleanSiteSettings({ menus: { 'Bad Name': [] } }, {})).toThrow(/Menu name/);
+    expect(cleanSiteSettings({ languages: { default: 'xx!', list: [{ code: 'en', label: 'English' }] } }, {}).languages).toEqual({ default: 'en', list: [{ code: 'en', label: 'English' }] });
   });
 });
 
@@ -123,7 +123,7 @@ describe('sections, rows and columns', () => {
     walkBlocks(blocks, (b) => seen.push(b.type));
     expect(seen).toEqual(['section', 'text', 'hero']);
     expect(pageText(blocks)).toContain('a');
-    expect(() => cleanBlocks(Array.from({ length: 150 }, () => newSection([6, 6], [[{ id: 'x', type: 'text' }, { id: 'y', type: 'text' }], [{ id: 'z', type: 'text' }]])))).toThrow(/zu viele Blöcke/);
+    expect(() => cleanBlocks(Array.from({ length: 150 }, () => newSection([6, 6], [[{ id: 'x', type: 'text' }, { id: 'y', type: 'text' }], [{ id: 'z', type: 'text' }]])))).toThrow(/too many blocks/i);
   });
 
   it('renders columns as a 12-column grid with stacking, per-device widths, hiding, font size and padding overrides', async () => {
@@ -238,7 +238,7 @@ describe('design in the page', () => {
     const h = (await html(`/p/${f.slug}`)).body;
     expect(h).toContain('--c-brand:#0f766e');
     expect(h).toContain('--r-md:4px');
-    expect(h).toContain('<a class="skip" href="#main">Zum Inhalt springen</a>');
+    expect(h).toContain('<a class="skip" href="#main">Skip to content</a>');
     expect(h).toContain('<header class="gh sticky" id="gh">');
     expect(h).toContain('<span>Müller GmbH</span>');
     expect(h).toContain(`<a href="http://localhost/p/${f.slug}" aria-current="page">Start</a>`);
@@ -265,24 +265,24 @@ describe('design in the page', () => {
     expect(h).not.toContain('<header');
   });
 
-  it('language: lang attribute, hreflang pairs and a translated copy of a page', async () => {
-    const { f, page } = await site([{ type: 'hero', heading: 'Willkommen' }], { header: { enabled: true, lang_switch: true } }, 'Mehrsprachig');
-    const tr = await t.api.post(`/api/funnel-pages/${page.id}/translation`, { lang: 'en' });
+  it('defaults public pages to English and keeps translated copies available', async () => {
+    const { f, page } = await site([{ type: 'hero', heading: 'Welcome' }], { header: { enabled: true, lang_switch: true } }, 'Multilingual');
+    const tr = await t.api.post(`/api/funnel-pages/${page.id}/translation`, { lang: 'fr' });
     expect(tr.status).toBe(200);
-    expect(tr.data.slug).toBe('start-en');
-    expect(tr.data.layout).toMatchObject({ lang: 'en' });
+    expect(tr.data.slug).toBe('start-fr');
+    expect(tr.data.layout).toMatchObject({ lang: 'fr' });
+    expect((await t.api.post(`/api/funnel-pages/${page.id}/translation`, { lang: 'fr' })).status).toBe(400);
     expect((await t.api.post(`/api/funnel-pages/${page.id}/translation`, { lang: 'en' })).status).toBe(400);
-    expect((await t.api.post(`/api/funnel-pages/${page.id}/translation`, { lang: 'de' })).status).toBe(400);
-    const de = (await html(`/p/${f.slug}`)).body;
-    expect(de).toContain('<html lang="de">');
-    expect(de).toContain(`<link rel="alternate" hreflang="de" href="http://localhost/p/${f.slug}">`);
-    expect(de).toContain(`<link rel="alternate" hreflang="en" href="http://localhost/p/${f.slug}/start-en">`);
-    expect(de).toContain('hreflang="x-default"');
-    expect(de).toContain('<nav class="gl" aria-label="Sprache">');
-    const en = (await html(`/p/${f.slug}/start-en`)).body;
+    const en = (await html(`/p/${f.slug}`)).body;
     expect(en).toContain('<html lang="en">');
+    expect(en).toContain(`<link rel="alternate" hreflang="en" href="http://localhost/p/${f.slug}">`);
+    expect(en).toContain(`<link rel="alternate" hreflang="fr" href="http://localhost/p/${f.slug}/start-fr">`);
+    expect(en).toContain('hreflang="x-default"');
+    expect(en).toContain('<nav class="gl" aria-label="Language">');
+    const fr = (await html(`/p/${f.slug}/start-fr`)).body;
+    expect(fr).toContain('<html lang="fr">');
     const settings = (await t.api.get(`/api/funnels/${f.id}`)).data.settings;
-    expect(settings.languages.list.map((l: any) => l.code)).toEqual(['de', 'en']);
+    expect(settings.languages.list.map((l: any) => l.code)).toEqual(['en', 'fr']);
   });
 });
 
@@ -297,7 +297,7 @@ describe('components', () => {
     expect((await html(`/p/${f.slug}/zwei`)).body).toContain('Jetzt anfragen');
     const list = (await t.api.get('/api/site-components')).data;
     expect(list.find((c: any) => c.id === cta.id).uses).toBe(2);
-    expect((await t.api.get(`/api/site-components/${cta.id}`)).data.used_on.map((u: any) => u.name).sort()).toEqual(['Seite 1', 'Zwei']);
+    expect((await t.api.get(`/api/site-components/${cta.id}`)).data.used_on.map((u: any) => u.name).sort()).toEqual(['Page 1', 'Zwei']);
     // one change, both pages
     await t.api.patch(`/api/site-components/${cta.id}`, { blocks: [newSection([12], [[{ id: 'c1', type: 'cta', heading: 'Neue Überschrift', button_text: 'Los', button_url: '#' }]])] });
     expect((await html(`/p/${f.slug}`)).body).toContain('Neue Überschrift');
@@ -348,13 +348,13 @@ describe('redirects, 404 and search', () => {
     expect(matchRedirect(rules, '/blog')?.to).toBe('/news/');
     expect(matchRedirect(rules, '/old/a/b')).toMatchObject({ to: 'https://example.org/a/b', rule: { code: 302 } });
     expect(matchRedirect(rules, '/other')).toBeUndefined();
-    expect(findLoop([rule('/a', '/b')], rule('/b', '/a'))).toMatch(/Schleife/);
+    expect(findLoop([rule('/a', '/b')], rule('/b', '/a'))).toMatch(/Redirect loop/);
     expect(findLoop([rule('/a', '/b')], rule('/c', 'https://x.de'))).toBeUndefined();
-    expect(findLoop([], rule('/wild/*', '/wild/x'))).toMatch(/Schleife/);
+    expect(findLoop([], rule('/wild/*', '/wild/x'))).toMatch(/Redirect loop/);
     expect(cleanSource('https://x.de/alt?x=1')).toEqual({ source: '/alt', wildcard: false });
     expect(() => cleanSource('/')).toThrow(/home page/i);
-    expect(() => cleanSource('/api/x')).toThrow(/App/);
-    expect(() => cleanSource('/a b')).toThrow(/Quelle/);
+    expect(() => cleanSource('/api/x')).toThrow(/app/i);
+    expect(() => cleanSource('/a b')).toThrow(/source/i);
     expect(() => cleanTarget('javascript:alert(1)')).toThrow();
     expect(() => cleanTarget('//evil.example')).toThrow();
     expect(cleanTarget('/neu')).toBe('/neu');
@@ -363,7 +363,7 @@ describe('redirects, 404 and search', () => {
     expect(resolveTarget('/neu', 'https://s.de', '?a=1', false)).toBe('https://s.de/neu');
     const imp = parseRuleLines('/a -> /b\n/c;/d;302\n# Kommentar\n/blog/* → /news/$1\nkaputt');
     expect(imp.rules).toEqual([{ source: '/a', target: '/b', code: 301 }, { source: '/c', target: '/d', code: 302 }, { source: '/blog/*', target: '/news/$1', code: 301 }]);
-    expect(() => cleanSource('/s/abc')).toThrow(/App/);
+    expect(() => cleanSource('/s/abc')).toThrow(/app/i);
     expect(imp.errors).toHaveLength(1);
   });
 
@@ -375,8 +375,8 @@ describe('redirects, 404 and search', () => {
     expect(a.status).toBe(200);
     expect(a.data).toMatchObject({ source: '/alte-seite', code: 301, wildcard: false, page_conflict: false });
     expect((await mk({ source: '/alte-seite', target: '/x' })).status).toBe(400);
-    expect((await mk({ source: '/x', target: '/x' })).data.error).toMatch(/Schleife/);
-    expect((await mk({ source: '/api/foo', target: '/x' })).data.error).toMatch(/App/);
+    expect((await mk({ source: '/x', target: '/x' })).data.error).toMatch(/Redirect loop/);
+    expect((await mk({ source: '/api/foo', target: '/x' })).data.error).toMatch(/app/i);
     const w = await mk({ source: '/archiv/*', target: 'https://example.org/archiv/$1', code: 302 });
     expect(w.data.wildcard).toBe(true);
     const r1 = await t.api.raw(`/p/${f.slug}/alte-seite?utm_source=news`, { redirect: 'manual' });
@@ -429,7 +429,7 @@ describe('redirects, 404 and search', () => {
     const { f } = await site([{ type: 'hero', heading: 'Start' }], { header: { enabled: true, brand: 'Site' } }, 'Fehlerseite');
     const std = await html(`/p/${f.slug}/gibt-es-nicht`, { 'user-agent': 'Mozilla/5.0 (X11; Linux) Firefox/130' });
     expect(std.status).toBe(404);
-    expect(std.body).toContain('Zur Startseite');
+    expect(std.body).toContain('Go to home page');
     expect(std.body).toContain('noindex');
     expect(std.body).toContain('<header class="gh"');
     expect(std.headers.get('content-security-policy')).toContain('sandbox');
@@ -476,11 +476,11 @@ describe('redirects, 404 and search', () => {
     const res = (await html(`/p/${f.slug}/search?q=gaertner`)).body;
     expect(res).toContain('class="sres"');
     expect(res).toContain('Gärtner-Tipps im Herbst');
-    expect(res).toContain('Seite 1');
+    expect(res).toContain('Page 1');
     expect(res).not.toContain('Geheim');
     expect(res).toContain('name="q" value="gaertner"');
     const none = (await html(`/p/${f.slug}/search?q=zzzz`)).body;
-    expect(none).toContain('Nichts gefunden');
+    expect(none).toContain('Nothing found');
     const xss = (await html(`/p/${f.slug}/search?q=${encodeURIComponent('"><script>alert(1)</script>')}`)).body;
     expect(xss).not.toContain('<script>alert(1)</script>');
     // off by default

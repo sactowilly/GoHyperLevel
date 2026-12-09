@@ -115,8 +115,8 @@ describe('cloud: slugs', () => {
     expect(tenantSlug('Müller & Söhne', () => false)).toBe('muller-sohne');
     expect(tenantSlug('www', () => false)).toBe('www-co');
     expect(tenantSlug('API', () => false)).toBe('api-co');
-    expect(tenantSlug('A', () => false)).toMatch(/^firma/);
-    expect(tenantSlug('!!!', () => false)).toMatch(/^firma/);
+    expect(tenantSlug('A', () => false)).toMatch(/^company/);
+    expect(tenantSlug('!!!', () => false)).toBe('page');
     expect(tenantSlug('x'.repeat(100), () => false).length).toBeLessThanOrEqual(30);
     expect(tenantSlug('Muster GmbH', () => true, () => 'ab')).toBe('muster-gmbh-abab');
     for (const name of ['Café Zürich', 'Ärzte-Praxis Dr. Meier', '  spaces  ', 'UPPER']) expect(tenantSlug(name, () => false)).toMatch(/^[a-z0-9][a-z0-9-]*[a-z0-9]$/);
