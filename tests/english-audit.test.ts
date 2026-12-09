@@ -47,7 +47,19 @@ describe('repository English audit', () => {
       "  return <p title='Passwort' data-confirm='Jetzt löschen?'>{secondAlias('Speichern')}<b>Anmelden</b>{'Speichern'}</p>;",
       '}',
     ].join('\n'));
-    write(root, 'web/src/i18n/en/core.ts', "export default { 'Speichern': 'Save', 'Willkommen': 'Bitte anmelden', 'Play audio': 'Listen' };");
+    write(root, 'web/src/i18n/en/core.ts', "export default { 'Speichern': 'Save', 'Willkommen': 'Bitte anmelden', 'Play audio': 'Listen', 'Antwort': 'Response' };");
+    write(root, 'web/src/i18n/en/second.ts', "export default { 'Antwort': 'Answer' };");
+    write(root, 'web/src/scoped-translator.tsx', [
+      "import { tr, useT } from './i18n';",
+      "const L = (_de: string, en: string) => en;",
+      'export function Page() {',
+      "  const t = useT('core');",
+      "  function Child() { const t = useT('second'); return <>{t('Antwort')}</>; }",
+      "  const saved = tr('core')('Speichern');",
+      "  const missing = tr('core')('Passwort');",
+      "  return <>{t('Antwort')}<Child />{L('Abspielen', 'Play')}{saved}{missing}</>;",
+      '}',
+    ].join('\n'));
     write(root, 'server/public-page.ts', [
       'function render(name: string) {',
       '  return `<p title="Profil bearbeiten">Hallo ${name}, bitte anmelden!</p>`;',
@@ -118,10 +130,20 @@ describe('repository English audit', () => {
       expect.objectContaining({ text: 'Speichern' }),
     ]);
     expect(findings('web/src/i18n/en/core.ts', 'translation-ids').map(({ text }) => text))
-      .toEqual(['Speichern', 'Willkommen']);
+      .toEqual(['Speichern', 'Willkommen', 'Antwort']);
     expect(findings('web/src/i18n/en/core.ts', 'display')).toEqual([
       expect.objectContaining({ text: 'Bitte anmelden' }),
     ]);
+  });
+
+  it('resolves translator names in their own scope and recognizes an English-selecting helper', () => {
+    const file = 'web/src/scoped-translator.tsx';
+    expect(findings(file, 'display')).toEqual([expect.objectContaining({ text: 'Passwort' })]);
+    expect(findings(file, 'translation-ids')).toEqual(expect.arrayContaining([
+      expect.objectContaining({ text: 'Antwort' }),
+      expect.objectContaining({ text: 'Abspielen' }),
+      expect.objectContaining({ text: 'Speichern' }),
+    ]));
   });
 
   it('finds hard-coded public markup, emails and prompts around interpolation', () => {
@@ -158,7 +180,7 @@ describe('repository English audit', () => {
     expect(findings('docs/docs-site.mdx', 'documentation')).toHaveLength(2);
     expect(findings('docs/assets/preview.svg', 'display')).toHaveLength(2);
     expect(findings('docs/assets/preview.png', 'visual-review')).toHaveLength(1);
-    expect(report.inventory).toMatchObject({ tracked: 15, assets: 1, excluded: 1 });
+    expect(report.inventory).toMatchObject({ tracked: 17, assets: 1, excluded: 1 });
   });
 
   it('keeps CSS comments separate from text rendered through the content property', () => {

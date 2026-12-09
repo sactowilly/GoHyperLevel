@@ -44,7 +44,6 @@ export default {
   'E-Mail (bekommt Team-Benachrichtigungen)': 'Email (receives team notifications)',
   Webseite: 'Website',
   'Logo-URL': 'Logo URL',
-  'Adresse (Impressum, Rechnungen, E-Mail-Fuß)': 'Address (legal notice, invoices, email footer)',
   // e-mail & SMS
   'E-Mail-Versand': 'Sending email',
   Anbieter: 'Provider',
@@ -301,6 +300,7 @@ export default {
 
 
   // calendar connections (pages/OAuthConnect.tsx)
+  'Gespeichert': 'Saved',
   'Gespeichert – Abgleich mit Fehler: {error}': 'Saved – sync failed: {error}',
   'Gespeichert und abgeglichen': 'Saved and synced',
   'Abgleich mit Fehler: {error}': 'Sync failed: {error}',

@@ -437,7 +437,6 @@ export default {
   Aufgabe: 'Task',
 
 
-  Abgelehnt: 'Rejected',
   Timer: 'Timer',
 
 

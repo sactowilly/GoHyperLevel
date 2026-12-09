@@ -104,7 +104,7 @@ function TtsTest({ s, d }: { s: any; d: any }) {
       </Field>
       <div className="row">
         <button type="button" className="btn small" onClick={run} disabled={busy || !text.trim() || (!d.routed.tts && !s.tts.connection_id)}>
-          <Icon name="audio" size={14} /> {busy ? 'Spricht …' : 'Abspielen'}
+          <Icon name="audio" size={14} /> {busy ? 'Speaking…' : 'Play'}
         </button>
         {last && !last.error && (
           <span className="muted small">
@@ -415,7 +415,7 @@ export function VoiceSettingsPage() {
       <div className="card">
         <h2>Usage for the last {d.usage.days} days</h2>
         <p className="small">
-          {d.usage.tts_chars.toLocaleString('en-US')} characters gesprochen ({d.usage.tts_calls} requests) · {d.usage.stt_calls} recordings transcribed · {d.usage.phone_calls} calls using your own voice ({Math.round(d.usage.phone_seconds / 60)} min.)
+          {d.usage.tts_chars.toLocaleString('en-US')} characters spoken ({d.usage.tts_calls} requests) · {d.usage.stt_calls} recordings transcribed · {d.usage.phone_calls} calls using your own voice ({Math.round(d.usage.phone_seconds / 60)} min.)
         </p>
         <p className="muted small">Your provider bills for usage; this page shows only the amount requested by HyperLevel.</p>
       </div>

@@ -26,7 +26,6 @@ export default {
   // corners, shadow, border
 
 
-  Mittel: 'Medium',
   Rund: 'Round',
 
 
@@ -42,11 +41,6 @@ export default {
 
 
   // backgrounds
-
-  Verlauf: 'Gradient',
-
-  Punkte: 'Dots',
-
 
   'Eigenes Bild hochladen': 'Upload your own picture',
   'Anderes Bild hochladen': 'Upload another picture',

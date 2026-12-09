@@ -16,7 +16,7 @@ import type { Tool } from './mcp.js';
 
 const DAYS = 30;
 type Status = 'pending' | 'approved' | 'changes' | 'rejected' | 'scheduled';
-const LABEL: Record<Status, string> = { pending: "Awaiting approval", approved: "Approved", changes: "Changes requested", rejected: 'Abgelehnt', scheduled: "Approved & scheduled" };
+const LABEL: Record<Status, string> = { pending: "Awaiting approval", approved: "Approved", changes: "Changes requested", rejected: 'Rejected', scheduled: "Approved & scheduled" };
 
 export const socialApprovalModule: Module = {
   name: 'social-approval',
@@ -113,9 +113,9 @@ export const socialApprovalModule: Module = {
             .join('');
           return `<div class="card" style="margin-bottom:16px"><p class="muted" style="margin:0 0 6px">Post ${i + 1} · ${escapeHtml(fmt(a.publish_at, tz))} · <strong>${escapeHtml(LABEL[a.status as Status])}</strong></p>
 <div style="white-space:pre-wrap">${escapeHtml(a.content)}</div>${imgs}
-${a.note ? `<p class="muted">Anmerkung: ${escapeHtml(a.note)}</p>` : ''}
+${a.note ? `<p class="muted">Note: ${escapeHtml(a.note)}</p>` : ''}
 ${done ? '' : `<form method="post" action="/social-review/${escapeHtml(raw)}/${escapeHtml(a.id)}">
-<label for="n-${escapeHtml(a.id)}">Anmerkung (optional)</label><textarea id="n-${escapeHtml(a.id)}" name="note" rows="2"></textarea>
+<label for="n-${escapeHtml(a.id)}">Note (optional)</label><textarea id="n-${escapeHtml(a.id)}" name="note" rows="2"></textarea>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button name="decision" value="approved">✓ Approve</button><button name="decision" value="changes" class="secondary">Request changes</button><button name="decision" value="rejected" class="secondary">Reject</button></div></form>`}</div>`;
         })
         .join('');

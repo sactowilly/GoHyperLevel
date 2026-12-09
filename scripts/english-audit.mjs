@@ -13,7 +13,7 @@ const categories = [
 ];
 const words = (text) => new Set(text.trim().split(/\s+/));
 const germanWords = words(
-  'abbrechen abgleich abgelaufen abmelden absenden achtung aktiv aktiviert alle anmelden anmeldung annehmen ' +
+  'abbrechen abgleich abgelaufen abmelden absenden abspielen anmerkung anmerkungen achtung aktiv aktiviert alle anmelden anmeldung annehmen ' +
   'anfrage anfragen anlegen anleitung anpassen anruf anrufe anrufliste antwort antworten anzeige anzeigen ' +
   'aufgabe aufgaben auftrag auftraege ausgabe ausgewaehlt ausstehend auswahl auswaehlen auswertung bearbeiten betrifft betrachtung ' +
   'benachrichtigung benachrichtigungen benutzer bericht berichte bereit bestellung bestellungen betrieb betrag betreff bitte buchen buchung ' +
@@ -28,7 +28,7 @@ const germanWords = words(
   'meldung meldungen monat monate morgen nachricht nachrichten naechste naechster naechsten ' +
   'nein neu neue neuer neues neuen niemand noch nutzer nutzerin offen oeffnen ordentlich passwort passwoerter pflichtfeld planung ' +
   'preis preise pruefen pruefung rabatt rechnen rechnung rechnungen registrieren registrierung reihenfolge rolle ' +
-  'schliessen schritt schreiben schreibe schulung sehen seite seiten senden sicher sichern sicherheit signatur ' +
+  'schliessen schritt schreiben schreibe sprechen spricht gesprochen schulung sehen seite seiten senden sicher sichern sicherheit signatur ' +
   'sichtbar speichern speicherung starten steuer steuern stornieren suche suchen termin termine ' +
   'ueber uebersicht uebersetzen uebersetzung umsatz umsaetze ungueltig unternehmen verbindung verbinden verbunden verkauf ' +
   'verlauf verloren veroeffentlichen veroeffentlicht versand verschieben versenden versionen verwalten vorlage vorlagen vorschau ' +
@@ -265,41 +265,49 @@ function scanTypeScript(file, source, report, webCatalogs, serverCatalog) {
   const webSource = /^(?:web|docs-site)\//.test(file);
   const serverSource = /^server\//.test(file);
   const catalog = webCatalogPath.test(file) || serverCatalogPath.test(file);
-  const translators = new Map();
+  const translatorScopes = new WeakMap();
+  const rootScope = { parent: null, bindings: new Map(), englishSelectors: new Map() };
+  const scopeFor = (node) => ts.isSourceFile(node) || ts.isBlock(node) || ts.isFunctionLike(node);
+  const resolveBinding = (scope, name) => {
+    for (let current = scope; current; current = current.parent) {
+      if (current.bindings.has(name)) return current.bindings.get(name);
+    }
+    return undefined;
+  };
+  const resolveEnglishSelector = (scope, name) => {
+    for (let current = scope; current; current = current.parent) {
+      if (current.englishSelectors.has(name)) return current.englishSelectors.get(name);
+    }
+    return undefined;
+  };
+  const englishArgument = (initializer) => {
+    while (ts.isAsExpression(initializer) || ts.isSatisfiesExpression(initializer) || ts.isParenthesizedExpression(initializer)) initializer = initializer.expression;
+    if (!ts.isArrowFunction(initializer)) return undefined;
+    const body = initializer.body;
+    const returned = ts.isBlock(body) && body.statements.length === 1 && ts.isReturnStatement(body.statements[0])
+      ? body.statements[0].expression
+      : body;
+    if (!returned || !ts.isIdentifier(returned)) return undefined;
+    const selected = initializer.parameters.findIndex((parameter) => ts.isIdentifier(parameter.name) && parameter.name.text === returned.text);
+    return selected > 0 ? selected : undefined;
+  };
+  const collectBindings = (node, parentScope) => {
+    const scope = scopeFor(node) ? { parent: parentScope, bindings: new Map(), englishSelectors: new Map() } : parentScope;
+    translatorScopes.set(node, scope);
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      const selected = englishArgument(node.initializer);
+      if (selected !== undefined) scope.englishSelectors.set(node.name.text, selected);
+      if (webSource && !catalog && ts.isCallExpression(node.initializer) && ['useT', 'tr'].includes(callName(node.initializer.expression)) && isLiteral(node.initializer.arguments[0])) {
+        scope.bindings.set(node.name.text, new Set([node.initializer.arguments[0].text]));
+      } else if (ts.isIdentifier(node.initializer)) {
+        const inherited = resolveBinding(scope, node.initializer.text);
+        if (inherited) scope.bindings.set(node.name.text, inherited);
+      }
+    }
+    ts.forEachChild(node, (child) => collectBindings(child, scope));
+  };
   const comments = new Set();
-  if (webSource && !catalog) {
-    const aliases = [];
-    const collect = (node) => {
-      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
-        const { name, initializer } = node;
-        if (ts.isIdentifier(initializer)) {
-          aliases.push([name.text, initializer.text]);
-        } else if (ts.isCallExpression(initializer)) {
-          const { expression, arguments: args } = initializer;
-          if (['useT', 'tr'].includes(callName(expression)) && isLiteral(args[0])) {
-            const namespaces = translators.get(name.text) ?? new Set();
-            namespaces.add(args[0].text);
-            translators.set(name.text, namespaces);
-          }
-        }
-      }
-      ts.forEachChild(node, collect);
-    };
-    collect(parsed);
-    let changed;
-    do {
-      changed = false;
-      for (const [alias, target] of aliases) {
-        const targetNamespaces = translators.get(target);
-        if (!targetNamespaces) continue;
-        const namespaces = translators.get(alias) ?? new Set();
-        const before = namespaces.size;
-        for (const namespace of targetNamespaces) namespaces.add(namespace);
-        translators.set(alias, namespaces);
-        if (namespaces.size > before) changed = true;
-      }
-    } while (changed);
-  }
+  collectBindings(parsed, rootScope);
   const hasWebKey = (namespaces, key) => [...namespaces].every((namespace) =>
     webCatalogs.get(namespace)?.has(key) || webCatalogs.get('core')?.has(key));
 
@@ -327,7 +335,11 @@ function scanTypeScript(file, source, report, webCatalogs, serverCatalog) {
       const name = callName(parent.expression);
       const args = parent.arguments ?? [];
       const argument = args.indexOf(holder);
-      const namespaces = translators.get(name);
+      let namespaces = resolveBinding(translatorScopes.get(parent), name);
+      if (!namespaces && ts.isCallExpression(parent.expression) && ['useT', 'tr'].includes(callName(parent.expression.expression)) && isLiteral(parent.expression.arguments[0])) {
+        namespaces = new Set([parent.expression.arguments[0].text]);
+      }
+      if (resolveEnglishSelector(translatorScopes.get(parent), name) !== undefined) return ['translation-ids', 'English-selected helper argument'];
       if (argument === 0 && namespaces && hasWebKey(namespaces, key)) return ['translation-ids', 'catalog-backed lookup'];
       if (serverSource && serverErrors.get(name) === argument && serverCatalog.has(key)) {
         return ['translation-ids', 'catalog-backed server error'];
@@ -347,7 +359,7 @@ function scanTypeScript(file, source, report, webCatalogs, serverCatalog) {
       const call = forms.parent;
       if (webSource && ts.isObjectLiteralExpression(forms) && ts.isCallExpression(call) && call.arguments[1] === forms &&
         ts.isPropertyAccessExpression(call.expression) && call.expression.name.text === 'plural') {
-        const namespaces = translators.get(propertyName(call.expression.expression));
+        const namespaces = resolveBinding(translatorScopes.get(call), propertyName(call.expression.expression));
         const other = forms.properties.find((item) => ts.isPropertyAssignment(item) && propertyName(item.name) === 'other');
         if (namespaces && other && isLiteral(other.initializer) && hasWebKey(namespaces, other.initializer.text)) {
           return ['translation-ids', 'catalog-backed plural lookup'];
