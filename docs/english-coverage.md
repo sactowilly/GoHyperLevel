@@ -1190,3 +1190,7 @@ Translated the generated DATEV document ZIP’s optional `index.csv` headings, m
 ## Continuation update (2026-12-09, AI phone-agent source label)
 
 The current source-label audit found that appointments and activity records created by the AI phone agent can carry the legacy source value `KI-Telefonagent`. Added the English display mapping “AI phone agent” and a regression assertion while preserving the stored source identifier. `tests/source-label.test.ts` passed (3/3), TypeScript checks passed, and `git diff --check` passed. The repository-wide scan currently reports 704 display, 13,279 translation-ID, 854 comment, 148 documentation, 2,572 identifier, 6,943 fixture, 134 visual-review, and two unsupported-path candidates across 2,835 tracked paths. These are heuristic counts, and the remaining source, visual, runtime-generated, and documentation review is incomplete; 100% English output is not certified.
+
+## Continuation update (2026-12-09, stale local settings build)
+
+A browser review of `localhost:4706/app/agency/branding` found the old rendered label “Starter-Profil.” The current branch source and regression assertion both use “Starter profile”; this local instance is serving an older build. The intended review instance on port 4707 opened to its sign-in page, so its authenticated settings could not be rechecked in this pass. Rebuild/restart the local review image before treating the browser page as evidence for current source. No source change was needed for this finding.
