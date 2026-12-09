@@ -114,9 +114,8 @@ While the hosted cloud is not open – cloud mode without a Stripe key, or `PGHL
   the error above the form. Pages with `?wl=` are served `no-store`. With `PGHL_LANDING_LOCATION` the form shows the HQ form's
   own consent text and requires the first name ([company-playbook.md](company-playbook.md#landing-page-waitlist-dogfooding)).
 - **Everything else** that spoke of the cloud as available is reworded (`server/services/landing-waitlist-copy.ts`):
-  *Cloud oder selbst hosten?* puts self-hosting first and marks the cloud column planned, the calculator says "Cloud
-  (geplant)", the stack total "planned for cloud", the HighLevel table "Cloud Solo geplant: 49,99 €", the FAQ answers (plus "Kann ich
-  die Cloud schon nutzen?"), the white-label lead, the Android and iPhone notes, and the phrases of the *Warum wechseln?*
+  *Cloud or self-host?* puts self-hosting first and marks the cloud column planned, the calculator says "Cloud
+  (planned)", the stack total "planned for cloud", the HighLevel table "Cloud Solo planned: €49.99", the FAQ answers (including "Can I use the cloud yet?"), the white-label lead, the Android and iPhone notes, and the phrases of the *Why switch?*
   paragraphs that quote cloud prices or Frankfurt hosting. Research notes about our cloud in the comparison matrix and the stack
   table get "(planned for cloud; not yet available)"; the matrix price row says "0 € · planned for cloud".
 

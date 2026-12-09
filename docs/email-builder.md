@@ -23,7 +23,7 @@ Plain text or HTML e-mails keep working as before; *Write as text* switches a de
 
 Text blocks support **bold** (`**bold**`), *italic* (`*italic*`), links (`[text](https://…)`) and lists (lines starting with `- ` or `1. `) – the toolbar inserts them. Images come from the uploads (or by address); video blocks show a thumbnail (automatic for YouTube) that links to the video.
 
-**Footer:** company name, address (default `{{location.address}}` from *Settings → Company*), notice text, unsubscribe link and an optional **preferences link** (the text is up to you; without your own entry, sending adds “Einstellungen” (settings) next to “Abmelden” (unsubscribe) as long as the [preference center](consent.md) is linked). In **campaigns the footer is mandatory** – without a footer or without an address, sending does not start. If it is missing in templates or workflow e-mails, a small footer with company, address and unsubscribe link is appended automatically.
+**Footer:** company name, address (default `{{location.address}}` from *Settings → Company*), notice text, unsubscribe link and an optional **preferences link**. The preferences link appears when you enter its label and link the [preference center](consent.md); it is not added automatically. In **campaigns the footer is mandatory** – without a footer or without an address, sending does not start. If it is missing in templates or workflow e-mails, a small footer with company, address and unsubscribe link is appended automatically.
 
 ## What happens when you save
 
