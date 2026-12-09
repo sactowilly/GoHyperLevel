@@ -31,7 +31,7 @@ const id = () => `t${++n}`;
 const state = (routes: string[], sizes?: number[]): WorkspaceState => ({ sync: true, panels: routes.map((route, i) => ({ id: id(), route, size: sizes?.[i] ?? 1 / routes.length })) });
 const sum = (s: WorkspaceState) => s.panels.reduce((a, p) => a + p.size, 0);
 
-describe('Arbeitsfläche: routes', () => {
+describe('workspace: routes', () => {
   it('turns a link into route parts', () => {
     expect(toParts('/app/contacts/abc?x=1#y')).toEqual(['contacts', 'abc']);
     expect(toParts('contacts/abc')).toEqual(['contacts', 'abc']);
@@ -41,10 +41,10 @@ describe('Arbeitsfläche: routes', () => {
     expect(toRoute(['boards', 'b1'])).toBe('boards/b1');
   });
 
-  it('names panels in German, with a fallback', () => {
-    expect(routeLabel('conversations')).toBe('Posteingang');
+  it('names panels in English, with a fallback', () => {
+    expect(routeLabel('conversations')).toBe('Inbox');
     expect(routeLabel('contacts/abc')).toBe("Contacts");
-    expect(routeLabel('agent')).toBe('KI-Agent');
+    expect(routeLabel('agent')).toBe('AI agent');
     expect(routeLabel('help-center')).toBe('Help center');
   });
 

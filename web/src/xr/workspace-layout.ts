@@ -36,7 +36,7 @@ export const toRoute = (parts: string[]) => parts.join('/');
 
 /** Pages offered in a panel's page chooser (any other page still opens by a link). */
 export const PAGES: [route: string, label: string][] = [
-  ['conversations', 'Posteingang'],
+  ['conversations', 'Inbox'],
   ['contacts', "Contacts"],
   ['opportunities', 'Pipeline'],
   ['tasks', "Tasks"],

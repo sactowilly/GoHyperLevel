@@ -635,7 +635,7 @@ export function drawHud(ctx: Ctx, W: number, H: number, s: HudState, t: XrTheme)
     ctx.textAlign = 'left';
   }
   // message / proposal
-  const msg = s.proposal ? `Vorschlag: ${s.proposal.summary}` : s.message;
+  const msg = s.proposal ? `Suggestion: ${s.proposal.summary}` : s.message;
   if (msg) {
     ctx.font = font(17, 500);
     ctx.fillStyle = s.messageTone === 'error' ? t.red : s.messageTone === 'good' ? t.green : t.text;
@@ -675,7 +675,7 @@ export function drawHud(ctx: Ctx, W: number, H: number, s: HudState, t: XrTheme)
     ctx.fillStyle = recording || primary ? '#ffffff' : t.text;
     ctx.font = font(18, 700);
     ctx.textAlign = 'center';
-    const label = id === 'mic' ? (s.mic === 'recording' ? "Listening …" : s.mic === 'working' ? "Transcribing …" : '🎤 Sprechen') : BUTTON_LABEL[id];
+    const label = id === 'mic' ? (s.mic === 'recording' ? "Listening …" : s.mic === 'working' ? "Transcribing …" : '🎤 Speak') : BUTTON_LABEL[id];
     ctx.fillText(ellipsize(ctx, label, bw - 14), x + bw / 2, y + bh / 2 + 6);
     regions.push({ id, x: x * DESIGN_SCALE, y: y * DESIGN_SCALE, w: bw * DESIGN_SCALE, h: bh * DESIGN_SCALE });
     x += bw + gap;
