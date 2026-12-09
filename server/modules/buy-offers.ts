@@ -176,7 +176,7 @@ if(code)code.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefau
     ];
 
     router.get('/api/public/buy/:key/coupon', 'public', (ctx) => {
-      if (throttled(ctx.ip)) throw new HttpError(429, 'Zu viele Versuche – bitte kurz warten');
+      if (throttled(ctx.ip)) throw new HttpError(429, 'Too many attempts. Please try again shortly.');
       const found = sb()?.resolveProduct(ctx.params.key);
       if (!found) throw notFound();
       const r = checkCoupon(found.p, ctx.query.get('code'));

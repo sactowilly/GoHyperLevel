@@ -1,9 +1,13 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { constraintError, str, ymdParam } from '../server/core/http.js';
 import { noscriptNotice, publicPage } from '../server/core/page.js';
 import { formatInTz } from '../server/core/time.js';
 import { SYSTEM_MAILS } from '../server/modules/system-mails.js';
 import { domainList } from '../server/services/login-policy.js';
+
+const root = process.cwd();
 
 describe('English validation at the source', () => {
   it('translates legacy date field labels before filling an English validation frame', () => {
@@ -42,5 +46,29 @@ describe('English validation at the source', () => {
 
   it('uses English for invalid sign-in policy domains', () => {
     expect(() => domainList('invalid domain')).toThrow('Invalid domain: invalid');
+  });
+
+  it('keeps uncatalogued public-route errors in English', () => {
+    const cases = [
+      ['server/modules/app-discovery.ts', 'Too many requests. Please wait a moment.', 'Zu viele Anfragen'],
+      ['server/modules/buy-offers.ts', 'Too many attempts. Please try again shortly.', 'Zu viele Versuche'],
+      ['server/modules/call-scorecards.ts', 'must be a number from 1 to 5', 'eine Zahl von 1 bis 5'],
+      ['server/modules/meta-channels.ts', 'Message is required.', 'Nachricht fehlt'],
+      ['server/modules/passkeys.ts', 'Too many attempts. Please try again shortly.', 'Zu viele Versuche'],
+      ['server/modules/quotes.ts', 'Too many attempts. Please try again shortly.', 'Zu viele Versuche'],
+      ['server/services/werkstatt/frame.ts', 'Too many concurrent calls.', 'Zu viele gleichzeitige Aufrufe'],
+      ['server/services/community-client.ts', 'Starting upload…', 'Upload startet'],
+      ['server/services/community-client.ts', 'Uploading…', 'Lädt hoch'],
+      ['server/services/community-client.ts', 'is uploaded and will be published with the post.', 'ist hochgeladen und wird mit dem Beitrag veröffentlicht'],
+      ['server/services/sequence-model.ts', 'Sending window: “from” must be before “to”.', 'Sendezeitraum:'],
+      ['server/services/expr.ts', 'Syntax error', 'Syntaxfehler'],
+      ['server/services/voice-ws.ts', 'Protocol error', 'Protokollfehler'],
+      ['server/services/werkstatt/runner-source.ts', 'Script syntax error:', 'Syntaxfehler im Skript'],
+    ] as const;
+    for (const [file, english, german] of cases) {
+      const source = readFileSync(join(root, file), 'utf8');
+      expect(source, file).toContain(english);
+      expect(source, file).not.toContain(german);
+    }
   });
 });

@@ -230,13 +230,13 @@ describe('generic OIDC (Keycloak-like) with JIT, groups and enforced SSO', () =>
 
   it('refuses unverified e-mails, unknown users without JIT and users outside the required groups', async () => {
     let r = await sso(w.browser(), `oidc:${providerId}`, w.kc, { sub: 'kc-u1', email: 'dora@acme.test', email_verified: false });
-    expect(r.poll.data.error).toMatch(/nicht bestätigt/);
+    expect(r.poll.data.error).toMatch(/email address is not verified/i);
     await w.t.api.patch(`/api/agency/sso/${providerId}`, { config: { jit: false } });
     r = await sso(w.browser(), `oidc:${providerId}`, w.kc, { sub: 'kc-u2', email: 'eve@acme.test', email_verified: true });
-    expect(r.poll.data.error).toMatch(/noch keinen Zugang/);
+    expect(r.poll.data.error).toMatch(/No account exists yet/i);
     await w.t.api.patch(`/api/agency/sso/${providerId}`, { config: { jit: true, require_group: true } });
     r = await sso(w.browser(), `oidc:${providerId}`, w.kc, { sub: 'kc-u3', email: 'fred@acme.test', email_verified: true, groups: ['marketing'] });
-    expect(r.poll.data.error).toMatch(/Gruppe/);
+    expect(r.poll.data.error).toMatch(/not in an allowed group/i);
     r = await sso(w.browser(), `oidc:${providerId}`, w.kc, { sub: 'kc-u3', email: 'fred@acme.test', email_verified: true, groups: ['kunde-a'] });
     expect(r.poll.data.done).toBe(true);
     await w.t.api.patch(`/api/agency/sso/${providerId}`, { config: { require_group: false } });
@@ -253,7 +253,7 @@ describe('generic OIDC (Keycloak-like) with JIT, groups and enforced SSO', () =>
     expect((await w.t.api.patch(`/api/agency/sso/${p.data.id}`, { config: { default_role: 'admin', group_rules: [{ group: 'x', role: 'admin' }] } })).data.error).toMatch(/agency admins/i);
     // asserting the agency admin's address does not reach that account
     let r = await sso(w.browser(), `oidc:${p.data.id}`, kc2, { sub: 'b-1', email: 'chef@example.com', email_verified: true });
-    expect(r.poll.data.error).toMatch(/nicht über/);
+    expect(r.poll.data.error).toMatch(/cannot sign in through/i);
     // new people only ever become members of that client
     r = await sso(w.browser(), `oidc:${p.data.id}`, kc2, { sub: 'b-2', email: 'kim@kunde-b.test', email_verified: true, groups: ['x'] });
     expect(r.poll.data.user).toMatchObject({ role: 'member' });
@@ -293,8 +293,8 @@ describe('social login, linking and the Android app', () => {
   });
 
   it('Google: unverified e-mail and closed sign-up are refused; an allowed domain gets an account', async () => {
-    expect((await sso(w.browser(), 'google', w.google, { sub: 'g-x', email: 'nina@gmail.com', email_verified: false })).poll.data.error).toMatch(/nicht bestätigt/);
-    expect((await sso(w.browser(), 'google', w.google, { sub: 'g-y', email: 'olga@firma.test', email_verified: true })).poll.data.error).toMatch(/nicht freigegeben/);
+    expect((await sso(w.browser(), 'google', w.google, { sub: 'g-x', email: 'nina@gmail.com', email_verified: false })).poll.data.error).toMatch(/email address is not verified/i);
+    expect((await sso(w.browser(), 'google', w.google, { sub: 'g-y', email: 'olga@firma.test', email_verified: true })).poll.data.error).toMatch(/new accounts are not allowed/i);
     await w.t.api.put('/api/agency/login', { signup: { mode: 'domains', domains: ['firma.test'], locations: [w.locId], permissions: ['contacts', 'calendars'] } });
     const r = await sso(w.browser(), 'google', w.google, { sub: 'g-y', email: 'olga@firma.test', email_verified: true, name: 'Olga' });
     expect(r.poll.data.user).toMatchObject({ email: 'olga@firma.test', role: 'member' });
@@ -318,7 +318,7 @@ describe('social login, linking and the Android app', () => {
   it('Microsoft: work-account e-mails are not trusted for linking (nOAuth), personal accounts are', async () => {
     const tid = '72f988bf-86f1-41af-91ab-2d7cd011db47';
     let r = await sso(w.browser(), 'microsoft', w.ms, { sub: 'ms-1', tid, oid: '00000000-0000-0000-0000-000000000001', email: 'mia@gmail.com' });
-    expect(r.poll.data.error).toMatch(/nicht bestätigt/);
+    expect(r.poll.data.error).toMatch(/email address is not verified/i);
     r = await sso(w.browser(), 'microsoft', w.ms, { sub: 'ms-2', tid: '9188040d-6c67-4c5b-b112-36a304b66dad', oid: '00000000-0000-0000-0000-000000000002', email: 'mia@gmail.com' });
     expect(r.poll.data.user.email).toBe('mia@gmail.com');
     r = await sso(w.browser(), 'microsoft', w.ms, { sub: 'ms-3', tid, oid: '00000000-0000-0000-0000-000000000003', email: 'mia@gmail.com', xms_edov: true });
@@ -328,7 +328,7 @@ describe('social login, linking and the Android app', () => {
   it('GitHub: only a verified primary e-mail counts', async () => {
     let r = await sso(w.browser(), 'github', w.gh, { id: 42, login: 'mia' }, { extra: [{ email: 'mia@gmail.com', primary: true, verified: false }] });
     expect(r.url.searchParams.get('code_challenge')).toBeTruthy();
-    expect(r.poll.data.error).toMatch(/keine bestätigte E-Mail/);
+    expect(r.poll.data.error).toMatch(/did not provide a verified email address/i);
     r = await sso(w.browser(), 'github', w.gh, { id: 42, login: 'mia' }, { extra: [{ email: 'mia@gmail.com', primary: true, verified: true }] });
     expect(r.poll.data.user.email).toBe('mia@gmail.com');
   });
@@ -342,9 +342,10 @@ describe('social login, linking and the Android app', () => {
     expect(w.t.app.db.get(`SELECT name FROM auth_identities WHERE provider = 'apple'`)?.name).toBe('Mia Apfel');
   });
 
-  it('links and unlinks providers under „Mein Konto“, keeping at least one way in', async () => {
+  it('links and unlinks providers under My account, keeping at least one way in', async () => {
     const b = w.browser();
     // Olga came in via Google (no password): she links GitHub from her session
+    await w.t.api.put('/api/agency/login', { signup: { mode: 'domains', domains: ['firma.test'], locations: [w.locId] } });
     expect((await sso(b, 'google', w.google, { sub: 'g-y', email: 'olga@firma.test', email_verified: true })).poll.data.done).toBe(true);
     const start = await b.post('/api/me/identities/link', { provider: 'github' });
     expect(start.status).toBe(200);
@@ -381,7 +382,7 @@ describe('social login, linking and the Android app', () => {
     const tab = w.browser();
     const page = await tab.get(`/auth/sso/google/callback?code=${a.code}&state=${a.state}`);
     expect(page.status).toBe(200);
-    expect(page.data).toContain('Zurück zur App');
+    expect(page.data).toContain('Back to app');
     expect((await tab.post('/api/auth/sso/poll')).data).toEqual({ pending: false });
     expect((await webview.post('/api/auth/sso/poll')).data).toMatchObject({ done: true });
     expect((await webview.get('/api/me')).data.user.email).toBe('mia@gmail.com');
@@ -525,9 +526,9 @@ describe('passkeys and policies', () => {
     let o = await w.browser().post('/api/auth/passkey/options');
     expect((await w.browser().post('/api/auth/passkey/login', { challenge_id: o.data.challenge_id, credential: auth.assert(o.data.options, { counter: 10 }) })).status).toBe(200);
     o = await w.browser().post('/api/auth/passkey/options');
-    expect((await w.browser().post('/api/auth/passkey/login', { challenge_id: o.data.challenge_id, credential: auth.assert(o.data.options, { counter: 3 }) })).data.error).toMatch(/Zähler/);
+    expect((await w.browser().post('/api/auth/passkey/login', { challenge_id: o.data.challenge_id, credential: auth.assert(o.data.options, { counter: 3 }) })).data.error).toMatch(/counter decreased/i);
     o = await w.browser().post('/api/auth/passkey/options');
-    expect((await w.browser().post('/api/auth/passkey/login', { challenge_id: o.data.challenge_id, credential: auth.assert(o.data.options, { origin: 'https://evil.test' }) })).data.error).toMatch(/falscher Adresse/);
+    expect((await w.browser().post('/api/auth/passkey/login', { challenge_id: o.data.challenge_id, credential: auth.assert(o.data.options, { origin: 'https://evil.test' }) })).data.error).toMatch(/origin is not allowed/i);
     o = await w.browser().post('/api/auth/passkey/options');
     expect((await w.browser().post('/api/auth/passkey/login', { challenge_id: o.data.challenge_id, credential: createAuthenticator(rp).assert(o.data.options) })).status).toBe(401);
   });

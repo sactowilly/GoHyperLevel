@@ -532,7 +532,7 @@ describe('analysing conversations', () => {
       const by = Object.fromEntries(r.data.criteria.map((k: any) => [k.id, k]));
       expect(by.beduerfnis).toMatchObject({ final: 1, review: { score: 1, comment: 'Hat nicht nachgefragt' } });
       expect(by.begruessung.final).toBe(4); // untouched: the AI's score counts
-      expect((await t.api.put(`/api/call-intel/${intelId}/scores/${scoreId}/review`, { scores: { beduerfnis: { score: 9 } } })).data.error).toContain('1 bis 5');
+      expect((await t.api.put(`/api/call-intel/${intelId}/scores/${scoreId}/review`, { scores: { beduerfnis: { score: 9 } } })).data.error).toContain('must be a number from 1 to 5');
       expect((await t.api.put(`/api/call-intel/${intelId}/scores/${scoreId}/review`, { scores: { gibtsnicht: { score: 1 } } })).status).toBe(400);
       expect((await t.api.put(`/api/call-intel/${intelId}/scores/fremd/review`, { comment: 'x' })).status).toBe(404);
       await t.app.events.flush();

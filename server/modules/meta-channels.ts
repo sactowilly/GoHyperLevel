@@ -517,7 +517,7 @@ export const metaChannelsModule: Module = {
         marketing = String(t.category).toUpperCase() === 'MARKETING';
       } else {
         body = String(input.body ?? '').trim();
-        if (!body) throw bad('Nachricht fehlt');
+        if (!body) throw bad('Message is required.');
         if (body.length > TEXT_LIMITS[ch]) throw bad(`Too long for ${label}: ${body.length} of max. ${TEXT_LIMITS[ch]} characters`);
         if (!win.open) {
           throw bad(

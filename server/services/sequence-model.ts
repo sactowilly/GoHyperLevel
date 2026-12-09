@@ -117,9 +117,9 @@ export function cleanWindow(v: unknown, isTz: (tz: string) => boolean = () => tr
   const days = Array.isArray(b.days) ? ALL_DAYS.filter((d) => b.days.includes(d)) : DEFAULT_WINDOW.days;
   const from = typeof b.from === 'string' && HM.test(b.from) ? b.from : DEFAULT_WINDOW.from;
   const to = typeof b.to === 'string' && HM.test(b.to) ? b.to : DEFAULT_WINDOW.to;
-  if (from >= to) throw new SequenceError('Sendezeitraum: „von“ muss vor „bis“ liegen');
+  if (from >= to) throw new SequenceError('Sending window: “from” must be before “to”.');
   const tz = typeof b.tz === 'string' && b.tz && isTz(b.tz) ? b.tz : '';
-  if (b.enabled !== false && !days.length) throw new SequenceError('Sendezeitraum: mindestens ein Wochentag');
+  if (b.enabled !== false && !days.length) throw new SequenceError('Sending window: select at least one day of the week.');
   return { enabled: b.enabled !== false, days, from, to, tz };
 }
 

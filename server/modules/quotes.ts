@@ -284,7 +284,7 @@ export const quotesModule: Module = {
     });
 
     router.post('/api/public/quotes/:token/accept', 'public', async (ctx) => {
-      if (throttled(`${ctx.ip}|${ctx.params.token}`, 20)) throw new HttpError(429, 'Zu viele Versuche – bitte kurz warten');
+      if (throttled(`${ctx.ip}|${ctx.params.token}`, 20)) throw new HttpError(429, 'Too many attempts. Please try again shortly.');
       const b = ctx.body ?? {};
       const r = await acceptQuote(app, ctx.params.token, {
         option_id: b.option_id,
@@ -299,7 +299,7 @@ export const quotesModule: Module = {
     });
 
     router.post('/api/public/quotes/:token/decline', 'public', (ctx) => {
-      if (throttled(`${ctx.ip}|${ctx.params.token}`, 20)) throw new HttpError(429, 'Zu viele Versuche – bitte kurz warten');
+      if (throttled(`${ctx.ip}|${ctx.params.token}`, 20)) throw new HttpError(429, 'Too many attempts. Please try again shortly.');
       declineQuote(app, open(ctx.params.token), str(ctx.body?.reason, "Reason", { max: 1000 }));
       return { ok: true };
     });

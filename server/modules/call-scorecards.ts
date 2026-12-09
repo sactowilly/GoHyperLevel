@@ -187,7 +187,7 @@ export const callScorecardsModule: Module = {
             continue;
           }
           const n = Math.round(Number(v?.score));
-          if (!Number.isFinite(n) || (k.scale === 'yesno' ? n < 0 || n > 1 : n < 1 || n > 5)) throw bad(`„${k.label}“: ${k.scale === 'yesno' ? '0 oder 1' : 'eine Zahl von 1 bis 5'}`);
+          if (!Number.isFinite(n) || (k.scale === 'yesno' ? n < 0 || n > 1 : n < 1 || n > 5)) throw bad(`“${k.label}”: ${k.scale === 'yesno' ? 'must be 0 or 1' : 'must be a number from 1 to 5'}`);
           review[cid] = { score: n, comment: String(v?.comment ?? '').slice(0, 400).trim() };
         }
       }

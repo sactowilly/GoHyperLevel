@@ -274,7 +274,7 @@ function runUi(msg) {
   hooks.setup(JSON.stringify(msg.ops), JSON.stringify(msg.context));
   for (const src of msg.scripts) {
     let script;
-    try { script = new vm.Script(src, { filename: 'plugin-ui.js' }); } catch (e) { return finish({ ok: false, syntax: true, error: 'Syntaxfehler im Skript: ' + errText(e), errorType: errType(e), errors: [] }); }
+    try { script = new vm.Script(src, { filename: 'plugin-ui.js' }); } catch (e) { return finish({ ok: false, syntax: true, error: 'Script syntax error: ' + errText(e), errorType: errType(e), errors: [] }); }
     try { script.runInContext(ctx, { timeout: msg.timeoutMs || 10000 }); } catch (e) { hooks.note(errType(e), errText(e)); }
   }
   let fired = false;

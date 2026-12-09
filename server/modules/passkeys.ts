@@ -191,7 +191,7 @@ export const passkeysModule: Module = {
       list.push(t);
       hits.set(ip, list);
       if (hits.size > 20_000) hits.clear();
-      if (list.length > 60) throw new HttpError(429, 'Zu viele Versuche – bitte kurz warten');
+      if (list.length > 60) throw new HttpError(429, 'Too many attempts. Please try again shortly.');
     };
     const methodOn = (ctx: Ctx) => {
       const m = app.services.loginPolicy.get();

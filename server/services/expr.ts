@@ -1213,7 +1213,7 @@ export function evaluate(source: string, data: Record<string, unknown> = {}, opt
     program = parseProgram(source, limits);
   } catch (e) {
     if (e instanceof ExprError) throw new ExprError(e.pos === undefined ? e.message : `${e.message} (position ${e.pos})`, e.pos);
-    throw new ExprError('Syntaxfehler');
+    throw new ExprError('Syntax error');
   }
   const rt = new Runtime(limits, opts);
   const interp = new Interpreter(rt);

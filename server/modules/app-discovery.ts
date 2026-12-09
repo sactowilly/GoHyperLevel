@@ -81,7 +81,7 @@ export const appDiscoveryModule: Module = {
     const out = (r: any) => ({ id: r.id, kind: r.kind, key: r.key, instance_url: r.instance_url, name: r.name, source: r.source, created_at: r.created_at, verified_at: r.verified_at });
 
     router.get('/api/app-directory/lookup', 'public', (ctx) => {
-      if (!limiter.take(`l:${ctx.ip}`, 60)) throw new HttpError(429, 'Zu viele Anfragen – bitte kurz warten');
+      if (!limiter.take(`l:${ctx.ip}`, 60)) throw new HttpError(429, 'Too many requests. Please wait a moment.');
       const q = ctx.query;
       const code = cleanCode(q.get('code'));
       const domain = emailDomain(q.get('email')) || cleanDomain(q.get('domain'));
@@ -123,7 +123,7 @@ export const appDiscoveryModule: Module = {
      * `_gohyperlevel-app.<domain>` with `gohyperlevel-app=<instance url>`, and the instance must answer its well-known file.
      */
     router.post('/api/app-directory/claim', 'public', async (ctx) => {
-      if (!limiter.take(`c:${ctx.ip}`, 10)) throw new HttpError(429, 'Zu viele Anfragen – bitte kurz warten');
+      if (!limiter.take(`c:${ctx.ip}`, 10)) throw new HttpError(429, 'Too many requests. Please wait a moment.');
       const domain = cleanDomain(ctx.body?.domain);
       const instance = cleanInstanceUrl(ctx.body?.instance_url);
       if (!domain || !instance) throw bad("Give domain and instance_url (https://…)");

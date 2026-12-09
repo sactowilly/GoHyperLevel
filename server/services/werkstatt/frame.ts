@@ -240,7 +240,7 @@ const HOST_SCRIPT = String.raw`
     if (m.type === 'hello') { hello = true; toFrame({ type: 'init', ops: cfg.ops, context: cfg.context, theme: cfg.theme }); }
     else if (m.type === 'call') {
       if (typeof m.id !== 'number' || typeof m.op !== 'string') return;
-      if (inflight >= 20) return toFrame({ type: 'result', id: m.id, ok: false, error: 'Zu viele gleichzeitige Aufrufe.', status: 429 });
+      if (inflight >= 20) return toFrame({ type: 'result', id: m.id, ok: false, error: 'Too many concurrent calls.', status: 429 });
       inflight++;
       (cfg.demo ? demoCall(m.op, m.args || {}) : realCall(m.op, m.args)).then(
         function (data) { inflight--; toFrame({ type: 'result', id: m.id, ok: true, data: data }); },

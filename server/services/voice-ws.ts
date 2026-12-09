@@ -192,7 +192,7 @@ export class ServerWs implements WsLike {
     try {
       frames = this.parser.push(chunk);
     } catch (e) {
-      return this.fail(e instanceof WsProtocolError ? e : new WsProtocolError(1002, 'Protokollfehler'));
+      return this.fail(e instanceof WsProtocolError ? e : new WsProtocolError(1002, 'Protocol error'));
     }
     for (const f of frames) {
       if (f.opcode === 0x9) this.write(encodeFrame(0xa, f.payload));

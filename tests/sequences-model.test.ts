@@ -94,8 +94,8 @@ describe('business hours', () => {
 
   it('validates the window', () => {
     expect(cleanWindow({ days: ['mon', 'xyz', 'wed'], from: '08:00', to: '12:30', tz: 'Europe/Wien' }, (z) => z === 'Europe/Vienna')).toMatchObject({ days: ['mon', 'wed'], from: '08:00', to: '12:30', tz: '' });
-    expect(() => cleanWindow({ from: '17:00', to: '09:00' })).toThrow(/vor/);
-    expect(() => cleanWindow({ days: [] })).toThrow(/Wochentag/);
+    expect(() => cleanWindow({ from: '17:00', to: '09:00' })).toThrow('Sending window: “from” must be before “to”.');
+    expect(() => cleanWindow({ days: [] })).toThrow('Sending window: select at least one day of the week.');
     expect(cleanWindow({ enabled: false, days: [] }).enabled).toBe(false);
     expect(cleanWindow(undefined)).toEqual(DEFAULT_WINDOW);
   });
