@@ -448,7 +448,7 @@ export function CourseAnalytics({ course }: { course: any }) {
           </div>
         )}
         <span className="grow" />
-        <button className="btn secondary" onClick={() => downloadFile(`/api/courses/${course.id}/analytics.csv${cohort ? `?cohort=${cohort}` : ''}`, `kurs-auswertung-${course.slug || course.id}.csv`)}>
+        <button className="btn secondary" onClick={() => downloadFile(`/api/courses/${course.id}/analytics.csv${cohort ? `?cohort=${cohort}` : ''}`, `course-analytics-${course.slug || course.id}.csv`)}>
           {t('Als CSV herunterladen')}
         </button>
       </div>
