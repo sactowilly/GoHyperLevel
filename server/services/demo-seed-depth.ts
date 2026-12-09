@@ -427,11 +427,11 @@ export async function seedKnowledge(k: Kit) {
 export async function seedCommunity(k: Kit) {
   if (!['saas', 'agency', 'shop'].includes(k.plan.key)) return;
   const posts: Record<string, [string, string][]> = {
-    saas: [['Welcome to the Taktwerk community', 'Customers share shift-planning tips, feature requests, and answers from our team here.'], ['Tip: Shift templates for holidays', 'Create a template for each holiday and save an hour every year.'], ['Roadmap: Coming next quarter', 'Shift groups, another payroll export, and an app for shift swaps.'], ['Question: How do you plan time off?', 'We collect time-off requests and schedule coverage afterward. How do you handle it?']],
-    agency: [['Welcome to the customer club', 'A place for Nordlicht Digital customers to share tips, news, and questions.'], ['New: Join our SEO review', 'Each month, we review a customer website live. Sign up for the next session.'], ['Example: Newsletter with a 52% open rate', 'Learn what makes a simple subject line work—and how to test your own.']],
+    saas: [['Welcome to the ShiftWorks community', 'Customers share shift-planning tips, feature requests, and answers from our team here.'], ['Tip: Shift templates for holidays', 'Create a template for each holiday and save an hour every year.'], ['Roadmap: Coming next quarter', 'Shift groups, another payroll export, and an app for shift swaps.'], ['Question: How do you plan time off?', 'We collect time-off requests and schedule coverage afterward. How do you handle it?']],
+    agency: [['Welcome to the customer club', 'A place for Northern Lights Digital customers to share tips, news, and questions.'], ['New: Join our SEO review', 'Each month, we review a customer website live. Sign up for the next session.'], ['Example: Newsletter with a 52% open rate', 'Learn what makes a simple subject line work—and how to test your own.']],
     shop: [['Welcome to the coffee club', 'Brewing tips, roast calendars, and tastings for our regular customers.'], ['Thursday roast day', 'Freshly roasted: our new Brazilian espresso with notes of chocolate and hazelnut.'], ['Which grinder do you use?', 'Manual or electric? Share your experience for our next newsletter.']],
   };
-  const group = await k.call('POST', '/api/community/groups', { name: k.plan.key === 'saas' ? 'Taktwerk community' : k.plan.key === 'agency' ? 'Customer club' : 'Coffee club', description: 'Share updates, questions, and ideas.' });
+  const group = await k.call('POST', '/api/community/groups', { name: k.plan.key === 'saas' ? 'ShiftWorks community' : k.plan.key === 'agency' ? 'Customer club' : 'Coffee club', description: 'Share updates, questions, and ideas.' });
   if (!group?.id) return;
   for (const [i, [title, body]] of (posts[k.plan.key] ?? []).entries()) {
     const p = await k.call('POST', `/api/community/groups/${group.id}/posts`, { title, body, pinned: i === 0 });

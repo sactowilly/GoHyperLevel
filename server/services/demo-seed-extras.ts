@@ -205,7 +205,7 @@ export async function seedWebinar(k: Kit) {
 /** The online store: open, products published, orders in every state and a gift card. */
 export async function seedStore(k: Kit, products: any[]) {
   if (!k.plan.store || !products.length) return;
-  await k.call('PUT', '/api/store/settings', { enabled: true, name: k.plan.name, slug: 'hafenbohne', notify_email: '' });
+  await k.call('PUT', '/api/store/settings', { enabled: true, name: k.plan.name, slug: 'harbor-bean', notify_email: '' });
   for (const p of products) await k.call('PUT', `/api/store/products/${p.id}`, { published: true, kind: 'physical', weight_g: 520 });
   const states: [status: string, fulfilment: string][] = [
     ['paid', 'delivered'], ['paid', 'delivered'], ['paid', 'shipped'], ['paid', 'shipped'], ['paid', 'processing'], ['paid', 'unfulfilled'],
@@ -242,7 +242,7 @@ export async function seedStore(k: Kit, products: any[]) {
 
 /** Online coach: a community with posts and an affiliate programme (the courses come from demo-seed-depth.ts). */
 export async function seedCreator(k: Kit) {
-  const group = await k.call('POST', '/api/community/groups', { name: 'FitWerk Community', description: 'Participant discussions, questions, and successes.' });
+  const group = await k.call('POST', '/api/community/groups', { name: 'FitWorks Community', description: 'Participant discussions, questions, and successes.' });
   if (group?.id)
     for (const [title, body, pinned] of [
       ['Welcome to the community!', 'Introduce yourself: Who are you, and what is your goal for the next 30 days?', true],
@@ -252,7 +252,7 @@ export async function seedCreator(k: Kit) {
       ['Question: training with sore muscles?', 'Is it better to rest or keep going lightly? What do you do?', false],
     ] as const)
       await k.call('POST', `/api/community/groups/${group.id}/posts`, { title, body, pinned });
-  const program = await k.call('POST', '/api/affiliates/programs', { name: 'FitWerk Affiliate Program', commission_type: 'percent', commission_value: 25, cookie_days: 60 });
+  const program = await k.call('POST', '/api/affiliates/programs', { name: 'FitWorks Affiliate Program', commission_type: 'percent', commission_value: 25, cookie_days: 60 });
   if (program?.id)
     for (const [name, mail] of [
       ['Lisa Bewegt (Instagram)', 'lisa.bewegt@example.net'],

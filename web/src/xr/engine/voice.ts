@@ -1,4 +1,4 @@
-import { canRecord, startRecording, transcribe, type RecordingHandle } from '../../agent/voice';
+import { canRecord, micError, startRecording, transcribe, type RecordingHandle } from '../../agent/voice';
 import { api } from '../../api';
 
 /**

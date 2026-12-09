@@ -46,7 +46,7 @@ export const SUBSCRIPTIONS: Partial<Record<PlanKey, { product: string; n: number
   physio: { product: 'Monthly preventive care pass', n: 9 },
   craft: { product: 'Monthly electrical system maintenance', n: 8 },
   coach: { product: 'Monthly 1:1 coaching', n: 8 },
-  shop: { product: 'Hafenbohne espresso (500 g)', n: 9, qty: 4 },
+  shop: { product: 'Harbor Bean espresso (500 g)', n: 9, qty: 4 },
 };
 
 /** A course: modules with lessons [title, text, minutes], a quiz on the first lesson of the second module, enrolments and reviews. */
@@ -70,7 +70,7 @@ export const COURSE_PLANS: Record<PlanKey, CoursePlan[]> = {
   agency: [
     {
       title: 'Online marketing for local businesses',
-      description: 'Nordlicht Digital’s customer academy: build visibility, win inquiries, and collect reviews through short lessons.',
+      description: 'Northern Lights Digital’s customer academy: build visibility, win inquiries, and collect reviews through short lessons.',
       modules: [
         ['Build visibility', [L('Set up your Google Business Profile', 'Name, category, opening hours, and photos: complete your profile and learn why keeping it current matters more than making it perfect.'), L('Find local search terms', 'Three simple questions can reveal what customers in your area are really searching for.'), L('Review your website in five minutes', 'Loading speed, mobile layout, and a clear way to get in touch: a quick-check checklist.', 12)]],
         ['Win inquiries', [L('A contact form people complete', 'Fewer fields, a clear benefit, and a quick reply: three ways to get more inquiries.'), L('Plan your newsletter', 'How often to send, what to write about, and which subject line to use: a year-long plan you can adapt.'), L('Collect reviews consistently', 'Choose the right moment, ask the right question, and use a message template.', 10)]],
@@ -144,7 +144,7 @@ export const COURSE_PLANS: Record<PlanKey, CoursePlan[]> = {
   ],
   saas: [
     {
-      title: 'Taktwerk Academy: Master shift planning',
+      title: 'ShiftWorks Academy: Master shift planning',
       description: 'An onboarding course for new customers: from your first schedule to shift swaps and payroll exports.',
       modules: [
         ['Getting started', [L('Add your team and locations', 'Import employees, assign roles, and set up locations.', 7), L('Build shift templates', 'Create morning, evening, and overnight shift templates once and reuse them.', 9), L('Create your first weekly schedule', 'Go from a blank schedule to a published plan in ten minutes.', 10)]],

@@ -193,7 +193,7 @@ export async function seedDealHistory(k: Kit, pipe: any, deals: DealRef[]) {
 export async function seedSaasBook(k: Kit, products: any[], pipe: any, jobs: Job[]): Promise<DealRef[]> {
   const refs: DealRef[] = [];
   const by = (prefix: string) => products.find((p) => p.name.startsWith(prefix));
-  const tiers = { starter: by('Taktwerk Starter'), team: by('Taktwerk Team (monthly)'), business: by('Taktwerk Business (monthly)'), teamY: by('Taktwerk Team (annual)'), businessY: by('Taktwerk Business (annual)') };
+  const tiers = { starter: by('ShiftWorks Starter'), team: by('ShiftWorks Team (monthly)'), business: by('ShiftWorks Business (monthly)'), teamY: by('ShiftWorks Team (annual)'), businessY: by('ShiftWorks Business (annual)') };
   if (!pipe || Object.values(tiers).some((t) => !t)) return refs;
   const stage = (id: string) => pipe.stages.find((s: any) => s.id === id)?.id ?? pipe.stages[0].id;
   const tagsOf = (c: any, extra: string[]) => [...new Set([...(Array.isArray(c.tags) ? c.tags : []), ...extra])];

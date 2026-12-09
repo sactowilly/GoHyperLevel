@@ -64,9 +64,9 @@ export const PLANS: LocPlan[] = [
   {
     key: 'agency',
     name: AGENCY_NAME,
-    email: 'hallo@nordlicht-digital.example',
+    email: 'hello@northernlights-digital.example',
     address: 'Linden Avenue 12, 10115 Berlin',
-    website: 'https://nordlicht-digital.example',
+    website: 'https://northernlights-digital.example',
     project: { status: 'live', category: 'Agency', tagline: 'Websites, campaigns, and CRM for small businesses', description: 'Fictional agency with five client subaccounts (white label). Explore freely—emails and SMS messages are logged but never sent.' },
     companies: [
       ['Dawn Bakery', 'Food and beverage', 'Berlin'],
@@ -84,7 +84,7 @@ export const PLANS: LocPlan[] = [
       { key: 'branche', label: 'Industry', type: 'select', options: ['Skilled trades', 'Hospitality', 'Healthcare', 'Retail', 'Professional services'] },
       { key: 'monatsbudget', label: 'Monthly budget (€)', type: 'number', range: [300, 4000] },
     ],
-    values: [['Support phone', '+49 30 1234 900'], ['Office hours', 'Mon–Fri, 9 a.m.–5 p.m.'], ['Booking link', 'https://nordlicht-digital.example/erstgespraech']],
+    values: [['Support phone', '+49 30 1234 900'], ['Office hours', 'Mon–Fri, 9 a.m.–5 p.m.'], ['Booking link', 'https://northernlights-digital.example/intro-call']],
     deals: [
       ['Dawn Bakery website redesign', 6800],
       ['12-month SEO package', 4200],
@@ -131,9 +131,9 @@ export const PLANS: LocPlan[] = [
   {
     key: 'physio',
     name: 'Sun Path Clinic',
-    email: 'team@praxis-sonnenweg.example',
+    email: 'team@sunpathclinic.example',
     address: 'Sun Way 4, 80331 München',
-    website: 'https://praxis-sonnenweg.example',
+    website: 'https://sunpathclinic.example',
     project: { status: 'live', category: 'Healthcare', tagline: 'Physical therapy and preventive care', description: 'Fictional physical therapy clinic offering online appointments, reminders, and reviews.' },
     companies: [
       ['Isar Corporate Fitness', 'Corporate wellness', 'Munich'],
@@ -197,9 +197,9 @@ export const PLANS: LocPlan[] = [
   {
     key: 'craft',
     name: 'Meyer Electric',
-    email: 'info@elektro-meyer.example',
+    email: 'info@meyerelectric.example',
     address: 'Workshop Way 7, 30159 Hannover',
-    website: 'https://elektro-meyer.example',
+    website: 'https://meyerelectric.example',
     project: { status: 'live', category: 'Skilled trades', tagline: 'Electrical work, solar power, and smart homes', description: 'Fictional electrical contractor with six employees handling inquiries, estimates, job sites, and invoices.' },
     companies: [
       ['Leinetal Property Group eG', 'Property management', 'Hannover'],
@@ -268,9 +268,9 @@ export const PLANS: LocPlan[] = [
   {
     key: 'coach',
     name: 'FitWorks Coaching',
-    email: 'support@fitwerk.example',
+    email: 'support@fitworks.example',
     address: 'Harbor Street 8, 20457 Hamburg',
-    website: 'https://fitwerk.example',
+    website: 'https://fitworks.example',
     project: { status: 'live', category: 'Online courses', tagline: 'Online fitness coaching, courses, and community', description: 'Fictional coaching business with courses, a membership area, a community, webinars, and an affiliate program.' },
     companies: [['North Harbor Logistics GmbH', 'Logistics', 'Hamburg']],
     sources: ['Instagram', 'YouTube', 'Podcast', 'Referral', 'Affiliate', 'Webinar'],
@@ -280,7 +280,7 @@ export const PLANS: LocPlan[] = [
       { key: 'ziel', label: 'Goal', type: 'select', options: ['Lose weight', 'Build muscle', 'Stay fit', 'Strengthen your back'] },
       { key: 'trainingstage', label: 'Training days per week', type: 'number', range: [1, 6] },
     ],
-    values: [['Community link', 'https://fitwerk.example/community'], ['Support hours', 'Mon–Fri, 10 a.m.–4 p.m.'], ['Discount code', 'FALL20']],
+    values: [['Community link', 'https://fitworks.example/community'], ['Support hours', 'Mon–Fri, 10 a.m.–4 p.m.'], ['Discount code', 'FALL20']],
     deals: [
       ['1:1 coaching for 3 months', 1490],
       ['Annual membership', 590],
@@ -323,9 +323,9 @@ export const PLANS: LocPlan[] = [
   {
     key: 'saas',
     name: 'ShiftWorks Software',
-    email: 'hello@taktwerk.example',
+    email: 'hello@shiftworks.example',
     address: 'Warehouse Street 21, 04109 Leipzig',
-    website: 'https://taktwerk.example',
+    website: 'https://shiftworks.example',
     project: { status: 'beta', category: 'Software', tagline: 'Shift planning for small teams—in your browser', description: 'Fictional SaaS startup using the “Software and SaaS company (HQ)” template, with a waitlist, trials, support, and a community.' },
     companies: [
       ['Bright Outlook Home Care', 'Home care', 'Leipzig'],
@@ -340,7 +340,7 @@ export const PLANS: LocPlan[] = [
       { key: 'teamgroesse', label: 'Team size', type: 'number', range: [3, 120] },
       { key: 'tarif', label: "Plan", type: 'select', options: ['Starter', 'Team', 'Business'] },
     ],
-    values: [["Status page", 'https://status.taktwerk.example'], ["Support email", 'support@taktwerk.example'], ["Trial (days)", '14']],
+    values: [["Status page", 'https://status.shiftworks.example'], ["Support email", 'support@shiftworks.example'], ["Trial (days)", '14']],
     pipeline: 'Cloud customers',
     deals: [
       ['Bright Outlook Home Care – Business', 4788],
@@ -382,9 +382,9 @@ export const PLANS: LocPlan[] = [
   {
     key: 'shop',
     name: 'Harbor Bean Roastery',
-    email: 'moin@hafenbohne.example',
+    email: 'hello@harborbean.example',
     address: 'Fish Market 3, 24103 Kiel',
-    website: 'https://hafenbohne.example',
+    website: 'https://harborbean.example',
     project: { status: 'live', category: 'Retail', tagline: 'Coffee roastery, cafe, and online store', description: 'Fictional coffee roastery with a shop, online orders, gift cards, classes, and reviews.' },
     companies: [
       ['Café Kompass', 'Hospitality', 'Kiel'],

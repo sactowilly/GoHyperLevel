@@ -29,7 +29,7 @@ import { DEFAULT_LOST_REASONS as LOST_REASONS } from './opportunities.js';
 import { callRoute } from './route-call.js';
 
 /**
- * Fills a fresh install with convincing, entirely FICTIONAL demo data: an agency login („Nordlicht Digital“, white-label)
+ * Fills a fresh install with convincing, entirely FICTIONAL demo data: an agency login (Northern Lights Digital, white label)
  * with its own sub-account and five clients – a physiotherapy practice, an electrician, an online coach, a SaaS start-up
  * (built on the HQ template) and a local shop with an online store (services/demo-seed-data.ts). Each gets contacts and
  * companies with coloured tags and custom fields, deals in every stage, quotes, tasks and notes, four weeks of appointments

@@ -28,7 +28,7 @@ const THREADS: Record<string, Thread[]> = {
   agency: [
     { channel: 'email', subject: 'Redesign: feedback on the draft', lines: [
       ['in', 'Hello everyone,\n\nwe reviewed the home page draft—overall, it looks great! Two things: the photo at the top looks a little dark, and could you move the opening hours higher up?\n\nBest,\n{first}'],
-      ['out', 'Hi {first},\n\nthanks for the quick feedback! We will brighten the image and move the opening hours right below the headline. The new version will be ready by Thursday.\n\nBest,\nNordlicht Digital'],
+      ['out', 'Hi {first},\n\nthanks for the quick feedback! We will brighten the image and move the opening hours right below the headline. The new version will be ready by Thursday.\n\nBest,\nNorthern Lights Digital'],
       ['in', 'Perfect, we will wait until Thursday. Is launch on the first of the month still realistic?'],
       ['out', 'Yes, launch is on schedule. We will move the domain the night before so everything is up in the morning.'],
     ] },
@@ -48,7 +48,7 @@ const THREADS: Record<string, Thread[]> = {
       ['out', 'No problem, we will wait. See you soon!'],
     ] },
     { channel: 'email', subject: 'December newsletter copy for approval', lines: [
-      ['out', 'Hi {first},\n\nattached is the copy for the December newsletter. Unless you have any concerns by Wednesday, we will schedule it for Thursday at 9 a.m.\n\nBest,\nNordlicht Digital'],
+      ['out', 'Hi {first},\n\nattached is the copy for the December newsletter. Unless you have any concerns by Wednesday, we will schedule it for Thursday at 9 a.m.\n\nBest,\nNorthern Lights Digital'],
       ['in', 'Looks good! For the gift voucher, please say “through Dec 24” instead of “through Christmas.”'],
     ] },
   ],
@@ -79,7 +79,7 @@ const THREADS: Record<string, Thread[]> = {
   craft: [
     { channel: 'email', subject: 'Solar quote: follow-up questions', lines: [
       ['in', 'Hello,\n\nthank you for the quote for the 9.8 kWp system. Two questions: Can we add a battery later, and how long does the utility registration take?\n\nBest regards,\n{first} {last}'],
-      ['out', 'Hello {first} {last},\n\nthe inverter is battery-ready, so you can add one at any time. We will handle the registration; in our experience, the utility takes three to six weeks. Installation could start in week 49.\n\nBest,\nElektro Meyer'],
+      ['out', 'Hello {first} {last},\n\nthe inverter is battery-ready, so you can add one at any time. We will handle the registration; in our experience, the utility takes three to six weeks. Installation could start in week 49.\n\nBest,\nMeyer Electric'],
       ['in', 'Let’s do it. Please send me the order confirmation.'],
       ['out', 'Of course—the order confirmation is on its way. Our team will contact you a week beforehand with the exact time.'],
     ] },
@@ -525,7 +525,7 @@ export async function seedCanvas(k: Kit) {
     const b = await k.call('POST', '/api/canvas', { name, description: 'Demo board—freely editable', mermaid });
     if (b?.id && i === 0) await k.call('POST', `/api/canvas/${b.id}/comments`, { body: 'Looks good—let’s automate the review step, too.' });
   }
-  if (k.plan.key === 'agency') await k.call('POST', '/api/canvas', { name: 'SWOT Nordlicht Digital 2027', template: 'swot' });
+  if (k.plan.key === 'agency') await k.call('POST', '/api/canvas', { name: 'SWOT Northern Lights Digital 2027', template: 'swot' });
 }
 
 // --- affiliates: clicks, referrals, commissions and a payout ------------------------------------------------------------------------------
