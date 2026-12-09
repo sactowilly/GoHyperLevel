@@ -1087,3 +1087,7 @@ Visually reviewed all 13 Android widget preview images. Their UI labels are Engl
 ## Continuation update (2026-12-09, additional screenshot review)
 
 Visually rechecked the four docs-site home screenshots, Marketplace listing/detail/mobile screenshots, Canvas and Canvas Agent, Wiki, XR, Team Chat, Courses, Academy, Agency, and the three legacy `-de` social cards. The visible copy in these images is English, including the files with legacy German suffixes; no additional translation defect was found in this batch. The stale Android task and pipeline preview images remain a confirmed German-text gap until regenerated.
+
+## Continuation update (2026-12-09, AI prompt labels)
+
+Translated two internal labels sent to AI models (`KONTO (nur diese IDs gibt es)` and `Frage der Person`) into English, keeping the account IDs and prompt behavior unchanged. Added regression assertions; `tests/focus.test.ts` and `tests/site-ai.test.ts` passed (49/49) after allowing their local test servers to bind loopback. The AI website writer already normalizes requested language to English (`LANGS` contains only `en`), so a German request cannot switch generated website copy back to German. The production build and server, web, and scripts TypeScript checks passed; the 121-file documentation check passed. This pass only covers those prompt labels and the website writer's language normalization; other generated outputs and the stale Android preview images remain part of the open audit.

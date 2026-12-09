@@ -179,7 +179,7 @@ export const siteAiModule: Module = {
         product: safe(() => db.all<{ id: string; name: string; price_cents: number; currency: string }>('SELECT id, name, price_cents, currency FROM products WHERE location_id = ? ORDER BY name LIMIT 30', loc).map((p) => ({ id: p.id, name: p.name, price: `${(Number(p.price_cents) / 100).toFixed(2).replace('.', ',')} ${p.currency || 'EUR'}` })), []),
       };
     };
-    const system = (rules: string, refs: AccountRefs): SystemBlock[] => [{ text: `${rules}${catalogFor(registry())}`, cache: true }, { text: `KONTO (nur diese IDs gibt es)\n${refsText(refs)}` }];
+    const system = (rules: string, refs: AccountRefs): SystemBlock[] => [{ text: `${rules}${catalogFor(registry())}`, cache: true }, { text: `ACCOUNT (these are the only valid IDs)\n${refsText(refs)}` }];
     const funnelOf = (ctx: Ctx, fid: string) => {
       const f = parseJson(db.get('SELECT * FROM funnels WHERE id = ? AND location_id = ?', fid, ctx.locationId), ['settings']);
       if (!f) throw notFound("Website/funnel not found");

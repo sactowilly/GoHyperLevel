@@ -88,7 +88,7 @@ export function focusPrompt(o: { today: string; tz: string; person: string; lang
     `Saved reports: ${names(o.context.reports)}`,
     '',
     ...(o.history.length ? ['# Previous questions (oldest first)', ...o.history.map((h) => `- ${h}`), ''] : []),
-    '# Frage der Person',
+    "# User's question",
     o.request,
   ].join('\n');
 }

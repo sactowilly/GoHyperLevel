@@ -4,7 +4,7 @@ import { client, type Call } from './security-fixtures.js';
 import { strictCompatible } from '../server/services/openai.js';
 import { FOCUS_TOOLS } from '../server/modules/focus.js';
 import { classify, routeProblem } from '../server/services/agent-safety.js';
-import { focusSchema, focusTypes, noInventedNumbers, parseFocusAnswer, validateTiles } from '../server/services/focus-compose.js';
+import { focusPrompt, focusSchema, focusTypes, noInventedNumbers, parseFocusAnswer, validateTiles } from '../server/services/focus-compose.js';
 import { planRules } from '../server/services/focus-rules.js';
 import { WidgetRegistry } from '../server/services/boards-widgets.js';
 import { registerCoreWidgets } from '../server/services/boards-widgets-core.js';
@@ -77,6 +77,17 @@ describe('rules without AI: each intent → its widgets', () => {
     const combined = planRules('Schick allen überfälligen Rechnungen eine Erinnerung');
     expect(combined.action).not.toBeNull();
     expect(types(combined)).toContain('kpi:overdue_invoices');
+  });
+});
+
+describe('English AI prompt defaults', () => {
+  it('uses English labels for the person’s question', () => {
+    const prompt = focusPrompt({
+      today: '2026-12-09', tz: 'America/Los_Angeles', person: 'Alex', lang: 'en', catalogue: [],
+      context: { pipelines: [], calendars: [], projects: [], smart_lists: [], reports: [] }, history: [], request: 'Show open deals',
+    });
+    expect(prompt).toContain("# User's question");
+    expect(prompt).not.toContain('Frage der Person');
   });
 });
 

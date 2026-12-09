@@ -222,6 +222,8 @@ describe('generating a site', () => {
     expect(systemText(1)).toContain('- faq · FAQ');
     expect(systemText(1)).not.toContain('- image');
     expect(systemText(1)).toContain('Forms (form_id): none configured');
+    expect(systemText(1)).toContain('ACCOUNT (these are the only valid IDs)');
+    expect(systemText(1)).not.toContain('KONTO (nur diese IDs gibt es)');
     expect(calls[1].body.messages[0].content).toContain('1. start “Start”');
     expect(calls[1].body.messages[0].content).toContain('Use a warm, informal tone');
     // the retry names the problems
