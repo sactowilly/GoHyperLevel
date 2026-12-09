@@ -201,7 +201,7 @@ export function serverText(message: string): string {
 
 // --- formatting ---------------------------------------------------------------------------------------------------
 /**
- * An English region requested by the browser controls number, date and currency formatting, with en-GB as the default.
+ * The selected location's country/region controls English number, date and currency formatting.
  */
 export function intlLocale(l: Locale = current): string {
   const locale = isLocale(l) ? l : DEFAULT_LOCALE;

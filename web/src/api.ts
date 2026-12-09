@@ -86,7 +86,7 @@ export const api = {
   },
 };
 
-// Numbers, money and dates follow the UI language (i18n/index.ts: de-DE for German, the browser's variant for English).
+// Numbers, money and dates use the selected location's country/region with English labels.
 export const money = (cents: number, currency?: string) => fmtMoney(cents, currency);
 /** Sums per currency (`sumByCurrency` in format.ts) as "1.200,00 € · 300,00 $" – never added up; no sum at all is 0 in `fallback`. */
 export const moneyList = (sums: [string, number][], fallback?: string) => (sums.length ? sums.map(([c, v]) => money(v, c)).join(' · ') : money(0, fallback));

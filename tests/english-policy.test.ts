@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getLocale, initialLocale, intlLocale, localeNames, setLocale, tr } from '../web/src/i18n';
+import { getLocale, initialLocale, intlLocale, localeNames, setFormattingRegion, setLocale, tr } from '../web/src/i18n';
 
 beforeEach(() => vi.stubGlobal('localStorage', { getItem: () => null }));
 afterEach(() => vi.unstubAllGlobals());
@@ -7,9 +7,10 @@ afterEach(() => vi.unstubAllGlobals());
 describe('the English UI policy', () => {
   it('starts in English before fetching the session', () => {
     vi.stubGlobal('navigator', { language: 'de-DE', languages: ['de-DE', 'de'] });
+    setFormattingRegion('DE');
     expect(getLocale()).toBe('en');
     expect(initialLocale()).toBe('en');
-    expect(intlLocale()).toBe('en-GB');
+    expect(intlLocale()).toBe('en-DE');
   });
 
   it('loads the English sign-in text with a German device preference', async () => {
@@ -43,8 +44,10 @@ describe('the English UI policy', () => {
     expect(getLocale()).toBe('en');
   });
 
-  it('honors a browser’s English region for formatting', () => {
+  it('uses the selected location region for formatting while keeping English UI text', () => {
     vi.stubGlobal('navigator', { language: 'de-DE', languages: ['de-DE', 'en-US'] });
+    setFormattingRegion('US');
+    expect(getLocale()).toBe('en');
     expect(intlLocale()).toBe('en-US');
   });
 });
