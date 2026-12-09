@@ -865,7 +865,7 @@ table.compact-t td { padding: 6px 8px; }
 .ls-h .ico { color: var(--brand-text, var(--brand)); }
 .ls-rule { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
 .ls-rule > select { flex: 1 1 170px; width: auto; }
-.ls-rule > input:not(.ls-small):not([aria-label='Punkte']) { flex: 1 1 140px; width: auto; }
+.ls-rule > input:not(.ls-small):not([aria-label='Points']) { flex: 1 1 140px; width: auto; }
 .ls-rule .icon-btn { margin-left: auto; }
 .ls-points { display: flex; align-items: center; gap: 4px; }
 .ls-points input { width: 76px; font-weight: 700; text-align: right; }

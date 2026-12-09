@@ -546,7 +546,7 @@ function Members({ group, onChange }: { group: any; onChange: () => void }) {
               <tr>
                 <th>Member</th>
                 <th>Level</th>
-                <th>Punkte</th>
+                <th>Points</th>
                 <th>Posts / comments</th>
                 <th>Joined</th>
                 <th>Last seen</th>
@@ -840,9 +840,9 @@ function GroupSettings({ group, onSaved }: { group: any; onSaved: () => void }) 
         </MoreFields>
       </div>
       <div style={{ gridColumn: '1 / -1' }}>
-        <MoreFields id="community-points" label="Punkte & Levels" values={more.points}>
+        <MoreFields id="community-points" label="Points & levels" values={more.points}>
           <div className="card">
-            <h2>Punkte & Levels</h2>
+            <h2>Points & levels</h2>
             <div className="grid3">
               <Field label="Points per post">
                 <Input type="number" min={0} value={s.points.post} onChange={(v) => setS({ points: { ...s.points, post: Number(v) } })} />
@@ -859,7 +859,7 @@ function GroupSettings({ group, onSaved }: { group: any; onSaved: () => void }) 
                 <div key={i} className="cm-level">
                   <span className="muted small">Level {i + 1}</span>
                   <Input value={l.name} onChange={(v) => setLevel(i, { name: v })} aria-label={`Name Level ${i + 1}`} />
-                  <Input type="number" min={0} disabled={i === 0} value={l.points} onChange={(v) => setLevel(i, { points: Number(v) })} aria-label={`Punkte Level ${i + 1}`} />
+                  <Input type="number" min={0} disabled={i === 0} value={l.points} onChange={(v) => setLevel(i, { points: Number(v) })} aria-label={`Points for level ${i + 1}`} />
                 </div>
               ))}
             </div>

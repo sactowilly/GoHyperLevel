@@ -57,7 +57,7 @@ function RuleRow({ r, fields, events, tags, onChange, onRemove }: { r: any; fiel
   const pts = (
     <div className="ls-points">
       <Input type="number" value={r.points} onChange={(v) => onChange({ ...r, points: v === '' ? '' : Number(v) })} aria-label="Points" className={Number(r.points) < 0 ? 'neg' : 'pos'} />
-      <span className="muted small">Pkt.</span>
+      <span className="muted small">pts</span>
     </div>
   );
   const del = (

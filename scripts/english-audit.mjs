@@ -25,7 +25,7 @@ const germanWords = words(
   'gesendet gespeichert gesamtsumme gesetzgebung gestern hallo heute hinweis hinweise hinweg hinzufuegen hinzugefuegt ' +
   'importieren inhalt installieren kalender kalenderwoche kategorie kaufen keine keiner keinen keinem keines ' +
   'kontakt kontakte kunde kunden kuendigen leeren leer letzte letzten letzter letztes liste loeschen loeschung ' +
-  'meldung meldungen monat monate morgen nachricht nachrichten naechste naechster naechsten ' +
+  'meldung meldungen monat monate morgen nachricht nachrichten naechste naechster naechsten pkt punkte punktestand ' +
   'nein neu neue neuer neues neuen niemand noch nutzer nutzerin offen oeffnen ordentlich passwort passwoerter pflichtfeld planung ' +
   'preis preise pruefen pruefung rabatt rechnen rechnung rechnungen registrieren registrierung reihenfolge rolle ' +
   'schliessen schritt schreiben schreibe sprechen spricht gesprochen schulung sehen seite seiten senden sicher sichern sicherheit signatur ' +

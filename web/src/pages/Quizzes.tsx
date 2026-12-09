@@ -110,7 +110,7 @@ function QuestionEditor({ q, i, n, set, move, remove }: { q: Q; i: number; n: nu
         </>
       )}
       <MoreFields id="quiz-question" label="Points & explanation" values={[Number(q.points) !== 1, q.explanation]}>
-        <Field label="Punkte">
+        <Field label="Points">
           <Input type="number" min={1} max={100} value={q.points} onChange={(v) => set({ points: Math.max(1, Number(v) || 1) })} />
         </Field>
         <Field label="Explanation (shown after the attempt)">
