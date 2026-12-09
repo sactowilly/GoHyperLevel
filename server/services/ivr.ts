@@ -188,13 +188,13 @@ export function cleanFlow(raw: unknown, refs: FlowRefs): IvrFlow {
         const users = [...new Set((Array.isArray(n.users) ? n.users : []).map((x: unknown) => str(x, 64)).filter(Boolean))] as string[];
         for (const u of users) if (!refs.users.has(u)) throw bad(`${where}: the person does not exist in this sub-account`);
         if (!numbers.length && !users.length) throw bad(`${where}: please enter at least one number or person`);
-        nodes[id] = { ...base, type, say: str(n.say, 500), numbers: numbers.slice(0, 10), users: users.slice(0, 10), timeout: clampInt(n.timeout, 5, 60, 20), on_fail: target(n.on_fail, `${where}, niemand erreichbar`) };
+        nodes[id] = { ...base, type, say: str(n.say, 500), numbers: numbers.slice(0, 10), users: users.slice(0, 10), timeout: clampInt(n.timeout, 5, 60, 20), on_fail: target(n.on_fail, `${where}, no one available`) };
         break;
       }
       case 'group': {
         const gid = str(n.group_id, 40);
         if (!refs.groups.has(gid)) throw bad(`${where}: please choose a ring group or queue`);
-        nodes[id] = { ...base, type, group_id: gid, on_fail: target(n.on_fail, `${where}, niemand erreichbar`) };
+        nodes[id] = { ...base, type, group_id: gid, on_fail: target(n.on_fail, `${where}, no one available`) };
         break;
       }
       case 'voicemail': {
@@ -340,7 +340,7 @@ export function cleanSchedule(raw: any, cur: Schedule = defaultSchedule()): Sche
   const out: Schedule = { hours: { ...cur.hours }, holidays: cur.holidays, german_holidays: { ...cur.german_holidays } };
   if (raw?.hours !== undefined) {
     if (!raw.hours || typeof raw.hours !== 'object') throw bad("Invalid times");
-    for (const d of DAY_KEYS) if (raw.hours[d] !== undefined) out.hours[d] = cleanIntervals(raw.hours[d], `Zeiten ${d}`);
+    for (const d of DAY_KEYS) if (raw.hours[d] !== undefined) out.hours[d] = cleanIntervals(raw.hours[d], `Hours ${d}`);
   }
   if (raw?.holidays !== undefined) {
     if (!Array.isArray(raw.holidays)) throw bad("Bank holidays as a list");

@@ -332,6 +332,7 @@ describe('community', () => {
     expect(t.app.db.get('SELECT status FROM community_posts WHERE id = ?', annaPost)!.status).toBe('visible');
     r = await submit(postPath, `${postPath}/report`, {}, doraC);
     expect(t.app.db.get('SELECT status FROM community_posts WHERE id = ?', annaPost)!.status).toBe('hidden');
+    expect(t.app.db.get('SELECT hidden_reason FROM community_posts WHERE id = ?', annaPost)!.hidden_reason).toBe('2 reports');
     expect((await page(postPath, benC)).status).toBe(404);
 
     const reports = (await t.api.get('/api/community/reports')).data;

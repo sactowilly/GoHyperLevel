@@ -170,10 +170,10 @@ export function buildReport(app: App, locationId: string, opts: { days?: number 
   const add = (scope: string, r: Row) => {
     for (const i of r.issues) warnings.push({ level: i.level, scope, text: `${scope}: ${i.text}`, tip: i.tip });
   };
-  const totalsRow = row('total', `Letzte ${days} Tage`, total);
-  add(`Letzte ${days} Tage`, totalsRow);
-  for (const c of by_campaign.filter((x) => x.sent_at && Date.parse(x.sent_at) >= Date.now() - 14 * 864e5)) add(`Kampagne „${c.label}“`, c);
-  for (const d of by_domain.filter((x) => x.sent >= MIN_SAMPLE)) add(`Empfänger bei ${d.label}`, d);
+  const totalsRow = row('total', `Last ${days} days`, total);
+  add(`Last ${days} days`, totalsRow);
+  for (const c of by_campaign.filter((x) => x.sent_at && Date.parse(x.sent_at) >= Date.now() - 14 * 864e5)) add(`Campaign “${c.label}”`, c);
+  for (const d of by_domain.filter((x) => x.sent >= MIN_SAMPLE)) add(`Recipients at ${d.label}`, d);
   warnings.sort((a, b) => (a.level === b.level ? 0 : a.level === 'critical' ? -1 : 1));
 
   const from = String(app.location(locationId)?.settings?.email?.fromEmail ?? app.location(locationId)?.settings?.email?.user ?? '');

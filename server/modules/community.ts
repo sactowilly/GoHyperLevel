@@ -510,7 +510,7 @@ export const communityModule: Module = {
       if (b.channel_id !== undefined) db.run('UPDATE community_posts SET channel_id = ? WHERE id = ?', mustChannel(group, String(b.channel_id)).id, post.id);
       if (b.status !== undefined) {
         if (!['visible', 'hidden'].includes(b.status)) throw bad("Unknown status");
-        setHidden(app, 'post', post, b.status === 'hidden', str(b.reason, "Reason", { max: 200 }) || 'vom Team');
+        setHidden(app, 'post', post, b.status === 'hidden', str(b.reason, "Reason", { max: 200 }) || 'by the team');
         if (b.status === 'visible') db.run(`UPDATE community_reports SET status = 'dismissed', resolved_at = ?, resolved_by = ?, action = 'show' WHERE target_id = ? AND status = 'open'`, now(), ctx.user?.name ?? '', post.id);
       }
       return postOut(getPost(app, group.id, post.id));

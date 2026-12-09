@@ -454,7 +454,7 @@ export function buildWikiPdf(app: App, pages: PageRow[], opts: { space: string; 
     const titleLines = wrap(tokens([{ tag: '#text', attrs: {}, children: [], text: p.title }], { bold: true }), CW, 26);
     emitLines(titleLines, ML, 26, 33);
     L.y += 2;
-    paragraph([{ tag: '#text', attrs: {}, children: [], text: [opts.space, `Aktualisiert am ${day(p.updated_at)}`, p.updated_by_name].filter(Boolean).join(' · ') }], ML, CW, 10.5, { color: MUTED }, 6);
+    paragraph([{ tag: '#text', attrs: {}, children: [], text: [opts.space, `Updated on ${day(p.updated_at)}`, p.updated_by_name].filter(Boolean).join(' · ') }], ML, CW, 10.5, { color: MUTED }, 6);
     L.page.prims.push({ t: 'path', d: [['M', ML, L.y], ['L', ML + CW, L.y]], stroke: '#e2e8f0', sw: 1 });
     L.y += 14;
     // the PDF is a copy: no live data, no links into the app
@@ -463,7 +463,7 @@ export function buildWikiPdf(app: App, pages: PageRow[], opts: { space: string; 
 
   const total = L.pages.length;
   const out: PdfPage[] = L.pages.slice(0, 400).map((pg, i) => {
-    const footer: Prim = { t: 'text', x: W / 2, y: H - 46, lines: [clean(`${pages[0]?.title ?? ''}  ·  Seite ${i + 1} von ${total}`)], size: 9, font: 'sans', anchor: 'middle', color: MUTED, lh: 12 };
+    const footer: Prim = { t: 'text', x: W / 2, y: H - 46, lines: [clean(`${pages[0]?.title ?? ''}  ·  Page ${i + 1} of ${total}`)], size: 9, font: 'sans', anchor: 'middle', color: MUTED, lh: 12 };
     return { width: W, height: H, prims: [...pg.behind, ...pg.prims, footer] };
   });
   const images = new Map<string, PdfImage>();

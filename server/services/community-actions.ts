@@ -438,7 +438,7 @@ export function report(app: App, g: any, kind: 'post' | 'comment', target: any, 
   const limit = groupSettings(g).auto_hide_reports;
   let hidden = false;
   if (r.changes && limit && open >= limit && target.status === 'visible') {
-    setHidden(app, kind, target, true, `${open} Meldungen`);
+    setHidden(app, kind, target, true, `${open} reports`);
     hidden = true;
   }
   if (r.changes) logActivity(app, g.location_id, contactId, 'community.report', `Reported a ${kind === 'post' ? "post" : "comment"} in “${g.name}”`);

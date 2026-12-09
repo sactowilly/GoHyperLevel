@@ -143,7 +143,7 @@ describe('list hygiene', () => {
     expect(t.app.db.get<any>('SELECT dnd FROM contacts WHERE id = ?', three).dnd).toBe(1);
     expect(t.app.db.get<any>('SELECT dnd FROM contacts WHERE id = ?', two).dnd).toBe(0);
     const log = t.app.db.all<any>(`SELECT summary FROM activities WHERE contact_id = ? AND type = 'contact.dnd'`, three);
-    expect(log[0].summary).toContain('Soft Bounce');
+    expect(log[0].summary).toContain('soft bounce');
     expect((await t.api.post('/api/deliverability/hygiene/suppress', {})).data.suppressed).toBe(0);
   });
 

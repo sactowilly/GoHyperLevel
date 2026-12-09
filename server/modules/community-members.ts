@@ -148,7 +148,7 @@ ${anyMap(m, p.locationId) ? box('show_on_map', e.show_on_map, 'Show me on the me
           return redirect(kit.postHref(p, g, post.id), 303);
         }
         if (action === 'hide') {
-          setHidden(app, 'post', post, true, `von ${m.contact.first_name || 'Moderation'}`);
+          setHidden(app, 'post', post, true, `by ${m.contact.first_name || 'a moderator'}`);
           return redirect(href, 303);
         }
         if (action === 'delete') {

@@ -372,7 +372,7 @@ describe('text tools', () => {
     expect(pub).toContain('Hallo @Anna und Max, siehe Seite.');
     expect(pub).toContain('☐ offen');
     expect(pub).toContain('☑ fertig');
-    expect(pub).toContain('> **Tipp:** Text'.replace('> **Tipp:** Text', '> **Tipp:** '));
+    expect(pub).toContain('> **Tip:** Tipp\n> Text');
     expect(pub).toContain('- **Feld:** A · **Wert:** 1');
     expect(pub).toContain('![Bild](https://crm.example.com/uploads/a.png)');
     expect(pub).not.toMatch(/user:|card:|page:/);
@@ -408,7 +408,7 @@ describe('PDF export', () => {
     const text = Buffer.from(bytes).toString('latin1');
     expect(text.startsWith('%PDF-1.4')).toBe(true);
     expect((text.match(/\/Type \/Page /g) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect(text).toContain('Seite 1 von');
+    expect(text).toContain('Page 1 of');
     expect(text).toContain('/BaseFont /Courier');
     expect(text.trimEnd().endsWith('%%EOF')).toBe(true);
     // hostile content only ever becomes text in the PDF
