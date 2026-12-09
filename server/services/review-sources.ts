@@ -115,7 +115,7 @@ registerReviewAdapter({
   label: 'Facebook',
   kind: 'api',
   hint: "The page’s ratings/recommendations through the Graph API with the page token from Settings → Channels (permission pages_read_user_content, pages_manage_engagement to reply).",
-  fields: [{ key: 'page_id', label: "Page ID", required: true, placeholder: 'z. B. 104…', help: "One of the pages connected under Settings → Channels" }],
+  fields: [{ key: 'page_id', label: "Page ID", required: true, placeholder: 'e.g. 104…', help: "One of the pages connected under Settings → Channels" }],
   async fetch(ctx) {
     if (!ctx.graph) throw new Error("Facebook page is not connected (Settings → Channels)");
     const page = ctx.config.page_id;
@@ -162,9 +162,9 @@ registerReviewAdapter({
   kind: 'api',
   hint: "Public reviews through the Trustpilot Business API (API key). With the API secret and a business user’s login HyperLevel replies directly.",
   fields: [
-    { key: 'domain', label: "Domain on Trustpilot", placeholder: 'beispiel.de' },
+    { key: 'domain', label: "Domain on Trustpilot", placeholder: 'example.com' },
     { key: 'business_unit_id', label: "Business unit ID (optional)", help: "Otherwise looked up by the domain" },
-    { key: 'api_key', label: 'API-Key', secret: true, required: true },
+    { key: 'api_key', label: 'API key', secret: true, required: true },
     { key: 'api_secret', label: "API secret (to reply)", secret: true },
     { key: 'username', label: "Business user (e-mail, to reply)" },
     { key: 'password', label: "Business user’s password", secret: true },
@@ -197,7 +197,7 @@ registerReviewAdapter({
         headers: { authorization: basic(ctx.secrets.api_key, ctx.secrets.api_secret) },
         form: { grant_type: 'password', username: ctx.config.username, password: ctx.secrets.password },
       }),
-      'Trustpilot-Anmeldung',
+      'Trustpilot sign-in',
     );
     if (!tok?.access_token) throw new Error("Trustpilot sign-in: no access token");
     must(await ctx.http(`${TP}/private/reviews/${encodeURIComponent(r.external_id)}/reply`, { method: 'POST', headers: { authorization: `Bearer ${tok.access_token}` }, json: { message: text } }), 'Trustpilot');
@@ -213,8 +213,8 @@ registerReviewAdapter({
   kind: 'api',
   hint: "The ProvenExpert API delivers the overall rating and count (widget, statistics). Single reviews come through the import (ProvenExpert’s CSV export); replies are written on ProvenExpert.",
   fields: [
-    { key: 'api_id', label: 'API-ID', required: true },
-    { key: 'api_key', label: 'API-Key', secret: true, required: true },
+    { key: 'api_id', label: 'API ID', required: true },
+    { key: 'api_key', label: 'API key', secret: true, required: true },
     { key: 'profile_url', label: "Profile link", placeholder: 'https://www.provenexpert.com/…' },
   ],
   async fetch(ctx) {
@@ -236,8 +236,8 @@ registerReviewAdapter({
   mirror: true,
   hint: "Yelp Fusion API (API key): rating, count and the newest excerpts – read only. Yelp does not allow keeping them: HyperLevel only keeps what the latest fetch returned. Reply on biz.yelp.com.",
   fields: [
-    { key: 'business_id', label: "Business ID or alias", required: true, placeholder: 'malerei-muster-berlin' },
-    { key: 'api_key', label: 'API-Key', secret: true, required: true },
+    { key: 'business_id', label: "Business ID or alias", required: true, placeholder: 'sample-painting-company' },
+    { key: 'api_key', label: 'API key', secret: true, required: true },
   ],
   async fetch(ctx) {
     const h = { headers: { authorization: `Bearer ${ctx.secrets.api_key}` } };
@@ -268,19 +268,19 @@ registerReviewAdapter({
   mirror: true,
   hint: "Tripadvisor Content API (API key, domain on the allow-list): rating, count and the five newest reviews – read only. Reply in the Tripadvisor Management Center.",
   fields: [
-    { key: 'location_id', label: 'Location-ID', required: true, placeholder: 'z. B. 1234567' },
-    { key: 'api_key', label: 'API-Key', secret: true, required: true },
-    { key: 'language', label: "Language", placeholder: 'de' },
+    { key: 'location_id', label: 'Location ID', required: true, placeholder: 'e.g. 1234567' },
+    { key: 'api_key', label: 'API key', secret: true, required: true },
+    { key: 'language', label: "Language", placeholder: 'en' },
   ],
   async fetch(ctx) {
-    const lang = /^[a-z]{2}(_[A-Z]{2})?$/.test(ctx.config.language ?? '') ? ctx.config.language : 'de';
+    const lang = /^[a-z]{2}(_[A-Z]{2})?$/.test(ctx.config.language ?? '') ? ctx.config.language : 'en';
     const base = `https://api.content.tripadvisor.com/api/v1/location/${encodeURIComponent(ctx.config.location_id)}`;
     const q = `key=${encodeURIComponent(ctx.secrets.api_key)}&language=${lang}`;
     const info = must(await ctx.http(`${base}/details?${q}`, { headers: { accept: 'application/json' } }), 'Tripadvisor');
     const j = must(await ctx.http(`${base}/reviews?${q}`, { headers: { accept: 'application/json' } }), 'Tripadvisor');
     const reviews: ReviewIn[] = (Array.isArray(j?.data) ? j.data : []).map((r: any) => ({
       externalId: String(r.id),
-      author: clip(r?.user?.username, 200) || 'Tripadvisor-Nutzer',
+      author: clip(r?.user?.username, 200) || 'Tripadvisor user',
       rating: stars(r?.rating),
       title: clip(r?.title, 300),
       text: clip(r?.text, 5000),

@@ -106,7 +106,7 @@ export async function seedWorkflowCanvas(k: Kit, workflowId: string) {
 export async function seedReviewPlatforms(k: Kit) {
   const texts = ['Very friendly and reliable – highly recommended.', 'Quick response and fair prices.', 'The appointment worked out and everything was handled well.', 'Good advice, though the wait was a little long.', 'Excellent! I would gladly return.', 'Everything worked perfectly.'];
   for (const [pi, platform] of k.plan.platforms.entries()) {
-    const src = await k.call('POST', '/api/review-sources', { source: 'import', platform_label: platform, label: platform, profile_url: `https://bewertungen.example.org/${k.plan.key}/${pi}` });
+    const src = await k.call('POST', '/api/review-sources', { source: 'import', platform_label: platform, label: platform, profile_url: `https://reviews.example.org/${k.plan.key}/${pi}` });
     if (!src?.id) continue;
     const rows = Array.from({ length: 9 + ((pi + k.plan.key.length) % 4) }, (_, i) => {
       const rating = i % 6 === 2 ? 4 : i % 13 === 7 ? 3 : 5;
