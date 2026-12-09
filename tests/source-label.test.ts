@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sourceLabel } from '../web/src/source-label';
 
@@ -11,11 +12,18 @@ describe('sourceLabel', () => {
     expect(sourceLabel('Zahlungslink')).toBe('Payment link');
     expect(sourceLabel('Liste')).toBe('List');
     expect(sourceLabel('Kontaktseite')).toBe('Contact page');
+    expect(sourceLabel('Affiliate-Programm')).toBe('Affiliate program');
   });
 
   it('leaves English and customer-defined source values intact', () => {
     expect(sourceLabel('Google Ads')).toBe('Google Ads');
     expect(sourceLabel('spring launch')).toBe('spring launch');
     expect(sourceLabel(undefined)).toBe('');
+  });
+
+  it('formats dashboard lead sources through the display-label helper', () => {
+    const dashboard = readFileSync(new URL('../web/src/pages/Dashboard.tsx', import.meta.url), 'utf8');
+    expect(dashboard).toContain('sourceLabel(s.source)');
+    expect(dashboard).not.toContain('<td>{s.source}</td>');
   });
 });

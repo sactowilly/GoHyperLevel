@@ -9,6 +9,7 @@ import { lazyPages } from '../lazy';
 import { MoreFields, useSimple } from '../areas/fields';
 import { dashboardLayout, type DashCard, type DashStat } from '../areas/easy-core';
 import { SortableGrid } from '../sortable/lazy';
+import { sourceLabel } from '../source-label';
 import '../areas/easy-core.css';
 
 // Ersteinstieg: the "Erste Schritte" card after the welcome wizard (or the academy hint) – a chunk of its own, the first download stays small.
@@ -166,7 +167,7 @@ export function Dashboard() {
                 <tbody>
                   {data.sources.map((s: any) => (
                     <tr key={s.source}>
-                      <td>{s.source}</td>
+                      <td>{sourceLabel(s.source)}</td>
                       <td style={{ textAlign: 'right' }}>{s.n}</td>
                     </tr>
                   ))}
