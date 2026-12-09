@@ -232,7 +232,7 @@ operator's own books, and the audit entries of the operator's actions (written w
 
 **Export** (`GET /api/cloud/export`, owner only, any time even when read-only) is a ZIP: one JSON and one CSV per
 table (contacts, tasks, messages, invoices …), `team.json`, the uploaded files, a manifest and a short README
-(`LIESMICH.txt`). Passwords, API keys, tokens and other secrets are never included.
+(`README.txt`). Passwords, API keys, tokens and other secrets are never included.
 
 ## Operator console (*Agency → Cloud*)
 

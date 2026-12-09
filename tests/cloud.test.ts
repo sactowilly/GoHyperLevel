@@ -438,9 +438,13 @@ describe('export, deletion and support access', () => {
     const { readZip } = await import('../server/services/umzug-zip.js');
     const files = readZip(zip);
     const names = files.map((f: any) => f.name);
-    expect(names).toEqual(expect.arrayContaining(['manifest.json', 'LIESMICH.txt', 'contacts.json', 'contacts.csv', 'team.json']));
+    expect(names).toEqual(expect.arrayContaining(['manifest.json', 'README.txt', 'contacts.json', 'contacts.csv', 'team.json']));
     const text = files.map((f: any) => f.data.toString('utf8')).join('\n');
     expect(text).toContain('Data export');
+    const readme = files.find((f: any) => f.name === 'README.txt')!.data.toString('utf8');
+    expect(readme).toContain('data/team.json');
+    expect(readme).toContain('files/');
+    expect(readme).not.toMatch(/daten\/|dateien\/|LIESMICH/);
     expect(text).not.toContain('geheimes-smtp-passwort');
     expect(text).not.toMatch(/pghl_[A-Za-z0-9]{20}/);
     expect(text).not.toMatch(/scrypt\$/);

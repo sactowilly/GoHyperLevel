@@ -180,7 +180,7 @@ export function exportTenant(app: App, t: { id: string; name: string }, location
     if (!list.length) continue;
     manifest[s.name] = list.length;
     rows += list.length;
-    files.push({ name: `daten/${s.name}.json`, data: Buffer.from(JSON.stringify(list, null, 2)) });
+    files.push({ name: `data/${s.name}.json`, data: Buffer.from(JSON.stringify(list, null, 2)) });
     const cols = [...new Set(list.flatMap((r) => Object.keys(r)))];
     const csv = toCsv([cols, ...list.map((r) => cols.map((c) => (typeof r[c] === 'object' && r[c] !== null ? JSON.stringify(r[c]) : (r[c] as string | number | null | undefined))))]);
     files.push({ name: `csv/${s.name}.csv`, data: Buffer.from(`﻿${csv}`) });
@@ -189,7 +189,7 @@ export function exportTenant(app: App, t: { id: string; name: string }, location
     `SELECT u.email, u.name, m.role, u.created_at FROM cloud_members m JOIN users u ON u.id = m.user_id WHERE m.tenant_id = ? ORDER BY u.created_at`,
     t.id,
   );
-  files.push({ name: 'daten/team.json', data: Buffer.from(JSON.stringify(team, null, 2)) });
+  files.push({ name: 'data/team.json', data: Buffer.from(JSON.stringify(team, null, 2)) });
   let bytes = 0;
   let skipped = 0;
   let count = 0;
@@ -202,19 +202,19 @@ export function exportTenant(app: App, t: { id: string; name: string }, location
     bytes += f.size;
     count++;
     seenTop.add(f.top);
-    files.push({ name: `dateien/${f.rel}`, data: readFileSync(join(app.config.dataDir, f.rel)) });
+    files.push({ name: `files/${f.rel}`, data: readFileSync(join(app.config.dataDir, f.rel)) });
   }
   const readme = [
     `Data export for “${t.name}”`,
     `Created ${now()}`,
     '',
-    'daten/   – one JSON file per table (contacts, tasks, messages, invoices, etc.), without passwords, tokens, or keys',
+    'data/    – one JSON file per table (contacts, tasks, messages, invoices, etc.), without passwords, tokens, or keys',
     'csv/     – the same tables as CSV (UTF-8, compatible with Excel)',
-    'dateien/ – uploaded files (images, attachments, documents)',
-    'daten/team.json – users on your account',
+    'files/   – uploaded files (images, attachments, documents)',
+    'data/team.json – users on your account',
     skipped ? `\nNote: ${skipped} file(s) could not be included because the export size limit was reached. Contact support for a split export.` : '',
   ].join('\n');
-  files.unshift({ name: 'manifest.json', data: Buffer.from(JSON.stringify({ exported_at: now(), tenant: t.name, tables: manifest, files: count, skipped_files: skipped }, null, 2)) }, { name: 'LIESMICH.txt', data: Buffer.from(readme) });
+  files.unshift({ name: 'manifest.json', data: Buffer.from(JSON.stringify({ exported_at: now(), tenant: t.name, tables: manifest, files: count, skipped_files: skipped }, null, 2)) }, { name: 'README.txt', data: Buffer.from(readme) });
   return { zip: buildZip(files), tables: Object.keys(manifest).length, rows, files: count };
 }
 

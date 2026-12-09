@@ -294,8 +294,8 @@ describe('a whole sub-account', () => {
     expect(blobs).toHaveLength(2);
 
     const out = exportTenant(t.app, { id: 'x', name: 'Drittfirma' }, [C]);
-    for (const b of blobs) expect(out.zip.includes(Buffer.from(`dateien/office-files/${b}`)), b).toBe(true);
-    expect(out.zip.includes(Buffer.from('daten/office_versions.json'))).toBe(true);
+    for (const b of blobs) expect(out.zip.includes(Buffer.from(`files/office-files/${b}`)), b).toBe(true);
+    expect(out.zip.includes(Buffer.from('data/office_versions.json'))).toBe(true);
     expect(out.zip.includes(Buffer.from(keptBlob.split('/').pop()!))).toBe(false);
 
     expect((await t.api.del(`/api/locations/${C}`)).status).toBe(200);

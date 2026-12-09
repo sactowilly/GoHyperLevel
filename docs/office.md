@@ -156,7 +156,7 @@ result at most `PGHL_OFFICE_MAX_MB`; the folder is deleted afterwards, and error
   contact is deleted – all versions on disk too, comments and locks as well.
 - **Deleting a sub-account and data export:** when a sub-account is deleted (or a cloud customer), all its
   Office files go along – rows, comments, locks and every version under `<data>/office-files/`. The data export of a
-  cloud customer contains the tables and all versions (`dateien/office-files/`).
+  cloud customer contains the tables and all versions (`files/office-files/`).
 
 ## Limits
 
