@@ -202,8 +202,8 @@ export const PLANS: LocPlan[] = [
     website: 'https://meyerelectric.example',
     project: { status: 'live', category: 'Skilled trades', tagline: 'Electrical work, solar power, and smart homes', description: 'Fictional electrical contractor with six employees handling inquiries, estimates, job sites, and invoices.' },
     companies: [
-      ['Leinetal Property Group eG', 'Property management', 'Hannover'],
-      ['Autohaus Riedel', 'Automotive sales', 'Laatzen'],
+      ['Leine Valley Property Group', 'Property management', 'Hannover'],
+      ['Riedel Auto Group', 'Automotive sales', 'Laatzen'],
       ['Dandelion Childcare', 'Child care', 'Hannover'],
       ['Sample City Council', 'Public administration', 'Sampletown'],
     ],
@@ -217,13 +217,13 @@ export const PLANS: LocPlan[] = [
     values: [['Emergency service', '+49 30 1234 920 (24/7)'], ['Travel fee', '€39 net within the city'], ['Trade qualification', 'Master electrician, registered with the Chamber of Skilled Crafts']],
     deals: [
       ['9.8 kWp solar system for the Hoffmann family', 18900],
-      ['EV charger installation at Autohaus Riedel', 4200],
+      ['EV charger installation at Riedel Auto Group', 4200],
       ['Electrical safety inspection at Dandelion Childcare', 890],
       ['New-build electrical installation on Linden Street', 24600],
       ['Smart home upgrade for an older home', 6300],
       ['Meter cabinet replacement', 2800],
       ['LED workshop lighting', 3500],
-      ['Maintenance contract for Leinetal Property Group', 7200],
+      ['Maintenance contract for Leine Valley Property Group', 7200],
       ['Sample City Hall renovation (phase 3)', 31800],
       ['Apartment building intercom system', 2100],
     ],
@@ -387,7 +387,7 @@ export const PLANS: LocPlan[] = [
     website: 'https://harborbean.example',
     project: { status: 'live', category: 'Retail', tagline: 'Coffee roastery, cafe, and online store', description: 'Fictional coffee roastery with a shop, online orders, gift cards, classes, and reviews.' },
     companies: [
-      ['Café Kompass', 'Hospitality', 'Kiel'],
+      ['Compass Cafe', 'Hospitality', 'Kiel'],
       ['Fjord Coworking', 'Office', 'Kiel'],
     ],
     sources: ['In-store', 'Online store', 'Instagram', 'Google', 'Farmers market'],
@@ -400,7 +400,7 @@ export const PLANS: LocPlan[] = [
     values: [['Shop hours', 'Tue–Sat, 9 a.m.–6 p.m.'], ['Shipping', '€4.90, free over €40'], ['Roast day', 'Freshly roasted every Thursday']],
     deals: [
       ['Fjord Coworking coffee subscription', 1440],
-      ['Café Kompass wholesale delivery', 6200],
+      ['Compass Cafe wholesale delivery', 6200],
       ['Holiday corporate gifts', 1850],
       ['Team barista workshop', 690],
     ],
@@ -413,7 +413,7 @@ export const PLANS: LocPlan[] = [
     products: [
       ['Harbor Bean espresso (500 g)', 'Chocolate notes, low acidity—great for espresso machines', 1690],
       ['Fjord View filter coffee (500 g)', 'Fruity with notes of berries', 1590],
-      ['Nachtwache decaf (250 g)', 'Gently decaffeinated', 990],
+      ['Night Watch Decaf (250 g)', 'Gently decaffeinated', 990],
       ['Ceramic pour-over set', 'Dripper, carafe, and 100 paper filters', 3900],
     ],
     platforms: ['Google', 'Facebook'],
@@ -432,7 +432,7 @@ export const PLANS: LocPlan[] = [
       ],
     },
     office: [
-      ['xlsx', 'December roast plan', [['Roast', 'Origin', 'Quantity (kg)', 'Roast day'], ['Harbor Bean espresso', 'Brazil', 120, 'Thursday'], ['Fjord View filter', 'Ethiopia', 60, 'Thursday'], ['Nachtwache decaf', 'Colombia', 20, 'Every other Thursday'], ['Advent calendar blend', 'Various', 35, 'One-time']]],
+      ['xlsx', 'December roast plan', [['Roast', 'Origin', 'Quantity (kg)', 'Roast day'], ['Harbor Bean espresso', 'Brazil', 120, 'Thursday'], ['Fjord View filter', 'Ethiopia', 60, 'Thursday'], ['Night Watch Decaf', 'Colombia', 20, 'Every other Thursday'], ['Advent calendar blend', 'Various', 35, 'One-time']]],
       ['docx', 'Pour-over recipe card', 'Cafe-quality filter coffee\n\n1. Grind 15 g of coffee to a medium-fine setting.\n\n2. Rinse the filter paper and preheat the carafe.\n\n3. Pour 30 g of water at 94 °C and let the coffee bloom for 30 seconds.\n\n4. Pour in circles until you reach 250 g total. Total brew time is about three minutes.'],
     ],
     reports: ['revenue'],

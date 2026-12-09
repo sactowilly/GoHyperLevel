@@ -274,8 +274,8 @@ export async function seedAgencyObjects(k: Kit) {
   });
   if (projects?.key)
     for (const [i, [name, status, budget]] of ([
-      ['Morgenrot Bakery Relaunch', 'In progress', 6800],
-      ['Holzwerk Brandt Shop', 'Quoted', 12500],
+      ['Dawn Bakery Relaunch', 'In progress', 6800],
+      ['Brandt Woodworks Shop', 'Quoted', 12500],
       ['Seidel Law Firm SEO', 'Done', 4200],
     ] as const).entries())
       await k.call('POST', `/api/objects/${projects.key}/records`, { properties: { name, status, budget }, associations: [{ type: 'contact', id: k.contact(i).id }] });

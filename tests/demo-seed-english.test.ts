@@ -11,4 +11,13 @@ describe('English demo data', () => {
     expect(platforms).not.toContain('Arztportal');
     expect(platforms).not.toContain('Handwerkerportal');
   });
+
+  it('uses English fictional company and product names in sample data', () => {
+    const sampleText = JSON.stringify(PLANS);
+    expect(sampleText).toContain('Riedel Auto Group');
+    expect(sampleText).toContain('Compass Cafe');
+    expect(sampleText).toContain('Night Watch Decaf');
+    expect(sampleText).toContain('Leine Valley Property Group');
+    expect(sampleText).not.toMatch(/Autohaus|Café Kompass|Nachtwache|Leinetal/);
+  });
 });

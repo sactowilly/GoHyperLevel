@@ -94,7 +94,7 @@ if (!args.includes('--no-shots')) {
     await tidy(context, base);
     const me = await (await context.request.get(`${base}/api/me`)).json();
     const loc = Object.fromEntries(me.locations.map((l) => [l.name, l.id]));
-    const agency = loc['Nordlicht Digital'];
+    const agency = loc['Northern Lights Digital'];
     const api = async (path) => (await context.request.get(`${base}${path}`, { headers: { 'x-location-id': agency } })).json();
     const page = await context.newPage();
     const shot = async (path, file, settle = 1200, before) => {

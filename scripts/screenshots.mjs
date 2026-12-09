@@ -85,14 +85,14 @@ try {
   };
   const api = async (context, loc, path) => (await context.request.get(`${base}${path}`, { headers: { 'x-location-id': loc } })).json();
 
-  // Showcases the demo seed has no data for: a canvas board (FitWerk Coaching), a wiki page and a team-chat channel (the agency).
+  // Showcases the demo seed has no data for: a canvas board (FitWorks Coaching), a wiki page and a team-chat channel (the agency).
   const setup = await browser.newContext();
   const L = await login(setup);
-  const mate = await teamMate(setup, base, L['Nordlicht Digital']);
+  const mate = await teamMate(setup, base, L['Northern Lights Digital']);
   const show = {
-    canvas: await canvasShowcase(setup, base, L['FitWerk Coaching']),
-    wiki: await wikiShowcase(setup, base, L['Nordlicht Digital'], mate),
-    chat: await teamChatShowcase(setup, base, L['Nordlicht Digital'], mate),
+    canvas: await canvasShowcase(setup, base, L['FitWorks Coaching']),
+    wiki: await wikiShowcase(setup, base, L['Northern Lights Digital'], mate),
+    chat: await teamChatShowcase(setup, base, L['Northern Lights Digital'], mate),
   };
   await setup.close();
   const canvasHero = (loc) => [`canvas/${show.canvas.board}`, loc, [...show.canvas.focus.flow, ...show.canvas.focus.cards, ...show.canvas.focus.design]];
@@ -100,9 +100,9 @@ try {
   const shots = async (scheme) => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: scheme, locale: 'en-US', timezoneId: 'Europe/Berlin' });
     const locs = await login(context);
-    const agency = locs['Nordlicht Digital'];
-    const praxis = locs['Praxis Sonnenweg'];
-    const coach = locs['FitWerk Coaching'];
+    const agency = locs['Northern Lights Digital'];
+    const praxis = locs['Sun Path Clinic'];
+    const coach = locs['FitWorks Coaching'];
     const page = await context.newPage();
     const url = (path, loc) => `${base}/app/${path}${path.includes('?') ? '&' : '?'}loc=${loc}`;
     // Live pages keep a stream open, so "network idle" may never come: load, then give the app time to render.
@@ -185,10 +185,10 @@ try {
       const videoDir = mkdtempSync(join(tmpdir(), 'gohigh-video-'));
       const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, recordVideo: { dir: videoDir, size: { width: 1280, height: 800 } }, locale: 'en-US', timezoneId: 'Europe/Berlin' });
       const locs = await login(context);
-      const agency = locs['Nordlicht Digital'];
+      const agency = locs['Northern Lights Digital'];
       const page = await context.newPage();
       for (const path of ['dashboard', 'opportunities', 'conversations', 'calendars', 'reports', 'contacts']) {
-        await page.goto(`${base}/app/${path}?loc=${path === 'calendars' ? locs['Praxis Sonnenweg'] : agency}`, { waitUntil: 'load' });
+        await page.goto(`${base}/app/${path}?loc=${path === 'calendars' ? locs['Sun Path Clinic'] : agency}`, { waitUntil: 'load' });
         // Data first, then the movement: up to 3 s for the page's requests (live streams never go idle), then a short pause.
         await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
         await page.waitForTimeout(500);
