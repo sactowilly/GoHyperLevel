@@ -8,6 +8,7 @@ describe('sourceLabel', () => {
     expect(sourceLabel('Terminerinnerung')).toBe('Appointment reminder');
     expect(sourceLabel('Kampagnen-Test')).toBe('Campaign test');
     expect(sourceLabel('KI-Buchung')).toBe('AI booking');
+    expect(sourceLabel('KI-Telefonagent')).toBe('AI phone agent');
     expect(sourceLabel('KI-Entwurf')).toBe('AI draft');
     expect(sourceLabel('Zahlungslink')).toBe('Payment link');
     expect(sourceLabel('Liste')).toBe('List');

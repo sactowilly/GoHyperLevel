@@ -5,6 +5,7 @@ const ENGLISH_SOURCE_LABELS: Record<string, string> = {
   'KI-Assistent': 'AI assistant',
   'KI-Entwurf': 'AI draft',
   'KI-Buchung': 'AI booking',
+  'KI-Telefonagent': 'AI phone agent',
   Zahlungslink: 'Payment link',
   'Live-Chat': 'Live chat',
   'Google Lead-Formular': 'Google lead form',
