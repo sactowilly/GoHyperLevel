@@ -10,6 +10,7 @@ import { knowledgeSummary, translateKnowledge, withoutKnowledge } from './knowle
 import { createLocation } from './core.js';
 import { sealSettings } from '../core/secrets.js';
 import { locationStats, overviewExtras } from '../services/location-stats.js';
+import { isCountryRegion } from '../../shared/region-options.js';
 
 /** The white-label look of the whole app (agency level). */
 export interface Branding {
@@ -234,6 +235,7 @@ export const agencyModule: Module = {
       const name = str(b.name, "Company name", { required: true, max: 120 });
       const tz = str(b.timezone, "Time zone") || 'Europe/Berlin';
       if (!isValidTz(tz)) throw bad("Unknown time zone");
+      if (b.country_code !== undefined && !isCountryRegion(b.country_code)) throw bad('Unknown country or region');
       const snap = b.snapshot_id ? db.get('SELECT * FROM snapshots WHERE id = ?', b.snapshot_id) : undefined;
       if (b.snapshot_id && !snap) throw bad("Snapshot not found");
       const login = b.user?.email ? b.user : undefined;
@@ -241,7 +243,7 @@ export const agencyModule: Module = {
         if (db.get('SELECT id FROM users WHERE email = ?', String(login.email).trim().toLowerCase())) throw bad("The sign-in email is already taken");
         if (String(login.password ?? '').length < 8) throw bad("The password needs at least 8 characters");
       }
-      const loc = createLocation(db, name, tz, { email: b.email, phone: b.phone, website: b.website, address: b.address });
+      const loc = createLocation(db, name, tz, { email: b.email, phone: b.phone, website: b.website, address: b.address, country_code: b.country_code ?? 'DE' });
       let created;
       if (snap) {
         const data = validateSnapshot(JSON.parse(snap.data));

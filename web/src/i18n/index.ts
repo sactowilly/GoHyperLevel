@@ -1,4 +1,5 @@
 import { use, useSyncExternalStore } from 'react';
+import { defaultCurrencyForRegion, isCountryRegion } from '../../../shared/region-options';
 import { CATALOGS, DEFAULT_LOCALE, LOCALES, SOURCE_LOCALE, type Catalog, type Locale, type Namespace, type PluralForms } from './registry';
 
 /**
@@ -29,6 +30,7 @@ export const isLocale = (v: unknown): v is keyof typeof LOCALES => typeof v === 
 export const localeNames = () => Object.entries(LOCALES).map(([id, { name }]) => ({ id, name }));
 
 let current: Locale = DEFAULT_LOCALE;
+let formattingRegion = 'DE';
 const catalogs = new Map<string, Catalog>();
 const pending = new Map<string, Promise<void>>();
 /** A load React's use() reads synchronously once it is done (React looks at `status`). */
@@ -75,6 +77,14 @@ const subscribe = (fn: () => void) => (listeners.add(fn), () => void listeners.d
 /** The active language; the component re-renders when it changes. */
 export const useLocale = () => useSyncExternalStore(subscribe, getLocale, getLocale);
 
+/** Sets the location's country/region used for English date, number and currency conventions. */
+export function setFormattingRegion(region: string | undefined): void {
+  const next = isCountryRegion(region) ? region : 'DE';
+  if (next === formattingRegion) return;
+  formattingRegion = next;
+  listeners.forEach((fn) => fn());
+}
+
 /**
  * Switches the language: loads what the screen needs (every namespace in use, plus `also` – e.g. the shell before the first
  * screen), then re-renders everything at once. `remember` keeps the choice on this device.
@@ -109,8 +119,6 @@ export function storedLocale(): Locale | null {
 export function pickLocale(_tags: readonly string[] | undefined): Locale {
   return DEFAULT_LOCALE;
 }
-const browserTags = (): readonly string[] => (typeof navigator === 'undefined' ? [] : navigator.languages?.length ? navigator.languages : [navigator.language]);
-
 // --- lookup -----------------------------------------------------------------------------------------------------
 function lookup(l: Locale, ns: Namespace, text: string): string | PluralForms | undefined {
   if (l === SOURCE_LOCALE) return undefined;
@@ -197,12 +205,11 @@ export function serverText(message: string): string {
  */
 export function intlLocale(l: Locale = current): string {
   const locale = isLocale(l) ? l : DEFAULT_LOCALE;
-  const own = browserTags().find((tag) => tag.toLowerCase().startsWith(`${locale}-`));
-  return own ?? LOCALES[locale].intl;
+  return `${locale}-${formattingRegion}`;
 }
 export const fmtNumber = (n: number, opts?: Intl.NumberFormatOptions) => new Intl.NumberFormat(intlLocale(), opts).format(n || 0);
 /** Cents → "1.234,50 €" / "€1,234.50". */
-export const fmtMoney = (cents: number, currency = 'EUR', opts?: Intl.NumberFormatOptions) => new Intl.NumberFormat(intlLocale(), { style: 'currency', currency: currency || 'EUR', ...opts }).format((cents || 0) / 100);
+export const fmtMoney = (cents: number, currency?: string, opts?: Intl.NumberFormatOptions) => new Intl.NumberFormat(intlLocale(), { style: 'currency', currency: currency || defaultCurrencyForRegion(formattingRegion) || 'USD', ...opts }).format((cents || 0) / 100);
 export const fmtDate = (v: string | number | Date, opts?: Intl.DateTimeFormatOptions) => new Date(v).toLocaleDateString(intlLocale(), opts);
 export const fmtDateTime = (v: string | number | Date, opts?: Intl.DateTimeFormatOptions) => new Date(v).toLocaleString(intlLocale(), opts);
 export const fmtTime = (v: string | number | Date, opts: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' }) => new Date(v).toLocaleTimeString(intlLocale(), opts);

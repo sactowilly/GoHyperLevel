@@ -137,10 +137,10 @@ function AccentPicker({ p, lock }: { p: Prefs; lock: boolean }) {
   useEffect(() => setPicked(accent), [accent]);
   return (
     <>
-      <div className="ap-swatches" role="radiogroup" aria-label="Akzentfarbe">
+      <div className="ap-swatches" role="radiogroup" aria-label="Accent color">
         <button className={`ap-swatch${!p.accent ? ' on' : ''}`} style={{ background: `linear-gradient(135deg, ${modeTokens(p.theme, false).accent} 50%, ${modeTokens(p.theme, true).accent} 50%)` }} onClick={() => void update({ accent: null })} disabled={lock} title="Theme default" aria-label="Theme default" role="radio" aria-checked={!p.accent} />
         {ACCENTS.map((c) => (
-          <button key={c} className={`ap-swatch${p.accent === c ? ' on' : ''}`} style={{ background: c, color: contrast('#fff', c) >= contrast('#000', c) ? '#fff' : '#000' }} onClick={() => void update({ accent: c })} disabled={lock} title={c} aria-label={`Akzentfarbe ${c}`} role="radio" aria-checked={p.accent === c}>
+          <button key={c} className={`ap-swatch${p.accent === c ? ' on' : ''}`} style={{ background: c, color: contrast('#fff', c) >= contrast('#000', c) ? '#fff' : '#000' }} onClick={() => void update({ accent: c })} disabled={lock} title={c} aria-label={`Accent color ${c}`} role="radio" aria-checked={p.accent === c}>
             {p.accent === c && <Icon name="ok" size={15} />}
           </button>
         ))}

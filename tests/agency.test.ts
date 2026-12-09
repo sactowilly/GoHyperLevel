@@ -221,6 +221,18 @@ describe('custom domains and the agent', () => {
   });
 });
 
+describe('location country and region settings', () => {
+  it('validates and persists the location country code and structured address', async () => {
+    const address_data = { addressLines: ['10 Downing Street'], locality: 'London', administrativeArea: '', postalCode: 'SW1A 2AA', sortingCode: '' };
+    expect((await t.api.patch('/api/location', { country_code: 'GB', address_data })).status).toBe(200);
+    expect((await t.api.get('/api/location')).data).toMatchObject({ country_code: 'GB', address_data });
+    expect((await t.api.get('/api/me')).data.locations.find((l: any) => l.id === t.api.location)?.country_code).toBe('GB');
+    expect((await t.api.patch('/api/location', { country_code: 'ZZ' })).status).toBe(400);
+    const created = await t.api.post('/api/locations', { name: 'Toronto Office', country_code: 'CA' });
+    expect(created.data.country_code).toBe('CA');
+  });
+});
+
 describe('client branding', () => {
   it('overlays the agency branding for client logins and on the client login domain', async () => {
     await t.api.patch('/api/agency/branding', { name: 'Meine Agentur', color: '#111111' });

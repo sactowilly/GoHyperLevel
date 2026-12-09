@@ -34,6 +34,9 @@ import { Slot } from '../slots';
 import { AgencyTabs } from '../areas/SettingsTabs';
 import { MoreFields } from '../areas/fields';
 import { DEFAULT_CLIENT_PERMS, PermissionPicker } from './PermissionPicker';
+import { TIME_ZONE_OPTIONS } from '../time-zones';
+import { COUNTRY_REGION_OPTIONS } from '../../../shared/region-options';
+import { formatPhoneForRegion } from '../regional-format';
 const { AgencyFeedback } = lazyPages(() => import('./FeedbackAdmin'), 'AgencyFeedback');
 const { SystemHealth } = lazyPages(() => import('./SystemHealth'), 'SystemHealth');
 const { UmzugAssistent } = lazyPages(() => import('./UmzugAssistent'), 'UmzugAssistent');
@@ -63,7 +66,7 @@ function randomPassword() {
 
 
 function NewClient({ snapshots, onClose, onDone }: { snapshots: any[]; onClose: () => void; onDone: (r: any) => void }) {
-  const [f, setF] = useState<any>({ name: '', timezone: 'Europe/Berlin', email: '', phone: '', website: '', snapshot_id: '', activate_workflows: false });
+  const [f, setF] = useState<any>({ name: '', timezone: 'Europe/Berlin', country_code: 'DE', email: '', phone: '', website: '', snapshot_id: '', activate_workflows: false });
   const [login, setLogin] = useState(false);
   const [u, setU] = useState<any>({ email: '', name: '', password: randomPassword(), permissions: DEFAULT_CLIENT_PERMS });
   const [busy, setBusy] = useState(false);
@@ -91,11 +94,17 @@ function NewClient({ snapshots, onClose, onDone }: { snapshots: any[]; onClose: 
         <Field label="Company email (receives notifications)">
           <Input value={f.email} onChange={(v) => setF({ ...f, email: v })} />
         </Field>
+        <Field label="Country/region">
+          <Select value={f.country_code} onChange={(v) => setF({ ...f, country_code: v })} options={COUNTRY_REGION_OPTIONS} />
+        </Field>
+        <Field label="Phone">
+          <Input type="tel" value={f.phone} onChange={(v) => setF({ ...f, phone: v })} onBlur={() => setF((x: any) => ({ ...x, phone: formatPhoneForRegion(x.phone, x.country_code) }))} />
+        </Field>
       </div>
       <MoreFields id="agency-new-client" values={[f.website, f.timezone !== 'Europe/Berlin' && f.timezone]}>
         <div className="grid2">
           <Field label="Time zone">
-            <Input value={f.timezone} onChange={(v) => setF({ ...f, timezone: v })} />
+            <Select value={f.timezone} onChange={(v) => setF({ ...f, timezone: v })} options={TIME_ZONE_OPTIONS} />
           </Field>
           <Field label="Website">
             <Input value={f.website} onChange={(v) => setF({ ...f, website: v })} />
@@ -499,7 +508,7 @@ function BrandingSettings({ locationId, onSaved }: { locationId?: string; onSave
         </MoreFields>
         <Field
           tour="branding-domain"
-          label={locationId ? 'Customer sign-in domain (optional)' : 'Eigene App-Domain'}
+          label={locationId ? 'Customer sign-in domain (optional)' : 'Custom app domain'}
           hint={
             locationId ? (
               <>

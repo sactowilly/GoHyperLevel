@@ -1,4 +1,5 @@
 /** Pure helpers of the Webinare pages (no React, no browser): fields that take minutes or mm:ss, deep edits, labels. Tested in tests/webinar-ui.test.ts. */
+import { timeZoneIds } from '../time-zones';
 
 export const WEEKDAYS: [string, string][] = [
   ['mon', "Mon"],
@@ -63,16 +64,8 @@ export function fmtSession(startIso: string, tz: string): string {
   }
 }
 
-/** Time zones for the picker: all the browser knows, else a short list. */
-export function zones(): string[] {
-  const fallback = ['Europe/Berlin', 'Europe/Vienna', 'Europe/Zurich', 'Europe/London', 'Europe/Paris', 'Europe/Madrid', 'Europe/Rome', 'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'Asia/Dubai', 'Asia/Kolkata', 'Asia/Tokyo', 'Australia/Sydney', 'UTC'];
-  try {
-    const all = (Intl as any).supportedValuesOf?.('timeZone') as string[] | undefined;
-    return all?.length ? [...new Set([...fallback.slice(0, 5), ...all])] : fallback;
-  } catch {
-    return fallback;
-  }
-}
+/** Time zones for the picker: every canonical IANA ID supported by the runtime. */
+export const zones = timeZoneIds;
 
 /** The label of a stored video source for the editor. */
 export function videoLabel(v: any): string {

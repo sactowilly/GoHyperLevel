@@ -240,7 +240,7 @@ export function BrandingLook({ locationId }: { locationId?: string }) {
                 const pr = LOOK_PRESETS.find((y) => y.id === x);
                 setDraft((d) => d && { ...d, defaults: { ...d.defaults, ...Object.fromEntries(STYLE_KEYS.map((k) => [k, pr ? pr.style[k] : undefined])) } });
               }}
-              options={[['', `– ${unset} / eigene Mischung –`], ...LOOK_PRESETS.map((pr) => [pr.id, pr.name] as [string, string])]}
+              options={[['', `– ${unset} / custom combination –`], ...LOOK_PRESETS.map((pr) => [pr.id, pr.name] as [string, string])]}
             />
           </Field>
           <div className="grid3">

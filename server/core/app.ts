@@ -178,6 +178,9 @@ export function createApp(config: Config, modules: Module[]) {
       const sealed = sealSettings(app, row.settings ? JSON.parse(row.settings) : {});
       if (sealed.changed) db.run('UPDATE locations SET settings = ? WHERE id = ?', JSON.stringify(sealed.value), id);
       row.settings = openSettings(app, sealed.value);
+      if (typeof row.address_data === 'string') {
+        try { row.address_data = JSON.parse(row.address_data); } catch { row.address_data = {}; }
+      }
       // Senders other modules register (app.services.emailTransports/smsTransports) reach the app through
       // the row; not enumerable, so it never ends up in JSON.
       Object.defineProperty(row, 'app', { value: app, enumerable: false });

@@ -59,6 +59,8 @@
     "@twilio/voice-sdk": "^2.18.5",
     "esbuild-wasm": "^0.28.2",
     "imapflow": "^1.7.8",
+    "libphonenumber-js": "^1.13.18",
+    "localized-address-format": "^1.3.3",
     "mailparser": "^3.9.33",
     "nodemailer": "^10.0.13",
     "qrcode": "^1.5.4",

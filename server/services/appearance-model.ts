@@ -335,14 +335,14 @@ export const LOCK_KEYS = ['theme', 'accent', 'dept', 'sidebar', 'icons', 'densit
 export type LockKey = (typeof LOCK_KEYS)[number];
 export type Locks = Partial<Record<LockKey, boolean>>;
 export const LOCK_LABELS: Record<LockKey, string> = {
-  theme: 'Theme und Hell/Dunkel',
-  accent: 'Akzentfarbe',
-  dept: 'Bereichsfarben',
-  sidebar: 'Seitenleiste (voll/schmal)',
-  icons: 'Icon-Pack',
+  theme: 'Theme and light/dark mode',
+  accent: 'Accent color',
+  dept: 'Area colors',
+  sidebar: 'Sidebar width',
+  icons: 'Icon pack',
   density: 'Density and font size',
-  style: 'Stil & Fenster (Formen, Schrift, Hintergrund)',
-  modules: 'Sichtbare Bereiche',
+  style: 'Appearance and layout (shapes, fonts, background)',
+  modules: 'Visible sections',
 };
 export const LOCK_OF: Record<keyof Prefs, LockKey | null> = {
   theme: 'theme',
@@ -392,7 +392,7 @@ export function cleanAccent(v: unknown): string {
 
 /**
  * Checks a (partial) set of preferences. Unknown keys are dropped; `null` means "back to the default"
- * and is kept as null so the caller can delete the key. Throws an Error with a German message.
+ * and is kept as null so the caller can delete the key. Throws an Error with an English message.
  */
 export function cleanPrefs(input: unknown): Partial<{ [K in keyof Prefs]: Prefs[K] | null }> {
   const src = input && typeof input === 'object' && !Array.isArray(input) ? (input as Record<string, unknown>) : {};
@@ -415,19 +415,19 @@ export function cleanPrefs(input: unknown): Partial<{ [K in keyof Prefs]: Prefs[
         out.accent = cleanAccent(v);
         break;
       case 'dept':
-        out.dept = oneOf(DEPT_LEVELS, v, 'Bereichsfarben');
+        out.dept = oneOf(DEPT_LEVELS, v, 'Area colors');
         break;
       case 'dept_palette':
-        out.dept_palette = oneOf(DEPT_PALETTES, v, 'Bereichs-Palette');
+        out.dept_palette = oneOf(DEPT_PALETTES, v, 'Area palette');
         break;
       case 'sidebar':
         out.sidebar = oneOf(SIDEBAR_MODES, v, "Sidebar");
         break;
       case 'icons':
-        out.icons = oneOf(ICON_PACKS, v, 'Icon-Pack');
+        out.icons = oneOf(ICON_PACKS, v, 'Icon pack');
         break;
       case 'density':
-        out.density = oneOf(DENSITIES, v, 'Dichte');
+        out.density = oneOf(DENSITIES, v, 'Density');
         break;
       case 'font':
         out.font = oneOf(FONT_SIZES, v, "Font size");

@@ -176,7 +176,7 @@ describe('appearance API', () => {
 
     const refused = await t.api.patch('/api/appearance', { theme: 'wald' });
     expect(refused.status).toBe(403);
-    expect(refused.data.error).toContain('Theme und Hell/Dunkel');
+    expect(refused.data.error).toContain('Theme and light/dark mode');
     expect((await t.api.patch('/api/appearance', { mode: 'dark' })).status).toBe(403);
     expect((await t.api.patch('/api/appearance', { hidden: ['tickets'] })).status).toBe(403);
     expect((await t.api.patch('/api/appearance', { theme: null })).status).toBe(403);

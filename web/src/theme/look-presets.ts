@@ -16,8 +16,8 @@ export const SURFACE_LABEL: Record<Surface, [string, string]> = {
   glass: ["Glass", "Translucent cards that let the background shine through."],
   brutal: ["Bold edges", "Square, strong borders and hard shadows."],
 };
-export const RADIUS_LABEL: Record<Radius, string> = { auto: "Like the style", square: "Square", small: "Slight", medium: 'Mittel', large: 'Rund', round: "Very round" };
-export const SHADOW_LABEL: Record<Shadow, string> = { auto: "Like the style", none: "None", subtle: "Faint", medium: 'Mittel', strong: "Strong" };
+export const RADIUS_LABEL: Record<Radius, string> = { auto: "Like the style", square: "Square", small: "Slight", medium: 'Medium', large: 'Round', round: "Very round" };
+export const SHADOW_LABEL: Record<Shadow, string> = { auto: "Like the style", none: "None", subtle: "Faint", medium: 'Medium', strong: "Strong" };
 export const BORDER_LABEL: Record<Border, string> = { auto: "Like the style", on: "With border", off: "No border" };
 export const TYPEFACE_LABEL: Record<Typeface, string> = { system: 'System', modern: 'Modern', humanist: "Humanist", geometric: "Geometric", rounded: "Rounded & friendly", serif: 'Serif', mono: 'Monospace' };
 export const SIDE_STYLE_LABEL: Record<SideStyle, [string, string]> = {
@@ -31,7 +31,7 @@ export const HEADER_LABEL: Record<HeaderStyle, [string, string]> = {
   glass: ["Frosted glass", "Translucent – the content shows through as you scroll."],
   floating: ["Floating", "A rounded bar floating above the page."],
 };
-export const BACKDROP_LABEL: Record<Backdrop, string> = { plain: "Plain", gradient: 'Verlauf', aurora: "Aurora", dots: 'Punkte', grid: "Grid", image: "Own picture" };
+export const BACKDROP_LABEL: Record<Backdrop, string> = { plain: "Plain", gradient: 'Gradient', aurora: "Aurora", dots: 'Dots', grid: "Grid", image: "Own picture" };
 
 // --- presets -----------------------------------------------------------------------------------------------------
 

@@ -13,6 +13,7 @@ import { openIfSealed, sealSecret, sealSettings } from '../core/secrets.js';
 import { snapshotInto } from './backups.js';
 import { eraseLocations } from '../services/cloud-export.js';
 import { forgetUser } from '../services/user-erase.js';
+import { isCountryRegion } from '../../shared/region-options.js';
 
 const SESSION_DAYS = 30;
 const loginAttempts = new Map<string, { n: number; until: number }>();
@@ -108,6 +109,8 @@ export function createLocation(db: any, name: string, timezone = 'Europe/Berlin'
     email: extra.email ?? '',
     phone: extra.phone ?? '',
     address: extra.address ?? '',
+    country_code: extra.country_code ?? 'DE',
+    address_data: JSON.stringify(extra.address_data ?? {}),
     website: extra.website ?? '',
     settings: extra.settings ?? { email: { provider: 'log' }, sms: { provider: 'log' } },
     created_at: now(),
@@ -172,6 +175,7 @@ export const coreModule: Module = {
     ],
     // Read-only keys (scope "read"): only GET and read-only MCP tools, e.g. an agent that may look into a mailbox but never send.
     ['005-api-key-scope', `ALTER TABLE api_keys ADD COLUMN scope TEXT NOT NULL DEFAULT 'write';`],
+    ['006-location-region', `ALTER TABLE locations ADD COLUMN country_code TEXT NOT NULL DEFAULT 'DE'; ALTER TABLE locations ADD COLUMN address_data TEXT NOT NULL DEFAULT '{}';`],
   ],
   register(app) {
     const { db, router } = app;
@@ -247,8 +251,8 @@ export const coreModule: Module = {
       const u = ctx.user!;
       const locs =
         u.role === 'admin'
-          ? db.all('SELECT id, name, timezone FROM locations ORDER BY name')
-          : db.all(`SELECT id, name, timezone FROM locations WHERE id IN (SELECT value FROM json_each(?)) ORDER BY name`, JSON.stringify(u.locations));
+          ? db.all('SELECT id, name, timezone, country_code FROM locations ORDER BY name')
+          : db.all(`SELECT id, name, timezone, country_code FROM locations WHERE id IN (SELECT value FROM json_each(?)) ORDER BY name`, JSON.stringify(u.locations));
       // Modules add fields of their own to the user (app.services.meFields, e.g. the UI language of modules/language.ts).
       const extra = ((app.services.meFields ?? []) as ((user: typeof u) => Record<string, unknown>)[]).reduce((o, fn) => ({ ...o, ...fn(u) }), {});
       return { user: { ...extra, ...u }, locations: visibleLocations(app, u, locs) };
@@ -325,7 +329,9 @@ export const coreModule: Module = {
     router.post('/api/locations', 'admin', (ctx) => {
       const tz = str(ctx.body.timezone, "Time zone") || 'Europe/Berlin';
       if (!isValidTz(tz)) throw bad("Unknown time zone");
-      return createLocation(db, str(ctx.body.name, 'Name', { required: true, max: 120 }), tz, ctx.body);
+      const countryCode = ctx.body.country_code ?? 'DE';
+      if (!isCountryRegion(countryCode)) throw bad('Unknown country or region');
+      return createLocation(db, str(ctx.body.name, 'Name', { required: true, max: 120 }), tz, { ...ctx.body, country_code: countryCode });
     });
     router.delete('/api/locations/:id', 'admin', (ctx) => {
       if (db.get<{ n: number }>('SELECT COUNT(*) n FROM locations')!.n <= 1) throw bad("The last sub-account cannot be deleted");
@@ -345,6 +351,14 @@ export const coreModule: Module = {
       const cur = app.location(ctx.locationId)!;
       const patch: Record<string, any> = {};
       for (const k of ['name', 'email', 'phone', 'address', 'website', 'logo_url']) if (ctx.body[k] !== undefined) patch[k] = str(ctx.body[k], k, { max: 500 });
+      if (ctx.body.country_code !== undefined) {
+        if (!isCountryRegion(ctx.body.country_code)) throw bad('Unknown country or region');
+        patch.country_code = ctx.body.country_code;
+      }
+      if (ctx.body.address_data !== undefined) {
+        if (!ctx.body.address_data || typeof ctx.body.address_data !== 'object' || Array.isArray(ctx.body.address_data)) throw bad('Address details must be an object');
+        patch.address_data = JSON.stringify(ctx.body.address_data);
+      }
       if (ctx.body.timezone !== undefined) {
         if (!isValidTz(ctx.body.timezone)) throw bad("Unknown time zone");
         patch.timezone = ctx.body.timezone;

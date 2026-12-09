@@ -41,6 +41,9 @@ import { MoreFields, ProOnly, SimpleOnly } from '../areas/fields';
 import { SettingsTabs } from '../areas/SettingsTabs';
 import { SetupChecklist } from '../areas/SetupChecklist';
 import { FieldCleanup } from './FieldCleanup';
+import { TIME_ZONE_OPTIONS } from '../time-zones';
+import { COUNTRY_REGION_OPTIONS } from '../../../shared/region-options';
+import { formatAddressForRegion, formatPhoneForRegion, type AddressFields } from '../regional-format';
 
 const { VoiceSettingsPage } = lazyPages(() => import('./Voice'), 'VoiceSettingsPage');
 const { UmzugAssistent } = lazyPages(() => import('./UmzugAssistent'), 'UmzugAssistent');
@@ -65,8 +68,16 @@ function Company() {
   const { loc, save } = useLocationSettings();
   const session = useSession();
   const [l, setL] = useState<any>();
-  useEffect(() => setL(loc.data), [loc.data]);
+  useEffect(() => {
+    if (!loc.data) return;
+    const legacyLines = String(loc.data.address ?? '').split(/\r?\n/).filter(Boolean);
+    const stored = loc.data.address_data && Object.values(loc.data.address_data).some((v: any) => Array.isArray(v) ? v.length : String(v ?? '').trim());
+    setL({ ...loc.data, country_code: loc.data.country_code || 'DE', address_data: stored ? loc.data.address_data : { addressLines: legacyLines, locality: '', administrativeArea: '', postalCode: '', sortingCode: '' } });
+  }, [loc.data]);
   if (!l) return <Spinner />;
+  const address: AddressFields = { addressLines: [], locality: '', administrativeArea: '', postalCode: '', sortingCode: '', ...l.address_data };
+  const addressPreview = formatAddressForRegion(address, l.country_code || 'DE');
+  const setAddress = (key: keyof AddressFields, value: string) => setL((x: any) => ({ ...x, address_data: { ...(x.address_data ?? {}), [key]: key === 'addressLines' ? value.split('\n') : value } }));
   return (
     <div className="card" style={{ maxWidth: 720 }} data-tour="settings-company">
       <div className="grid2">
@@ -74,18 +85,27 @@ function Company() {
           <Input value={l.name} onChange={(v) => setL({ ...l, name: v })} />
         </Field>
         <Field label={t('Zeitzone')}>
-          <Input value={l.timezone} onChange={(v) => setL({ ...l, timezone: v })} />
+          <Select value={l.timezone} onChange={(v) => setL({ ...l, timezone: v })} options={TIME_ZONE_OPTIONS} />
+        </Field>
+        <Field label="Country/region">
+          <Select value={l.country_code || 'DE'} onChange={(v) => setL({ ...l, country_code: v })} options={COUNTRY_REGION_OPTIONS} />
         </Field>
         <Field label={t('E-Mail (bekommt Team-Benachrichtigungen)')}>
           <Input value={l.email} onChange={(v) => setL({ ...l, email: v })} />
         </Field>
         <Field label={t('Telefon')}>
-          <Input value={l.phone} onChange={(v) => setL({ ...l, phone: v })} />
+          <Input type="tel" value={l.phone} onChange={(v) => setL({ ...l, phone: v })} onBlur={() => setL((x: any) => ({ ...x, phone: formatPhoneForRegion(x.phone, x.country_code || 'DE') }))} />
         </Field>
       </div>
-      <Field label={t('Adresse (Impressum, Rechnungen, E-Mail-Fuß)')}>
-        <Textarea value={l.address} onChange={(v) => setL({ ...l, address: v })} rows={3} />
-      </Field>
+      <div className="grid2">
+        <Field label="Street address">
+          <Textarea value={address.addressLines.join('\n')} onChange={(v) => setAddress('addressLines', v)} rows={2} />
+        </Field>
+        <Field label="City or locality"><Input value={address.locality} onChange={(v) => setAddress('locality', v)} /></Field>
+        <Field label="State, province, or region"><Input value={address.administrativeArea} onChange={(v) => setAddress('administrativeArea', v)} /></Field>
+        <Field label="Postal code"><Input value={address.postalCode} onChange={(v) => setAddress('postalCode', v)} /></Field>
+      </div>
+      {addressPreview && <Field label="Formatted address preview"><pre style={{ margin: 0, font: 'inherit', whiteSpace: 'pre-wrap' }}>{addressPreview}</pre></Field>}
       <MoreFields id="settings-company" values={[l.website, l.logo_url]}>
         <div className="grid2">
           <Field label={t('Webseite')}>
@@ -96,7 +116,7 @@ function Company() {
           </Field>
         </div>
       </MoreFields>
-      <button className="btn" onClick={() => save({ name: l.name, timezone: l.timezone, email: l.email, phone: l.phone, website: l.website, logo_url: l.logo_url, address: l.address }).then(session.reload)}>
+      <button className="btn" onClick={() => save({ name: l.name, timezone: l.timezone, country_code: l.country_code || 'DE', email: l.email, phone: formatPhoneForRegion(l.phone, l.country_code || 'DE'), website: l.website, logo_url: l.logo_url, address: addressPreview || l.address || '', address_data: address }).then(session.reload)}>
         {t('Speichern')}
       </button>
     </div>

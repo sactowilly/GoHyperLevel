@@ -5,7 +5,7 @@ import './theme/theme.css';
 import { api, currentLocation, name, setLocation } from './api';
 import { BASE, ConfirmHost, Toasts, navigate, useFocusLayer, useRoute } from './ui';
 // UI language (docs/translating.md): German texts are the message ids; the English catalogs are chunks of their own.
-import { useLocale, useT, type TFn } from './i18n';
+import { setFormattingRegion, useLocale, useT, type TFn } from './i18n';
 import { startSignedIn, startSignedOut } from './i18n/session';
 // Shell, login and dashboard are in the first download; every other page is its own chunk (lazy.tsx).
 import { Deferred, Later, PageSuspense, lazyPages, preload, whenIdle } from './lazy';
@@ -542,6 +542,7 @@ function App() {
       const me = await api.get('/api/me');
       let loc = takeLocParam(me.locations) ?? currentLocation();
       if (!me.locations.some((l: any) => l.id === loc)) loc = me.locations[0]?.id ?? '';
+      setFormattingRegion(me.locations.find((l: any) => l.id === loc)?.country_code);
       setLocation(loc);
       void loadBranding(true);
       void loadAppearance();
@@ -579,6 +580,7 @@ function App() {
     reload: load,
     switchLocation: (id, page) => {
       setLocation(id);
+      setFormattingRegion(state.session!.locations.find((l) => l.id === id)?.country_code);
       if (state.session!.user.role !== 'admin') void loadBranding(true);
       setState((s) => ({ ...s, session: { ...s.session!, locationId: id, saas: null, hr: null } }));
       void loadSaasAccount().then((saas) => setState((s) => (s.session?.locationId === id ? { ...s, session: { ...s.session, saas } } : s)));
