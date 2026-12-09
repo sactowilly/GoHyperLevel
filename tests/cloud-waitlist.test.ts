@@ -49,6 +49,10 @@ describe('waitlist mode: when it is on', () => {
       for (const u of k.vsHl) expect(c.vsHl.rows.map((r) => r[2]), u).toContain(u);
       for (const q of k.faq) expect(c.faq.items.map(([x]) => x), q).toContain(q);
       for (const [vendor, langs] of Object.entries(WHY_WAITLIST)) for (const [from] of langs[lang]) expect(WHY_SWITCH[vendor][lang], `${vendor}/${lang}`).toContain(from);
+      for (const vendor of Object.keys(WHY_WAITLIST)) {
+        expect(whyWaitlist(vendor, 'de', WHY_SWITCH[vendor].en), `${vendor}/legacy language key`)
+          .toBe(whyWaitlist(vendor, 'en', WHY_SWITCH[vendor].en));
+      }
       const w = withWaitlist(c, lang);
       expect(w.faq.items.length).toBe(c.faq.items.length + 1);
       expect(JSON.stringify(w)).not.toMatch(/Start in the cloud|Hosted in Frankfurt|Stripe Tax/);

@@ -131,8 +131,8 @@ export function waitlistNote(note: string, lang: Lang): string {
 export const WHY_WAITLIST: Record<string, Record<Lang, [string, string][]>> = {
   highlevel: {
     de: [
-      ['Open Source, Self-Hosting, Hosting in Frankfurt, XRechnung', 'Open Source, Self-Hosting auf deinem eigenen Server, XRechnung'],
-      ['White-Label kostet in der Cloud 199 € statt 497 $ für Agency Pro', 'White-Label ist selbst gehostet ohne Aufpreis dabei statt 497 $ für Agency Pro (in der geplanten Cloud voraussichtlich 199 €)'],
+      ['open source, self-hosting, hosting in Frankfurt, XRechnung', 'open source, self-hosting on your own server, XRechnung'],
+      ['White-label costs €199 in the cloud instead of $497 for Agency Pro', 'White-label comes at no extra cost when you self-host instead of $497 for Agency Pro (planned at €199 in the cloud)'],
     ],
     en: [
       ['open source, self-hosting, hosting in Frankfurt, XRechnung', 'open source, self-hosting on your own server, XRechnung'],
@@ -140,29 +140,29 @@ export const WHY_WAITLIST: Record<string, Record<Lang, [string, string][]>> = {
     ],
   },
   hubspot: {
-    de: [['ab dem Solo-Tarif, unbegrenzt Nutzer ab 99,99 € und keine Kontaktstufen', 'ohne Aufpreis, unbegrenzt Nutzer ohne Gebühr pro Platz und keine Kontaktstufen']],
+    de: [['from the Solo plan, unlimited users from €99.99 and no contact tiers', 'at no extra cost, unlimited users without a per-seat fee and no contact tiers']],
     en: [['from the Solo plan, unlimited users from €99.99 and no contact tiers', 'at no extra cost, unlimited users without a per-seat fee and no contact tiers']],
   },
   clickfunnels: {
-    de: [['auf Deutsch, gehostet in Frankfurt, dazu', 'auf Deutsch, auf deinem eigenen Server in der EU, dazu']],
+    de: [['in English, hosted in Frankfurt, plus', 'in English, on your own server in the EU, plus']],
     en: [['in English, hosted in Frankfurt, plus', 'in English, on your own server in the EU, plus']],
   },
   kajabi: {
-    de: [['ab 49,99 € ohne Kontaktgrenze', 'selbst gehostet kostenlos und ohne Kontaktgrenze']],
+    de: [['from €49.99 with no contact limit', 'free when self-hosted, with no contact limit']],
     en: [['from €49.99 with no contact limit', 'free when self-hosted, with no contact limit']],
   },
   keap: {
-    de: [['mit unbegrenzt Nutzern ab 99,99 €', 'mit unbegrenzt Nutzern ohne Gebühr pro Platz']],
+    de: [['with unlimited users from €99.99', 'with unlimited users and no per-seat fee']],
     en: [['with unlimited users from €99.99', 'with unlimited users and no per-seat fee']],
   },
   brevo: {
-    de: [['in jedem Tarif und Kunden-Sub-Accounts im Tarif Agentur', 'ohne Aufpreis und Kunden-Sub-Accounts für Agenturen']],
+    de: [['in every plan and client sub-accounts on the Agency plan', 'at no extra cost and client sub-accounts for agencies']],
     en: [['in every plan and client sub-accounts on the Agency plan', 'at no extra cost and client sub-accounts for agencies']],
   },
   klicktipp: {
     de: [
-      ['Hosting in Frankfurt)', 'Hosting auf deinem eigenen Server)'],
-      ['Agentur-Sub-Accounts zum Festpreis', 'Agentur-Sub-Accounts, selbst gehostet kostenlos'],
+      ['hosting in Frankfurt)', 'hosting on your own server)'],
+      ['agency sub-accounts at a flat price', 'agency sub-accounts, free when self-hosted'],
     ],
     en: [
       ['hosting in Frankfurt)', 'hosting on your own server)'],
