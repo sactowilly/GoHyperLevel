@@ -143,7 +143,7 @@ export const teamchatCommandsModule: Module = {
       const exact = rows.filter((c) => name(c).toLowerCase() === q.toLowerCase());
       const pick = rows.length === 1 ? rows[0] : exact.length === 1 ? exact[0] : null;
       if (!pick) return { command: 'kontakt', choices: rows.map((c) => ({ id: c.id, label: name(c), sub: [c.company, c.email].filter(Boolean).join(' · ') })) };
-      return { command: 'kontakt', message: post(ctx, ch, `👤 Kontakt: [${label(name(pick))}](card:contact:${pick.id})`, threadId, { command: 'kontakt', contact_id: pick.id }) };
+      return { command: 'kontakt', message: post(ctx, ch, `👤 Contact: [${label(name(pick))}](card:contact:${pick.id})`, threadId, { command: 'kontakt', contact_id: pick.id }) };
     };
 
     // --- /agent ------------------------------------------------------------------------------------------------

@@ -875,7 +875,7 @@ describe('team chat: slash commands /aufgabe and /kontakt', () => {
     const a = (await admin('POST', '/api/contacts', { first_name: 'Karla', last_name: 'Kontakt', email: 'karla@kontakt.example', company: 'Kontakt AG' })).data;
     await admin('POST', '/api/contacts', { first_name: 'Karl', last_name: 'Kontakt', email: 'karl@kontakt.example' });
     const one = await admin('POST', `/api/team-chat/channels/${ch.id}/messages`, { body: '/contact karla' });
-    expect(one.data.message.body).toBe(`👤 Kontakt: [Karla Kontakt](card:contact:${a.id})`);
+    expect(one.data.message.body).toBe(`👤 Contact: [Karla Kontakt](card:contact:${a.id})`);
     expect(one.data.message.cards).toEqual([{ kind: 'contact', id: a.id, label: 'Karla Kontakt' }]);
     // several: nothing is posted, the choices come back; "id:" picks one
     const many = await admin('POST', `/api/team-chat/channels/${ch.id}/messages`, { body: '/kontakt Kontakt' });
