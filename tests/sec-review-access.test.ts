@@ -262,7 +262,7 @@ describe('community members and their videos', () => {
     const finish = (uid: string) => app.db.run(`UPDATE community_videos SET status = 'complete', received = size WHERE id = ?`, uid);
     const start = (who: string | null, size = 500 * MB) => startVideoUpload(app, g, who, 'v.mp4', size);
     for (let i = 0; i < 3; i++) finish(start(r.rec.contact_a).id);
-    expect(() => start(r.rec.contact_a, 10 * MB)).toThrow(/heute schon viele Videos/);
+    expect(() => start(r.rec.contact_a, 10 * MB)).toThrow(/already uploaded a lot of videos today/);
     // somebody else, the team, and (after a day) the same member again
     expect(start(r.rec.contact_c).size).toBe(500 * MB);
     expect(start(null).size).toBe(500 * MB);

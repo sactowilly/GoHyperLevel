@@ -61,8 +61,8 @@ describe('every action with empty settings', () => {
 
   it('a mail or SMS step without content fails instead of sending a blank message', async () => {
     for (const [type, contact, error] of [
-      ['send_email', {}, 'E-Mail ohne Betreff und Text – nichts gesendet'],
-      ['send_sms', { phone: '+4915112345678' }, 'SMS ohne Text – nichts gesendet'],
+      ['send_email', {}, 'Email without subject and text; nothing sent'],
+      ['send_sms', { phone: '+4915112345678' }, 'Text message without text; nothing sent'],
     ] as const) {
       const r = await runWorkflow(t, [{ id: 's', type, subject: '{{contact.custom.leer}}', body: '{{contact.custom.leer}}' }], { contact });
       expect(r.log.find((l: any) => l.type === type)?.error, type).toBe(error);

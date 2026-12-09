@@ -100,7 +100,7 @@ describe('absences on the phone', () => {
     expect(list.data[0].absences.map((a: any) => a.type).sort()).toEqual(['sick', 'vacation']);
     // The rules are the web app's: too long, overlapping, not an employee.
     expect((await app('POST', '/api/mobile/absences', anna.tok, { location_id: loc, type: 'vacation', start_date: '2030-02-04', end_date: '2030-06-28' })).data.error).toMatch(/Not enough holiday/i);
-    expect((await app('POST', '/api/mobile/absences', anna.tok, { location_id: loc, type: 'sick', start_date: '2030-01-14' })).data.error).toMatch(/schon eine Abwesenheit/);
+    expect((await app('POST', '/api/mobile/absences', anna.tok, { location_id: loc, type: 'sick', start_date: '2030-01-14' })).data.error).toMatch(/already an absence/);
     expect((await app('POST', '/api/mobile/absences', anna.tok, { type: 'vacation', start_date: '2030-02-04' })).status).toBe(400);
     expect((await app('POST', '/api/mobile/absences', anna.tok, { location_id: loc2, type: 'vacation', start_date: '2030-02-04' })).status).toBe(403);
     const stranger = await phone('extern', ['contacts']);

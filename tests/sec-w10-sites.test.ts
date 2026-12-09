@@ -66,7 +66,7 @@ describe('site search and password-protected pages', () => {
     const lockId = set.data.find((l: any) => !l.page_id).id;
     for (const p of paths) {
       const r = await visit(p);
-      expect(r.html, p).toContain('passwortgeschützt');
+      expect(r.html, p).toContain('This page is password protected.');
       expect(r.html, p).not.toContain('Kürbissuppe');
       expect(r.html, p).not.toContain('Interner Ausblick');
       expect(r.html, p).not.toContain(item.title);
@@ -74,7 +74,7 @@ describe('site search and password-protected pages', () => {
       expect(r.headers.get('x-robots-tag'), p).toBe('noindex');
     }
     // Unknown paths do not reveal anything either; robots.txt stays readable.
-    expect((await visit(`/p/${f.slug}/gibts/nicht`)).html).toContain('passwortgeschützt');
+    expect((await visit(`/p/${f.slug}/gibts/nicht`)).html).toContain('This page is password protected.');
     expect((await visit(`/p/${f.slug}/robots.txt`)).html).toContain('User-agent');
     // The form sends the visitor back to the blog post after unlocking.
     const locked = await visit(paths[0]);
@@ -112,7 +112,7 @@ describe('site search and password-protected pages', () => {
     const cookie = (ok.headers.get('set-cookie') ?? '').split(';')[0];
     expect((await visit(`/p/${f.slug}/${page.slug}`, { headers: { cookie } })).html).not.toContain('passwortgeschützt');
     // The page cookie does not open the rest of the site.
-    expect((await visit(`/p/${f.slug}/blog/${post.slug}`, { headers: { cookie } })).html).toContain('passwortgeschützt');
+    expect((await visit(`/p/${f.slug}/blog/${post.slug}`, { headers: { cookie } })).html).toContain('This page is password protected.');
   });
 });
 
@@ -129,7 +129,7 @@ describe('unlock limit', () => {
     // Once over the limit even the right password waits.
     const after = await visit('/api/site-unlock', unlockForm(lockId, 'richtig-123'));
     expect(after.status).toBe(429);
-    expect(after.html).toContain('Zu viele Versuche');
+    expect(after.html).toContain('Too many attempts');
   });
 
   it('a right password still opens after a few wrong ones and starts the count again', async () => {

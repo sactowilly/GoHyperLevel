@@ -210,7 +210,7 @@ describe('website SEO', () => {
     expect((await get('/robots.txt', 'seo-kunde.de')).body).toContain('Sitemap: https://seo-kunde.de/sitemap.xml');
     const missing = await get('/gibts-nicht', 'seo-kunde.de');
     expect(missing.status).toBe(404);
-    expect(missing.body).toContain('Zur Startseite');
+    expect(missing.body).toContain('Go to home page');
   });
 });
 
@@ -437,7 +437,7 @@ describe('contracts with e-signature', () => {
     expect(done).toMatchObject({ status: 'signed', signer_name: 'Uwe Unger', signer_email: 'unterschrift@kunde.de' });
     expect(done.content_hash).toMatch(/^[a-f0-9]{64}$/);
     expect(done.audit).toContain('SHA-256');
-    expect(await (await t.api.raw(path)).text()).toContain('Als PDF speichern');
+    expect(await (await t.api.raw(path)).text()).toContain('Save as PDF / print');
     expect((await t.api.del(`/api/contracts/${k.id}`)).status).toBe(400);
     await new Promise((r) => setTimeout(r, 50));
     expect((await t.api.get(`/api/contacts/${c.id}`)).data.tags).toContain('kunde-aktiv');

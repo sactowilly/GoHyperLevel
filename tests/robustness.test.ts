@@ -29,7 +29,7 @@ describe('bad input is a 4xx, never a 500', () => {
   it('a literal null body is an empty body', async () => {
     const r = await raw('POST', '/api/tags', 'null');
     expect(r.status).toBe(400);
-    expect(((await r.json()) as any).error).toMatch(/fehlt|Name/i);
+    expect(((await r.json()) as any).error).toMatch(/missing|Name/i);
     expect((await raw('POST', '/api/tasks', 'null')).status).toBeLessThan(500);
     expect((await raw('POST', '/api/smart-lists', 'null')).status).toBeLessThan(500);
   });
@@ -60,7 +60,7 @@ describe('bad input is a 4xx, never a 500', () => {
       for (const body of ['[]', '[{"name":"x"}]', '"text"', '42']) {
         const r = await raw(method, path, body);
         expect(r.status, `${method} ${path} ${body}`).toBe(400);
-        expect((await r.json()).error).toContain('JSON-Objekt');
+        expect((await r.json()).error).toContain('JSON object');
       }
     }
     expect((await t.api.get(`/api/campaigns/${c.id}`)).data).toMatchObject({ name: 'Array-Test', status: 'draft' });
@@ -120,7 +120,7 @@ describe('bad input is a 4xx, never a 500', () => {
     for (const p of ['/api/_test/refused', '/api/_test/timeout']) {
       const r = await t.api.get(p);
       expect(r.status, p).toBe(502);
-      expect(r.data.error).toMatch(/nicht erreichbar/);
+      expect(r.data.error).toMatch(/not reachable/);
     }
     // a bug in our own code is still a 500
     expect((await t.api.get('/api/_test/own-bug')).status).toBe(500);
@@ -131,7 +131,7 @@ describe('bad input is a 4xx, never a 500', () => {
     db.raw.exec('CREATE TABLE b (x BLOB, y TEXT)');
     db.run('INSERT INTO b (x, y) VALUES (?, ?)', Buffer.from('abc'), 'ok');
     expect(() => db.run('INSERT INTO b (x, y) VALUES (?, ?)', null, { a: 1 } as any)).toThrow(/Invalid value/i);
-    expect(() => db.run('INSERT INTO b (x, y) VALUES (?, ?)', null, ['a'] as any)).toThrow(/Ungültiger Wert/);
+    expect(() => db.run('INSERT INTO b (x, y) VALUES (?, ?)', null, ['a'] as any)).toThrow(/Invalid value/);
     db.close();
   });
 });
