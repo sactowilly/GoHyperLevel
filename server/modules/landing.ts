@@ -42,7 +42,7 @@ const STARS_TTL = 6 * 3600_000;
 const SHOTS: Record<ShotKey, string> = {
   jarvis: 'shot-jarvis.webp',
   pipeline: 'shot-pipeline.webp',
-  inbox: 'shot-inbox.webp',
+  inbox: 'shot-inbox.png',
   workflow: 'shot-workflow.webp',
   funnel: 'shot-funnel.webp',
   academy: 'shot-academy.webp',
