@@ -31,10 +31,10 @@ describe('country and region formats', () => {
     setFormattingRegion(undefined);
     expect(intlLocale()).toBe('en-DE');
     expect(fmtMoney(12345)).toContain('€');
-    setFormattingRegion('GB');
+    setFormattingRegion('GB', 'GBP');
     expect(intlLocale()).toBe('en-GB');
     expect(fmtMoney(12345)).toContain('£');
-    setFormattingRegion('US');
+    setFormattingRegion('US', 'USD');
     expect(intlLocale()).toBe('en-US');
     expect(fmtMoney(12345)).toContain('$');
   });

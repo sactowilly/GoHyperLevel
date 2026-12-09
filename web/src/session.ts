@@ -18,7 +18,7 @@ export interface Branding {
 
 export interface Session {
   user: { id: string; email: string; name: string; role: 'admin' | 'member'; permissions: string[] | null };
-  locations: { id: string; name: string; timezone: string; country_code?: string }[];
+  locations: { id: string; name: string; timezone: string; country_code?: string; currency_code?: string }[];
   locationId: string;
   branding: Branding;
   /** SaaS mode: the sub-account's plan state (areas the plan hides, billing banner); null = no plan. */

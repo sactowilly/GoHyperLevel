@@ -14,6 +14,7 @@ import { snapshotInto } from './backups.js';
 import { eraseLocations } from '../services/cloud-export.js';
 import { forgetUser } from '../services/user-erase.js';
 import { isCountryRegion } from '../../shared/region-options.js';
+import { defaultCurrencyForRegion } from '../../shared/region-currencies.js';
 
 const SESSION_DAYS = 30;
 const loginAttempts = new Map<string, { n: number; until: number }>();
@@ -255,7 +256,7 @@ export const coreModule: Module = {
           : db.all(`SELECT id, name, timezone, country_code FROM locations WHERE id IN (SELECT value FROM json_each(?)) ORDER BY name`, JSON.stringify(u.locations));
       // Modules add fields of their own to the user (app.services.meFields, e.g. the UI language of modules/language.ts).
       const extra = ((app.services.meFields ?? []) as ((user: typeof u) => Record<string, unknown>)[]).reduce((o, fn) => ({ ...o, ...fn(u) }), {});
-      return { user: { ...extra, ...u }, locations: visibleLocations(app, u, locs) };
+      return { user: { ...extra, ...u }, locations: visibleLocations(app, u, locs).map((location) => ({ ...location, currency_code: defaultCurrencyForRegion(location.country_code) ?? 'USD' })) };
     });
 
     router.post('/api/me/password', 'user', async (ctx) => {

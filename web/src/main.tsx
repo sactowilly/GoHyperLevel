@@ -542,7 +542,8 @@ function App() {
       const me = await api.get('/api/me');
       let loc = takeLocParam(me.locations) ?? currentLocation();
       if (!me.locations.some((l: any) => l.id === loc)) loc = me.locations[0]?.id ?? '';
-      setFormattingRegion(me.locations.find((l: any) => l.id === loc)?.country_code);
+      const activeLocation = me.locations.find((l: any) => l.id === loc);
+      setFormattingRegion(activeLocation?.country_code, activeLocation?.currency_code);
       setLocation(loc);
       void loadBranding(true);
       void loadAppearance();
@@ -580,7 +581,8 @@ function App() {
     reload: load,
     switchLocation: (id, page) => {
       setLocation(id);
-      setFormattingRegion(state.session!.locations.find((l) => l.id === id)?.country_code);
+      const nextLocation = state.session!.locations.find((l) => l.id === id);
+      setFormattingRegion(nextLocation?.country_code, nextLocation?.currency_code);
       if (state.session!.user.role !== 'admin') void loadBranding(true);
       setState((s) => ({ ...s, session: { ...s.session!, locationId: id, saas: null, hr: null } }));
       void loadSaasAccount().then((saas) => setState((s) => (s.session?.locationId === id ? { ...s, session: { ...s.session, saas } } : s)));

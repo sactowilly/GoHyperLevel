@@ -1,5 +1,4 @@
 import { use, useSyncExternalStore } from 'react';
-import { defaultCurrencyForRegion, isCountryRegion } from '../../../shared/region-options';
 import { CATALOGS, DEFAULT_LOCALE, LOCALES, SOURCE_LOCALE, type Catalog, type Locale, type Namespace, type PluralForms } from './registry';
 
 /**
@@ -31,6 +30,8 @@ export const localeNames = () => Object.entries(LOCALES).map(([id, { name }]) =>
 
 let current: Locale = DEFAULT_LOCALE;
 let formattingRegion = 'DE';
+let formattingCurrency = 'EUR';
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
 const catalogs = new Map<string, Catalog>();
 const pending = new Map<string, Promise<void>>();
 /** A load React's use() reads synchronously once it is done (React looks at `status`). */
@@ -78,10 +79,14 @@ const subscribe = (fn: () => void) => (listeners.add(fn), () => void listeners.d
 export const useLocale = () => useSyncExternalStore(subscribe, getLocale, getLocale);
 
 /** Sets the location's country/region used for English date, number and currency conventions. */
-export function setFormattingRegion(region: string | undefined): void {
-  const next = isCountryRegion(region) ? region : 'DE';
-  if (next === formattingRegion) return;
+export function setFormattingRegion(region: string | undefined, currency?: string): void {
+  const code = region?.toUpperCase() ?? '';
+  const name = /^[A-Z]{2}$/.test(code) ? regionNames.of(code) : undefined;
+  const next = name && name !== code && name !== 'Unknown Region' ? code : 'DE';
+  const nextCurrency = /^[A-Z]{3}$/.test(currency ?? '') ? currency! : next === 'DE' ? 'EUR' : 'USD';
+  if (next === formattingRegion && nextCurrency === formattingCurrency) return;
   formattingRegion = next;
+  formattingCurrency = nextCurrency;
   listeners.forEach((fn) => fn());
 }
 
@@ -209,7 +214,7 @@ export function intlLocale(l: Locale = current): string {
 }
 export const fmtNumber = (n: number, opts?: Intl.NumberFormatOptions) => new Intl.NumberFormat(intlLocale(), opts).format(n || 0);
 /** Cents → "1.234,50 €" / "€1,234.50". */
-export const fmtMoney = (cents: number, currency?: string, opts?: Intl.NumberFormatOptions) => new Intl.NumberFormat(intlLocale(), { style: 'currency', currency: currency || defaultCurrencyForRegion(formattingRegion) || 'USD', ...opts }).format((cents || 0) / 100);
+export const fmtMoney = (cents: number, currency?: string, opts?: Intl.NumberFormatOptions) => new Intl.NumberFormat(intlLocale(), { style: 'currency', currency: currency || formattingCurrency, ...opts }).format((cents || 0) / 100);
 export const fmtDate = (v: string | number | Date, opts?: Intl.DateTimeFormatOptions) => new Date(v).toLocaleDateString(intlLocale(), opts);
 export const fmtDateTime = (v: string | number | Date, opts?: Intl.DateTimeFormatOptions) => new Date(v).toLocaleString(intlLocale(), opts);
 export const fmtTime = (v: string | number | Date, opts: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' }) => new Date(v).toLocaleTimeString(intlLocale(), opts);

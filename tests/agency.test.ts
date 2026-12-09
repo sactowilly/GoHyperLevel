@@ -226,7 +226,7 @@ describe('location country and region settings', () => {
     const address_data = { addressLines: ['10 Downing Street'], locality: 'London', administrativeArea: '', postalCode: 'SW1A 2AA', sortingCode: '' };
     expect((await t.api.patch('/api/location', { country_code: 'GB', address_data })).status).toBe(200);
     expect((await t.api.get('/api/location')).data).toMatchObject({ country_code: 'GB', address_data });
-    expect((await t.api.get('/api/me')).data.locations.find((l: any) => l.id === t.api.location)?.country_code).toBe('GB');
+    expect((await t.api.get('/api/me')).data.locations.find((l: any) => l.id === t.api.location)).toMatchObject({ country_code: 'GB', currency_code: 'GBP' });
     expect((await t.api.patch('/api/location', { country_code: 'ZZ' })).status).toBe(400);
     const created = await t.api.post('/api/locations', { name: 'Toronto Office', country_code: 'CA' });
     expect(created.data.country_code).toBe('CA');

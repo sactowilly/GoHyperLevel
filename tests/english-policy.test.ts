@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getLocale, initialLocale, intlLocale, localeNames, setFormattingRegion, setLocale, tr } from '../web/src/i18n';
+import { fmtMoney, getLocale, initialLocale, intlLocale, localeNames, setFormattingRegion, setLocale, tr } from '../web/src/i18n';
 
-beforeEach(() => vi.stubGlobal('localStorage', { getItem: () => null }));
+beforeEach(() => {
+  vi.stubGlobal('localStorage', { getItem: () => null });
+  setFormattingRegion('DE');
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the English UI policy', () => {
@@ -46,8 +49,21 @@ describe('the English UI policy', () => {
 
   it('uses the selected location region for formatting while keeping English UI text', () => {
     vi.stubGlobal('navigator', { language: 'de-DE', languages: ['de-DE', 'en-US'] });
-    setFormattingRegion('US');
+    setFormattingRegion('US', 'USD');
     expect(getLocale()).toBe('en');
     expect(intlLocale()).toBe('en-US');
+    expect(fmtMoney(123450)).toBe('$1,234.50');
+    setFormattingRegion('GB', 'GBP');
+    expect(intlLocale()).toBe('en-GB');
+    expect(fmtMoney(123450)).toBe('£1,234.50');
+    setFormattingRegion('DE', 'EUR');
+    expect(intlLocale()).toBe('en-DE');
+    expect(fmtMoney(123450)).toBe('€1,234.50');
+  });
+
+  it('falls back to the default region for an invalid formatting region', () => {
+    setFormattingRegion('ZZ');
+    expect(intlLocale()).toBe('en-DE');
+    expect(fmtMoney(123450)).toBe('€1,234.50');
   });
 });
