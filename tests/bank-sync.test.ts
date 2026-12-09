@@ -113,7 +113,7 @@ describe('bank sync through Enable Banking', () => {
     expect(await sync()).toMatchObject({ ready: false, can_manage: true, connections: [] });
     expect((await t.api.post('/api/accounting/bank/sync/start', { bank: 'Sparkasse Siegen' })).status).toBe(409);
     const put = (b: any) => t.api.put('/api/accounting/bank/sync/agency', b);
-    expect((await put({ app_id: 'nope' })).data.error).toMatch(/UUID/);
+    expect((await put({ app_id: 'nope' })).data.error).toMatch(/Enable Banking app ID: a UUID/i);
     expect((await put({ app_id: APP_ID, private_key: 'kein Schlüssel' })).data.error).toMatch(/not a valid private key/i);
     const ok = await put({ app_id: APP_ID, private_key: privateKey });
     expect(ok.status).toBe(200);
@@ -130,7 +130,9 @@ describe('bank sync through Enable Banking', () => {
     const banks = (await t.api.get('/api/accounting/bank/sync/banks?country=DE')).data;
     expect(banks.map((b: any) => b.name)).toEqual(['Sparkasse Siegen', 'Nur Privat Bank']);
     expect(banks[0]).toMatchObject({ max_days: 180, psu_types: ['business', 'personal'] });
-    expect((await t.api.get('/api/accounting/bank/sync/banks?country=Deutschland')).status).toBe(400);
+    const invalidCountry = await t.api.get('/api/accounting/bank/sync/banks?country=Deutschland');
+    expect(invalidCountry.status).toBe(400);
+    expect(invalidCountry.data.error).toBe('Country: two-letter code, e.g. DE');
     expect((await t.api.post('/api/accounting/bank/sync/start', { bank: 'Nur Privat Bank' })).data.error).toMatch(/personal accounts/i);
     expect((await t.api.post('/api/accounting/bank/sync/start', { bank: 'Gibt es nicht' })).data.error).toMatch(/not supported by Enable Banking/i);
   });

@@ -294,7 +294,7 @@ export const bankSyncModule: Module = {
 
     router.get('/api/accounting/bank/sync/banks', 'location', async (ctx) => {
       const country = String(ctx.query.get('country') || 'DE').toUpperCase();
-      if (!/^[A-Z]{2}$/.test(country)) throw bad('Land: zwei Buchstaben, z. B. DE');
+      if (!/^[A-Z]{2}$/.test(country)) throw bad('Country: two-letter code, e.g. DE');
       try {
         const list = await banksOf(app, country);
         return list.map((a) => ({ name: a.name, country: a.country, logo: a.logo ?? '', bic: a.bic ?? '', beta: !!a.beta, psu_types: a.psu_types ?? [], max_days: a.maximum_consent_validity ? Math.floor(a.maximum_consent_validity / 86400) : null }));
@@ -430,7 +430,7 @@ export const bankSyncModule: Module = {
       }
       // The first sync right away – the person has just confirmed at the bank, so it counts as present.
       const who = { id: user.id as string, name: (user.name || user.email) as string };
-      void syncConnection(app, connId, { psu: psuHeaders(ctx.ip, String(ctx.req.headers['user-agent'] ?? '')), who }).catch((e) => console.error('[bank-sync] erster Abruf', (e as Error).message));
+      void syncConnection(app, connId, { psu: psuHeaders(ctx.ip, String(ctx.req.headers['user-agent'] ?? '')), who }).catch((e) => console.error('[bank-sync] initial fetch', (e as Error).message));
       return back({ bank: 'ok' });
     });
 
@@ -486,7 +486,7 @@ export const bankSyncModule: Module = {
       const patch: Record<string, string | null> = {};
       if (b.app_id !== undefined) {
         const v = String(b.app_id ?? '').trim();
-        if (v && !isAppId(v)) throw bad('App-ID von Enable Banking: eine UUID (z. B. 1a2b3c4d-…)');
+        if (v && !isAppId(v)) throw bad('Enable Banking app ID: a UUID (e.g. 1a2b3c4d-…)');
         patch.app_id = v || null;
       }
       if (b.private_key === null) patch.private_key = null;

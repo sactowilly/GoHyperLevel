@@ -68,6 +68,8 @@ describe('repository English audit', () => {
       'const prompt = `Schreibe eine Antwort fuer ${name}.`;',
       'const status = bad(`Benutzer ${contact.name} nicht gefunden`);',
       'const incomplete = bad("Datei ungültig");',
+      'const invalidCountry = bad("Land: zwei Buchstaben, z. B. DE");',
+      'const invalidAppId = bad("App-ID von Enable Banking: eine UUID (z. B. 1a2b3c4d-…)");',
     ].join('\n'));
     write(root, 'server/i18n/errors-en.ts', 'export const ERRORS_EN = { "Benutzer {v0} nicht gefunden": "Could not find user {v0}" };');
     write(root, 'android/app/src/main/java/Device.kt', [
@@ -159,6 +161,8 @@ describe('repository English audit', () => {
       expect.objectContaining({ line: 4, text: expect.stringContaining('Willkommen') }),
       expect.objectContaining({ line: 5, text: expect.stringContaining('Schreibe eine Antwort') }),
       expect.objectContaining({ line: 7, text: 'Datei ungültig' }),
+      expect.objectContaining({ line: 8, text: 'Land: zwei Buchstaben, z. B. DE' }),
+      expect.objectContaining({ line: 9, text: expect.stringContaining('App-ID von Enable Banking') }),
     ]));
     expect(findings(file, 'translation-ids')).toEqual([
       expect.objectContaining({ line: 6, text: 'Benutzer {v0} nicht gefunden' }),

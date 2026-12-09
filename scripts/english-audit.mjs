@@ -13,7 +13,7 @@ const categories = [
 ];
 const words = (text) => new Set(text.trim().split(/\s+/));
 const germanWords = words(
-  'abbrechen abgleich abgelaufen abmelden absenden abspielen anmerkung anmerkungen achtung aktiv aktiviert alle anmelden anmeldung annehmen ' +
+  'abbrechen abgleich abgelaufen abmelden absenden abspielen anmerkung anmerkungen achtung aktiv aktiviert alle anmelden anmeldung annehmen buchstaben ' +
   'anfrage anfragen anlegen anleitung anpassen anruf anrufe anrufliste antwort antworten anzeige anzeigen ' +
   'aufgabe aufgaben auftrag auftraege anzahl ausgabe ausgewaehlt ausstehend auswahl auswaehlen auswertung bearbeiten betrifft betrachtung ' +
   'benachrichtigung benachrichtigungen benutzer bericht berichte bereit bestellung bestellungen betrieb betrag betreff bitte buchen buchung ' +
@@ -41,7 +41,7 @@ const germanGrammar = words(
   'sich sie sind so ueber um und unter vom von vor wann war warum was weil weiter welche wenn werde werden werdet ' +
   'wie wieder will wir wird wo wurde wurden zu zum zur zwischen',
 );
-const strongGrammar = words('dass dich durch einem einen einer eines fuer nicht oder sich sind und vom wann warum weil welche wenn werden wird wurde zum zur');
+const strongGrammar = words('dass dich durch eine einem einen einer eines fuer nicht oder sich sind und vom wann warum weil welche wenn werden wird wurde zum zur');
 const borrowedTerms = words(
   'münchen gödel zürich',
 );
