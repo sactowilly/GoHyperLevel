@@ -53,6 +53,10 @@ describe('ManyChat: tags and the reference list (API)', () => {
     expect(page.body).toContain('- Webinar / Mai');
     expect(page.body).toContain('| Budget | Number |');
     expect(page.body).toContain('- stripe_key (Text)');
+    expect(page.body).toContain('## Custom fields (2)');
+    expect(page.body).toContain('## Bot fields (2)');
+    expect(page.body).not.toContain('Eigene Felder');
+    expect(page.body).not.toContain('Bot-Felder');
     expect(page.body).not.toContain('sk_live_GEHEIM_4711');
     expect(page.body).not.toContain('2025-01-01');
     expect(imported.warnings.join(' ')).toContain('2 flows');
@@ -62,6 +66,23 @@ describe('ManyChat: tags and the reference list (API)', () => {
     expect(done.status).toBe('undone');
     expect(h.count('tags')).toBe(0);
     expect(h.count('wiki_pages')).toBe(0);
+  });
+  it('uses English fallback headings when the account has no tags', async () => {
+    const tags = fake.tags;
+    fake.tags = [];
+    try {
+      await h.fresh('ManyChat without tags');
+      await h.t.api.put('/api/umzug/connections/manychat', { api_token: MANYCHAT_KEY });
+      const r = await h.run({ source: 'manychat', parts: ['reference'] });
+      expect(r.status, r.error).toBe('done');
+      const page = h.one("SELECT body FROM wiki_pages WHERE location_id = ? AND title = 'ManyChat account: flows, tags, and fields'");
+      expect(page.body).toContain('_No tags._');
+      expect(page.body).toContain('## Custom fields');
+      expect(page.body).toContain('## Bot fields');
+      expect(page.body).not.toContain('Keine Tags');
+    } finally {
+      fake.tags = tags;
+    }
   });
 });
 
@@ -77,7 +98,7 @@ describe('ManyChat: contacts from the export file', () => {
     expect(h.tags('anna@example.com').sort()).toEqual(['Kunde', 'Lead']);
     expect(JSON.parse(h.email('anna@example.com').custom)).toMatchObject({ lieblingsfarbe: 'Blau' });
     expect(h.ledger('anna@example.com').map((e) => `${e.channel}:${e.action}`)).toEqual(['email:granted', 'sms:granted']);
-    expect(h.ledger('anna@example.com')[0].note).toContain('Opt-in-Spalte');
+    expect(h.ledger('anna@example.com')[0].note).toContain('opt-in column');
     expect(h.ledger('ben@example.com')).toMatchObject([{ channel: 'email', action: 'declined' }]);
     expect(h.ledger('cleo@example.com')).toMatchObject([{ channel: 'email', action: 'legacy' }]);
     const gate = (e: string) => h.t.app.services.consent.allowMarketing(h.loc(), { id: h.email(e).id, dnd: h.email(e).dnd }, 'email');

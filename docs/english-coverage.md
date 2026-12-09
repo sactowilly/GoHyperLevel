@@ -1178,3 +1178,7 @@ The broader source review found that app feedback creates a support contact with
 ## Continuation update (2026-12-09, n8n template filenames)
 
 Translated the six downloadable n8n workflow filenames and their README index to English. Workflow titles, node labels, and descriptions were already English. Kept webhook paths and the legacy `nachricht` input alias unchanged as integration identifiers. All six n8n importability checks passed; the broader connector suite's other checks passed, but its live Zapier test could not connect because this environment denied loopback access. The documentation checker passed. The full source, visual, generated-content, and documentation audits remain incomplete; 100% English coverage is not certified.
+
+## Continuation update (2026-12-09, ManyChat migration reference page)
+
+Translated the generated ManyChat Wiki reference headings (“Custom fields” and “Bot fields”) and its empty-tags message. The focused ManyChat integration suite passed (6/6), including the empty-tags path. Updated a stale assertion that still expected a German opt-in note; the generated note is now English. Flow names, tag names, and field names imported from the customer’s ManyChat account remain as supplied data and may themselves be German. The repository-wide audit still has unresolved source and visual review queues, so 100% English coverage is not certified.
