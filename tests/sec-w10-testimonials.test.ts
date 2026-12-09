@@ -89,7 +89,7 @@ describe('video testimonials: rate limits', () => {
     for (let i = 0; i < 10; i++) expect((await start({ size: 300 }, '203.0.113.7')).status).toBe(200);
     const r = await start({ size: 300 }, '203.0.113.7');
     expect(r.status).toBe(429);
-    expect((await r.json()).error).toMatch(/Zu viele/);
+    expect((await r.json()).error).toMatch(/Too many videos/);
     expect((await start({ size: 300 }, '203.0.113.8')).status).toBe(200);
   });
   it('limits starts per sub-account across addresses', async () => {

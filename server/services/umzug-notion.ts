@@ -463,7 +463,7 @@ export function notionTask(page: Json, db: Json, L: Layout, users: Map<string, s
     kind: 'pm_task',
     ext: `pg:${page.id}`,
     project: `db:${db.id}`,
-    title: titleOf(page) || 'Ohne Titel',
+    title: titleOf(page) || 'Untitled',
     description: body || undefined,
     status: typeof status === 'string' ? status : undefined,
     done: statusCat === 'done',
@@ -731,7 +731,7 @@ const steps = (): StepDef[] => [
             if (e instanceof UmzugError && e.skippable) ctx.warn(`Could not read page “${clip(titleOf(page), 50)}”: ${e.message}`);
             else throw e;
           }
-          records.push({ kind: 'doc', ext: `pg:${page.id}`, title: titleOf(page) || 'Ohne Titel', body, parent: parent ? `pg:${parent}` : undefined, icon: page.icon?.emoji });
+          records.push({ kind: 'doc', ext: `pg:${page.id}`, title: titleOf(page) || 'Untitled', body, parent: parent ? `pg:${parent}` : undefined, icon: page.icon?.emoji });
         }
         yield { records, cursor: at + 5 < order.length ? at + 5 : undefined };
       }

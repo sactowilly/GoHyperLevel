@@ -108,7 +108,7 @@ describe('a satisfaction survey (CSAT) goes out once per solved ticket', () => {
     } finally {
       delayMs = 0;
     }
-    expect(sentTo(email, /zufrieden/i)).toBe(1);
+    expect(sentTo(email, /satisfied/i)).toBe(1);
     expect(t.app.db.get<any>('SELECT csat_sent_at FROM tickets WHERE id = ?', tk.id)!.csat_sent_at).toBeTruthy();
   });
 
@@ -117,7 +117,7 @@ describe('a satisfaction survey (CSAT) goes out once per solved ticket', () => {
     const c = await contact(email);
     const tk = (await t.api.post('/api/tickets', { subject: 'Frage', contact_id: c.id })).data;
     expect(await twice(() => t.api.post(`/api/surveys/csat/${tk.id}/send`))).toEqual([200, 409]);
-    expect(sentTo(email, /zufrieden/i)).toBe(1);
+    expect(sentTo(email, /satisfied/i)).toBe(1);
   });
 });
 
@@ -174,11 +174,11 @@ describe('a community invite or discount code with a limit is not used more ofte
     const withCode = () => [...stripe.sessions.values()].filter((s: any) => s.metadata.community_coupon === 'LAUNCH50');
     expect(withCode()).toHaveLength(1);
     const loser = ra.status === 303 ? b : a;
-    expect(await (ra.status === 303 ? rb : ra).text()).toContain('aufgebraucht');
+    expect(await (ra.status === 303 ? rb : ra).text()).toContain('used up');
     // while the first buyer is on Stripe's page the code is taken for newcomers too
     const c = await join('code-c@kunde.example', { coupon: 'LAUNCH50' });
     expect(c.status).toBe(400);
-    expect(c.html).toContain('aufgebraucht');
+    expect(c.html).toContain('used up');
     // that page expires after 31 minutes; the first buyer gives up: the code is free again
     const made = [...stripe.calls].find((x: any) => x.path === '/v1/checkout/sessions' && x.params.get('metadata[community_coupon]') === 'LAUNCH50')!;
     expect(Number(made.params.get('expires_at'))).toBeGreaterThan(Math.floor(Date.now() / 1000) + 29 * 60);
@@ -196,11 +196,11 @@ describe('a community invite or discount code with a limit is not used more ofte
     const [ra, rb] = await Promise.all([checkout(a), checkout(b)]);
     expect([ra.status, rb.status].sort()).toEqual([303, 400]);
     const [first, second] = ra.status === 303 ? [a, b] : [b, a];
-    expect(await (ra.status === 303 ? rb : ra).text()).toContain('Einladungslink');
+    expect(await (ra.status === 303 ? rb : ra).text()).toContain('This invitation link is currently in use');
     // a newcomer with the same invite is told so at once
     const c = await join('invite-c@kunde.example', { invite: inv.code });
     expect(c.status).toBe(400);
-    expect(c.html).toContain('gerade vergeben');
+    expect(c.html).toContain('This invitation link is currently in use');
     // the first one pays: the invite is used up for good
     const firstEmail = first === a ? 'invite-a@kunde.example' : 'invite-b@kunde.example';
     const s = sessionOf(firstEmail);
@@ -346,7 +346,7 @@ describe('a planned mail left "sending" by a crash does not stay there forever',
     await m.t.app.tick();
     for (const id of [stuck, old]) {
       expect(row(id).status).toBe('failed');
-      expect(row(id).error).toMatch(/Gesendet/);
+      expect(row(id).error).toMatch(/“Sent” folder/);
     }
     expect(row(busy).status).toBe('sending');
     expect(sent('Hängt fest') + sent('Hängt seit dem Update') + sent('Gerade unterwegs')).toBe(0);
@@ -371,7 +371,7 @@ describe('an NPS survey reaches every recipient once', () => {
     } finally {
       delayMs = 0;
     }
-    for (const e of emails) expect(sentTo(e, /weiterempfehlen/)).toBe(1);
+    for (const e of emails) expect(sentTo(e, /recommend/i)).toBe(1);
     expect(t.app.db.all<any>('SELECT status FROM nps_sends WHERE campaign_id = ?', c.id).map((r) => r.status)).toEqual(['sent', 'sent', 'sent']);
     expect(t.app.db.get<any>('SELECT status FROM nps_campaigns WHERE id = ?', c.id)!.status).toBe('sent');
   });
@@ -387,7 +387,7 @@ describe('an NPS survey reaches every recipient once', () => {
     expect(sentTo(e)).toBe(0);
     const row = t.app.db.get<any>('SELECT status, error FROM nps_sends WHERE campaign_id = ?', c.id)!;
     expect(row.status).toBe('failed');
-    expect(row.error).toMatch(/unterbrochen/);
+    expect(row.error).toMatch(/interrupted by a restart/i);
     expect(t.app.db.get<any>('SELECT status FROM nps_campaigns WHERE id = ?', c.id)!.status).toBe('sent');
   });
 });

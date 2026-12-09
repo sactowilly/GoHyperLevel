@@ -144,7 +144,7 @@ async function project(h: VendorHttp, c: Ctxs): Promise<{ rec: RProject; fields:
   const fields = await fieldDefs(h, String(c.list.id));
   const statuses = (Array.isArray(l?.statuses) ? l.statuses : []).sort((a: Json, b: Json) => Number(a.orderindex ?? 0) - Number(b.orderindex ?? 0)).map((s: Json) => ({ name: String(s.status), category: category(s.type), color: typeof s.color === 'string' ? s.color : undefined }));
   const where = [c.space.name ? `Space „${c.space.name}“` : '', c.folder?.name ? `Ordner „${c.folder.name}“` : ''].filter(Boolean).join(' · ');
-  return { rec: { kind: 'project', ext: `l:${c.list.id}`, name: projectName(c), description: [l?.content ? String(l.content) : '', where ? `Aus ClickUp: ${where}` : ''].filter(Boolean).join('\n\n') || undefined, statuses, fields: fields.map((f) => f.field) }, fields };
+  return { rec: { kind: 'project', ext: `l:${c.list.id}`, name: projectName(c), description: [l?.content ? String(l.content) : '', where ? `From ClickUp: ${where}` : ''].filter(Boolean).join('\n\n') || undefined, statuses, fields: fields.map((f) => f.field) }, fields };
 }
 
 // --- tasks ------------------------------------------------------------------------------------------------------
@@ -249,7 +249,7 @@ export function clickupDocPages(doc: Json, pages: Json[]): RDoc[] {
   const flat = (list: Json[], parent: string): void => {
     for (const p of list) {
       const ext = `p:${doc.id}:${p.id}`;
-      out.push({ kind: 'doc', ext, title: String(p.name || 'Ohne Titel'), body: md(p.content), parent });
+      out.push({ kind: 'doc', ext, title: String(p.name || 'Untitled'), body: md(p.content), parent });
       if (Array.isArray(p.pages)) flat(p.pages, ext);
     }
   };

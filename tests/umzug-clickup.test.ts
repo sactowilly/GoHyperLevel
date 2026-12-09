@@ -102,7 +102,7 @@ describe('ClickUp: import', () => {
     expect(JSON.parse(t1.checklists)[0].items.map((i: any) => [i.text, i.done])).toEqual([['Briefing', true], ['Budget', false], ['Budget › Freigabe', false]]);
     expect(t1.description).toContain('**Ziel**: Reichweite');
     expect(t1.description).toContain('https://app.clickup.com/t/t1');
-    expect(t1.description).toContain('Zuständig dort: Ben Fremd');
+    expect(t1.description).toContain('Assignees there: Ben Fremd');
     expect(h.t.app.db.all('SELECT user_id FROM pm_assignees WHERE task_id = ?', t1.id)).toHaveLength(1);
     const sub = list[1];
     expect(sub).toMatchObject({ parent_id: t1.id, done: 1, status_name: 'complete' });

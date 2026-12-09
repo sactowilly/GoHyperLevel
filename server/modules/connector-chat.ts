@@ -30,7 +30,7 @@ export const connectorChatModule: Module = {
     const fields = (service: Service) => [
       {
         key: 'webhook_url',
-        label: 'Incoming-Webhook-URL',
+        label: 'Incoming webhook URL',
         secret: true,
         required: true,
         max: 400,

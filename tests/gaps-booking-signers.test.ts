@@ -31,7 +31,7 @@ describe('contract signers', () => {
     expect((await t.api.get(`/api/contracts/${c.id}/signers`)).data).toMatchObject({ mode: null, signers: [], total: 0 });
     expect((await t.api.put(`/api/contracts/${c.id}/signers`, { signers: [{ name: 'A', email: 'kaputt' }] })).status).toBe(400);
     const dup = await t.api.put(`/api/contracts/${c.id}/signers`, { signers: [{ name: 'A', email: 'a@example.com' }, { name: 'B', email: 'A@example.com' }] });
-    expect(dup.data.error).toContain('schon in der Liste');
+    expect(dup.data.error).toContain('email address is already on the list');
     const many = Array.from({ length: 11 }, (_, i) => ({ name: `P${i}`, email: `p${i}@example.com` }));
     expect((await t.api.put(`/api/contracts/${c.id}/signers`, { signers: many })).status).toBe(400);
     // Without signers "Senden" still sends the contact's single link.
@@ -73,14 +73,14 @@ describe('contract signers', () => {
     // The single-signer routes refuse; /s/ shows the overview.
     expect((await pub(`/api/public/contracts/${c.public_token}/sign`, { name: 'X', agree: true, signature: SIG })).status).toBe(409);
     const overview = await (await t.api.raw(`/s/${c.public_token}`)).text();
-    expect(overview).toContain('Unterzeichner');
+    expect(overview).toContain('Signers');
     expect(overview).toContain('Gerd Chef');
     expect(overview).not.toContain('id="pad"');
 
     // Signer 2 is not yet on: page without pad, signing refused.
     const second = tokenOf(c.id, 2);
     const waitPage = await (await t.api.raw(`/sign/${second}`)).text();
-    expect(waitPage).toContain('noch nicht an der Reihe');
+    expect(waitPage).toContain('It is not your turn yet');
     expect(waitPage).not.toContain('id="pad"');
     expect((await pub(`/api/public/sign/${second}`, { name: 'Gerd Chef', agree: true, signature: SIG })).status).toBe(409);
 
@@ -111,8 +111,8 @@ describe('contract signers', () => {
     expect(signed).toHaveLength(1);
     expect(signed[0].data.signers.map((s: any) => s.role)).toEqual(['Kunde', 'Geschäftsführung']);
     const final = await (await t.api.raw(`/sign/${second}`)).text();
-    expect(final).toContain('Dokument-Prüfsumme');
-    expect(final.match(/alt="Unterschrift /g)).toHaveLength(2);
+    expect(final).toContain('Document checksum');
+    expect(final.match(/alt="Signature /g)).toHaveLength(2);
   });
 
   it('parallel: everybody is invited at once; one decline ends the contract', async () => {
@@ -145,7 +145,7 @@ describe('contract signers', () => {
     await t.api.post(`/api/contracts/${c.id}/send`, {});
     await t.api.patch(`/api/contracts/${c.id}`, { status: 'void' });
     const tok = tokenOf(c.id, 1);
-    expect(await (await t.api.raw(`/sign/${tok}`)).text()).toContain('nicht mehr gültig');
+    expect(await (await t.api.raw(`/sign/${tok}`)).text()).toContain('This contract is no longer valid.');
     expect((await pub(`/api/public/sign/${tok}`, { name: 'Klara', agree: true, signature: SIG })).status).toBe(409);
     expect((await (await t.api.raw('/sign/unbekannt')).status)).toBe(404);
 

@@ -92,9 +92,9 @@ describe('WhatsApp template campaign', () => {
     const r = rec(c.id);
     expect(r.Anna).toMatchObject({ status: 'sent', error: '' });
     expect(r.Eva.status).toBe('failed');
-    expect(r.Eva.error).toContain('nicht zustellbar');
+    expect(r.Eva.error).toContain('Message could not be delivered');
     expect(r.Ben).toMatchObject({ status: 'skipped' });
-    expect(r.Ben.error).toContain('Einwilligung');
+    expect(r.Ben.error).toContain('consent');
     expect(r.Carla).toBeUndefined(); // DND: never part of the audience
     expect(r.Dirk).toBeUndefined(); // no phone number
     // The messages that Meta received: the template with this contact's own values.
@@ -104,7 +104,7 @@ describe('WhatsApp template campaign', () => {
     expect(sends().some((x) => x.body.to === '4915112345602')).toBe(false);
     // The message is recorded as advertising with its consent basis.
     const msg = t.app.db.get<any>(`SELECT * FROM messages WHERE id = ?`, r.Anna.message_id);
-    expect(msg).toMatchObject({ channel: 'whatsapp', subject: 'Vorlage: angebot_herbst', status: 'sent', purpose: 'marketing', consent_basis: 'confirmed', source: 'Kampagne: WhatsApp' });
+    expect(msg).toMatchObject({ channel: 'whatsapp', subject: 'Template: angebot_herbst', status: 'sent', purpose: 'marketing', consent_basis: 'confirmed', source: 'Kampagne: WhatsApp' });
   });
 
   it('a utility template is a service message: no advertising consent needed, DND still counts', async () => {
@@ -127,18 +127,18 @@ describe('WhatsApp template campaign', () => {
     const send = async (tpl: unknown) => t.api.post(`/api/campaigns/${(await campaign(tpl)).id}/send`, {});
     const auth = await send(wa('code_123', { 'body.1': '123456' }));
     expect(auth.status).toBe(400);
-    expect(auth.data.error).toContain('Einmalcodes');
+    expect(auth.data.error).toContain('one-time codes');
     const unknown = await send(wa('gibt_es_nicht'));
     expect(unknown.status).toBe(400);
-    expect(unknown.data.error).toContain('nicht gefunden oder noch nicht freigegeben');
-    expect((await send(wa('abgelehnt'))).data.error).toContain('noch nicht freigegeben');
+    expect(unknown.data.error).toContain('not found or not approved yet');
+    expect((await send(wa('abgelehnt'))).data.error).toContain('not approved yet');
     const unsupported = await send(wa('standort'));
     expect(unsupported.data.error).toContain('is not supported here');
     const missing = await send(wa('angebot_herbst', { 'body.1': 'Hallo' }));
     expect(missing.status).toBe(400);
-    expect(missing.data.error).toContain('ausfüllen');
+    expect(missing.data.error).toContain('please fill in');
     const none = await t.api.post('/api/campaigns', { name: 'ohne', channel: 'whatsapp', filter: { tags: ['wa'] } });
-    expect((await t.api.post(`/api/campaigns/${none.data.id}/send`, {})).data.error).toContain('WhatsApp-Vorlage fehlt');
+    expect((await t.api.post(`/api/campaigns/${none.data.id}/send`, {})).data.error).toContain('WhatsApp template is missing');
     // nothing was sent for any of these
     expect(sends().filter((x) => x.body.template.name !== 'angebot_herbst' && x.body.template.name !== 'termin_info')).toEqual([]);
   });
@@ -149,7 +149,7 @@ describe('WhatsApp template campaign', () => {
     const c = await campaign(wa('angebot_herbst', { 'body.1': 'a', 'body.2': 'b' }));
     const r = await t.api.post(`/api/campaigns/${c.id}/send`, {});
     expect(r.status).toBe(400);
-    expect(r.data.error).toContain('nicht eingerichtet');
+    expect(r.data.error).toContain('WhatsApp is not set up');
     t.api.setLocation(loc);
   });
 
@@ -203,7 +203,7 @@ describe('"Nicht stören" for WhatsApp alone', () => {
       await t.api.post(`/api/campaigns/${c.id}/send`, {});
       const r = rec(c.id);
       expect(r.Anna.status).not.toBe('sent');
-      expect(r.Anna.error).toBe('Kontakt hat „Nicht stören“ für WhatsApp aktiv');
+      expect(r.Anna.error).toContain('Do not disturb');
       expect(sends().some((x) => x.body.to === '4915112345601')).toBe(false);
       expect(r.Ben.status).toBe('sent');
     } finally {

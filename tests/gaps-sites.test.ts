@@ -126,35 +126,35 @@ describe('password-protected pages', () => {
     expect(JSON.stringify(set.data)).not.toContain('hash');
     const path = `/p/${f.slug}/${page.slug}`;
     const locked = await visit(path);
-    expect(locked.html).toContain('passwortgeschützt');
+    expect(locked.html).toContain('This page is password protected.');
     expect(locked.html).toContain('Steht in der Einladung.');
     expect(locked.html).not.toContain('Angaben gemäß');
     expect(locked.headers.get('cache-control')).toContain('no-store');
     // Other pages stay open.
-    expect((await visit(`/p/${f.slug}`)).html).not.toContain('passwortgeschützt');
+    expect((await visit(`/p/${f.slug}`)).html).not.toContain('This page is password protected.');
     const lockId = set.data[0].id;
     const form = (pw: string, back = path) => ({ method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ lock: lockId, back, password: pw }).toString() });
     const wrong = await visit('/api/site-unlock', form('falsch'));
     expect(wrong.status).toBe(401);
-    expect(wrong.html).toContain('stimmt nicht');
+    expect(wrong.html).toContain('The password is wrong.');
     const ok = await visit('/api/site-unlock', form('sesam123'));
     expect(ok.status).toBe(303);
     expect(ok.headers.get('location')).toBe(path);
     const cookie = (ok.headers.get('set-cookie') ?? '').split(';')[0];
     expect(cookie).toMatch(/^pghl_sl_/);
     const open = await visit(path, { headers: { cookie } });
-    expect(open.html).not.toContain('passwortgeschützt');
+    expect(open.html).not.toContain('This page is password protected.');
     // Never sends the visitor to another host.
     expect((await visit('/api/site-unlock', form('sesam123', '//evil.example/x'))).headers.get('location')).toBe('/');
     // A new password ends the old access.
     await t.api.put(`/api/funnels/${f.id}/locks`, { page_id: page.id, password: 'neu-4567' });
-    expect((await visit(path, { headers: { cookie } })).html).toContain('passwortgeschützt');
+    expect((await visit(path, { headers: { cookie } })).html).toContain('This page is password protected.');
     // The whole site, then removing the locks.
     const site = await t.api.put(`/api/funnels/${f.id}/locks`, { password: 'ganzeseite' });
     expect(site.data).toHaveLength(2);
-    expect((await visit(`/p/${f.slug}`)).html).toContain('passwortgeschützt');
+    expect((await visit(`/p/${f.slug}`)).html).toContain('This page is password protected.');
     for (const l of site.data) expect((await t.api.del(`/api/funnels/${f.id}/locks/${l.id}`)).status).toBe(200);
-    expect((await visit(path)).html).not.toContain('passwortgeschützt');
+    expect((await visit(path)).html).not.toContain('This page is password protected.');
   });
 });
 

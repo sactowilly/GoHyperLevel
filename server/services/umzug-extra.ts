@@ -253,7 +253,7 @@ export class ExtraWriter {
       return void this.env.warn(`${o.label} was not created because the wiki is unavailable in this installation.`);
     }
     const author = clip(`Migration (${this.env.label})`, 200);
-    const title = clip(o.title, 200).trim() || 'Ohne Titel';
+    const title = clip(o.title, 200).trim() || 'Untitled';
     const body = clip(o.body, 200_000);
     const page = known ? this.db.get<{ id: string; version: number; updated_by_name: string; trashed_at: string | null; space_id: string }>('SELECT id, version, updated_by_name, trashed_at, space_id FROM wiki_pages WHERE id = ? AND location_id = ?', known.local, this.loc) : undefined;
     if (page && !page.trashed_at) {
