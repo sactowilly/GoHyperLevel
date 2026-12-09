@@ -88,6 +88,7 @@ describe('helpdesk rules', () => {
     expect(parseTicketTag('kein tag')).toBeNull();
     expect(replySubject('Re: Hilfe [Ticket #3]', 3)).toBe('Re: Hilfe [Ticket #3]');
     expect(replySubject('Hilfe', 7)).toBe('Re: Hilfe [Ticket #7]');
+    expect(replySubject('', 9)).toBe('Re: Your request [Ticket #9]');
     expect(() => cleanStages([{ name: 'Open only', kind: 'open' }])).toThrow(/Solved/);
     expect(cleanStages([{ name: 'Offen', kind: 'open' }, { name: 'Erledigt', kind: 'resolved' }]).map((s) => s.id)).toEqual(['offen', 'erledigt']);
     const s = cleanHelpdeskSettings({ sla: { warn_percent: 80, policies: { hoch: { first_response_min: 30 } } }, email_to_ticket: { mode: 'rules', addresses: 'Support@Firma.de', keywords: ['Hilfe'] } }, defaultHelpdeskSettings());

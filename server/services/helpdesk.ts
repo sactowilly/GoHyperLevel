@@ -311,7 +311,7 @@ export function parseTicketTag(subject: unknown): number | null {
 /** Subject for an outgoing reply: "Re: <subject> [Ticket #n]" (no double prefixes or tags). */
 export function replySubject(subject: string, n: number): string {
   const base = String(subject ?? '').replace(/\[(?:Ticket|Anfrage)\s*#\d+\]/gi, '').replace(/\s+/g, ' ').trim();
-  const re = /^(re|aw|antw):/i.test(base) ? base : `Re: ${base || 'Deine Anfrage'}`;
+  const re = /^(re|aw|antw):/i.test(base) ? base : `Re: ${base || 'Your request'}`;
   return `${re} ${ticketTag(n)}`;
 }
 
