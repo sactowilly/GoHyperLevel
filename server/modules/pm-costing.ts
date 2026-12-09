@@ -134,7 +134,7 @@ export const pmCostingModule: Module = {
     router.get('/api/pm/billing/profitability/export.csv', 'location', (ctx): RawResult => {
       leitung(ctx, 'can view profitability');
       const report = profitability(app, ctx.locationId, filter(ctx), retainerFacts(app, ctx.locationId));
-      return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="rentabilitaet-${report.group === 'client' ? 'kunden' : 'projekte'}.csv"` }, body: '﻿' + toCsv(profitCsv(report)) };
+      return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="profitability-${report.group === 'client' ? 'customers' : 'projects'}.csv"` }, body: '﻿' + toCsv(profitCsv(report)) };
     });
 
     // --- thresholds ---------------------------------------------------------------------------------------------------------------------

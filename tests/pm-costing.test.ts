@@ -227,6 +227,7 @@ describe('profitability', () => {
 
     const csv = await api().raw(`/api/pm/billing/profitability/export.csv?project_id=${proj.id}`, { headers: { cookie: api().cookie, 'x-location-id': p.A } });
     expect(csv.status).toBe(200);
+    expect(csv.headers.get('content-disposition')).toContain('profitability-projects.csv');
     const text = await csv.text();
     expect(text).toContain('Marge-Projekt,5.00,5.00,300.00,200.00,500.00,200.00,50.00,250.00,250.00,50.00');
     expect(text.split('\r\n')[0]).toContain('Margin (%)');

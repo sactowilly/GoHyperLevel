@@ -673,7 +673,7 @@ export const wikiModule: Module = {
         walk(page.id, 0);
       }
       const base = app.baseUrl();
-      const fname = slugify(page.title) || 'seite';
+      const fname = slugify(page.title) || 'page';
       if (format === 'md') {
         const md = pages.map((p) => `# ${p.title}\n\n${portableMarkdown(p.body, base)}`.trimEnd()).join('\n\n---\n\n');
         const r = text(`${md}\n`, 'text/markdown; charset=utf-8');
