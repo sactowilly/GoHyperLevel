@@ -21,7 +21,7 @@ describe('Intercom: pure parts', () => {
     expect(intercomBase('')).toBe('https://api.intercom.io');
     expect(intercomBase('EU')).toBe('https://api.eu.intercom.io');
     expect(intercomBase('au')).toBe('https://api.au.intercom.io');
-    expect(() => intercomBase('evil.example.com')).toThrow(/Region/);
+    expect(() => intercomBase('evil.example.com')).toThrow(/region/i);
   });
   it('maps the e-mail flags', () => {
     expect(intercomConsent({ email: 'a@b.de', role: 'user' })).toMatchObject({ consent: 'ok', proof: [{ basis: 'legacy', method: 'User in Intercom' }] });
@@ -109,7 +109,7 @@ describe('Intercom: import', () => {
     const a = h.one("SELECT a.status, a.body, c.name AS cat FROM kb_articles a LEFT JOIN kb_categories c ON c.id = a.category_id WHERE a.location_id = ? AND a.title = 'Konto anlegen'");
     expect(a).toMatchObject({ status: 'draft', cat: 'Start › Konto' });
     expect(a.body).toContain('## Los');
-    expect(imported.warnings.join('\n')).toContain('Bilder oder Anhänge liegen noch bei Intercom');
+    expect(imported.warnings.join('\n')).toContain('still links to Intercom-hosted images or attachments');
   });
 });
 

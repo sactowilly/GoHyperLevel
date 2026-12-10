@@ -102,7 +102,7 @@ describe('conflict check and booking from an empty slot', () => {
     const r = await t.api.post('/api/calendar-view/book', { calendar_id: calId, start: '2026-10-13T08:30:00Z', contact_id: contactId });
     expect(r.status).toBe(409);
     expect(r.data.issues.map((i: any) => i.kind)).toEqual(['appointment']);
-    expect(r.data.error).toContain('überschneidet sich');
+    expect(r.data.error).toContain('overlaps another appointment');
     const ok = await t.api.post('/api/calendar-view/book', {
       calendar_id: calId,
       start: '2026-10-14T11:00:00Z',
@@ -216,7 +216,7 @@ describe('the links in a confirmation', () => {
     const page = await t.api.raw(`/book/move/${a.manage_token}`);
     expect(page.status).toBe(200);
     const html = await page.text();
-    expect(html).toContain('Termin verschieben');
+    expect(html).toContain('Move appointment');
     expect(html).toContain("document.getElementById('move')");
     expect((await t.api.raw('/book/move/doesnotexist')).status).toBe(404);
     const slots = (await t.api.get(`/api/public/team-calendars/manage/${a.manage_token}/slots?from=2026-10-27`)).data;

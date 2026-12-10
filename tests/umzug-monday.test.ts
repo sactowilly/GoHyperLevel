@@ -148,7 +148,7 @@ describe('monday.com: import', () => {
     expect(page.space_id).toBe(space.id);
     expect(page.body).toContain('# Willkommen');
     expect(page.body).toContain('| Anna | Chefin |');
-    expect(page.updated_by_name).toBe('Umzug (monday.com)');
+    expect(page.updated_by_name).toBe('Migration (monday.com)');
     expect(h.lines(imported).docs.created).toBe(2);
     expect(imported.warnings.join(' ')).toContain('images remain in monday.com');
   });

@@ -44,7 +44,7 @@ describe('days', () => {
     expect(relDay('2026-10-05', '2026-10-05')).toBe('Heute');
     expect(relDay('2026-10-06', '2026-10-05')).toBe('Morgen');
     expect(relDay('2026-10-04', '2026-10-05')).toBe('Gestern');
-    expect(relDay('2026-10-09', '2026-10-05')).toMatch(/Fr.*09\.10\./);
+    expect(relDay('2026-10-09', '2026-10-05')).toMatch(/Fri.*09\/10/);
   });
 });
 
@@ -99,7 +99,7 @@ describe('durations and money', () => {
     expect(eurosToCents('')).toBeNull();
     expect(eurosToCents('-3')).toBeNull();
     expect(eurosToCents('viel')).toBeNull();
-    expect(centsToEuros(9550)).toBe('95,5');
+    expect(centsToEuros(9550)).toBe('95.5');
     expect(centsToEuros(0)).toBe('0');
     expect(centsToEuros(null)).toBe('');
   });

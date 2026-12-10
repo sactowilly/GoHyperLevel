@@ -209,7 +209,7 @@ describe('agency API keys and MCP', () => {
     expect(opp.isError).toBe(false);
     const bad = await call('ghl_create_opportunity', { location_id: loc, pipeline_id: pipe.json.id, stage: 'Gibtsnicht', name: 'x', contact: { email: 'a@b.de' } });
     expect(bad.isError).toBe(true);
-    expect(bad.content[0].text).toContain('verfügbare');
+    expect(bad.content[0].text).toContain('available');
     await call('ghl_update_opportunity', { location_id: loc, opportunity_id: opp.json.id, stage: 'Kontaktiert' });
     const opps = await call('ghl_list_opportunities', { location_id: loc });
     expect(opps.json[0].stage_id).toBe(pipe.json.stages[2].id);

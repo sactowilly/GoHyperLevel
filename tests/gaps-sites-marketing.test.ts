@@ -159,7 +159,7 @@ describe('own roles', () => {
     expect((await t.api.get('/api/contacts')).status).toBe(200);
     const w = await t.api.post('/api/contacts', { first_name: 'Neu' });
     expect(w.status).toBe(403);
-    expect(w.data.error).toContain('Nur Lesezugriff');
+    expect(w.data.error).toContain('Read-only access');
     expect((await t.api.get('/api/funnels')).status).toBe(403);
     t.api.clearCookie();
     expect((await t.api.post('/api/auth/login', { email: 'chef@example.com', password: 'geheim123' })).status).toBe(200);
@@ -228,7 +228,7 @@ describe('review requests in bulk and reminders', () => {
     expect((await t.api.post('/api/reviews/request', { contact_id: c.id })).status).toBe(200);
     const r = (await t.api.post('/api/reviews/request/bulk', { tag: 'bewerten', channel: 'email' })).data;
     expect(r.sent).toBe(1);
-    expect(r.skipped.map((s: any) => [s.contact_id, s.reason.split(' ')[0]])).toEqual(expect.arrayContaining([[b.id, 'Keine'], [c.id, 'Schon']]));
+    expect(r.skipped.map((s: any) => [s.contact_id, s.reason.split(' ')[0]])).toEqual(expect.arrayContaining([[b.id, 'No'], [c.id, 'Already']]));
     expect((await t.api.post('/api/reviews/request/bulk', {})).status).toBe(400);
     // Reminder after 3 days for the unanswered request of A.
     expect((await t.api.put('/api/reviews/request-settings', { followup_days: 3, skip_days: 90 })).data).toEqual({ followup_days: 3, skip_days: 90 });

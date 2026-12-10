@@ -15,7 +15,7 @@ const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/ai
 afterEach(() => forgetPrices());
 
 const NEW = ['requesty', 'vercel', 'cloudflare', 'nebius', 'novita', 'hyperbolic', 'sambanova', 'featherless', 'venice', 'moonshot', 'zai', 'qwen', 'minimax', 'cohere', 'ai21', 'kie_llm', 'ionos', 'stackit', 'ovh', 'scaleway', 'mistral_eu'];
-const EU = { ionos: 'Deutschland', stackit: 'EU', ovh: 'Frankreich', scaleway: 'EU', mistral_eu: 'EU' };
+const EU = { ionos: 'Germany', stackit: 'EU', ovh: 'France', scaleway: 'EU', mistral_eu: 'EU' };
 
 describe('preset shapes', () => {
   it('has every requested provider with an https address, a key hint, a verified date and documentation', () => {

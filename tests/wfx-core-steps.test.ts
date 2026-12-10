@@ -99,7 +99,7 @@ describe('team notice and steps whose service is not set up', () => {
 
   it('creates a ticket for the contact', async () => {
     const r = await runWorkflow(t, [{ type: 'ticket_create', subject: 'Rückruf für {{contact.first_name}}', description: 'Automatisch angelegt', priority: 'hoch' }]);
-    expect(results(r.log)[0]).toMatch(/^Ticket #\d+ angelegt$/);
+    expect(results(r.log)[0]).toMatch(/^Ticket #\d+ created$/);
     const ticket = t.app.db.get<any>('SELECT * FROM tickets WHERE contact_id = ?', r.contact.id)!;
     expect(ticket).toMatchObject({ subject: 'Rückruf für Erika', priority: 'hoch', location_id: loc });
   });

@@ -114,10 +114,10 @@ describe('integrations catalogue', () => {
   it('lists KI-Werkzeuge and OpenAI with live status', async () => {
     const cat = (await t.api.get('/api/integrations/catalog')).data.items;
     expect(cat.find((i: any) => i.key === 'ai_tools')).toMatchObject({ status: 'ok', setup: { location: 'settings/ai-tools' } });
-    expect(cat.find((i: any) => i.key === 'ai_tools').detail).toContain('Schlüssel');
-    expect(cat.find((i: any) => i.key === 'openai')).toMatchObject({ status: 'info', detail: 'Nicht gewählt (Claude aktiv)' });
+    expect(cat.find((i: any) => i.key === 'ai_tools').detail).toContain('keys');
+    expect(cat.find((i: any) => i.key === 'openai')).toMatchObject({ status: 'info', detail: 'Not selected (Claude is active)' });
     const agency = (await t.api.get('/api/agency/integrations/catalog')).data.items;
-    expect(agency.find((i: any) => i.key === 'openai').detail).toContain('Standard: Claude');
+    expect(agency.find((i: any) => i.key === 'openai').detail).toContain('Default: Claude');
   });
 });
 

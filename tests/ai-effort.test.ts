@@ -98,13 +98,13 @@ describe('a provider that refuses the level (adapters)', () => {
     expect(bodies[1]).not.toHaveProperty('reasoning_effort');
     expect(r.text).toBe('Hallo');
     expect(r.effort).toMatchObject({ sent: false });
-    expect(r.effort!.note).toContain('abgelehnt');
+    expect(r.effort!.note).toContain('provider rejected it');
   });
 
   it('the Werkstatt gets a clear error instead of thinking less quietly', async () => {
     let calls = 0;
     const p = chatWithTools({ connection: target, system: 'S', messages, tools: [], effort: 'xhigh', strictEffort: true }, (async () => (++calls, refuse())) as any);
-    await expect(p).rejects.toThrow(/nimmt die Denkstufe „xhigh“ nicht an/);
+    await expect(p).rejects.toThrow(/does not support the “xhigh” reasoning effort/);
     expect(calls).toBe(1);
     expect(effortPlanOf({ connection: target, strictEffort: true, effort: 'low' }).applied).toBe('high');
   });
@@ -155,7 +155,7 @@ describe('the settings', () => {
     expect(r.data.caps.map((c: any) => c.id)).toEqual(['agent', 'werkstatt', 'review', 'text', 'summary', 'voice']);
     expect(r.data.caps.every((c: any) => c.effective === 'xhigh' && c.own === null && c.agency === null)).toBe(true);
     expect(r.data.caps.filter((c: any) => c.strict).map((c: any) => c.id)).toEqual(['werkstatt', 'review']);
-    expect(r.data.note).toContain('Tokens');
+    expect(r.data.note).toContain('tokens');
   });
 
   it('the agency sets a default and overrides per capability; the Werkstatt stays at high at least', async () => {

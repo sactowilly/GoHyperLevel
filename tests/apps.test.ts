@@ -58,8 +58,8 @@ afterAll(async () => {
 describe('pure helpers', () => {
   it('keeps pushes free of content unless preview is chosen', () => {
     const m = minimalMessage({ kind: 'messages', title: 'Neue E-Mail von Max', body: 'Angebot 5.000 €', url: '/app/conversations/c1?x=1', tag: 'conv-c1', badge: 3 });
-    expect(m).toEqual({ kind: 'messages', title: 'Neue Nachricht', body: '', url: '/app/conversations', badge: 3, tag: 'messages' });
-    expect(minimalMessage({ kind: 'weird kind!', title: 'x' }).title).toBe('Neue Nachricht');
+    expect(m).toEqual({ kind: 'messages', title: 'New message', body: '', url: '/app/conversations', badge: 3, tag: 'messages' });
+    expect(minimalMessage({ kind: 'weird kind!', title: 'x' }).title).toBe('New message');
     const p = minimalMessage({ kind: 'tasks', title: '<b>Heute</b> fällig', body: 'x'.repeat(500), url: '//evil.example' }, 'preview');
     expect(p.title).toBe('Heute fällig');
     expect(p.body).toHaveLength(160);
@@ -163,7 +163,7 @@ describe('push relay', () => {
     await inst.app.services.pushNotify({ userIds: [adminId], kind: 'messages', title: 'Neue E-Mail von Max Mustermann', body: 'Geheimes Angebot über 5.000 €', url: '/app/conversations/conv123', tag: 'conv-conv123' });
     expect(sent).toHaveLength(1);
     expect(sent[0].target).toEqual({ provider: 'fcm', token: 'fcm-token-aaaaaaaaaaaaaaaaaaaaaaaa' });
-    expect(sent[0].msg).toMatchObject({ title: 'Neue Nachricht', body: '', kind: 'messages', url: '/app/conversations' });
+    expect(sent[0].msg).toMatchObject({ title: 'New message', body: '', kind: 'messages', url: '/app/conversations' });
     expect(JSON.stringify(sent)).not.toMatch(/Max|Geheim|conv123/);
     expect(inst.app.db.get('SELECT last_ok_at FROM app_push_tokens').last_ok_at).toBeTruthy();
   });
@@ -194,7 +194,7 @@ describe('push relay', () => {
     // generic unless asked otherwise, however much the instance sends
     const r = await bearer(relay, 'POST', '/api/push-relay/send', a.token, { handles: [h1, dead], kind: 'messages', title: 'Max schreibt: Geheim', body: 'Inhalt', url: '/app/conversations/x1', badge: 4 });
     expect(r.data.results).toEqual([{ handle: h1, ok: true }, { handle: dead, ok: false, gone: true, error: 'FCM 404' }]);
-    expect(sent[0]).toEqual({ target: { provider: 'apns', token: 'apns-token-bbbbbbbbbbbbbbbbbbbbbb' }, msg: { kind: 'messages', title: 'Neue Nachricht', body: '', url: '/app/conversations', badge: 4 } });
+    expect(sent[0]).toEqual({ target: { provider: 'apns', token: 'apns-token-bbbbbbbbbbbbbbbbbbbbbb' }, msg: { kind: 'messages', title: 'New message', body: '', url: '/app/conversations', badge: 4 } });
     expect(relay.app.db.get('SELECT handle FROM push_relay_devices WHERE handle = ?', dead)).toBeUndefined();
     // raw device tokens are stored sealed
     expect(JSON.stringify(relay.app.db.all('SELECT * FROM push_relay_devices'))).not.toContain('apns-token-bbbb');
@@ -210,7 +210,7 @@ describe('push relay', () => {
     expect((await send()).status).toBe(200);
     const limited = await send();
     expect(limited.status).toBe(429);
-    expect(limited.data.error).toContain('2 Mitteilungen je Minute');
+    expect(limited.data.error).toContain('2 notifications per minute');
     expect((await bearer(relay, 'GET', '/api/push-relay/status', a.token)).data).toMatchObject({ rejected: 1, sent: 2, rate_per_min: 2 });
 
     expect((await relay.api.post(`/api/push-relay/admin/instances/${a.instance_id}/revoke`, { reason: 'Missbrauch' })).data.status).toBe('revoked');
@@ -257,7 +257,7 @@ describe('own keys (PGHL_PUSH_MODE=own)', () => {
       sent.length = 0;
       await inst.app.services.pushNotify({ userIds: [adminId], kind: 'tasks', title: 'Neue Aufgabe für dich: Vertrag', url: '/app/tasks' });
       expect(sent).toHaveLength(1);
-      expect(sent[0]).toMatchObject({ target: { provider: 'apns', token: 'apns-own-ffffffffffffffffffffffff' }, msg: { kind: 'tasks', title: 'Neue Aufgabe', body: '', url: '/app/tasks' } });
+      expect(sent[0]).toMatchObject({ target: { provider: 'apns', token: 'apns-own-ffffffffffffffffffffffff' }, msg: { kind: 'tasks', title: 'New task', body: '', url: '/app/tasks' } });
     } finally {
       delete process.env.PGHL_PUSH_MODE;
       delete inst.app.services.nativePushTransport;
@@ -272,7 +272,7 @@ describe('share from the phone', () => {
     expect(r.status).toBe(200);
     expect(r.data.file_url).toMatch(/\/uploads\/\w+\.png$/);
     const task = inst.app.db.get('SELECT * FROM tasks WHERE id = ?', r.data.task_id);
-    expect(task.title).toBe('Geteilt: foto.png');
+    expect(task.title).toBe('Shared: foto.png');
     expect(task.description).toContain('https://example.com/angebot');
     expect((await bearer(inst, 'POST', '/api/mobile/share', ghm, { location_id: inst.api.location })).status).toBe(400);
     expect((await bearer(inst, 'POST', '/api/mobile/share', ghm, { location_id: inst.api.location, url: 'javascript:alert(1)' })).status).toBe(400);

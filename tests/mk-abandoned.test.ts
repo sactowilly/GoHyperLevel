@@ -205,7 +205,7 @@ describe('Abandoned cart follow-up recipe', () => {
     expect(mails).toHaveLength(0);
     const m = t.app.db.get<any>(`SELECT status, error FROM messages WHERE contact_id = ? AND channel = 'email'`, c.id);
     expect(m.status).toBe('failed');
-    expect(m.error).toContain('Einwilligung');
+    expect(m.error).toContain('consent');
     // with a consent it goes
     const ok = await contact('mit@kunde.example', { consent: true });
     await hook(expired({ customer_details: { email: 'mit@kunde.example' } }));

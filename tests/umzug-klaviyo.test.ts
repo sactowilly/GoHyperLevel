@@ -144,7 +144,7 @@ describe('Klaviyo: import', () => {
     expect(sl.name).toBe('Aktive Käufer');
     expect(JSON.parse(sl.filter)).toEqual({ tags: ['Segment: Aktive Käufer'] });
     expect(h.tags('emil@example.com')).toContain('Segment: Aktive Käufer');
-    expect(imported.warnings.join('\n')).toContain('Segment „Aktive Käufer“ ist in Klaviyo eine Regel');
+    expect(imported.warnings.join('\n')).toContain('Segment “Aktive Käufer” is a rule in Klaviyo');
   });
 
   it('converts Klaviyo template tags and flags the logic it cannot', () => {
@@ -154,15 +154,15 @@ describe('Klaviyo: import', () => {
     expect(t.body).toContain('{% if person.city %}');
     expect(h.one("SELECT body FROM templates WHERE location_id = ? AND name = 'Schlicht'").body).toContain('{{contact.email}}');
     const w = imported.warnings.join('\n');
-    expect(w).toContain('Platzhalter ohne Entsprechung');
+    expect(w).toContain('unmatched placeholders were left in place');
     expect(w).toContain('has no HTML');
   });
 
   it('keeps the flows as a reference page', () => {
     const page = h.one("SELECT body, created_by_name FROM wiki_pages WHERE location_id = ? AND title = 'Flows from Klaviyo'");
     expect(page.body).toContain('| Willkommens-Serie | live | Added to list | 2 emails, 0 SMS, 1× waits, 0× branches | Email → Wait → Email |');
-    expect(page.body).toContain('| Warenkorb / Abbruch | draft | Ereignis (Metrik) |');
-    expect(page.created_by_name).toBe('Umzug (Klaviyo)');
+    expect(page.body).toContain('| Warenkorb / Abbruch | draft | Metric event |');
+    expect(page.created_by_name).toBe('Migration (Klaviyo)');
   });
 });
 

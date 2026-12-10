@@ -57,7 +57,7 @@ describe('Salesforce: connect and preview', () => {
     const refs = r.data.fields.map((f: any) => f.ref);
     expect(refs).toEqual(expect.arrayContaining(['f:Kundennummer__c', 'f:Interesse__c']));
     expect(r.data.mapping).toMatchObject({ 'f:Email': 'email', 'f:FirstName': 'first_name', 'f:Phone': 'phone', 'f:MailingCity': 'city', org_name: 'company', 'f:Birthdate': 'date_of_birth', 'f:LeadSource': 'source', 'f:Kundennummer__c': 'new:text:Kundennummer', 'f:Interesse__c': 'new:select:Interesse' });
-    expect(r.data.warnings.join(' ')).toContain('Tageslimit');
+    expect(r.data.warnings.join(' ')).toContain('daily limit');
   });
 });
 
@@ -76,8 +76,8 @@ describe('Salesforce: import', () => {
     expect(h.count('contacts')).toBe(4);
     const lea = h.email('lea@example.com');
     expect(lea).toMatchObject({ company: 'Lead GmbH', city: 'Köln', website: 'https://lead.example.com' });
-    expect(h.tags('lea@example.com').sort()).toEqual(['Lead-Status: Open - Not Contacted', 'Salesforce: Lead']);
-    expect(h.tags('cleo@example.com')).toContain('Salesforce: Nicht anrufen');
+    expect(h.tags('lea@example.com').sort()).toEqual(['Lead status: Open - Not Contacted', 'Salesforce: Lead']);
+    expect(h.tags('cleo@example.com')).toContain('Salesforce: Do not call');
     expect(h.count('companies')).toBe(2); // the accounts only – a lead's company stays the text in its "Firma" field
   });
 
@@ -86,7 +86,7 @@ describe('Salesforce: import', () => {
     expect(h.tags('ben@example.com')).toContain('Salesforce: unsubscribed');
     expect(h.ledger('ben@example.com')).toMatchObject([{ action: 'revoked' }]);
     expect(h.ledger('anna@example.com')).toMatchObject([{ action: 'declined', source_label: 'Import from Salesforce' }]);
-    expect(h.ledger('anna@example.com')[0].note).toContain('nur ein Opt-out');
+    expect(h.ledger('anna@example.com')[0].note).toContain('never subscribed to marketing');
     const row = h.email('anna@example.com');
     expect(h.t.app.services.consent.allowMarketing(h.loc(), { id: row.id, dnd: row.dnd }, 'email').allow).toBe(false);
     expect(row.dnd).toBe(0);

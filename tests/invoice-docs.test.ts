@@ -43,15 +43,15 @@ describe('PDF', () => {
     const d = (await t.api.post('/api/invoices', { contact_id: contactId, items: [item(25000)], title: 'Relaunch' })).data;
     const draft = Buffer.from(await (await raw(`/api/invoices/${d.id}/pdf`)).arrayBuffer());
     expect(draft.subarray(0, 8).toString()).toBe('%PDF-1.4');
-    expect(draft.toString('latin1')).toContain('ENTWURF');
+    expect(draft.toString('latin1')).toContain('DRAFT');
     expect((await t.api.post(`/api/invoices/${d.id}/finalise`)).status).toBe(200);
     const res = await raw(`/api/invoices/${d.id}/pdf?download=1`);
     expect(res.headers.get('content-type')).toBe('application/pdf');
-    expect(res.headers.get('content-disposition')).toMatch(/^attachment; filename="Rechnung-RE-\d+\.pdf"$/);
+    expect(res.headers.get('content-disposition')).toMatch(/^attachment; filename="Invoice-RE-\d+\.pdf"$/);
     const pdf = Buffer.from(await res.arrayBuffer()).toString('latin1');
-    expect(pdf).toContain('Rechnung RE-');
+    expect(pdf).toContain('Invoice RE-');
     expect(pdf).toContain('GiroCode');
-    expect(pdf).toContain('297,50');
+    expect(pdf).toContain('297.50');
     expect(pdf).toContain('Amtsgericht Berlin HRB 1');
   });
 
@@ -86,11 +86,11 @@ describe('mail with the PDF (and the XRechnung)', () => {
     expect(r.data.sent_at).toBeTruthy();
     expect(mails).toHaveLength(1);
     const m = mails[0];
-    expect(m.subject).toBe(`Rechnung ${r.data.number} von Testfirma`);
+    expect(m.subject).toBe(`Invoice ${r.data.number} from Testfirma`);
     expect(m.text).toContain(r.data.number);
     expect(m.attachments).toHaveLength(1);
     const a = m.attachments[0];
-    expect(a).toMatchObject({ filename: `Rechnung-${r.data.number}.pdf`, contentType: 'application/pdf', encoding: 'base64' });
+    expect(a).toMatchObject({ filename: `Invoice-${r.data.number}.pdf`, contentType: 'application/pdf', encoding: 'base64' });
     const bytes = Buffer.from(a.content, 'base64');
     expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
     // what was sent is in the archive, with its SHA-256
@@ -107,7 +107,7 @@ describe('mail with the PDF (and the XRechnung)', () => {
     const d = (await t.api.post('/api/invoices', { contact_id: contactId, items: [item(9000)] })).data;
     const r = await t.api.post(`/api/invoices/${d.id}/send`, { attach_xrechnung: 'ubl', attach_pdf: false });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
-    expect(mails[0].attachments.map((a: any) => [a.filename, a.contentType])).toEqual([[`Rechnung-${r.data.number}-xrechnung-ubl.xml`, 'application/xml']]);
+    expect(mails[0].attachments.map((a: any) => [a.filename, a.contentType])).toEqual([[`Invoice-${r.data.number}-xrechnung-ubl.xml`, 'application/xml']]);
     expect(validateEInvoice(mails[0].attachments[0].content).valid).toBe(true);
     // default by setting: the next invoice carries PDF and XML
     await t.api.put('/api/invoice-settings', { attach_xrechnung: true });
@@ -125,7 +125,7 @@ describe('mail with the PDF (and the XRechnung)', () => {
     const d4 = await issued();
     const loud = await t.api.post(`/api/invoices/${d4.id}/send`, { attach_xrechnung: true });
     expect(loud.status).toBe(422);
-    expect(loud.data.error).toMatch(/Telefonnummer/);
+    expect(loud.data.error).toMatch(/phone number/i);
     await t.api.put('/api/invoice-settings', { contact_phone: SELLER.contact_phone, attach_xrechnung: false });
   });
 
@@ -136,7 +136,7 @@ describe('mail with the PDF (and the XRechnung)', () => {
     const d = (await t.api.post('/api/invoices', { contact_id: contactId, items: [item(1000)] })).data;
     const r = await t.api.post(`/api/invoices/${d.id}/send`, {});
     expect(r.status).toBe(400);
-    expect(r.data.error).toMatch(/festgeschrieben.*Versand ist fehlgeschlagen/);
+    expect(r.data.error).toMatch(/finalised.*sending failed/i);
     const after = (await t.api.get(`/api/invoices/${d.id}`)).data;
     expect(after).toMatchObject({ locked: true, sent_at: null });
     expect((await t.api.get(`/api/invoices/${d.id}/audit`)).data.map((x: any) => x.action)).toContain('invoice.send_failed');
@@ -149,7 +149,7 @@ describe('mail with the PDF (and the XRechnung)', () => {
     const d = (await t.api.post('/api/invoices', { contact_id: bare, items: [item()] })).data;
     const r = await t.api.post(`/api/invoices/${d.id}/send`, {});
     expect(r.status).toBe(400);
-    expect(r.data.error).toMatch(/E-Mail-Adresse/);
+    expect(r.data.error).toMatch(/no email address/i);
     expect((await t.api.get(`/api/invoices/${d.id}`)).data).toMatchObject({ locked: false, number: '' });
   });
 });
@@ -160,7 +160,7 @@ describe('XRechnung download and archive', () => {
     const cii = await raw(`/api/invoices/${inv.id}/xrechnung?download=1`);
     expect(cii.status).toBe(200);
     expect(cii.headers.get('content-type')).toContain('application/xml');
-    expect(cii.headers.get('content-disposition')).toBe(`attachment; filename="Rechnung-${inv.number}-xrechnung-cii.xml"`);
+    expect(cii.headers.get('content-disposition')).toBe(`attachment; filename="Invoice-${inv.number}-xrechnung-cii.xml"`);
     const xml = await cii.text();
     expect(xml).toContain(`<ram:ID>${inv.number}</ram:ID>`);
     expect(xml).toContain('<ram:GrandTotalAmount>1227.34</ram:GrandTotalAmount>');
@@ -175,10 +175,10 @@ describe('XRechnung download and archive', () => {
     const cd = docs.find((d: any) => d.kind === 'xrechnung-cii');
     expect(cd.sha256).toBe(sha(xml));
     expect(cd.retention_until).toBe(`${new Date().getFullYear() + 8}-12-31`);
-    expect(cd.name).toBe(`Rechnung-${inv.number}-xrechnung-cii.xml`);
+    expect(cd.name).toBe(`Invoice-${inv.number}-xrechnung-cii.xml`);
     // immutable: neither the link nor the archive row can be changed or removed
-    expect(() => t.app.db.run('UPDATE invoice_documents SET sha256 = ? WHERE id = ?', 'x', cd.id)).toThrow(/unveränderlich/);
-    expect(() => t.app.db.run('DELETE FROM invoice_documents WHERE id = ?', cd.id)).toThrow(/unveränderlich/);
+    expect(() => t.app.db.run('UPDATE invoice_documents SET sha256 = ? WHERE id = ?', 'x', cd.id)).toThrow(/Archived documents are immutable/);
+    expect(() => t.app.db.run('DELETE FROM invoice_documents WHERE id = ?', cd.id)).toThrow(/Archived documents are immutable/);
     const docId = t.app.db.get<any>('SELECT document_id FROM invoice_documents WHERE id = ?', cd.id)!.document_id;
     expect(() => t.app.db.run('UPDATE acc_documents SET sha256 = ? WHERE id = ?', 'x', docId)).toThrow();
     expect(() => t.app.db.run('DELETE FROM acc_documents WHERE id = ?', docId)).toThrow();
@@ -196,7 +196,7 @@ describe('XRechnung download and archive', () => {
     const bad = await issued();
     const rep2 = (await t.api.get(`/api/invoices/${bad.id}/einvoice/check`)).data;
     expect(rep2.ready).toBe(false);
-    expect(rep2.problems.join(' ')).toMatch(/Telefonnummer/);
+    expect(rep2.problems.join(' ')).toMatch(/phone number/i);
     expect(rep2.problems.join(' ')).toMatch(/IBAN/);
     const refused = await t.api.get(`/api/invoices/${bad.id}/xrechnung`);
     expect(refused.status).toBe(422);
@@ -281,8 +281,8 @@ describe('migration of existing invoices', () => {
     expect(q(`SELECT calc FROM invoices WHERE id = 'a'`).calc).toBe('line');
     expect(q(`SELECT calc FROM invoices WHERE id = 'd'`).calc).toBe('group');
     // from now on they are frozen
-    expect(() => db.exec(`UPDATE invoices SET total_cents = 1 WHERE id = 'b'`)).toThrow(/Festgeschrieben/);
-    expect(() => db.exec(`DELETE FROM invoices WHERE id = 'a'`)).toThrow(/gelöscht/);
+    expect(() => db.exec(`UPDATE invoices SET total_cents = 1 WHERE id = 'b'`)).toThrow(/Finalized invoice/);
+    expect(() => db.exec(`DELETE FROM invoices WHERE id = 'a'`)).toThrow(/Finalized invoices cannot be deleted/);
     db.exec(`UPDATE invoices SET notes = 'ok' WHERE id = 'b'`);
     db.exec(`UPDATE invoices SET total_cents = 1 WHERE id = 'd'`); // drafts stay editable
     // every frozen column is guarded

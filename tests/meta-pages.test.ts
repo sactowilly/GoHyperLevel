@@ -80,8 +80,8 @@ describe('several Facebook pages and Instagram accounts', () => {
     expect(JSON.stringify(all)).not.toContain(TOKEN_B);
     expect(JSON.stringify(t.app.db.all('SELECT * FROM meta_pages'))).not.toContain(TOKEN_B);
     const test = (await t.api.post('/api/settings/meta/test')).data.results;
-    expect(test.messenger.info).toBe('Seite „Malerei Nord“');
-    expect(test['messenger:2002'].info).toBe('Seite „Malerei Süd“');
+    expect(test.messenger.info).toBe('Page “Malerei Nord”');
+    expect(test['messenger:2002'].info).toBe('Page “Malerei Süd”');
     expect(test['instagram:2002'].info).toBe('@malerei.sued');
     const sub = (await t.api.post('/api/settings/meta/subscribe')).data.results;
     expect(sub['messenger:2002'].ok).toBe(true);
@@ -128,7 +128,7 @@ describe('several Facebook pages and Instagram accounts', () => {
     const b = t.app.db.get(`SELECT contact_id FROM messages WHERE external_id = 'fb:m_b1'`).contact_id;
     const r = await t.api.post('/api/messages', { contact_id: b, channel: 'messenger', body: 'Hallo?' });
     expect(r.status).toBe(400);
-    expect(r.data.error).toContain('nicht mehr verbunden');
+    expect(r.data.error).toContain('no longer connected');
     // and its messages are now unknown IDs
     expect((await (await hook(dm('2002', '8882', 'm_b2', 'Noch da?'))).json()).skipped).toBe(1);
   });
