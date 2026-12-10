@@ -1244,3 +1244,7 @@ Reviewed the highest-ranked website and funnel template candidates. The German-l
 ## Continuation update (2026-12-09, forms and generated starter copy)
 
 Reviewed the form gallery, generated form fields, email starters, and legal-page copy. Their customer-facing labels and default copy are English; German-looking field names, route slugs, and stored keys remain compatibility identifiers. Fixed four obsolete German expectations in `tests/forms-depth.test.ts` so it checks the English date rendering and validation text. Verification passed: `tests/forms-depth.test.ts` (22/22), `tests/form-logic.test.ts` (35/35), and `tests/english-starter-templates.test.ts` (6/6). The larger repository-wide source and visual audit remains incomplete.
+
+## Continuation update (2026-12-09, regenerated team-chat screenshot)
+
+Used `scripts/screenshots.mjs` with a fresh disposable English demo seed and the available local Playwright package. Visually checked the regenerated 1440×900 team-chat image: it shows “Northern Lights Digital” and English UI/sample text. Replaced only `docs/assets/team-chat.png` and its docs-site mirror; their SHA-256 hashes match. The temporary demo data was removed by the screenshot script. The rest of the repository's visual-review queue and broad source candidate review remain open.
