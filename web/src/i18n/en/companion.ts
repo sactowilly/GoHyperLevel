@@ -67,7 +67,6 @@ export default {
     'For the default voice add a “Google Cloud Speech” connection with an API key under AI providers (enable the Text-to-Speech API in the Google project)',
   'Einstellungen → KI-Anbieter': 'Settings → AI providers',
   'Bis dahin spricht die Browserstimme.': 'Until then the browser voice speaks.',
-  'Eine englische Stimme liest deutsche Antworten mit englischem Akzent.': 'An English voice reads German answers with an English accent.',
   'Spricht, wenn keine Stimme des Servers da ist. Automatisch = eine natürliche Stimme in deiner Sprache.': 'Speaks when there is no server voice. Automatic = a natural voice in your language.',
   Probehören: 'Listen',
   Anhalten: 'Stop',

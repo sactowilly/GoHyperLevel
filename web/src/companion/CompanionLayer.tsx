@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AudioLines, BellRing, EarOff, Loader2, Mic, Sparkles, X } from 'lucide-react';
 import { api } from '../api';
-import { useLocale, useT } from '../i18n';
+import { useT } from '../i18n';
 import { toast, toastError, useRoute } from '../ui';
 import { enterFocus } from '../focus/store';
 import { bus, canWake, deliverCommand, endConversation, focusTakesOffers, interruptSpeaking, openCheckin, openOffer, release, setUnseen, setWake, summon, useBus, useCompanion, wakeOn } from './store';
@@ -54,7 +54,6 @@ function earcon() {
 
 export function CompanionLayer() {
   const t = useT('companion');
-  const locale = useLocale();
   const route = useRoute();
   const inFocus = route[0] === 'focus';
   const c = useCompanion();
@@ -65,8 +64,8 @@ export function CompanionLayer() {
   const running = tasks.filter((x) => x.status === 'running').length;
   const shown = useRef(new Set<string>());
   const wake = useRef<WakeListener | null>(null);
-  const live = useRef({ phrase: c.wake_phrase, lang: locale, inFocus });
-  live.current = { phrase: c.wake_phrase, lang: locale, inFocus };
+  const live = useRef({ phrase: c.wake_phrase, inFocus });
+  live.current = { phrase: c.wake_phrase, inFocus };
 
   // --- wake word -----------------------------------------------------------------------------------------------------------
   const [wakeWanted, setWakeWanted] = useState(() => wakeOn() && canWake());
@@ -74,7 +73,7 @@ export function CompanionLayer() {
   useEffect(() => {
     if (!c.loaded || !wakeWanted) return;
     const l = new WakeListener({
-      lang: () => (live.current.lang === 'en' ? 'en-GB' : 'de-DE'),
+      lang: () => 'en-GB',
       phrase: () => live.current.phrase,
       onWake: () => {
         interruptSpeaking();
@@ -170,7 +169,7 @@ export function CompanionLayer() {
       setCheckin({ id: top.id, title: first ? t('{name}: {n} Brennpunkte', { name: c.name, n: top.hotspots.length }) : t('{name}: alles ruhig', { name: c.name }), body: first ? `${first.title} – ${first.detail}` : top.say });
       if (c.prefs.checkin.speak) {
         const [{ readAloud }, { companionSpeech }] = await Promise.all([import('../focus/speech'), import('./voice')]);
-        void readAloud(top.say, { ...(await companionSpeech(c.prefs, locale === 'en' ? 'en' : 'de')), lang: locale === 'en' ? 'en' : 'de' });
+        void readAloud(top.say, { ...(await companionSpeech(c.prefs, 'en')), lang: 'en' });
       }
     };
     void poll();
@@ -182,13 +181,13 @@ export function CompanionLayer() {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', vis);
     };
-  }, [checkinsOn, c.name, c.prefs.checkin.speak, c.prefs.browser_voice, c.prefs.tts_provider, c.prefs.tts_connection_id, c.prefs.tts_voice, locale, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [checkinsOn, c.name, c.prefs.checkin.speak, c.prefs.browser_voice, c.prefs.tts_provider, c.prefs.tts_connection_id, c.prefs.tts_voice, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // --- Jarvis live: interrupts and background tasks ------------------------------------------------------------------------
   const speakRef = useRef<(text: string) => void>(() => undefined);
   speakRef.current = (text: string) => {
     if (!c.prefs.voice_reply || document.hidden) return;
-    void Promise.all([import('../focus/speech'), import('./voice')]).then(async ([{ readAloud }, { companionSpeech }]) => readAloud(text, { ...(await companionSpeech(c.prefs, locale === 'en' ? 'en' : 'de')), lang: locale === 'en' ? 'en' : 'de' }));
+    void Promise.all([import('../focus/speech'), import('./voice')]).then(async ([{ readAloud }, { companionSpeech }]) => readAloud(text, { ...(await companionSpeech(c.prefs, 'en')), lang: 'en' }));
   };
   useEffect(() => {
     if (!c.loaded) return;
@@ -210,13 +209,12 @@ export function CompanionLayer() {
     () =>
       taskBus.onSettled((task, watched) => {
         if (watched) return;
-        const lang = locale === 'en' ? 'en' : 'de';
-        const line = taskLine(task.status === 'confirm' ? 'confirm' : task.status === 'done' ? 'done' : task.status === 'stopped' ? 'stopped' : 'failed', task.confirmTitle || task.label, lang);
+        const line = taskLine(task.status === 'confirm' ? 'confirm' : task.status === 'done' ? 'done' : task.status === 'stopped' ? 'stopped' : 'failed', task.confirmTitle || task.label, 'en');
         if (task.status === 'failed') toastError(line);
         else toast(line);
         if (task.status !== 'stopped') speakRef.current(line);
       }),
-    [locale],
+    [],
   );
 
   const openCard = () => {

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { EarOff, Menu, Settings2, Volume2, VolumeX, X } from 'lucide-react';
 import { api } from '../api';
 import { Go } from '../boards/views';
-import { useLocale, useT } from '../i18n';
+import { useT } from '../i18n';
 import { Icon } from '../icons';
 import { can, useSession } from '../session';
 import { navigate, toastError } from '../ui';
@@ -93,8 +93,7 @@ type Mode = 'idle' | 'tiles' | 'agent' | 'briefing';
 
 export function FocusPage() {
   const t = useT('focus');
-  const locale = useLocale();
-  const lang: 'de' | 'en' = locale === 'en' ? 'en' : 'de';
+  const lang = 'en' as const;
   const session = useSession();
   const loc = session.locationId;
   const c = useCompanion();
