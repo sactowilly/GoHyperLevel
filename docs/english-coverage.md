@@ -1194,3 +1194,7 @@ The current source-label audit found that appointments and activity records crea
 ## Continuation update (2026-12-09, stale local settings build)
 
 A browser review of `localhost:4706/app/agency/branding` found the old rendered label “Starter-Profil.” The current branch source and regression assertion both use “Starter profile”; this local instance is serving an older build. The intended review instance on port 4707 opened to its sign-in page, so its authenticated settings could not be rechecked in this pass. Rebuild/restart the local review image before treating the browser page as evidence for current source. No source change was needed for this finding.
+
+## Continuation update (2026-12-09, authenticated settings review)
+
+Signed into the local demo instance on port 4707 using the documented demo account and rechecked Agency → Branding. The rendered page shows “Starter profile,” the earlier German label does not appear, and a targeted scan of the visible page found no common German UI terms. This confirms the current build on this page only; port 4706 remains stale, and the broader runtime audit is still open.
