@@ -2,7 +2,7 @@
 
 **Settings → AI providers (BYOK)** (per sub-account) and **Agency → AI providers (BYOK)** (for all sub-accounts) are the one place where HyperLevel stores AI connections. Bring your own key for any text model – used by the [HyperLevel Agent](agent.md), the [AI Assistant](ai-assistant.md) (when routed, see below) and everything built on them – and for image, video and audio providers, which media modules use.
 
-- **Your own ChatGPT or Claude subscription** can be used instead of a key – personally, never shared: [Subscription sign-in](#subscription-sign-in-mit-chatgpt-anmelden-mit-claude-verbinden).
+- **Your own ChatGPT or Claude subscription** can be used instead of a key – personally, never shared: [Subscription sign-in](#subscription-sign-in).
 - Keys and extra headers are **sealed** (AES-256-GCM with the server secret) and **never sent back to the browser** – the page shows "…abcd" to people who may edit the connection and "••••" to everyone else.
 - Costs run on your account with the provider. HyperLevel logs calls and estimated costs per connection.
 - Any model id can always be typed in; where a provider has a model list, HyperLevel loads it live (cached 10 minutes).
@@ -131,6 +131,7 @@ Media connections only store the key, address and default models; the generation
 The other providers send ids only (Together, Groq, … state prices in their console). The cost estimate of a call uses, in this order: the prices typed into the connection (*Advanced*), the price the provider's list stated for that model (once the list was loaded in this server process), the preset's rough estimate. **Test connection** works for providers without a model list too: a 404 on `/models` is not an error, HyperLevel then checks with one tiny chat request.
 
 <a id="subscription-sign-in-mit-chatgpt-anmelden-mit-claude-verbinden"></a>
+<a id="subscription-sign-in"></a>
 
 ## Subscription sign-in (Sign in with ChatGPT, Connect Claude)
 

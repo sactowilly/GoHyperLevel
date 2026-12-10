@@ -172,7 +172,7 @@ Automatic runs act as the **agent's owner, limited to the agent's sub-account** 
 
 ## Use your ChatGPT or Claude subscription
 
-> **Legal note.** ChatGPT Plus/Pro and Claude Pro/Max are personal subscriptions. HyperLevel uses them only the official ways: **HyperLevel as a tool inside ChatGPT/Claude** (connector or Custom GPT), the **official CLIs on your own computer** (bridge), and – for ChatGPT on self-hosted installations only – OpenAI's own **"Sign in with ChatGPT" for open-source apps** (option D). For Claude, HyperLevel never receives, extracts or stores Claude.ai logins or OAuth tokens: Anthropic does not allow third-party apps to offer Claude sign-in. For automations, teams and clients use API keys (AI Providers). Sources and details: [docs/ai-providers.md](ai-providers.md#subscription-sign-in-mit-chatgpt-anmelden-mit-claude-verbinden).
+> **Legal note.** ChatGPT Plus/Pro and Claude Pro/Max are personal subscriptions. HyperLevel uses them only the official ways: **HyperLevel as a tool inside ChatGPT/Claude** (connector or Custom GPT), the **official CLIs on your own computer** (bridge), and – for ChatGPT on self-hosted installations only – OpenAI's own **"Sign in with ChatGPT" for open-source apps** (option D). For Claude, HyperLevel never receives, extracts or stores Claude.ai logins or OAuth tokens: Anthropic does not allow third-party apps to offer Claude sign-in. For automations, teams and clients use API keys (AI Providers). Sources and details: [docs/ai-providers.md](ai-providers.md#subscription-sign-in).
 
 ### A) In ChatGPT or Claude (recommended)
 
@@ -191,7 +191,7 @@ In ChatGPT: *Explore GPTs → Create → Configure → Create new action → Imp
 
 ### D) Sign in with ChatGPT (direct, personal)
 
-**Settings → AI Providers → With your subscription → Sign in with ChatGPT**: you sign in at OpenAI (their official flow for open-source apps) and paste the address the browser lands on; HyperLevel keeps the tokens sealed for you alone and refreshes them. Then pick **"My ChatGPT subscription"** in the chat's model picker. It works only in your own browser chat (never for custom agents, automatic runs, workflows or other people), shows "Your ChatGPT subscription · Usage ↗" while it is in use, counts on your ChatGPT plan's limits, and an agency admin can switch it off. Not available on an installation run as a hosted service until OpenAI has approved it. Details: [docs/ai-providers.md](ai-providers.md#subscription-sign-in-mit-chatgpt-anmelden-mit-claude-verbinden).
+**Settings → AI Providers → With your subscription → Sign in with ChatGPT**: you sign in at OpenAI (their official flow for open-source apps) and paste the address the browser lands on; HyperLevel keeps the tokens sealed for you alone and refreshes them. Then pick **"My ChatGPT subscription"** in the chat's model picker. It works only in your own browser chat (never for custom agents, automatic runs, workflows or other people), shows "Your ChatGPT subscription · Usage ↗" while it is in use, counts on your ChatGPT plan's limits, and an agency admin can switch it off. Not available on an installation run as a hosted service until OpenAI has approved it. Details: [docs/ai-providers.md](ai-providers.md#subscription-sign-in).
 
 ### C) Local bridge (experimental)
 

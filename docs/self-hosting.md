@@ -73,7 +73,7 @@ All variables are optional except `PGHL_BASE_URL`; much of it can also be set in
 | `PGHL_OPENAI_API_KEY` | Optional: OpenAI key for the AI assistant of every sub-account that uses OpenAI without its own or an agency key ([docs/ai-assistant.md](ai-assistant.md#ai-provider-anthropic-or-openai)) |
 | `PGHL_COMPOSIO_API_KEY` | Optional: the agency's Composio key instead of *Agency → Integrations → Setup* ([docs/connectors.md](connectors.md)) |
 | `PGHL_GENMEDIA_MAX_IMAGE_MB`, `PGHL_GENMEDIA_MAX_VIDEO_MB`, `PGHL_GENMEDIA_MAX_AUDIO_MB`, `PGHL_GENMEDIA_TIMEOUT_MIN` | AI Studio: the largest result that is stored (default 30 / 200 / 60 MB) and after how many minutes a job gives up (default 15 / 20 / 45 per kind) – [docs/genmedia.md](genmedia.md) |
-| `PGHL_SUBSCRIPTION_SIGNIN=off`, `PGHL_HOSTED=1`, `PGHL_CHATGPT_SIGNIN_APPROVED=1` | Subscription sign-in (“Sign in with ChatGPT”): turn it off completely · this installation is run as a hosted/paid service for others (sign-in off until OpenAI has approved) · OpenAI has approved ([docs/ai-providers.md](ai-providers.md#subscription-sign-in-mit-chatgpt-anmelden-mit-claude-verbinden)) |
+| `PGHL_SUBSCRIPTION_SIGNIN=off`, `PGHL_HOSTED=1`, `PGHL_CHATGPT_SIGNIN_APPROVED=1` | Subscription sign-in (“Sign in with ChatGPT”): turn it off completely · this installation is run as a hosted/paid service for others (sign-in off until OpenAI has approved) · OpenAI has approved ([docs/ai-providers.md](ai-providers.md#subscription-sign-in)) |
 
 ### Integrations
 

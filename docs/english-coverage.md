@@ -1222,3 +1222,7 @@ Visually reviewed eight assets: the docs-site dashboard, inbox, pipeline, and wo
 ## Continuation update (2026-12-09, operational documentation wording)
 
 The documentation candidate review found two German strings in English operational guides: the sample Android release changelog “Neue Widgets” and a mailbox-settings phrase, “Alles neu einlesen.” Both now use English wording (“New widgets” and “Re-read all mail”). These were documentation-only corrections and do not change app behavior. The documentation check passes; the broader source and visual audits remain incomplete.
+
+## Continuation update (2026-12-09, English documentation anchors)
+
+Added an English `subscription-sign-in` fragment, updated current internal links to use it, and added an English `errors-and-wishes` fragment. Existing English section headings already provide `for-developers` and `how-counting-works` fragments. Kept the former German subscription and bug-report fragments, plus older developer and attribution aliases, so bookmarks continue to resolve. The docs link and anchor checker passes; broader source and visual audits remain incomplete.

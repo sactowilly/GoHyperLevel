@@ -138,6 +138,7 @@ Public: support mailbox `POST /hooks/:locationId/support-email?key=…` (`{from,
 Events: `ticket.created`, `ticket.status_changed`, `ticket.assigned`, `sla.warning`, `sla.breached` (all with `ticketId`, `ticket` and `contactId`, details in [docs/helpdesk.md](helpdesk.md#api-mcp--events)), `csat.received`, `nps.received`, `health_score.dropped`. Workflow actions: `ticket_create` `{subject, description, priority, category, team_id, owner_id, pipeline_id}`, `ticket_update` `{status, priority (also raise), team_id, owner_id (also round_robin, __none), note, tags, notify_owner}`.
 
 <a id="fehler--wünsche"></a>
+<a id="errors-and-wishes"></a>
 ### Bug reports & wishes
 
 Bug reports, questions, wish list and automatic error capture ([docs/bug-reports.md](bug-reports.md)). Available to every signed-in user (session; not tied to an area); responses contain only your own reports and public wish data. Status object: `{key: neu\|bestaetigt\|in_arbeit\|behoben\|ausgeliefert\|abgelehnt\|duplikat, board (wishes: idea\|planned\|in_progress\|done\|declined), label, tone, done}` – the `key` values mean new, confirmed, in progress, fixed, shipped, declined and duplicate.
