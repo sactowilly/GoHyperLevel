@@ -1240,3 +1240,7 @@ Removed locale-based German branches from Focus and the companion settings and r
 ## Continuation update (2026-12-09, website template candidate review)
 
 Reviewed the highest-ranked website and funnel template candidates. The German-looking template categories and page slugs are stable API/route identifiers; the gallery renders the separate English `category_label`, and the actual template names, descriptions, page copy, and legal placeholders are English. Kept those identifiers intact. `tests/english-site-kit.test.ts` passed (3/3), and `tests/site-templates.test.ts` passed (10/10), including rendering every template page and checking accessibility. The broad heuristic queue still needs review.
+
+## Continuation update (2026-12-09, forms and generated starter copy)
+
+Reviewed the form gallery, generated form fields, email starters, and legal-page copy. Their customer-facing labels and default copy are English; German-looking field names, route slugs, and stored keys remain compatibility identifiers. Fixed four obsolete German expectations in `tests/forms-depth.test.ts` so it checks the English date rendering and validation text. Verification passed: `tests/forms-depth.test.ts` (22/22), `tests/form-logic.test.ts` (35/35), and `tests/english-starter-templates.test.ts` (6/6). The larger repository-wide source and visual audit remains incomplete.

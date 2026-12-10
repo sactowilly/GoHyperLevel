@@ -105,7 +105,7 @@ describe('field types and checks at save', () => {
     const r = await submit(form.id, ok);
     expect(r.status).toBe(200);
     const [row] = await subs(form.id);
-    expect(row.data).toMatchObject({ Vorname: 'Anna', Sterne: '4', NPS: '9', Skala: '5', Zeitraum: '01.10.2026 – 05.10.2026', Reihenfolge: ['C', 'A', 'B'], Bild: 'Zwei', Anzahl: '3' });
+    expect(row.data).toMatchObject({ Vorname: 'Anna', Sterne: '4', NPS: '9', Skala: '5', Zeitraum: '10/01/2026 – 10/05/2026', Reihenfolge: ['C', 'A', 'B'], Bild: 'Zwei', Anzahl: '3' });
     expect(row.data.Unterschrift).toMatch(/\/api\/form-files\/[A-Za-z0-9]+\?locationId=/);
     const link = new URL(row.data.Unterschrift);
     const file = await t.api.raw(link.pathname + link.search, { headers: { cookie: t.api.cookie, 'x-pghl': '1' } });
@@ -121,8 +121,8 @@ describe('field types and checks at save', () => {
     const text = (id: string, extra: any = {}) => ({ id, type: 'text', label: id, name: id, ...extra });
     expect((await base([text('a', { jumps: [{ op: 'eq', value: 'x', goto: 'gibtsnicht' }] })])).data.error).toMatch(/jump target/);
     expect((await base([text('a'), text('b', { jumps: [{ op: 'filled', goto: 'a' }] })])).data.error).toMatch(/only go forwards/);
-    expect((await base([{ id: 'p', type: 'calculator', label: 'Preis', name: 'preis', formula: 'menge * 2' }])).data.error).toMatch(/Variable „menge“ gibt es nicht/);
-    expect((await base([text('a')], { mode: 'typeform', variables: [{ name: 'x', formula: '1 +' }] })).data.error).toMatch(/endet unerwartet/);
+    expect((await base([{ id: 'p', type: 'calculator', label: 'Preis', name: 'preis', formula: 'menge * 2' }])).data.error).toMatch(/Unknown variable “menge”/);
+    expect((await base([text('a')], { mode: 'typeform', variables: [{ name: 'x', formula: '1 +' }] })).data.error).toMatch(/Formula ends unexpectedly/);
     expect((await base([text('a')], { mode: 'typeform', endings: [{ var: 'unbekannt', title: 'x' }] })).data.error).toMatch(/variable “unbekannt” does not exist/);
     expect((await base([{ id: 'z', type: 'payment', label: 'Z', name: 'z', product_id: 'fremd' }])).data.error).toMatch(/Product not found/);
     const good = await base([text('a', { jumps: [{ op: 'eq', value: 'x', goto: 'c' }] }), text('b'), text('c')]);
@@ -132,7 +132,7 @@ describe('field types and checks at save', () => {
     expect(calc.status).toBe(200);
     const drop = await t.api.patch(`/api/forms/${calc.data.id}`, { fields: [{ id: 'c', type: 'calculator', label: 'C', name: 'c', formula: 'n * 2' }] });
     expect(drop.status).toBe(400);
-    expect(drop.data.error).toMatch(/Variable „n“/);
+    expect(drop.data.error).toMatch(/Unknown variable “n”/);
     const back = await base([text('a'), text('b', { jumps: [{ op: 'filled', goto: 'c' }] }), text('c')], { mode: 'typeform' });
     expect(back.status).toBe(200);
     const mode = await t.api.patch(`/api/forms/${back.data.id}`, { settings: { mode: 'classic' } });
