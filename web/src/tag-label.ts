@@ -15,6 +15,8 @@ const BUILT_IN_TAG_LABELS: Record<string, string> = {
   'partner:agentur': 'Agency partner',
   presse: 'Press',
   'GoHigh-Nutzer': 'HyperLevel user',
+  'termin-vereinbart': 'Appointment scheduled',
+  'falsche-nummer': 'Wrong number',
 };
 
 /** Show English for built-in tags while leaving their stored identifiers unchanged. */

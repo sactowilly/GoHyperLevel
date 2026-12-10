@@ -3,7 +3,7 @@ import { pinClock, startTestApp, unpinClock } from './helpers.js';
 import type { AppEvent } from '../server/core/events.js';
 import { requiredPermission } from '../server/core/permissions.js';
 import { client } from './security-fixtures.js';
-import { DEFAULT_DIALER, applyDisposition, callingWindow, cleanDialerSettings, dialVerdict, pickNext, type QueueItem, type Window } from '../server/services/dialer.js';
+import { DEFAULT_DIALER, applyDisposition, callingWindow, cleanDialerSettings, dialVerdict, pickNext, withDialerDefaults, type QueueItem, type Window } from '../server/services/dialer.js';
 
 const SID = `AC${'0'.repeat(31)}1`;
 const TOKEN = 'f'.repeat(32);
@@ -48,6 +48,29 @@ describe('calling window (pure)', () => {
     expect(callingWindow({ ...s, holiday_state: 'BE' }, TZ, new Date('2026-06-04T09:00:00Z')).open).toBe(true);
     // With holidays switched off only the weekday rule counts (25 Dec 2026 is a Friday).
     expect(callingWindow({ ...s, skip_holidays: false }, TZ, new Date('2026-12-25T09:00:00Z')).open).toBe(true);
+  });
+});
+
+describe('dialer settings language', () => {
+  it('migrates legacy outcome labels to English while preserving their keys', () => {
+    const legacyLabels: Record<string, string> = {
+      interested: 'Interessiert',
+      booked: 'Termin vereinbart',
+      callback: 'Rückruf vereinbart',
+      no_answer: 'Nicht erreicht',
+      busy: 'Besetzt',
+      voicemail: 'Mailbox, nichts hinterlassen',
+      voicemail_drop: 'Nachricht auf der Mailbox hinterlassen',
+      wrong_number: 'Falsche Nummer',
+      not_interested: 'Kein Interesse',
+      do_not_call: 'Nicht mehr anrufen',
+    };
+    const migrated = withDialerDefaults({
+      dispositions: DEFAULT_DIALER.dispositions.map((d) => ({ ...d, label: legacyLabels[d.key], ...(d.key === 'booked' ? { tag: 'termin-vereinbart' } : d.key === 'wrong_number' ? { tag: 'falsche-nummer' } : {}) })),
+    });
+    expect(migrated.dispositions.map((d) => d.key)).toEqual(DEFAULT_DIALER.dispositions.map((d) => d.key));
+    expect(migrated.dispositions.map((d) => d.label)).toEqual(DEFAULT_DIALER.dispositions.map((d) => d.label));
+    expect(migrated.dispositions.map((d) => d.tag)).toEqual(DEFAULT_DIALER.dispositions.map((d) => d.tag));
   });
 });
 

@@ -74,12 +74,21 @@ export const withDialerDefaults = (stored: Partial<DialerSettings> | null | unde
   dispositions: Array.isArray(stored?.dispositions) && stored!.dispositions.length
     ? stored!.dispositions.map((d) => {
         const english = DEFAULT_DISPOSITIONS.find((base) => base.key === d.key);
-        const oldLabels: Record<string, string> = {
-          interested: 'Interested', booked: 'Appointment booked', callback: 'Callback requested', no_answer: 'No answer',
-          voicemail: 'Mailbox, nichts hinterlassen', voicemail_drop: 'Nachricht auf der Mailbox hinterlassen', wrong_number: 'Falsche Nummer',
-          not_interested: 'Kein Interesse', do_not_call: 'Nicht mehr anrufen',
+        const oldDefaults: Record<string, { labels: string[]; tag?: string }> = {
+          interested: { labels: ['Interested', 'Interessiert'] },
+          booked: { labels: ['Appointment booked', 'Termin vereinbart'], tag: 'termin-vereinbart' },
+          callback: { labels: ['Callback requested', 'Rückruf vereinbart'] },
+          no_answer: { labels: ['No answer', 'Nicht erreicht'] },
+          busy: { labels: ['Busy', 'Besetzt'] },
+          voicemail: { labels: ['Mailbox, nichts hinterlassen'] },
+          voicemail_drop: { labels: ['Nachricht auf der Mailbox hinterlassen'] },
+          wrong_number: { labels: ['Falsche Nummer'], tag: 'falsche-nummer' },
+          not_interested: { labels: ['Kein Interesse'] },
+          do_not_call: { labels: ['Nicht mehr anrufen'] },
         };
-        return english && d.label === oldLabels[d.key] ? { ...d, label: english.label } : d;
+        const legacy = oldDefaults[d.key];
+        if (!english || !legacy || !legacy.labels.includes(d.label)) return d;
+        return { ...d, label: english.label, ...(legacy.tag && d.tag === legacy.tag ? { tag: english.tag } : {}) };
       })
     : DEFAULT_DISPOSITIONS,
 });

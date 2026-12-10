@@ -33,4 +33,9 @@ describe('tagLabel', () => {
   it('shows an English label for the legacy app-feedback contact tag', () => {
     expect(tagLabel('GoHigh-Nutzer')).toBe('HyperLevel user');
   });
+
+  it('shows English labels for legacy dialer tags without changing their stored names', () => {
+    expect(tagLabel('termin-vereinbart')).toBe('Appointment scheduled');
+    expect(tagLabel('falsche-nummer')).toBe('Wrong number');
+  });
 });
