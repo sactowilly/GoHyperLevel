@@ -101,7 +101,7 @@ sub-account's CRM data), but only the owner can change it at the provider.
 *Settings* on the mailbox card: name, signature, **sync window** (30 days to a year, default 90), the **folder /
 label picker**, sender filter (all senders, or only contacts that already exist), skipping Gmail's Promotions and Social
 categories, whether new inbound mail may start workflows, **Track opens and clicks** (off by default – see below), the
-routing rules, push status, and *Alles neu einlesen*.
+routing rules, push status, and *Re-read all mail*.
 Changing the folders or enlarging the window triggers a fresh read (known mail is recognised; nothing is duplicated).
 
 - Gmail: system labels *Inbox, Sent, Drafts*, your own labels, and *All Mail* (everything except Spam and

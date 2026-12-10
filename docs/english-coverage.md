@@ -1218,3 +1218,7 @@ Visually reviewed 31 more still images: all 13 Android widget previews; calendar
 ## Continuation update (2026-12-09, docs and workflow screenshot batch)
 
 Visually reviewed eight assets: the docs-site dashboard, inbox, pipeline, and workflow screenshots; the docs-site Open Graph card; the public workflow screenshot; and the invoices and team-chat screenshots. The interface labels and copy in seven assets are English. The team-chat screenshot still shows the demo organization name “Nordlicht Digital,” although the current demo seed uses “Northern Lights Digital.” The screenshot script could not be run in this environment because its Playwright package is unavailable and npm is not installed, so that checked-in image remains a known German sample. This visual review remains partial; 100% English coverage is not certified.
+
+## Continuation update (2026-12-09, operational documentation wording)
+
+The documentation candidate review found two German strings in English operational guides: the sample Android release changelog “Neue Widgets” and a mailbox-settings phrase, “Alles neu einlesen.” Both now use English wording (“New widgets” and “Re-read all mail”). These were documentation-only corrections and do not change app behavior. The documentation check passes; the broader source and visual audits remain incomplete.
