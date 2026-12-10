@@ -1202,3 +1202,7 @@ Signed into the local demo instance on port 4707 using the documented demo accou
 ## Continuation update (2026-12-09, documentation screenshot review)
 
 Visually reviewed 25 still images: the workflow and theme examples, inbox landing screenshot, Wiki, funnel builder, agency, mobile, courses, Canvas Agent, AI effort, Jarvis focus, and Workshop build, policy, model-gate, plugin, publish, version, and chat screenshots (including dark and phone variants). The UI labels and sample copy are English. A model-gate workspace label that looked German at full-page scale reads “Northern Lights Digi…” when zoomed; the stored screenshot is already correct and required no edit. Sampled nine evenly spaced frames from the 162-frame `docs/assets/tour.gif`; the captured interface text was English in those frames, but the animation has not been inspected frame by frame. The visual queue remains incomplete.
+
+## Continuation update (2026-12-09, dark dashboard screenshot)
+
+The visual review caught a stale demo organization name, “Nordlicht Digital,” in `docs/assets/dashboard-dark.png`; the current seed data and English-mode UI use “Northern Lights Digital.” Regenerated the screenshot through `scripts/screenshots.mjs` from a freshly seeded, disposable instance and replaced only the dark dashboard asset. Re-opened the checked-in image to verify the English name and interface labels. This closes one image finding; the remaining visual queue, exhaustive page-by-page runtime audit, and dynamically imported/generated user content still need review.
