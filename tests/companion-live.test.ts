@@ -573,6 +573,7 @@ describe('Jarvis live in the app', () => {
     ws.binaryType = 'arraybuffer';
     ws.onmessage = (ev) => (typeof ev.data === 'string' ? got.push(JSON.parse(ev.data)) : bins.push(new Uint8Array(ev.data as ArrayBuffer)));
     await waitFor(() => got.some((m) => m.type === 'ready'));
+    expect(live.setups.at(-1).generationConfig.speechConfig.languageCode).toBe('en-GB');
     expect(live.setups.at(-1).systemInstruction.parts[0].text).toMatch(/A spoken "yes" is not confirmation/);
     expect(live.setups.at(-1).tools[0].functionDeclarations.map((f: any) => f.name)).toEqual(['hyperlevel_agent', 'end_conversation']);
     ws.send(new Uint8Array([0, 1, 0, 1]));

@@ -602,7 +602,6 @@ export const companionLiveModule: Module = {
     const runLive = async (ws: ServerWs, u: User, loc: string, conn: any) => {
       liveCount.set(u.id, (liveCount.get(u.id) ?? 0) + 1);
       const p = cmp().prefsOf(u.id, loc);
-      const lang = cmp().langOf(u);
       const name = cmp().nameOf(p, u, loc);
       const send = (o: Record<string, unknown>) => ws.send(JSON.stringify(o));
       let ended = false;
@@ -630,7 +629,7 @@ export const companionLiveModule: Module = {
       const session = new GeminiLiveSession({
         url: liveUrl(conn.apiKey, base),
         ws: make,
-        setup: setupMessage({ model: liveModel(conn.model), voice: DEFAULT_LIVE_VOICE, language: lang === 'en' ? 'en-GB' : 'de-DE', system, tools: TOOLS }),
+        setup: setupMessage({ model: liveModel(conn.model), voice: DEFAULT_LIVE_VOICE, language: 'en-GB', system, tools: TOOLS }),
         timeoutMs: Number(app.services.companionLiveTimeoutMs ?? 8000),
         onEvent: (e) => {
           if (e.type === 'audio') ws.send(new Uint8Array(e.pcm));
