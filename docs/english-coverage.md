@@ -1210,3 +1210,7 @@ The visual review caught a stale demo organization name, “Nordlicht Digital,�
 ## Continuation update (2026-12-09, Android feedback and Focus output)
 
 Traced Android feedback candidates reported by the whole-repository scan. Legacy status and area keys (such as `neu`, `Umsatz`, and `Sonstiges`) are API values; the Android dropdown and cards map them to English labels. The Focus rules and companion briefing also retain German source branches, but the fork selects English at runtime, including when a legacy `lang: "de"` is supplied. `tests/focus.test.ts` passed (27/27), and `tests/companion.test.ts` passed (21/21), including the English-output and saved-German-preference cases. This classifies these findings without clearing the remaining source or visual review queues.
+
+## Continuation update (2026-12-09, Android and landing visual batch)
+
+Visually reviewed 31 more still images: all 13 Android widget previews; calendar and contact-list screenshots; Marketplace gallery, detail, phone, and dark screenshots; seven public landing screenshots (Academy, funnel, Focus/Jarvis, pipeline, themes, XR, and inbox); and five Open Graph cards. The interface labels and visible sample copy in this batch are English. The public documentation site had a stale mirrored copy of `dashboard-dark.png` showing “Nordlicht Digital”; synchronized it from the regenerated English image. A SHA-256 comparison now confirms all paired files between `docs/assets/` and `docs-site/public/assets/` match. The repository's visual review queue remains incomplete.
