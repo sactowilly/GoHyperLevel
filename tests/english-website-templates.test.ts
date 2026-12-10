@@ -5,7 +5,7 @@ import { cleanBlocks } from '../server/services/site-layout.js';
 import { renderPage } from '../server/services/site-render.js';
 import type { SiteTemplate } from '../server/services/site-templates-kit.js';
 import { SITE_TEMPLATES } from '../server/services/site-templates-sites.js';
-import { CATEGORY_LABELS, settingsOf, wireBlocks } from '../server/services/site-templates.js';
+import { CATEGORY_LABELS, settingsOf, templateMeta, wireBlocks } from '../server/services/site-templates.js';
 
 const wiring = (template: SiteTemplate) => ({
   firma: 'Example Studio', form_id: 'form-id', calendar_slug: 'calendar-slug', product_id: 'product-id',
@@ -46,6 +46,7 @@ describe('English starter websites', () => {
       const w = wiring(template);
       const pageIds = new Set(w.pages.values());
       expect(CATEGORY_LABELS[template.category], template.id).toBeTruthy();
+      expect(templateMeta(template).category_label, template.id).toBe(CATEGORY_LABELS[template.category]);
       expect(pageIds.size, template.id).toBe(template.pages.length);
       for (const page of template.pages) {
         const blocks = wireBlocks(page.blocks as Block[], w);
