@@ -477,7 +477,7 @@ function FlagModal({ flag, data, onClose, onDone }: { flag?: Flag; data: FlagDat
     >
       {!flag && (
         <Field label="Name" hint="a–z, 0–9, Punkt, Unterstrich, Bindestrich">
-          <Input value={name} onChange={setName} placeholder="core.mein-feature" />
+          <Input value={name} onChange={setName} placeholder="core.my-feature" />
         </Field>
       )}
       <Field label="Description">

@@ -98,7 +98,7 @@ function PageForm({ group, data, onSaved }: { group: any; data: any; onSaved: ()
       <Sec title="Page" lead="This is the page prospective members see without signing in. It includes a cover image or video, description, prices, and a join form.">
         <Check checked={f.enabled} onChange={(v) => set({ enabled: v })} label="Public page is available" />
         <Field label="Address" hint="Use lowercase letters, numbers, and hyphens only.">
-          <Input value={f.slug} onChange={(v) => set({ slug: v })} placeholder="mein-club" />
+          <Input value={f.slug} onChange={(v) => set({ slug: v })} placeholder="my-club" />
         </Field>
         {p && f.enabled && <CopyField value={url} label="Page link" />}
         <Field label="Short description (one line)">

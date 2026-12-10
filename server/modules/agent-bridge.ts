@@ -151,7 +151,7 @@ export const agentBridgeModule: Module = {
       if (!user) throw new HttpError(401, "Account not found");
       const clis = (Array.isArray(ctx.body?.clis) ? ctx.body.clis : []).map(String).filter((c: string) => ['codex', 'claude'].includes(c));
       const tok = `${DEVICE_PREFIX}${token(32)}`;
-      const d = { id: id(), user_id: row.user_id, location_id: row.location_id, name: str(ctx.body?.name, 'Name', { max: 80 }) || 'Mein Rechner', cli: clis[0] ?? '', clis: JSON.stringify(clis), version: str(ctx.body?.version, 'Version', { max: 20 }), token_hash: sha256(tok), prefix: tok.slice(0, 12), created_at: now(), last_seen_at: now() };
+      const d = { id: id(), user_id: row.user_id, location_id: row.location_id, name: str(ctx.body?.name, 'Name', { max: 80 }) || 'My computer', cli: clis[0] ?? '', clis: JSON.stringify(clis), version: str(ctx.body?.version, 'Version', { max: 20 }), token_hash: sha256(tok), prefix: tok.slice(0, 12), created_at: now(), last_seen_at: now() };
       db.insert('agent_bridge_devices', d);
       return { token: tok, device_id: d.id, user: user.name, location: app.location(row.location_id)?.name ?? '', cli: d.cli };
     });

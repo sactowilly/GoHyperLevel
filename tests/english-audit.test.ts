@@ -44,7 +44,7 @@ describe('repository English audit', () => {
       'export function Page() {',
       "  const translate = useT('core'), alias = translate, secondAlias = alias;",
       '  // Deutsche Erläuterung im Quellcode.',
-      "  return <p title='Passwort' data-confirm='Jetzt löschen?'>{secondAlias('Speichern')}<h2>Quizze</h2><b>Anmelden</b><Field label='Punkte' hint='3 Pkt.' />{'Speichern'}</p>;",
+      "  return <p title='Passwort' data-confirm='Jetzt löschen?'>{secondAlias('Speichern')}<h2>Quizze</h2><b>Anmelden</b><Field label='Punkte' hint='3 Pkt.' />{'Speichern'}<a>Meine Plugins</a></p>;",
       '}',
     ].join('\n'));
     write(root, 'web/src/i18n/en/core.ts', "export default { 'Speichern': 'Save', 'Willkommen': 'Bitte anmelden', 'Play audio': 'Listen', 'Antwort': 'Response' };");
@@ -126,6 +126,7 @@ describe('repository English audit', () => {
       expect.objectContaining({ line: 5, text: 'Punkte' }),
       expect.objectContaining({ line: 5, text: '3 Pkt.' }),
       expect.objectContaining({ line: 5, text: 'Speichern' }),
+      expect.objectContaining({ line: 5, text: 'Meine Plugins' }),
     ]));
     expect(findings(file, 'comments')).toEqual([
       expect.objectContaining({ line: 4, text: expect.stringContaining('Erläuterung') }),

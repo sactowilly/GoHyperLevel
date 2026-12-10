@@ -164,7 +164,7 @@ function AddToDashboard({ cfg, title, onClose, preset }: { cfg: Config; title: s
   const t = useT('reports');
   const [list, setList] = useState<any[]>();
   const [target, setTarget] = useState(preset ?? '');
-  const [name, setName] = useState('Mein Dashboard');
+  const [name, setName] = useState('My dashboard');
   useEffect(() => {
     void api.get('/api/reports/dashboards').then((r) => {
       const mine = r.dashboards.filter((d: any) => d.can_edit);

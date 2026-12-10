@@ -26,7 +26,7 @@ export function WerkstattPage() {
   const tab = !a ? 'builds' : TABS.includes(a) ? a : 'build';
   const tabs: [string, string][] = [
     ['builds', 'Builds'],
-    ['plugins', 'Meine Plugins'],
+    ['plugins', 'My plugins'],
     ...(admin ? ([['approvals', me.data?.pending_approvals ? `Approvals (${me.data.pending_approvals})` : "Approvals"], ['agency', 'All plugins'], ['policy', 'Policies'], ['flags', 'Features'], ['core', 'Core features']] as [string, string][]) : []),
   ];
   return (

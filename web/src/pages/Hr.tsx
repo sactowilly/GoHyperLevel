@@ -232,7 +232,7 @@ function MyArea({ me, onChange }: { me: any; onChange: () => void }) {
         <div className="row" style={{ marginTop: 14 }}>
           {!!(lists.data ?? []).length && (
             <div className="card grow" data-tour="hr-my-checklists">
-              <h2>Meine Checklisten</h2>
+              <h2>My checklists</h2>
               {(lists.data as any[]).map((c) => (
                 <MyChecklist key={c.id} c={c} onChange={() => void lists.reload()} />
               ))}
@@ -240,7 +240,7 @@ function MyArea({ me, onChange }: { me: any; onChange: () => void }) {
           )}
           {!!(docs.data ?? []).length && (
             <div className="card grow" data-tour="hr-my-docs">
-              <h2>Meine Unterlagen</h2>
+              <h2>My documents</h2>
               <div className="bo-scroll"><table className="t">
                 <tbody>
                   {(docs.data as any[]).map((x) => (

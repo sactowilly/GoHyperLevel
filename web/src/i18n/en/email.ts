@@ -3,8 +3,8 @@ import type { Catalog } from '../registry';
 /**
  * English – the drag-and-drop email designer (pages/EmailBuilder.tsx): palette, canvas, block and section settings, preview,
  * test mail, saved sections, starter templates. Also the default texts of new blocks and the design check, which come from the
- * shared renderer (server/services/email-render.ts) in German, and the names of the starter templates
- * (server/services/email-starters.ts – their content stays German).
+ * shared renderer (server/services/email-render.ts) and the English starter templates
+ * (server/services/email-starters.ts).
  */
 export default {
   'E-Mail-Designer': 'Email designer',
