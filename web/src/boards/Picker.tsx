@@ -54,7 +54,7 @@ export function Picker({ catalogue, onPick, onClose, full }: { catalogue: Catalo
                 }
               }}
               placeholder="Search: revenue, tasks, pipeline, calendar …"
-              aria-label="Widgets durchsuchen"
+              aria-label="Search widgets"
             />
           </label>
           <div className="chips" role="group" aria-label="Category">

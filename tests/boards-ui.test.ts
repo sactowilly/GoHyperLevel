@@ -44,7 +44,7 @@ describe('pixels of the grid', () => {
     expect(colWidth(400, 'sm')).toBe(400);
   });
 
-  it('describes a cell for screen readers in German', () => {
+  it('describes a cell for screen readers in English', () => {
     expect(describeCell({ x: 2, y: 1, w: 4, h: 3 }, 'lg')).toBe('Column 3, row 2, 4 columns wide, 3 rows high');
     expect(describeCell({ x: 0, y: 4, w: 1, h: 2 }, 'sm')).toBe('Slot 5');
   });
@@ -181,5 +181,20 @@ describe('web/src/boards/boards.css', () => {
     const reduced = css.slice(css.indexOf('prefers-reduced-motion'));
     expect(reduced).toMatch(/\.bd-cell[^{]*\{[^}]*transition: none/);
     expect(reduced).toMatch(/animation: none/);
+  });
+});
+
+describe('English-only board accessibility and notices', () => {
+  it('uses English labels for widget search, task checkboxes, and removal feedback', () => {
+    const picker = readFileSync(new URL('../web/src/boards/Picker.tsx', import.meta.url), 'utf8');
+    const views = readFileSync(new URL('../web/src/boards/views.tsx', import.meta.url), 'utf8');
+    const boardView = readFileSync(new URL('../web/src/boards/BoardView.tsx', import.meta.url), 'utf8');
+
+    expect(picker).toContain('aria-label="Search widgets"');
+    expect(picker).not.toContain('Widgets durchsuchen');
+    expect(views).toContain('as complete');
+    expect(views).not.toContain('erledigt');
+    expect(boardView).toContain('removed`');
+    expect(boardView).not.toContain('entfernt`');
   });
 });

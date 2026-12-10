@@ -80,7 +80,7 @@ function Check({ row }: { row: ListRow }) {
       className="bd-check"
       checked={done}
       disabled={busy}
-      aria-label={`„${row.title}“ erledigt`}
+      aria-label={`Mark “${row.title}” as complete`}
       onChange={async (e) => {
         const next = e.target.checked;
         setDone(next);

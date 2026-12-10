@@ -68,6 +68,25 @@ describe('English onboarding tours', () => {
     expect(checklist.keywords).not.toMatch(/ü|ä|ö|ß|\b(über|übergabe|checkliste|fertig)\b/i);
   });
 
+  it('keeps every missing-target explanation in English', () => {
+    const germanText = /[äöüß]|\b(?:die|der|das|kein\w*|nicht|ist|sind|und|wird|werden|bitte|zu|aus)\b/i;
+    for (const tour of TOURS) {
+      for (const step of tour.steps) {
+        if (step.missing) expect(step.missing, `${tour.id}: ${step.title}`).not.toMatch(germanText);
+      }
+    }
+  });
+
+  it('keeps visible tour titles and instructions in English while allowing German search keywords', () => {
+    const germanText = /[äöüß]|\b(?:die|der|das|kein\w*|nicht|ist|sind|und|wird|werden|bitte|zu|aus)\b/i;
+    const findings: string[] = [];
+    for (const tour of TOURS) {
+      const visible = [tour.title, tour.summary, ...tour.steps.flatMap((step) => [step.title, step.text, step.do, step.missing])];
+      for (const text of visible) if (text && germanText.test(text)) findings.push(`${tour.id}: ${text}`);
+    }
+    expect(findings).toEqual([]);
+  });
+
   it('opens legacy tour document links at headings in the English pages', async () => {
     vi.stubGlobal('localStorage', { getItem: () => null });
     const { englishDocAnchor } = await import('../web/src/tour/docs');

@@ -182,7 +182,7 @@ export function BoardView({ id }: { id: string }) {
   const remove = async (w: Widget) => {
     setSettings(null);
     const next = await patch([{ op: 'remove', id: w.id }], (b) => ({ ...b, spec: { ...b.spec, widgets: b.spec.widgets.filter((x) => x.id !== w.id) } }));
-    if (next) setSnack({ text: `„${titleOf(w)}“ entfernt`, n: Date.now() });
+    if (next) setSnack({ text: `“${titleOf(w)}” removed`, n: Date.now() });
   };
   const toggleHome = async (on: boolean) => {
     try {
@@ -339,7 +339,7 @@ export function BoardView({ id }: { id: string }) {
               <div className="chips bd-wishes">
                 {WISHES.map((w) => (
                   <button key={w} type="button" className="chip" onClick={() => setWish({ text: w, n: Date.now() })}>
-                    „{w}“
+                    “{w}”
                   </button>
                 ))}
               </div>

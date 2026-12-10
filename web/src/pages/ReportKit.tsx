@@ -340,7 +340,7 @@ export async function downloadCsv(name: string, query: Query, scope: string) {
   const t = tr('reports');
   if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error ?? t('Fehler {status}', { status: r.status }));
   // Share sheet in the installed iPhone/iPad app (nowhere to "download" to there), a normal download elsewhere.
-  await saveBlob(await r.blob(), `${name.replace(/[^\wäöüÄÖÜß-]+/g, '-') || 'bericht'}.csv`);
+  await saveBlob(await r.blob(), `${name.replace(/[^\wäöüÄÖÜß-]+/g, '-') || 'report'}.csv`);
 }
 
 /** Where a new widget goes: below everything else. */
