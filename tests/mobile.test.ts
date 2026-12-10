@@ -443,6 +443,8 @@ describe('APK distribution & App Links', () => {
   });
 
   it('shows a branded English download page with an inline QR code', async () => {
+    const pageApk = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), randomBytes(1020)]);
+    expect((await put(pageApk, { 'x-version-code': '3', 'x-version-name': '1.0.0' })).status).toBe(200);
     await t.api.patch('/api/agency/branding', { name: 'HyperLevel', color: '#0f766e' });
     const r = await t.api.raw('/android');
     const page = await r.text();
@@ -451,6 +453,8 @@ describe('APK distribution & App Links', () => {
     expect(page).toContain('Version 1.0.0 (3)');
     expect(page).toContain('<svg');
     expect(page).toContain('href="/downloads/hyperlevel.apk"');
+    expect(page).toContain('>Download app</a>');
+    expect(page).not.toContain('App herunterladen');
     // the brand mark is the app icon unless the agency uploaded its own logo – never a bare letter
     expect(page).toMatch(/<img src="\/icon\.svg"/);
     expect(page).toContain('Allow apps from this source');

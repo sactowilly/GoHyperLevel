@@ -12,7 +12,7 @@ import { getBranding } from './agency.js';
 /**
  * Distribution of the native Android app (outside the Play Store):
  * - admins upload a signed APK (PUT /api/mobile/app, raw bytes) – stored in the data folder with SHA-256;
- * - `/android` is the public download page (German, white-label, QR code rendered server-side),
+ * - `/android` is the public English download page (white-label, QR code rendered server-side),
  *   `/downloads/hyperlevel.apk` the latest file (the old `/downloads/gohigh.apk` stays as an alias for installed apps), `GET /api/mobile/app` its metadata (the app's update check);
  * - `/.well-known/assetlinks.json` verifies Android App Links for the release certificate, so links
  *   to this server open in the app.
@@ -232,7 +232,7 @@ export const mobileAppModule: Module = {
       r
         ? `<div class="grid">
       <div>
-        <p><a class="btn big" href="/downloads/hyperlevel.apk" download>App herunterladen</a></p>
+        <p><a class="btn big" href="/downloads/hyperlevel.apk" download>Download app</a></p>
         <p class="muted small">Version ${escapeHtml(r.version_name)} (${r.version_code}) · ${mb} MB · ${escapeHtml(new Date(r.uploaded_at).toLocaleDateString('en-US'))}</p>
         ${r.changelog ? `<h2>What’s new</h2><p class="pre">${escapeHtml(r.changelog)}</p>` : ''}
       </div>
