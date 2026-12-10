@@ -566,7 +566,7 @@ export async function replyToTicket(app: App, locationId: string, ticketId: stri
   if (!t.contact_id) throw bad("The ticket has no contact; please assign a contact first");
   const contact = getContact(app, locationId, t.contact_id);
   if (!contact) throw bad("Contact not found");
-  const body = str(input.body, 'Antwort', { required: true, max: 100_000 });
+  const body = str(input.body, 'Reply', { required: true, max: 100_000 });
   const channel = str(input.channel, "Channel", { max: 20 }) || t.channel || (contact.email ? 'email' : contact.phone ? 'sms' : 'email');
   let msg: any;
   if (channel === 'email' || channel === 'sms' || channel === 'chat') {

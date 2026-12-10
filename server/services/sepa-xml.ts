@@ -92,7 +92,7 @@ export function creditTransferXml(o: TransferFile): string {
   const tag = v09 ? 'BICFI' : 'BIC';
   const tx = o.lines.filter((l) => l.amount_cents > 0);
   const sum = eur(tx.reduce((n, l) => n + Math.round(l.amount_cents), 0));
-  const name = sepaText(o.debtor.name, 70) || 'Auftraggeber';
+  const name = sepaText(o.debtor.name, 70) || 'Payer';
   const msgId = sepaId(o.msgId);
   const date = v09 ? `<ReqdExctnDt><Dt>${xmlEsc(o.executionDate)}</Dt></ReqdExctnDt>` : `<ReqdExctnDt>${xmlEsc(o.executionDate)}</ReqdExctnDt>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -105,7 +105,7 @@ export function creditTransferXml(o: TransferFile): string {
 ${tx
   .map(
     (l) =>
-      `<CdtTrfTxInf><PmtId><EndToEndId>${xmlEsc(sepaId(l.endToEndId))}</EndToEndId></PmtId><Amt><InstdAmt Ccy="EUR">${eur(l.amount_cents)}</InstdAmt></Amt>${l.bic ? `<CdtrAgt>${agent(l.bic, tag)}</CdtrAgt>` : ''}<Cdtr><Nm>${xmlEsc(sepaText(l.name, 70) || 'Empfaenger')}</Nm></Cdtr><CdtrAcct><Id><IBAN>${iban(l.iban)}</IBAN></Id></CdtrAcct><RmtInf><Ustrd>${xmlEsc(sepaText(l.remittance, 140))}</Ustrd></RmtInf></CdtTrfTxInf>`,
+      `<CdtTrfTxInf><PmtId><EndToEndId>${xmlEsc(sepaId(l.endToEndId))}</EndToEndId></PmtId><Amt><InstdAmt Ccy="EUR">${eur(l.amount_cents)}</InstdAmt></Amt>${l.bic ? `<CdtrAgt>${agent(l.bic, tag)}</CdtrAgt>` : ''}<Cdtr><Nm>${xmlEsc(sepaText(l.name, 70) || 'Recipient')}</Nm></Cdtr><CdtrAcct><Id><IBAN>${iban(l.iban)}</IBAN></Id></CdtrAcct><RmtInf><Ustrd>${xmlEsc(sepaText(l.remittance, 140))}</Ustrd></RmtInf></CdtTrfTxInf>`,
   )
   .join('\n')}
 </PmtInf>

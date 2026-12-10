@@ -192,7 +192,7 @@ export function propValue(prop: { type?: string; options?: { label: string; valu
   const s = String(raw);
   if (!prop) return s;
   if (prop.type === 'enumeration' && prop.options?.length) return s.split(';').map((v) => prop.options!.find((o) => o.value === v)?.label ?? v).join(', ');
-  if (prop.type === 'bool') return s === 'true' ? 'ja' : s === 'false' ? 'nein' : s;
+  if (prop.type === 'bool') return s === 'true' ? 'Yes' : s === 'false' ? 'No' : s;
   if (prop.type === 'date' || prop.type === 'datetime') return toDay(s) ?? s;
   return s;
 }
@@ -211,7 +211,7 @@ const STANDARD_CONTACT: Record<string, string> = {
   date_of_birth: 'date_of_birth',
 };
 /** HubSpot standard properties worth keeping as custom fields. */
-const EXTRA_CUSTOM: Record<string, string> = { jobtitle: "Item", lifecyclestage: 'Lebenszyklus-Phase', hs_lead_status: 'Lead-Status', industry: "Industry", state: 'Bundesland', mobilephone: 'Mobiltelefon' };
+const EXTRA_CUSTOM: Record<string, string> = { jobtitle: "Item", lifecyclestage: 'Lifecycle stage', hs_lead_status: 'Lead status', industry: "Industry", state: 'State / province', mobilephone: 'Mobile phone' };
 
 // --- import runner ---------------------------------------------------------------------------
 

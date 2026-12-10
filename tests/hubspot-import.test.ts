@@ -103,7 +103,8 @@ describe('hubspot: pure mapping', () => {
     expect(mapPropertyType({ type: 'string', fieldType: 'textarea' })).toBe('textarea');
     expect(mapPropertyType({ type: 'datetime' })).toBe('date');
     expect(propValue({ type: 'enumeration', options: [{ label: 'SEO', value: 'seo' }, { label: 'Ads', value: 'ads' }] }, 'seo;ads')).toBe('SEO, Ads');
-    expect(propValue({ type: 'bool' }, 'true')).toBe('ja');
+    expect(propValue({ type: 'bool' }, 'true')).toBe('Yes');
+    expect(propValue({ type: 'bool' }, 'false')).toBe('No');
     expect(toDay('1704448800000')).toBe('2024-01-05');
     expect(toDay('2024-03-01')).toBe('2024-03-01');
     expect(dealStatus({ hs_is_closed_won: 'true' })).toBe('won');
@@ -250,7 +251,7 @@ describe('hubspot: import end to end (mocked HubSpot)', () => {
     expect(fields.map((f) => f.key)).toEqual(['budget', 'interessen', 'lifecyclestage']);
     expect(fields.find((f) => f.key === 'budget').type).toBe('number');
     expect(JSON.parse(fields.find((f) => f.key === 'interessen').options)).toEqual(['SEO', 'Ads']);
-    expect(fields.find((f) => f.key === 'lifecyclestage').label).toBe('Lebenszyklus-Phase');
+    expect(fields.find((f) => f.key === 'lifecyclestage').label).toBe('Lifecycle stage');
 
     const pipe = t.app.db.get(`SELECT * FROM pipelines WHERE location_id = ? AND name = 'Sales Pipeline'`, loc);
     expect(JSON.parse(pipe.stages).map((s: any) => s.name)).toEqual(['Termin', 'Gewonnen', 'Verloren']);

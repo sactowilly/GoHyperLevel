@@ -1,8 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { fieldValue } from '../server/services/umzug-core.js';
 import { startTestApp } from './helpers.js';
 import { FakeKajabi, FakeKeap, FakeKit, FakePipedrive, FakeTeachable, KEAP_KEY, KIT_KEY, KJ_ID, KJ_PASS, PD_KEY, TE_KEY } from './umzug-fakes.js';
 
 let t: Awaited<ReturnType<typeof startTestApp>>;
+
+describe('import normalization', () => {
+  it('stores boolean custom-field values in English', () => {
+    expect(fieldValue(true, 'checkbox')).toBe('Yes');
+    expect(fieldValue(false, 'checkbox')).toBe('No');
+  });
+});
+
 const loc = () => t.api.location;
 const q = <T = any>(sql: string, ...p: any[]) => t.app.db.all<T>(sql, loc(), ...p);
 const one = <T = any>(sql: string, ...p: any[]) => t.app.db.get<T>(sql, loc(), ...p);

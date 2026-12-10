@@ -235,4 +235,10 @@ describe('pain.001', () => {
     expect(xml).toContain('<BIC>BYLADEM1001</BIC>');
     expect(xml).not.toContain('BICFI');
   });
+
+  it('uses English fallback names when payer or recipient names are missing', () => {
+    const xml = creditTransferXml({ debtor: { name: '', iban: 'DE02120300000000202051' }, msgId: 'A1', executionDate: '2026-10-06', lines: [{ ...lines[0], name: '' }] });
+    expect(xml).toContain('<Dbtr><Nm>Payer</Nm></Dbtr>');
+    expect(xml).toContain('<Cdtr><Nm>Recipient</Nm></Cdtr>');
+  });
 });

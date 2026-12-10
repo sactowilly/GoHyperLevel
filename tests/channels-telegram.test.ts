@@ -61,7 +61,11 @@ describe('Telegram: pure helpers', () => {
     expect(parseUpdate({ ...base, message: { ...base.message, text: '/start <script>' } })?.start).toBe('');
     const photo = parseUpdate({ ...base, message: { ...base.message, photo: [{ file_id: 'small_aaaaaaaaaa' }, { file_id: 'big_bbbbbbbbbbbb', file_size: 9 }], caption: 'Wand' } });
     expect(photo).toMatchObject({ body: 'Wand', media: { kind: 'image', file_id: 'big_bbbbbbbbbbbb' } });
-    expect(parseUpdate({ ...base, message: { ...base.message, voice: { file_id: 'voice_cccccccccc', mime_type: 'audio/ogg' } } })).toMatchObject({ body: '🎤 Sprachnachricht', media: { kind: 'audio', voice: true } });
+    expect(parseUpdate({ ...base, message: { ...base.message, photo: [{ file_id: 'big_bbbbbbbbbbbb', file_size: 9 }] } })?.body).toBe('📷 Photo');
+    expect(parseUpdate({ ...base, message: { ...base.message, voice: { file_id: 'voice_cccccccccc', mime_type: 'audio/ogg' } } })).toMatchObject({ body: '🎤 Voice message', media: { kind: 'audio', voice: true } });
+    expect(parseUpdate({ ...base, message: { ...base.message, video_note: { file_id: 'video_eeeeeeeeeeee' } } })?.body).toBe('🎬 Video message');
+    expect(parseUpdate({ ...base, message: { ...base.message, document: { file_id: 'doc_dddddddddddd', mime_type: 'application/pdf' } } })).toMatchObject({ body: '📄 file', media: { kind: 'document', filename: 'file' } });
+    expect(parseUpdate({ ...base, message: { ...base.message, location: { latitude: 37, longitude: -122 } } })?.body).toBe('📍 Location');
     expect(parseUpdate({ ...base, message: { ...base.message, document: { file_id: 'doc_dddddddddddd', file_name: 'Angebot.pdf', mime_type: 'application/pdf' } } })).toMatchObject({ body: '📄 Angebot.pdf', media: { kind: 'document', filename: 'Angebot.pdf' } });
     expect(parseUpdate({ ...base, message: { ...base.message, contact: { user_id: 42, phone_number: '491701234567', first_name: 'Ann' } } })?.phone).toBe('+491701234567');
     expect(parseUpdate({ ...base, message: { ...base.message, contact: { user_id: 99, phone_number: '491701234567' } } })?.phone).toBeUndefined();

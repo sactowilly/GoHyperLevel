@@ -62,7 +62,7 @@ export class PmWriter {
       list.push({ name, category: CATEGORY_OK(s.category) ? s.category : 'active', color: s.color && /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : undefined });
     }
     if (!list.some((s) => s.category === 'todo')) list.unshift({ name: seen.has('offen') ? "To do" : "Open", category: 'todo', color: '#94a3b8' });
-    if (!list.some((s) => s.category === 'done')) list.push({ name: seen.has('erledigt') ? "Completed" : 'Erledigt', category: 'done', color: '#10b981' });
+    if (!list.some((s) => s.category === 'done')) list.push({ name: 'Completed', category: 'done', color: '#10b981' });
     const sorted = list.map((s, i) => ({ s, i })).sort((a, b) => RANK[a.s.category] - RANK[b.s.category] || a.i - b.i).map((x) => x.s);
     if (sorted.length > MAX_STATUSES) {
       this.env.warn(`Project “${clip(rec.name, 60)}”: more than ${MAX_STATUSES} statuses; the extras were combined.`);
