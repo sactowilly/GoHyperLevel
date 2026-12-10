@@ -1206,3 +1206,7 @@ Visually reviewed 25 still images: the workflow and theme examples, inbox landin
 ## Continuation update (2026-12-09, dark dashboard screenshot)
 
 The visual review caught a stale demo organization name, “Nordlicht Digital,” in `docs/assets/dashboard-dark.png`; the current seed data and English-mode UI use “Northern Lights Digital.” Regenerated the screenshot through `scripts/screenshots.mjs` from a freshly seeded, disposable instance and replaced only the dark dashboard asset. Re-opened the checked-in image to verify the English name and interface labels. This closes one image finding; the remaining visual queue, exhaustive page-by-page runtime audit, and dynamically imported/generated user content still need review.
+
+## Continuation update (2026-12-09, Android feedback and Focus output)
+
+Traced Android feedback candidates reported by the whole-repository scan. Legacy status and area keys (such as `neu`, `Umsatz`, and `Sonstiges`) are API values; the Android dropdown and cards map them to English labels. The Focus rules and companion briefing also retain German source branches, but the fork selects English at runtime, including when a legacy `lang: "de"` is supplied. `tests/focus.test.ts` passed (27/27), including those English-output cases. This classifies these findings without clearing the remaining source or visual review queues.
