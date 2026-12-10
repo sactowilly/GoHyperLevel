@@ -126,7 +126,7 @@ export function bookingPage(app: App, cal: CalendarRow, cfg: TeamCalConfig, o: {
     ${price}${policy}
     <section id="step1" aria-labelledby="h-pick">
       <h2 id="h-pick">Choose an appointment</h2>
-      ${durs.length > 1 ? `<fieldset class="durs" id="durs" style="border:0;padding:0;margin:0 0 12px"><legend>Duration</legend>${durs.map((d, i) => `<label class="opt" style="display:inline-flex;margin-right:12px"><input type="radio" name="duration" value="${d}"${i === 0 ? ' checked' : ''}> <span>${d} Minuten</span></label>`).join('')}</fieldset>` : ''}
+      ${durs.length > 1 ? `<fieldset class="durs" id="durs" style="border:0;padding:0;margin:0 0 12px"><legend>Duration</legend>${durs.map((d, i) => `<label class="opt" style="display:inline-flex;margin-right:12px"><input type="radio" name="duration" value="${d}"${i === 0 ? ' checked' : ''}> <span>${d} minutes</span></label>`).join('')}</fieldset>` : ''}
       ${noscriptNotice('book an appointment')}
       <div class="days" id="days" role="group" aria-label="Days"></div>
       <div class="slots" id="slots" role="group" aria-label="Available times" tabindex="-1"></div>

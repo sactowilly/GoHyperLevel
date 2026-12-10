@@ -138,7 +138,7 @@ function assertFree(app: App, locationId: string, userId: string, from: Date, to
   if (!clash) return;
   const tz = tzOf(app, clash.location_id);
   const hm = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: tz });
-  throw bad(`Overlaps with another time entry (${hm(clash.started_at)}–${clash.ended_at ? hm(clash.ended_at) : 'running'}${clash.task_title ? `, ${clash.task_title}` : ''})`);
+  throw bad(`Overlaps with another time entry (${hm(clash.started_at)}–${clash.ended_at ? hm(clash.ended_at) : 'running'})`);
 }
 
 // --- locked weeks -------------------------------------------------------------------------------------

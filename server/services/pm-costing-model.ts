@@ -6,7 +6,7 @@
 
 export const ROLLOVERS = ['none', 'capped', 'unlimited'] as const;
 export type Rollover = (typeof ROLLOVERS)[number];
-export const ROLLOVER_LABEL: Record<Rollover, string> = { none: 'Verfallen', capped: "Carry over up to N hours", unlimited: "Unlimited carry-over" };
+export const ROLLOVER_LABEL: Record<Rollover, string> = { none: 'Unused hours expire', capped: "Carry over up to N hours", unlimited: "Unlimited carry-over" };
 
 export const round2 = (n: number): number => Math.round((Number(n) || 0) * 100) / 100;
 export const round1 = (n: number): number => Math.round((Number(n) || 0) * 10) / 10;
@@ -29,7 +29,7 @@ export function monthDays(ym: string): [string, string] {
   return [`${ym}-01`, `${ym}-${String(last).padStart(2, '0')}`];
 }
 
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const monthLabel = (ym: string): string => `${MONTHS[Number(ym.slice(5, 7)) - 1] ?? ''} ${ym.slice(0, 4)}`.trim();
 
 // --- budgets --------------------------------------------------------------------------------------------------------------------

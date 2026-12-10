@@ -19,37 +19,38 @@ describe('public holidays', () => {
 
   it('has the movable holidays relative to Easter', () => {
     const be = Object.fromEntries(holidays(2025, 'BE').map((h) => [h.name, h.date]));
-    expect(be['Karfreitag']).toBe('2025-04-18');
-    expect(be['Ostermontag']).toBe('2025-04-21');
-    expect(be['Christi Himmelfahrt']).toBe('2025-05-29');
-    expect(be['Pfingstmontag']).toBe('2025-06-09');
-    expect(holidays(2025, 'BY').find((h) => h.name === 'Fronleichnam')?.date).toBe('2025-06-19');
+    expect(be['Good Friday']).toBe('2025-04-18');
+    expect(be['Easter Monday']).toBe('2025-04-21');
+    expect(be['Ascension Day']).toBe('2025-05-29');
+    expect(be['Whit Monday']).toBe('2025-06-09');
+    expect(holidays(2025, 'BY').find((h) => h.name === 'Corpus Christi')?.date).toBe('2025-06-19');
   });
 
-  it('differs per Bundesland', () => {
+  it('differs by German state', () => {
     const names = (y: number, s: string) => holidays(y, s).map((h) => h.name);
-    expect(holidays(2025, 'BE')).toHaveLength(11); // incl. Frauentag and the one-off 8 May 2025
+    expect(holidays(2025, 'BE')).toHaveLength(11); // Includes Women's Day and the one-off 8 May 2025 holiday.
     expect(holidays(2025, 'BY')).toHaveLength(12);
     expect(holidays(2025, 'NW')).toHaveLength(11);
     expect(holidays(2025, 'HH')).toHaveLength(10);
-    expect(names(2025, 'BE')).toContain('Internationaler Frauentag');
-    expect(names(2025, 'BE')).toContain('Tag der Befreiung');
-    expect(names(2026, 'BE')).not.toContain('Tag der Befreiung');
-    expect(names(2025, 'BY')).toEqual(expect.arrayContaining(['Heilige Drei Könige', 'Fronleichnam', 'Allerheiligen']));
-    expect(names(2025, 'BY')).not.toContain('Internationaler Frauentag');
-    expect(names(2025, 'NI')).toContain('Reformationstag');
-    expect(names(2025, 'BW')).not.toContain('Reformationstag');
-    expect(names(2025, 'TH')).toContain('Weltkindertag');
+    expect(names(2025, 'BE')).toContain("International Women's Day");
+    expect(names(2025, 'BE')).toContain('Liberation Day');
+    expect(names(2026, 'BE')).not.toContain('Liberation Day');
+    expect(names(2025, 'BY')).toEqual(expect.arrayContaining(['Epiphany', 'Corpus Christi', "All Saints' Day"]));
+    expect(names(2025, 'BY')).not.toContain("International Women's Day");
+    expect(names(2025, 'NI')).toContain('Reformation Day');
+    expect(names(2025, 'BW')).not.toContain('Reformation Day');
+    expect(names(2025, 'TH')).toContain("World Children's Day");
     // Every state has the nationwide ones.
-    for (const s of Object.keys(STATES)) expect(names(2025, s)).toEqual(expect.arrayContaining(['Neujahr', 'Karfreitag', 'Ostermontag', 'Tag der Arbeit', 'Christi Himmelfahrt', 'Pfingstmontag', 'Tag der Deutschen Einheit', '1. Weihnachtstag', '2. Weihnachtstag']));
+    for (const s of Object.keys(STATES)) expect(names(2025, s)).toEqual(expect.arrayContaining(["New Year's Day", 'Good Friday', 'Easter Monday', 'Labour Day', 'Ascension Day', 'Whit Monday', 'German Unity Day', 'Christmas Day', 'Second Day of Christmas']));
+    expect(STATES).toMatchObject({ BY: 'Bavaria', HE: 'Hesse', NI: 'Lower Saxony', NW: 'North Rhine-Westphalia', RP: 'Rhineland-Palatinate', SN: 'Saxony', ST: 'Saxony-Anhalt', TH: 'Thuringia' });
     expect(isState('BE')).toBe(true);
     expect(isState('XX')).toBe(false);
   });
 
-  it('finds the Buß- und Bettag (Wednesday before 23 November, Sachsen only)', () => {
-    expect(holidays(2025, 'SN').find((h) => h.name === 'Buß- und Bettag')?.date).toBe('2025-11-19');
-    expect(holidays(2026, 'SN').find((h) => h.name === 'Buß- und Bettag')?.date).toBe('2026-11-18');
-    expect(holidays(2025, 'BE').some((h) => h.name === 'Buß- und Bettag')).toBe(false);
+  it('finds Repentance and Prayer Day (Wednesday before 23 November, Saxony only)', () => {
+    expect(holidays(2025, 'SN').find((h) => h.name === 'Repentance and Prayer Day')?.date).toBe('2025-11-19');
+    expect(holidays(2026, 'SN').find((h) => h.name === 'Repentance and Prayer Day')?.date).toBe('2026-11-18');
+    expect(holidays(2025, 'BE').some((h) => h.name === 'Repentance and Prayer Day')).toBe(false);
   });
 });
 
@@ -65,7 +66,7 @@ describe('working days of an absence', () => {
   });
 
   it('counts the same week differently where the holiday exists only in one state', () => {
-    // Frauentag (Berlin, 8 March) is a Friday in 2030.
+    // Women's Day (Berlin, 8 March) is a Friday in 2030.
     expect(days('2030-03-04', '2030-03-08')).toHaveLength(4);
     expect(days('2030-03-04', '2030-03-08', { work_days: [1, 2, 3, 4, 5], state: 'BY' })).toHaveLength(5);
   });
@@ -126,7 +127,7 @@ describe('vacation balance', () => {
   });
 
   it('counts half days and holidays inside a vacation correctly', () => {
-    // 2030-06-10 (Pfingstmontag) to 06-14: four working days, the last one half.
+    // 2030-06-10 (Whit Monday) to 06-14: four working days, the last one half.
     const b = balance({ ...base, absences: [{ ...abs('vacation', 'approved', '2030-06-10', '2030-06-14'), half_end: true }] });
     expect(b.taken).toBe(3.5);
     expect(b.remaining).toBe(26.5);
@@ -419,7 +420,7 @@ describe('absences: request, approval, balance', () => {
 });
 
 describe('holidays and working-time overview', () => {
-  it('serves the holidays of a Bundesland, the team calendar with them and the settings', async () => {
+  it('serves German state holidays, the team calendar, and settings', async () => {
     const h = (await t.api.get('/api/hr/holidays?year=2030&state=BY')).data;
     expect(h.state).toBe('BY');
     expect(h.holidays.map((x: any) => x.date)).toContain('2030-01-06');
@@ -427,7 +428,7 @@ describe('holidays and working-time overview', () => {
     expect((await t.api.put('/api/hr/settings', { default_state: 'NW' })).data.default_state).toBe('NW');
     const cal = (await t.api.get('/api/hr/calendar?from=2030-06-01&to=2030-06-30')).data;
     expect(cal.state).toBe('NW');
-    expect(cal.holidays.map((x: any) => x.name)).toEqual(expect.arrayContaining(['Pfingstmontag', 'Fronleichnam']));
+    expect(cal.holidays.map((x: any) => x.name)).toEqual(expect.arrayContaining(['Whit Monday', 'Corpus Christi']));
     expect((await t.api.put('/api/hr/settings', { default_state: 'BE' })).data.default_state).toBe('BE');
     expect((await t.api.put('/api/hr/settings', { default_state: 'Berlin' })).status).toBe(400);
     expect((await t.api.put('/api/hr/settings', { carryover_expiry: '13-45' })).status).toBe(400);
@@ -449,7 +450,7 @@ describe('holidays and working-time overview', () => {
     const v = (await t.api.post('/api/hr/absences', { employee_id: e.id, type: 'vacation', start_date: '2030-06-04', end_date: '2030-06-05', approved: true })).data;
     expect(v.status).toBe('approved');
     expect(await overview()).toMatchObject({ target_hours: 24, vacation_days: 2 });
-    // The week of Pfingstmontag has one holiday less to work.
+    // The week of Whit Monday has one fewer working day.
     const pent = ((await t.api.get('/api/hr/working-time?from=2030-06-10&to=2030-06-14')).data.employees as any[]).find((x) => x.employee_id === e.id);
     expect(pent).toMatchObject({ target_hours: 32, holidays: 1 });
     // Hooks for the time-tracking module.
@@ -458,7 +459,7 @@ describe('holidays and working-time overview', () => {
       { date: '2030-06-04', type: 'vacation', value: 1 },
       { date: '2030-06-05', type: 'vacation', value: 1 },
     ]);
-    expect(abs.forUser(loc, u.id, '2030-06-10', '2030-06-10')).toEqual([{ date: '2030-06-10', type: 'holiday', value: 1, name: 'Pfingstmontag' }]);
+    expect(abs.forUser(loc, u.id, '2030-06-10', '2030-06-10')).toEqual([{ date: '2030-06-10', type: 'holiday', value: 1, name: 'Whit Monday' }]);
     expect(abs.targetHours(loc, u.id, '2030-06-03', '2030-06-07')).toBe(24);
     expect(abs.targetHours(loc, 'niemand', '2030-06-03', '2030-06-07')).toBeNull();
     // A part-time person: 20 hours over Monday, Wednesday, Friday.

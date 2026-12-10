@@ -43,7 +43,7 @@ describe('calling window (pure)', () => {
     expect(holiday).toMatchObject({ open: false });
     expect(holiday.reason).toContain("Public holiday (Christmas Day)");
     expect(holiday.next).toBe('2026-12-28T08:00:00.000Z');
-    // Fronleichnam only counts with the right state.
+    // Corpus Christi only counts with the right state.
     expect(callingWindow({ ...s, holiday_state: 'BY' }, TZ, new Date('2026-06-04T09:00:00Z')).open).toBe(false);
     expect(callingWindow({ ...s, holiday_state: 'BE' }, TZ, new Date('2026-06-04T09:00:00Z')).open).toBe(true);
     // With holidays switched off only the weekday rule counts (25 Dec 2026 is a Friday).

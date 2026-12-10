@@ -366,7 +366,7 @@ describe('HubSpot, Mailchimp, Brevo', () => {
     expect((await first([{ type: 'mailchimp_add_member', email: 'not-an-email' }])).msg).toBe('Email address is invalid');
     expect((await first([{ type: 'mailchimp_add_member', email: 'a@b.de', list_id: 'x/../y' }])).msg).toMatch(/Audience ID is missing or invalid/);
     reply = () => ({ status: 400, body: { title: 'Member In Compliance State', detail: 'ida@example.com is in a compliance state due to unsubscribe.' } });
-    expect((await first([{ type: 'mailchimp_add_member', email: 'ida@example.com' }])).msg).toContain('compliance state');
+    expect((await first([{ type: 'mailchimp_add_member', email: 'ida@example.com' }])).msg).toBe('Mailchimp request failed (400)');
     reply = () => ({ body: { health_status: "Everything's Chimpy!" } });
     expect((await t.api.post('/api/connectors/mailchimp/test')).data.detail).toBe("Everything's Chimpy!");
   });
@@ -496,7 +496,7 @@ describe('Stripe', () => {
     expect(post.headers['idempotency-key']).toMatch(/^ghl-cus-[0-9a-f]{32}$/);
     expect((await t.api.get(`/api/contacts/${created.contact.id}`)).data.custom.stripe_id).toBe('cus_new');
     stripeReply.fn = () => ({ status: 401, body: { error: { message: 'Invalid API Key' } } });
-    expect((await first([{ type: 'stripe_create_customer', email: 'a@b.de', reuse_existing: false }])).msg).toMatch(/Stripe lehnt den Schlüssel ab/);
+    expect((await first([{ type: 'stripe_create_customer', email: 'a@b.de', reuse_existing: false }])).msg).toMatch(/Stripe rejected the key/);
     expect((await first([{ type: 'stripe_create_customer' }])).msg).toBe('Email or name is required');
   });
 

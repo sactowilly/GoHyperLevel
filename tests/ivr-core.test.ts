@@ -125,7 +125,7 @@ describe('schedules and holidays', () => {
     const neujahr = scheduleState(s, tz, at('2027-01-01T10:00:00Z')); // Fr
     expect(neujahr).toMatchObject({ state: 'holiday', reason: 'Holiday: New Year\'s Day' });
     expect(scheduleState(s, tz, at('2026-10-03T10:00:00Z'))).toMatchObject({ state: 'holiday', reason: 'Holiday: German Unity Day' });
-    // Fronleichnam 2026-06-04 (Thursday) is a holiday in Bayern, not in Berlin.
+    // Corpus Christi 2026-06-04 (Thursday) is a holiday in Bavaria, not in Berlin.
     expect(scheduleState({ ...s, german_holidays: { enabled: true, state: 'BY' } }, tz, at('2026-06-04T09:00:00Z')).state).toBe('holiday');
     expect(scheduleState({ ...s, german_holidays: { enabled: true, state: 'BE' } }, tz, at('2026-06-04T09:00:00Z')).state).toBe('open');
     // With the German holidays switched off New Year is an ordinary Friday.
@@ -187,7 +187,7 @@ describe('telephone menu: dry run', () => {
 
   it('sends callers outside the hours to the voicemail and on holidays to the announcement first', () => {
     expect(run([], '2026-10-05T18:00:00Z')).toMatchObject({ end: 'voicemail' });
-    const holiday = run([], '2027-01-01T10:00:00Z'); // Neujahr, a Friday
+    const holiday = run([], '2027-01-01T10:00:00Z'); // New Year's Day, a Friday
     expect(holiday.end).toBe('voicemail');
     expect(holiday.steps.map((s) => s.label)).toContain('Feiertag');
   });

@@ -75,7 +75,7 @@ export function recordAttendance(app: App, g: any, ev: { id: string; title: stri
   if (!r.changes) return false;
   const pts = extOf(app, g.id).points.event;
   if (pts) award(app, g, contactId, pts, 'event', ev.id);
-  logActivity(app, g.location_id, contactId, 'community.event_attended', `Live-Call „${ev.title}“ besucht`);
+  logActivity(app, g.location_id, contactId, 'community.event_attended', `Attended live call “${ev.title}”`);
   app.events.emit(g.location_id, 'community.event_attended', { contactId, groupId: g.id, group: { id: g.id, name: g.name }, event: { id: ev.id, title: ev.title } });
   return true;
 }

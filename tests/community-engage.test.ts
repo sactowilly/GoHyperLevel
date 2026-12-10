@@ -383,11 +383,11 @@ describe('challenges', () => {
 
 describe('live calls', () => {
   let ev: any;
-  const mkEvent = async (startMin: number, lengthMin = 60) => (await t.api.post(`/api/community/groups/${g.id}/events`, { title: 'Fragerunde', description: 'Ihr fragt, ich antworte.', starts_at: new Date(Date.now() + startMin * 60_000).toISOString(), ends_at: new Date(Date.now() + (startMin + lengthMin) * 60_000).toISOString() })).data;
+  const mkEvent = async (startMin: number, lengthMin = 60) => (await t.api.post(`/api/community/groups/${g.id}/events`, { title: 'Q&A session', description: 'Ask your questions and get answers.', starts_at: new Date(Date.now() + startMin * 60_000).toISOString(), ends_at: new Date(Date.now() + (startMin + lengthMin) * 60_000).toISOString() })).data;
 
   it('works out the room, the server and the phases', async () => {
-    expect(roomName('Fragerunde: Q&A!')).toMatch(/^fragerundeqa-[a-z0-9]{10}$/);
-    expect(roomName('Fragerunde')).not.toBe(roomName('Fragerunde'));
+    expect(roomName('Q&A session!')).toMatch(/^q[a-z0-9]{0,23}-[a-z0-9]{10}$/);
+    expect(roomName('Session')).not.toBe(roomName('Session'));
     expect(jitsiBase(t.app, g)).toBe('https://meet.jit.si');
     process.env.PGHL_JITSI_URL = 'https://meet.selbst.example/';
     expect(jitsiBase(t.app, g)).toBe('https://meet.selbst.example');
@@ -416,7 +416,7 @@ describe('live calls', () => {
     expect(early.status).toBe(200);
     expect(early.html).not.toContain(room);
     expect(early.html).not.toContain('<iframe');
-    expect(early.html).toContain('Der Raum öffnet');
+    expect(early.html).toContain('The room opens');
     // Joining before the time does nothing.
     const r = await submit(gUrl(), `${gUrl()}/live/${ev.id}/join`, {}, benC);
     expect(r.status).toBe(303);
@@ -436,10 +436,10 @@ describe('live calls', () => {
     await t.api.put(`/api/community/events/${ev.id}/live`, { enabled: true });
     const room = t.app.db.get<{ room: string }>('SELECT room FROM community_event_ext WHERE event_id = ?', ev.id)!.room;
     const card = await page(`${gUrl()}/live/${ev.id}`, benC);
-    expect(card.html).toContain('Der Call läuft');
-    expect(card.html).toContain('Jetzt beitreten');
+    expect(card.html).toContain('The call is live');
+    expect(card.html).toContain('Join now');
     expect(card.html).not.toContain(room);
-    expect((await page(gUrl(), benC)).html).toContain('Live jetzt: Fragerunde');
+    expect((await page(gUrl(), benC)).html).toContain('Live now: Q&amp;A session');
     // The room only loads after joining (and a direct ?in=1 without attendance shows the card).
     expect((await page(`${gUrl()}/live/${ev.id}?in=1`, benC)).html).not.toContain('<iframe');
     const before = points(ben);
@@ -476,20 +476,20 @@ describe('live calls', () => {
     await t.api.put(`/api/community/events/${soon.id}/live`, { enabled: true });
     await t.app.tick();
     await settle();
-    expect(t.app.db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM community_notifications WHERE kind = 'event' AND text LIKE '%Gleich geht%' AND contact_id = ?`, ben.id)!.n).toBe(1);
+    expect(t.app.db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM community_notifications WHERE kind = 'event' AND text LIKE '%Starting soon:%' AND contact_id = ?`, ben.id)!.n).toBe(1);
     await t.app.tick();
-    expect(t.app.db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM community_notifications WHERE kind = 'event' AND text LIKE '%Gleich geht%' AND contact_id = ?`, ben.id)!.n).toBe(1);
+    expect(t.app.db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM community_notifications WHERE kind = 'event' AND text LIKE '%Starting soon:%' AND contact_id = ?`, ben.id)!.n).toBe(1);
 
     expect((await t.api.post(`/api/community/events/${ev.id}/recording`, {})).status).toBe(400);
     expect((await t.api.post(`/api/community/events/${ev.id}/recording`, { video_url: 'https://evil.example/v.mp4x' })).status).toBe(400);
     const rec = await t.api.post(`/api/community/events/${ev.id}/recording`, { video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', notify: false });
     expect(rec.status).toBe(200);
-    expect(t.app.db.get<{ title: string }>('SELECT title FROM community_posts WHERE id = ?', rec.data.post_id)!.title).toBe('Aufzeichnung: Fragerunde');
+    expect(t.app.db.get<{ title: string }>('SELECT title FROM community_posts WHERE id = ?', rec.data.post_id)!.title).toBe('Recording: Q&A session');
     expect(t.app.db.get<{ video: string }>('SELECT video FROM community_post_ext WHERE post_id = ?', rec.data.post_id)!.video).toContain('dQw4w9WgXcQ');
     // After the call the page leads to the recording.
     t.app.db.run('UPDATE community_events SET starts_at = ?, ends_at = ? WHERE id = ?', new Date(Date.now() - 20 * 36e5).toISOString(), new Date(Date.now() - 19 * 36e5).toISOString(), ev.id);
     const after = await page(`${gUrl()}/live/${ev.id}`, benC);
-    expect(after.html).toContain('Aufzeichnung ansehen');
+    expect(after.html).toContain('Watch the recording');
     expect(after.html).toContain(`/p/${rec.data.post_id}`);
     expect((await submit(gUrl(), `${gUrl()}/live/${ev.id}/join`, {}, benC)).status).toBe(303);
   });

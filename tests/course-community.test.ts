@@ -306,24 +306,25 @@ describe('learning paths', () => {
   };
 
   beforeAll(async () => {
-    a = await mkCourse('Pfad A');
-    b = await mkCourse('Pfad B');
-    c = await mkCourse('Pfad C');
+    a = await mkCourse('Course A');
+    b = await mkCourse('Course B');
+    c = await mkCourse('Course C');
   });
 
   it('builds a path with checks', async () => {
-    expect((await t.api.post('/api/courses/paths', { title: 'Mit fremdem Kurs', items: ['gibtsnicht'] })).status).toBe(400);
+    expect((await t.api.post('/api/courses/paths', { title: 'With an unknown course', items: ['missing'] })).status).toBe(400);
     expect((await t.api.post('/api/courses/paths', { title: '' })).status).toBe(400);
-    expect((await t.api.post('/api/courses/paths', { title: 'Mit Produkt', access: { product_ids: ['gibtsnicht'] } })).status).toBe(400);
-    const r = await t.api.post('/api/courses/paths', { title: 'Komplettausbildung', description: 'A, dann B', items: [a.id, b.id] });
+    expect((await t.api.post('/api/courses/paths', { title: 'With a product', access: { product_ids: ['missing'] } })).status).toBe(400);
+    const r = await t.api.post('/api/courses/paths', { title: 'Complete Course Path', description: 'A, then B', items: [a.id, b.id] });
     expect(r.status).toBe(200);
     path = r.data;
-    expect(path).toMatchObject({ slug: 'komplettausbildung', status: 'draft', sequential: true, unlock_percent: 100, members: 0 });
-    expect(path.items.map((i: any) => i.title)).toEqual(['Pfad A', 'Pfad B']);
-    expect(path.access.tags).toEqual(['pfad:komplettausbildung']);
+    expect(path).toMatchObject({ slug: 'complete-course-path', status: 'draft', sequential: true, unlock_percent: 100, members: 0 });
+    expect(path.items.map((i: any) => i.title)).toEqual(['Course A', 'Course B']);
+    // The tag prefix is a stored compatibility identifier; keep it stable.
+    expect(path.access.tags).toEqual(['pfad:complete-course-path']);
     expect((await t.api.get('/api/courses/paths')).data.map((p: any) => p.id)).toContain(path.id);
     expect((await t.api.get(`/api/courses/paths/${path.id}`)).data.items).toHaveLength(2);
-    expect((await t.api.post('/api/courses/paths', { title: 'Komplettausbildung' })).data.slug).toBe('komplettausbildung-2');
+    expect((await t.api.post('/api/courses/paths', { title: 'Complete Course Path' })).data.slug).toBe('complete-course-path-2');
     await t.api.patch(`/api/courses/paths/${path.id}`, { status: 'published' });
   });
 
@@ -341,17 +342,17 @@ describe('learning paths', () => {
     expect(await lessonPage(a, a.lessons[0], cara)).toContain(`<h1>${a.lessons[0].title}</h1>`);
     const locked = await lessonPage(b, b.lessons[0], cara);
     expect(locked).toContain('Not available yet');
-    expect(locked).toContain('Complete the “Pfad A” course first (0% of 100%).');
+    expect(locked).toContain('Complete the “Course A” course first (0% of 100%).');
     // the start page shows the path
     const home = await html(`/portal/${loc}`, cara);
-    expect(home).toContain('Deine Lernpfade');
-    expect(home).toContain('Komplettausbildung');
-    expect(home).toContain('0 von 2 Kursen abgeschlossen · der Reihe nach');
+    expect(home).toContain('Your learning paths');
+    expect(home).toContain('Complete Course Path');
+    expect(home).toContain('0 of 2 courses complete · in order');
     expect(home).toContain('class="s locked"');
     // finishing A opens B
     await finish(a, cara);
     expect(await lessonPage(b, b.lessons[0], cara)).not.toContain('Not available yet');
-    expect(await html(`/portal/${loc}`, cara)).toContain('1 von 2 Kursen abgeschlossen');
+    expect(await html(`/portal/${loc}`, cara)).toContain('1 of 2 courses complete');
   });
 
   it('knows who stands where and when somebody finished the path', async () => {
@@ -368,7 +369,7 @@ describe('learning paths', () => {
   });
 
   it('applies an unlock share, does not lock people who own a course on their own, and a free order locks nothing', async () => {
-    const free = (await t.api.post('/api/courses/paths', { title: 'Freier Pfad', items: [a.id, c.id], sequential: false })).data;
+    const free = (await t.api.post('/api/courses/paths', { title: 'Nonsequential Path', items: [a.id, c.id], sequential: false })).data;
     await t.api.patch(`/api/courses/paths/${free.id}`, { status: 'published' });
     const dan = (await t.api.post(`/api/courses/paths/${free.id}/members`, { email: 'dan@example.de' })).data.contact_id;
     const danCookie = await memberLogin(t, dan);
@@ -378,7 +379,7 @@ describe('learning paths', () => {
     await t.api.patch(`/api/courses/paths/${half.id}`, { status: 'published' });
     const eva = (await t.api.post(`/api/courses/paths/${half.id}/members`, { email: 'eva@example.de' })).data.contact_id;
     const evaCookie = await memberLogin(t, eva);
-    expect(await lessonPage(c, c.lessons[0], evaCookie)).toContain('Complete the “Pfad A” course first (0% of 50%).');
+    expect(await lessonPage(c, c.lessons[0], evaCookie)).toContain('Complete the “Course A” course first (0% of 50%).');
     await memberPost(t, `/portal/${loc}/c/${a.slug}/${a.lessons[0].id}/complete`, { done: '1' }, evaCookie);
     expect(await lessonPage(c, c.lessons[0], evaCookie)).not.toContain('Not available yet');
     // owns C on its own → never sequenced
@@ -394,7 +395,7 @@ describe('learning paths', () => {
   });
 
   it('grants by tag, by purchase – published paths only – and takes tag access back', async () => {
-    const tag = 'pfad:komplettausbildung';
+    const tag = 'pfad:complete-course-path';
     const gus = (await t.api.post('/api/contacts', { email: 'gus@example.de', tags: [tag] })).data;
     await t.app.events.flush();
     const rows = () => t.app.db.all<any>('SELECT * FROM course_path_members WHERE contact_id = ?', gus.id);

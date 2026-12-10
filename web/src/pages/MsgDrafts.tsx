@@ -3,6 +3,7 @@ import { api } from '../api';
 import { act, confirmAsk } from '../ui';
 import { Icon } from '../icons';
 import { useT } from '../i18n';
+import { sourceLabel } from '../source-label';
 import { draftAction } from './msg-drafts-model';
 
 /**
@@ -72,6 +73,7 @@ export function DraftOffer({ onTake }: { onTake: () => void }) {
 export function DraftNote({ draft, available, onDiscarded }: { draft: ComposerDraft; available: boolean; onDiscarded: () => void }) {
   const t = useT('inbox');
   const label = draft.channel === 'whatsapp' ? 'WhatsApp' : 'SMS';
+  const source = sourceLabel(draft.source || t('KI-Agent'));
   const discard = async () => {
     if (!confirmAsk(t('Entwurf verwerfen?'))) return;
     if (await act(() => api.del(`/api/messages/${draft.id}`), t('Entwurf verworfen'))) onDiscarded();
@@ -81,8 +83,8 @@ export function DraftNote({ draft, available, onDiscarded }: { draft: ComposerDr
       <Icon name="bot" size={14} />
       <span className="grow">
         {available
-          ? t('{channel}-Entwurf von {source} – prüfen, bei Bedarf ändern und senden.', { channel: label, source: draft.source || t('KI-Agent') })
-          : t('{channel}-Entwurf von {source} – {channel} ist hier nicht eingerichtet, der Text steht im Verlauf.', { channel: label, source: draft.source || t('KI-Agent') })}
+          ? t('{channel}-Entwurf von {source} – prüfen, bei Bedarf ändern und senden.', { channel: label, source })
+          : t('{channel}-Entwurf von {source} – {channel} ist hier nicht eingerichtet, der Text steht im Verlauf.', { channel: label, source })}
       </span>
       <button type="button" className="btn small secondary" onClick={discard}>
         {t('Verwerfen')}

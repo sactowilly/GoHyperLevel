@@ -187,12 +187,12 @@ describe('manual entries and overlaps', () => {
   const get = async (id: string) => (await api().get(`/api/pm/tasks/${id}`)).data;
 
   it('refuses entries that overlap another of the same person, but not adjacent ones or other people', async () => {
-    const x = await task({ title: 'Überschneidung' });
+    const x = await task({ title: 'Overlap' });
     const log = (who: Call, from: string, to: string, extra: Record<string, any> = {}) => who('POST', '/api/pm/time', { task_id: x.id, start_at: at(from), end_at: at(to), ...extra });
     expect((await log(anna, '08:00', '09:30')).status).toBe(200);
     const clash = await log(anna, '09:00', '10:00');
     expect(clash.status).toBe(400);
-    expect(clash.data.error).toContain('Überschneidung');
+    expect(clash.data.error).toContain('Overlaps with another time entry');
     expect((await log(anna, '07:30', '11:00')).status).toBe(400); // covers it
     expect((await log(anna, '08:30', '09:00')).status).toBe(400); // inside it
     expect((await log(anna, '07:00', '08:01')).status).toBe(400); // one minute in

@@ -499,34 +499,34 @@ describe('collective', () => {
 
 describe('questions', () => {
   const Q = [
-    { id: 'anliegen', label: 'Worum geht es?', type: 'text', required: true },
-    { id: 'terminart', label: 'Art', type: 'choice', options: ['Erstgespräch', 'Folgetermin'], required: true },
-    { id: 'extras', label: 'Extras', type: 'multi', options: ['Parkplatz', 'Dolmetscher', 'Barrierefrei'] },
-    { id: 'agbok', label: 'Ich akzeptiere die Teilnahmebedingungen', type: 'checkbox', required: true },
+    { id: 'anliegen', label: 'What is this about?', type: 'text', required: true },
+    { id: 'terminart', label: 'Appointment type', type: 'choice', options: ['Introductory call', 'Follow-up'], required: true },
+    { id: 'extras', label: 'Extras', type: 'multi', options: ['Parking', 'Interpreter', 'Accessibility'] },
+    { id: 'agbok', label: 'I accept the participation terms', type: 'checkbox', required: true },
   ];
 
   it('are asked on the page, checked on the server and stored with the appointment and in its notes', async () => {
     const cal = await makeCal('Fragen', { kind: 'single', questions: Q });
     const page = (await t.api.get(`/book/${cal.slug}`)).data as string;
     expect(page).toContain('id="questions"');
-    expect(page).toContain('Worum geht es?');
+    expect(page).toContain('What is this about?');
     expect(page).toContain('Book appointment');
     expect(page).toContain('aria-live="polite"');
     expect(page).toContain('for="f-email"');
-    expect((await book(cal.slug, at('10:00'), { answers: { terminart: 'Erstgespräch', agbok: true } })).data.error).toMatch(/Worum geht es/);
-    expect((await book(cal.slug, at('10:00'), { answers: { anliegen: 'x', terminart: 'Etwas anderes', agbok: true } })).data.error).toMatch(/Invalid choice/);
-    expect((await book(cal.slug, at('10:00'), { answers: { anliegen: 'x', terminart: 'Erstgespräch', agbok: false } })).data.error).toMatch(/Please confirm/);
-    const ok = await book(cal.slug, at('10:00'), { notes: 'Bitte pünktlich', answers: { anliegen: 'Steuern', terminart: 'Erstgespräch', extras: ['Parkplatz', 'Dolmetscher'], agbok: true, fremd: 'ignoriert' } });
+    expect((await book(cal.slug, at('10:00'), { answers: { terminart: 'Introductory call', agbok: true } })).data.error).toMatch(/What is this about/);
+    expect((await book(cal.slug, at('10:00'), { answers: { anliegen: 'x', terminart: 'Something else', agbok: true } })).data.error).toMatch(/Invalid choice/);
+    expect((await book(cal.slug, at('10:00'), { answers: { anliegen: 'x', terminart: 'Introductory call', agbok: false } })).data.error).toMatch(/Please confirm/);
+    const ok = await book(cal.slug, at('10:00'), { notes: 'Please be on time', answers: { anliegen: 'Taxes', terminart: 'Introductory call', extras: ['Parking', 'Interpreter'], agbok: true, fremd: 'ignored' } });
     expect(ok.status, JSON.stringify(ok.data)).toBe(200);
     const row = appt(ok.data.id);
     expect(JSON.parse(row.answers)).toEqual([
-      { id: 'anliegen', label: 'Worum geht es?', value: 'Steuern' },
-      { id: 'terminart', label: 'Art', value: 'Erstgespräch' },
-      { id: 'extras', label: 'Extras', value: 'Parkplatz, Dolmetscher' },
-      { id: 'agbok', label: 'Ich akzeptiere die Teilnahmebedingungen', value: 'Yes' },
+      { id: 'anliegen', label: 'What is this about?', value: 'Taxes' },
+      { id: 'terminart', label: 'Appointment type', value: 'Introductory call' },
+      { id: 'extras', label: 'Extras', value: 'Parking, Interpreter' },
+      { id: 'agbok', label: 'I accept the participation terms', value: 'Yes' },
     ]);
-    expect(row.notes).toContain('Bitte pünktlich');
-    expect(row.notes).toContain('Worum geht es?: Steuern');
+    expect(row.notes).toContain('Please be on time');
+    expect(row.notes).toContain('What is this about?: Taxes');
     expect(row.notes).not.toContain('ignoriert');
   });
 

@@ -27,4 +27,10 @@ describe('sourceLabel', () => {
     expect(dashboard).toContain('sourceLabel(s.source)');
     expect(dashboard).not.toContain('<td>{s.source}</td>');
   });
+
+  it('translates saved AI draft source IDs before showing the draft note', () => {
+    const drafts = readFileSync(new URL('../web/src/pages/MsgDrafts.tsx', import.meta.url), 'utf8');
+    expect(drafts).toContain('sourceLabel(draft.source || t(\'KI-Agent\'))');
+    expect(drafts).not.toContain('source: draft.source || t(\'KI-Agent\')');
+  });
 });

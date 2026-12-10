@@ -476,7 +476,7 @@ export interface SimStep {
   node: string;
   label: string;
   type: NodeType;
-  /** What the caller hears or what happens ("Taste 2 → Support", "Feiertag: Neujahr"). */
+  /** What the caller hears or what happens ("Key 2 → Support", "Holiday: New Year's Day"). */
   note: string;
 }
 export interface SimResult {

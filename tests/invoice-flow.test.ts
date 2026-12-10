@@ -331,7 +331,7 @@ describe('Storno and credit notes', () => {
     const ce = issue(gs.id);
     expect(ce).toBeTruthy();
     expect(ce.doc_ref).toBe(b.number);
-    expect(ce.text).toContain(`Gutschrift ${gs.number} zu Rechnung ${b.number}`);
+    expect(ce.text).toContain(`Credit note ${gs.number} for invoice ${b.number}`);
     expect(lines(ce.id)).toEqual([['8400', 'S', 10000], ['1776', 'S', 1900], ['1400', 'H', 11900]]);
     const open = openItems(t.app, loc, 'receivable', '2099-12-31').items;
     expect(open.find((i) => i.doc_ref === a.number)).toBeUndefined();

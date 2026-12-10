@@ -226,7 +226,7 @@ describe('dates: arithmetic across daylight saving time', () => {
 });
 
 describe('business days', () => {
-  // 2 Oct 2026 is a Friday, 3 Oct a Saturday (Tag der Deutschen Einheit), 5 Oct a Monday
+  // 2 Oct 2026 is a Friday, 3 Oct a Saturday (German Unity Day), 5 Oct a Monday
   it('skips weekends and holidays in both directions', () => {
     expect(isBusinessDay('2026-10-02')).toBe(true);
     expect(isBusinessDay('2026-10-03')).toBe(false);

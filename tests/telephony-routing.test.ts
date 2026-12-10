@@ -273,7 +273,7 @@ describe('telephone menu on a phone number', () => {
     expect(late.text).toContain('We are unavailable.');
     expect(late.text).toContain('<Record');
     expect(callOf(callSid(25)).route_path).toContain('Outside opening hours');
-    pinClock('2026-12-25T09:00:00Z'); // 1. Weihnachtstag, a Friday
+    pinClock('2026-12-25T09:00:00Z'); // Christmas Day, a Friday
     const holiday = await hook('voice', { CallSid: callSid(26), From: '+4917066666', To: TWILIO_NUMBER });
     expect(holiday.text).toContain('Heute ist Feiertag.');
     expect(holiday.text.indexOf('Heute ist Feiertag.')).toBeLessThan(holiday.text.indexOf('<Record'));

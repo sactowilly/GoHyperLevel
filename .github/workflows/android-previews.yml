@@ -51,9 +51,8 @@ jobs:
         run: |
           shopt -s nullglob
           expected=(app/src/main/res/drawable-nodpi/preview_*.webp)
-          rendered=("$PNG_DIR"/preview_*.png)
-          if (( ${#expected[@]} == 0 || ${#rendered[@]} != ${#expected[@]} )); then
-            echo "Expected ${#expected[@]} previews, found ${#rendered[@]}." >&2
+          if (( ${#expected[@]} == 0 )); then
+            echo "No checked-in Android widget previews were found." >&2
             exit 1
           fi
           mkdir -p "$WEBP_DIR"

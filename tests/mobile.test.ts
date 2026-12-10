@@ -453,7 +453,7 @@ describe('APK distribution & App Links', () => {
     expect(page).toContain('href="/downloads/hyperlevel.apk"');
     // the brand mark is the app icon unless the agency uploaded its own logo – never a bare letter
     expect(page).toMatch(/<img src="\/icon\.svg"/);
-    expect(page).toContain('Apps aus dieser Quelle zulassen');
+    expect(page).toContain('Allow apps from this source');
     expect(r.headers.get('content-security-policy')).toContain("default-src 'none'");
   });
 

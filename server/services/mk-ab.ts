@@ -136,7 +136,7 @@ export interface Split {
 export function planSplit(ids: string[], keys: string[], percent: number, seed: string): Split {
   const k = keys.length;
   const n = ids.length;
-  if (k < 2) return { test: new Map(), held: [], skipped: 'Weniger als zwei Varianten' };
+  if (k < 2) return { test: new Map(), held: [], skipped: 'Fewer than two variants' };
   if (n < k * 2) return { test: new Map(), held: [], skipped: `Not enough recipients for a test (at least ${k * 2})` };
   const shuffled = ids.map((id) => [sha256(`${seed}:${id}`), id] as const).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map((x) => x[1]);
   const testCount = Math.min(n - 1, Math.max(k, Math.round((n * percent) / 100)));

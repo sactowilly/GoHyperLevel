@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { addMonths, burndown, cleanThresholds, margin, retainerLines, retainerPeriod, thresholdChanges } from '../server/services/pm-costing-model.js';
+import { addMonths, burndown, cleanThresholds, margin, monthLabel, retainerLines, retainerPeriod, ROLLOVER_LABEL, thresholdChanges } from '../server/services/pm-costing-model.js';
 import { day, setupPm, settle, type Pm } from './pm-helpers.js';
 import type { Call } from './security-fixtures.js';
 
@@ -10,6 +10,11 @@ import type { Call } from './security-fixtures.js';
  */
 
 describe('pure maths', () => {
+  it('uses English labels for retainer periods and rollover options', () => {
+    expect(monthLabel('2026-03')).toBe('March 2026');
+    expect(ROLLOVER_LABEL.none).toBe('Unused hours expire');
+  });
+
   it('retainer month: carry-over none / capped / unlimited and overage', () => {
     const base = { included_hours: 10, carry_in_hours: 0, used_hours: 6, rollover_max_hours: 3 };
     expect(retainerPeriod({ ...base, rollover: 'none' })).toMatchObject({ available_hours: 10, unused_hours: 4, carry_out_hours: 0, overage_hours: 0 });

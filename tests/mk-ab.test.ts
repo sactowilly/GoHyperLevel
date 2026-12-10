@@ -14,9 +14,9 @@ describe('A/B test setup', () => {
     expect(cleanAbConfig(null, camp)).toBeNull();
     expect(cleanAbConfig({ enabled: false, variants: [{}, { subject: 'x' }] }, camp)).toBeNull();
     expect(() => cleanAbConfig({ enabled: true, variants: [{}] }, camp)).toThrow(/at least two/i);
-    expect(() => cleanAbConfig({ enabled: true, variants: [{}, {}] }, camp)).toThrow(/unterscheidet sich nicht/);
-    expect(() => cleanAbConfig({ enabled: true, variants: [{}, { subject: 'Hauptbetreff' }] }, camp)).toThrow(/unterscheidet sich nicht/);
-    expect(() => cleanAbConfig({ enabled: true, variants: [{}, { subject: 'x' }] }, { channel: 'sms' })).toThrow(/nur für E-Mail/);
+    expect(() => cleanAbConfig({ enabled: true, variants: [{}, {}] }, camp)).toThrow(/does not differ/i);
+    expect(() => cleanAbConfig({ enabled: true, variants: [{}, { subject: 'Hauptbetreff' }] }, camp)).toThrow(/does not differ/i);
+    expect(() => cleanAbConfig({ enabled: true, variants: [{}, { subject: 'x' }] }, { channel: 'sms' })).toThrow(/only exist for email/i);
   });
 
   it('keeps the letters A–D in order, clamps the share and the waiting time, defaults the measure', () => {
@@ -84,7 +84,7 @@ describe('A/B split', () => {
     const all = planSplit(ids.slice(0, 10), ['A', 'B'], 50, 's');
     expect(all.test.size).toBe(5);
     expect(all.held).toHaveLength(5);
-    expect(planSplit(ids.slice(0, 3), ['A', 'B'], 20, 's').skipped).toMatch(/Zu wenige/);
+    expect(planSplit(ids.slice(0, 3), ['A', 'B'], 20, 's').skipped).toMatch(/not enough recipients/i);
     expect(planSplit(ids.slice(0, 7), ['A', 'B', 'C', 'D'], 20, 's').skipped).toBeTruthy();
     expect(planSplit([], ['A', 'B'], 20, 's').test.size).toBe(0);
   });
@@ -125,9 +125,9 @@ describe('resend setup', () => {
     expect(cleanResendConfig(null, camp)).toBeNull();
     expect(cleanResendConfig({ enabled: false }, camp)).toBeNull();
     expect(() => cleanResendConfig({ enabled: true }, camp)).toThrow(/Subject is missing/i);
-    expect(() => cleanResendConfig({ subject: 'Erste Mail' }, camp)).toThrow(/unterscheiden/);
-    expect(() => cleanResendConfig({ subject: 'Neu' }, { channel: 'sms', subject: 'x' })).toThrow(/nur für E-Mail/);
-    expect(() => cleanResendConfig({ subject: 'Neu' }, { ...camp, parent_id: 'p' })).toThrow(/nicht noch einmal/);
+    expect(() => cleanResendConfig({ subject: 'Erste Mail' }, camp)).toThrow(/subject must differ/i);
+    expect(() => cleanResendConfig({ subject: 'Neu' }, { channel: 'sms', subject: 'x' })).toThrow(/only exists for email/i);
+    expect(() => cleanResendConfig({ subject: 'Neu' }, { ...camp, parent_id: 'p' })).toThrow(/cannot be reminded again/i);
     expect(cleanResendConfig({ subject: ' Hast du das gesehen? ', after_hours: 100_000, sender_name: 'Anna<>' }, camp)).toMatchObject({ enabled: true, subject: 'Hast du das gesehen?', after_hours: 720, sender_name: 'Anna', status: 'waiting' });
     expect(cleanResendConfig({ subject: 'Neu' }, camp)).toMatchObject({ after_hours: 72 });
   });
@@ -262,7 +262,7 @@ describe('A/B test in a campaign', () => {
     expect((await t.api.post(`/api/campaigns/${c.id}/ab/winner`, { key: 'A' })).status).toBe(400);
   });
 
-  it('without a single open the original goes out ("keine Daten")', async () => {
+  it('without a single open the original goes out (no data)', async () => {
     await contacts(10, 'abnodata');
     const c = await camp({ filter: { tags: ['abnodata'] }, ab: { variants: [{}, { subject: 'Andere' }], test_percent: 50, wait_hours: 1 } });
     await t.api.post(`/api/campaigns/${c.id}/send`, {});
@@ -272,7 +272,7 @@ describe('A/B test in a campaign', () => {
     const cur = await get(c.id);
     expect(cur.ab).toMatchObject({ winner: 'A', decided_by: 'fallback' });
     expect(mails.every((m) => m.subject === 'Hauptbetreff')).toBe(true);
-    expect(cur.ab_results.note).toContain('keine Daten');
+    expect(cur.ab_results.note).toContain('no data');
   });
 
   it('revenue decides when it is the measure: a paid invoice after the mail counts for its variant', async () => {
@@ -313,8 +313,8 @@ describe('A/B test in a campaign', () => {
     expect(cur.status).toBe('sent');
     expect(mails).toHaveLength(3);
     expect(mails.every((m) => m.subject === 'Hauptbetreff')).toBe(true);
-    expect(cur.ab.skipped).toMatch(/Zu wenige/);
-    expect(cur.ab_results.note).toMatch(/Zu wenige/);
+    expect(cur.ab.skipped).toMatch(/not enough recipients/i);
+    expect(cur.ab_results.note).toMatch(/not enough recipients/i);
   });
 
   it('cancelling a waiting test skips the held recipients', async () => {

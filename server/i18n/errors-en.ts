@@ -3492,6 +3492,7 @@ export const ERRORS_EN: Record<string, string> = {
   "Diese Nummer wurde nicht hier gekauft – bitte in der Twilio-Konsole freigeben": "This number was not bought here; please release it in the Twilio console",
   "Die Gruppe ist noch der Nummer {v0} zugeordnet": "The group is still assigned to the number {v0}",
   "Die Gruppe wird noch im Telefonmenü „{v0}“ benutzt": "The group is still used in the phone menu “{v0}”",
+  "Hauptmenü": "Main menu",
   "Die Gruppe ist der Überlauf von „{v0}“": "The group is the overflow of “{v0}”",
   "{v0}: {v1} ist keine gültige Nummer (Format +49…)": "{v0}: {v1} is not a valid number (format +44…)",
   "Account SID: beginnt mit AC und hat 34 Zeichen": "Account SID: starts with AC and has 34 characters",

@@ -6,8 +6,7 @@ import { Check, Empty, Field, Input, Link, Modal, PageHead, Spinner, act, confir
 import { BudgetMeters, CostsPanel, STATE_TEXT, hoursText, type BudgetStatus } from './PmBudget';
 import { centsToEuros, eurosToCents, fmtMonth } from './pm-format';
 import './costing.css';
-import { getLocale, intlLocale, useT } from '../i18n';
-import { SOURCE_LOCALE } from '../i18n/registry';
+import { intlLocale, useT } from '../i18n';
 import { SortableGrid } from '../sortable/Sortable';
 
 /**
@@ -73,7 +72,7 @@ interface Row {
 const pct = (p: number | null) => {
   if (p === null) return '–';
   const text = p.toLocaleString(intlLocale(), { maximumFractionDigits: 1 });
-  return getLocale() === SOURCE_LOCALE ? `${text} %` : `${text}%`;
+  return `${text}%`;
 };
 const firstOfYear = () => `${new Date().getFullYear()}-01-01`;
 
@@ -274,9 +273,7 @@ const ROLLOVER: Record<string, string> = {
   capped: "Carry over up to N hours",
   unlimited: "Unlimited carry-over",
 };
-// i18n-ignore – German month names; other languages use Intl (monthText)
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const monthText = (ym: string | null) => (ym ? (getLocale() === SOURCE_LOCALE ? `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}` : fmtMonth(`${ym.slice(0, 7)}-01`)) : '–');
+const monthText = (ym: string | null) => (ym ? fmtMonth(`${ym.slice(0, 7)}-01`) : '–');
 
 function Retainers() {
   const t = useT('pm');

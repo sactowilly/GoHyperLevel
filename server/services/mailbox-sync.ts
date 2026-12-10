@@ -72,7 +72,7 @@ export function apiFor(app: App, mb: Pick<MailboxRow, 'provider' | 'connection_i
 }
 
 /** Has this mailbox's connection lost its grant (only reconnecting helps)? */
-export const needsReconnect = (mb: Pick<MailboxRow, 'status' | 'last_error'>) => mb.status === 'error' && /neu verbinden/.test(mb.last_error ?? '');
+export const needsReconnect = (mb: Pick<MailboxRow, 'status' | 'last_error'>) => mb.status === 'error' && /reconnect|neu verbinden/i.test(mb.last_error ?? '');
 
 /** May the owner of a personal mailbox file mail into this sub-account? (Rights can change after the rules were set.) */
 export function ownerMayUse(app: App, userId: string | null, locationId: string): boolean {

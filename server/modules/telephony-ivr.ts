@@ -191,7 +191,7 @@ export const telephonyIvrModule: Module = {
     router.delete('/api/telephony/schedules/:id', 'location', (ctx) => {
       const r = db.get<any>('SELECT * FROM call_schedules WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
       if (!r) throw notFound("Schedule not found");
-      for (const f of db.all<{ name: string; flow: string }>('SELECT name, flow FROM ivr_flows WHERE location_id = ?', ctx.locationId)) if (f.flow.includes(`"schedule_id":"${r.id}"`)) throw bad(`The schedule is still used in the phone menu “${f.name}”`);
+      for (const f of db.all<{ name: string; flow: string }>('SELECT name, flow FROM ivr_flows WHERE location_id = ?', ctx.locationId)) if (f.flow.includes(`"schedule_id":"${r.id}"`)) throw bad(`Der Zeitplan wird noch im Telefonmenü „${f.name}“ benutzt`);
       db.run('DELETE FROM call_schedules WHERE id = ?', r.id);
       return { ok: true };
     });

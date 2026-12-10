@@ -130,8 +130,8 @@ export function describeRecurrence(rule: Recurrence | null | undefined): string 
       s = n === 1 ? "Yearly" : `Every ${n} years`;
       break;
   }
-  if (rule.mode === 'completion') s += ", from completion";
-  if (rule.end.type === 'count') s += `, ${rule.end.count}×`;
-  if (rule.end.type === 'date') s += `, through ${rule.end.date}`;
+  if (rule.mode === 'completion') s += ", after completion";
+  if (rule.end.type === 'count') s += `, ${rule.end.count} times`;
+  if (rule.end.type === 'date') s += `, until ${rule.end.date}`;
   return s;
 }

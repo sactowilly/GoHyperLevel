@@ -568,7 +568,7 @@ describe('health monitoring, auto-disable and one-click rollback', () => {
     recordEvent(t.app, pluginId, A, 'call', 'contacts.list', 900);
     const p = (await member('GET', `/api/plugins/${pluginId}`)).data;
     expect(p.status).toBe('killed');
-    expect(p.killed_reason).toContain('Zu langsam');
+    expect(p.killed_reason).toContain('Too slow');
     expect(p.killed_reason).toContain('900 ms');
     await idle();
     await new Promise((r) => setTimeout(r, 50));
