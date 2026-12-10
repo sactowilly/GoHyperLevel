@@ -332,7 +332,7 @@ export const siteAiModule: Module = {
       if (used.has('form') && !refs.form.length) out.push('A form (name, email, consent) will be created when the draft is applied. Adjust its fields under “Forms”.');
       if (used.has('calendar') && !refs.calendar.length) out.push('No calendar is configured yet. Create one under “Calendars” and select it in the calendar block.');
       if (used.has('product')) out.push(refs.product.length ? 'Check that the correct product is selected in the product block (Stripe must be connected).' : 'Create the product under “Invoices → Products” and select it in the product block.');
-      if (brief.language === 'en') out.push('Legal pages may use jurisdiction-specific text and may not be in English. Review them before publishing.');
+      if (brief.language === 'en') out.push('Legal page placeholders are in English. Review jurisdiction-specific requirements and replace placeholders with verified local details before publishing.');
       out.push('Text in [square brackets] is placeholder content. Replace it with accurate details and do not publish invented testimonials.');
       return out;
     }

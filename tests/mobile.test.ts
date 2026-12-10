@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { berlinDay, startTestApp } from './helpers.js';
 import { receiveMessage } from '../server/services/messaging.js';
 import { normalizeFingerprint } from '../server/modules/mobile-app.js';
+import { MOBILE_CAPTURE_SYSTEM_PROMPT } from '../server/modules/mobile.js';
 
 const CERT = '12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0';
 import { retry } from '../server/services/anthropic.js';
@@ -290,6 +291,7 @@ describe('read endpoints', () => {
 
     it('captures with the AI assistant: task with due date, or a note on a named contact', async () => {
       expect((await t.api.put('/api/ai/settings', { api_key: 'sk-ant-api03-testkey-abcdefghijklmnopqrstuvwxyz0123', enabled: true })).status).toBe(200);
+      expect(MOBILE_CAPTURE_SYSTEM_PROMPT).toContain('Write title, description, and note in English regardless of the voice note language');
       aiReply = { kind: 'task', title: 'Anna zurückrufen', description: 'Wegen Termin', due_date: '2030-03-01', due_time: '10:00', contact_name: 'Anna Alt', note: '' };
       const task = await post('/api/mobile/capture', { location_id: loc1, text: 'morgen 10 Uhr Anna zurückrufen wegen Termin' });
       expect(task.data).toMatchObject({ kind: 'task', ai: true, item: { title: 'Anna zurückrufen', due_at: '2030-03-01T09:00:00.000Z', contact_id: contactId, contact_name: 'Anna Alt' } });
@@ -440,7 +442,7 @@ describe('APK distribution & App Links', () => {
     expect((await app('PUT', '/api/mobile/app', adminToken)).status).toBe(403);
   });
 
-  it('shows a branded German download page with an inline QR code', async () => {
+  it('shows a branded English download page with an inline QR code', async () => {
     await t.api.patch('/api/agency/branding', { name: 'HyperLevel', color: '#0f766e' });
     const r = await t.api.raw('/android');
     const page = await r.text();

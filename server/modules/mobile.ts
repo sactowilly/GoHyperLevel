@@ -72,6 +72,14 @@ function dueAt(v: unknown): string | null {
   return new Date(t).toISOString();
 }
 
+export const MOBILE_CAPTURE_SYSTEM_PROMPT =
+  'Classify short voice notes captured in a CRM app. Reply only with the requested JSON. ' +
+  'Set kind = "note" only when the text clearly records information about a named person or company (for example, "Mr. Meyer wants to wait until March before reviewing the offer"); ' +
+  'otherwise set kind = "task" (something needs to be done). title: a short imperative task title (max 80 characters). description: additional details or empty. ' +
+  'Set due_date/due_time only when a time is mentioned or clearly implied ("tomorrow", "Friday at 10 AM"); otherwise leave them empty. ' +
+  'contact_name: the named contact (first name, last name, and/or company) or empty. note: the note text when kind = "note"; otherwise empty. ' +
+  'Write title, description, and note in English regardless of the voice note language. Translate the meaning accurately while preserving names and factual details.';
+
 const CAPTURE_SCHEMA = {
   type: 'object',
   properties: {
@@ -388,17 +396,7 @@ export const mobileModule: Module = {
             userId: ctx.user!.id,
             maxTokens: 800,
             schema: CAPTURE_SCHEMA,
-            system: [
-              {
-                text:
-                  'Classify short voice notes captured in a CRM app. Reply only with the requested JSON. ' +
-                  'Set kind = "note" only when the text clearly records information about a named person or company (for example, "Mr. Meyer wants to wait until March before reviewing the offer"); ' +
-                  'otherwise set kind = "task" (something needs to be done). title: a short imperative task title (max 80 characters). description: additional details or empty. ' +
-                  'Set due_date/due_time only when a time is mentioned or clearly implied ("tomorrow", "Friday at 10 AM"); otherwise leave them empty. ' +
-                  'contact_name: the named contact (first name, last name, and/or company) or empty. note: the note text when kind = "note"; otherwise empty.',
-                cache: true,
-              },
-            ],
+            system: [{ text: MOBILE_CAPTURE_SYSTEM_PROMPT, cache: true }],
             user: `Current date and time: ${today} (timezone ${tz}).\n\nVoice note:\n${text}`,
           });
           ai = JSON.parse(String(r.text ?? '').replace(/^```(json)?|```$/g, '').trim());
