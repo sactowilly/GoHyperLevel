@@ -1198,3 +1198,7 @@ A browser review of `localhost:4706/app/agency/branding` found the old rendered 
 ## Continuation update (2026-12-09, authenticated settings review)
 
 Signed into the local demo instance on port 4707 using the documented demo account and rechecked Agency → Branding. The rendered page shows “Starter profile,” the earlier German label does not appear, and a targeted scan of the visible page found no common German UI terms. This confirms the current build on this page only; port 4706 remains stale, and the broader runtime audit is still open.
+
+## Continuation update (2026-12-09, documentation screenshot review)
+
+Visually reviewed 25 still images: the workflow and theme examples, inbox landing screenshot, Wiki, funnel builder, agency, mobile, courses, Canvas Agent, AI effort, Jarvis focus, and Workshop build, policy, model-gate, plugin, publish, version, and chat screenshots (including dark and phone variants). The UI labels and sample copy are English. A model-gate workspace label that looked German at full-page scale reads “Northern Lights Digi…” when zoomed; the stored screenshot is already correct and required no edit. Sampled nine evenly spaced frames from the 162-frame `docs/assets/tour.gif`; the captured interface text was English in those frames, but the animation has not been inspected frame by frame. The visual queue remains incomplete.
