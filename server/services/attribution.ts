@@ -152,8 +152,8 @@ export function parseTouch(input: { url?: string; params?: Record<string, unknow
   const utmMedium = clip(p.utm_medium).toLowerCase();
   if (utmSource || utmMedium || t.campaign) {
     t.channel = 'campaign';
-    t.source = utmSource || (t.gclid ? 'google' : t.fbclid ? 'facebook' : refHost && !internal ? classifyReferrer(refHost).source : '(nicht gesetzt)');
-    t.medium = utmMedium || (t.gclid || p.msclkid ? 'cpc' : '(nicht gesetzt)');
+    t.source = utmSource || (t.gclid ? 'google' : t.fbclid ? 'facebook' : refHost && !internal ? classifyReferrer(refHost).source : '(not set)');
+    t.medium = utmMedium || (t.gclid || p.msclkid ? 'cpc' : '(not set)');
   } else if (t.gclid) Object.assign(t, { channel: 'campaign', source: 'google', medium: 'cpc' });
   else if (p.msclkid) Object.assign(t, { channel: 'campaign', source: 'bing', medium: 'cpc' });
   else if (t.fbclid) Object.assign(t, { channel: 'campaign', source: 'facebook', medium: 'social' });

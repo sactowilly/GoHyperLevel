@@ -168,7 +168,7 @@ All of them belong to the permission area *Settings* and work inside the sub-acc
 
 Decide these with your lawyer; HyperLevel does not claim to settle them:
 
-1. **Confirmation mails to imported or hand-typed contacts** without prior contact can themselves be unsolicited advertising (UWG § 7). Use *Double-Opt-in anfragen* for imports only where there is a legal basis to ask.
+1. **Confirmation emails to imported or hand-typed contacts** without prior contact can themselves be unsolicited advertising (UWG § 7). Use *Request consent with double opt-in* for imports only where there is a legal basis to ask.
 2. The **waiver confirmation on a durable medium** relies on the confirmation mail of the checkout; invoices and their archiving belong to the invoice module.
 3. The **online contract termination button** (§ 312k BGB) is **not** covered.
 4. **YouTube/Vimeo in the webinar room** and forms/booking pages embedded as iframes in a foreign site are not covered by the banner.

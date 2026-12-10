@@ -21,7 +21,7 @@ Menu: **Attribution** (under *Marketing*) and **Affiliates** (under *Revenue*). 
 | Appointment booking, live chat | token or the address of the page the booking or chat runs on |
 | other websites (WordPress & co.) | with the script under *Attribution → Tracking & ad accounts* (see below) |
 
-Without UTM: click ID → source of the ad platform (`google / cpc`, `facebook / social` …), known search engine → `organic`, social network → `social`, other website → `referral`, nothing at all → `(direkt)`. An affiliate link without UTM appears as `affiliate / affiliate`.
+Without UTM: click ID → source of the ad platform (`google / cpc`, `facebook / social` …), known search engine → `organic`, social network → `social`, other website → `referral`, nothing at all → `(direct)`. An affiliate link without UTM appears as `affiliate / affiliate`.
 
 On the **contact** (card *Origin*) you find the first and last touchpoint with campaign, funnel and time, and below it the whole history. “Last touch” is the last *non-direct* visit before conversion (someone who first comes via Google and later types the address stays attributed to Google).
 

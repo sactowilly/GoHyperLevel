@@ -8,6 +8,7 @@ describe('attribution helpers', () => {
     expect(utm).toMatchObject({ channel: 'campaign', source: 'google', medium: 'cpc', campaign: 'Sommer_24', landing_page: 'https://lp.example.de/start', referrer: 'google.com' });
     // The landing page never keeps its query string (it may hold e-mails or tokens).
     expect(utm.landing_page).not.toContain('anna');
+    expect(parseTouch({ url: 'https://lp.de/?utm_campaign=spring' })).toMatchObject({ source: '(not set)', medium: '(not set)' });
     expect(parseTouch({ url: 'https://lp.de/?gclid=abc123' })).toMatchObject({ source: 'google', medium: 'cpc', gclid: 'abc123', channel: 'campaign' });
     expect(parseTouch({ url: 'https://lp.de/?fbclid=IwAR1' })).toMatchObject({ source: 'facebook', medium: 'social', fbclid: 'IwAR1' });
     expect(parseTouch({ url: 'https://lp.de/?msclkid=m1' })).toMatchObject({ source: 'bing', medium: 'cpc', click_id: 'msclkid:m1' });
