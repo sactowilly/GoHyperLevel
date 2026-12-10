@@ -280,7 +280,7 @@ function EnrollDialog({ seq, onClose, onDone }: { seq: any; onClose: () => void;
   const [list, setList] = useState('');
   const [res, setRes] = useState<any>();
   const go = async () => {
-    const r = await act(() => api.post(`/api/sequences/${seq.id}/enroll`, by === 'tag' ? { tag, source: `Tag ${tag}` } : { smart_list_id: list, source: 'Liste' }));
+    const r = await act(() => api.post(`/api/sequences/${seq.id}/enroll`, by === 'tag' ? { tag, source: `Tag ${tag}` } : { smart_list_id: list, source: 'Saved list' }));
     if (r) setRes(r);
   };
   return (
@@ -414,7 +414,7 @@ function SequenceDetail({ id, tokens, onClose, onChanged }: { id: string; tokens
       {st.sent > 0 && st.open_tracking.on < st.open_tracking.senders && <p className="note-box warn">Opens are counted only when the sender has “Track opens and clicks” enabled in Settings → Email &amp; SMS.</p>}
       {Object.keys(st.stopped_by).length > 0 && (
         <p className="muted small">
-          Beendet wegen: {Object.entries(st.stopped_by).map(([k, n]) => `${s.stop_labels[k] ?? k} (${n})`).join(' · ')}
+          Stopped because: {Object.entries(st.stopped_by).map(([k, n]) => `${s.stop_labels[k] ?? k} (${n})`).join(' · ')}
         </p>
       )}
       <Section title="Steps">
@@ -568,7 +568,7 @@ export function EnrollContact({ contactId, onClose, onDone }: { contactId: strin
   const [sid, setSid] = useState('');
   const active = (list.data ?? []).filter((s) => s.status === 'active');
   const go = async () => {
-    const r = await act(() => api.post(`/api/sequences/${sid}/enroll`, { contact_ids: [contactId], source: 'Kontaktseite' }));
+    const r = await act(() => api.post(`/api/sequences/${sid}/enroll`, { contact_ids: [contactId], source: 'Contact page' }));
     if (!r) return;
     if (r.enrolled) toast('Enrolled in the sequence');
     else toast(`Not enrolled: ${r.skipped?.[0]?.reason ?? 'Unknown'}`);

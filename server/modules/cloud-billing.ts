@@ -241,7 +241,7 @@ export const cloudBillingModule: Module = {
             if (!t) break;
             const sub = tenantSub(app, t);
             if (event.type === 'customer.subscription.deleted' || sub?.status === 'canceled') {
-              logCloudEvent(app, t.id, 'canceled', 'Abo bei Stripe beendet');
+              logCloudEvent(app, t.id, 'canceled', 'Stripe subscription ended');
               void sendCloudMail(app, 'canceled', t.email, { company: t.name, link: billingLink(app) }, { tenantId: t.id, dedupe: `canceled:${sub?.canceled_at ?? ''}` });
             }
             noteConversion(t);

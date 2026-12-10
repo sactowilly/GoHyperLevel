@@ -71,6 +71,7 @@ describe('repository English audit', () => {
       'const invalidCountry = bad("Land: zwei Buchstaben, z. B. DE");',
       'const invalidAppId = bad("App-ID von Enable Banking: eine UUID (z. B. 1a2b3c4d-…)");',
       'const demoContact = "Familie Braun";',
+      'const stopped = "Beendet wegen: reply";',
     ].join('\n'));
     write(root, 'server/i18n/errors-en.ts', 'export const ERRORS_EN = { "Benutzer {v0} nicht gefunden": "Could not find user {v0}" };');
     write(root, 'android/app/src/main/java/Device.kt', [
@@ -131,6 +132,12 @@ describe('repository English audit', () => {
     expect(findings(file, 'comments')).toEqual([
       expect.objectContaining({ line: 4, text: expect.stringContaining('Erläuterung') }),
     ]);
+  });
+
+  it('detects German status text that uses a common but currently unlisted word', () => {
+    expect(findings('server/public-page.ts', 'display')).toEqual(expect.arrayContaining([
+      expect.objectContaining({ text: 'Beendet wegen: reply' }),
+    ]));
   });
 
   it('distinguishes translation identifiers from displayed catalog values', () => {
