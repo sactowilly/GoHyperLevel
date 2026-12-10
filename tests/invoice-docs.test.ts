@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GOBD_SQL } from '../server/modules/invoicing.js';
 import { paymentsModule } from '../server/modules/payments.js';
 import { backfillSnapshots } from '../server/services/invoice-flow.js';
-import { FROZEN_COLUMNS } from '../server/services/invoice-model.js';
+import { DRAFT_PREFIX, FROZEN_COLUMNS, invoiceLabel, isDraftNumber } from '../server/services/invoice-model.js';
 import { validateEInvoice } from '../server/services/einvoice-validate.js';
 import { startTestApp } from './helpers.js';
 
@@ -265,8 +265,11 @@ describe('migration of existing invoices', () => {
     expect(q(`SELECT finalised_at FROM invoices WHERE id = 'e'`).finalised_at).toBeNull(); // quotes are not finalised
     expect(q(`SELECT number FROM invoices WHERE id = 'a'`).number).toBe('RE-1001'); // numbers stay
     expect(q(`SELECT number FROM invoices WHERE id = 'e'`).number).toBe('AN-1001');
-    expect(q(`SELECT number FROM invoices WHERE id = 'd'`).number).toBe('Entwurf-d');
-    expect(q(`SELECT number FROM invoices WHERE id = 'i'`).number).toBe('Entwurf-i');
+    expect(q(`SELECT number FROM invoices WHERE id = 'd'`).number).toBe('Draft-d');
+    expect(q(`SELECT number FROM invoices WHERE id = 'i'`).number).toBe('Draft-i');
+    expect(DRAFT_PREFIX).toBe('Draft-');
+    expect(isDraftNumber('Entwurf-legacy')).toBe(true);
+    expect(invoiceLabel('Entwurf-legacy')).toBe('Draft');
     // the counter continues after the highest number actually issued (the draft's RE-1008 is released), and only for locations with issued invoices
     expect(q(`SELECT last FROM invoice_counters WHERE location_id = 'L1' AND range = 'invoice'`).last).toBe(1007);
     expect(q(`SELECT last FROM invoice_counters WHERE location_id = 'L2' AND range = 'invoice'`).last).toBe(20);

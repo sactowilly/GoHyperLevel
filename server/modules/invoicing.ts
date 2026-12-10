@@ -83,7 +83,7 @@ UPDATE invoices SET tax_mode = 'reverse_charge', tax_note = 'The recipient is li
  WHERE tax_mode = 'standard' AND tax_cents = 0 AND total_cents > 0 AND kind != 'estimate'
    AND (lower(title || ' ' || notes) LIKE '%reverse%charge%' OR lower(title || ' ' || notes) LIKE '%13b%' OR lower(title || ' ' || notes) LIKE '%steuerschuldnerschaft%');
 -- Drafts get no number any more (a placeholder keeps the unique key), sent / paid / cancelled invoices are finalised with the number they have
-UPDATE invoices SET number = 'Entwurf-' || id WHERE kind = 'invoice' AND status = 'draft';
+UPDATE invoices SET number = 'Draft-' || id WHERE kind = 'invoice' AND status = 'draft';
 UPDATE invoices SET calc = 'group' WHERE status = 'draft' OR kind = 'estimate';
 UPDATE invoices SET finalised_at = COALESCE(sent_at, issued_at) WHERE kind = 'invoice' AND status IN ('sent', 'paid', 'void');
 UPDATE invoices SET paid_cents = total_cents WHERE kind = 'invoice' AND status = 'paid';
