@@ -18,7 +18,7 @@ HyperLevel, runs it for clients or helps with a switch. There are three ways to 
 
 ## Agency partners
 
-- For agencies that offer HyperLevel to their clients – on the **Cloud Agentur** plan ([docs/cloud.md](cloud.md))
+- For agencies that offer HyperLevel to their clients – on the **Cloud Agency** plan ([docs/cloud.md](cloud.md))
   with white-label (your own name, logo, color, login domain) and client sub-accounts, or self-hosted.
 - The agency bills its clients itself and sets its own prices and packages.
 

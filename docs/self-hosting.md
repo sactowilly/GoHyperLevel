@@ -27,7 +27,7 @@ All variables are optional except `PGHL_BASE_URL`; much of it can also be set in
 | --- | --- |
 | `PGHL_ADMIN_EMAIL`, `PGHL_ADMIN_PASSWORD` | Creates the admin on the first start (otherwise setup happens in the browser; the password needs at least 8 characters) |
 | `PGHL_ADMIN_NAME` | Display name of that admin (default: the e-mail address) |
-| `PGHL_COMPANY_NAME` | Name of the first sub-account (default “Meine Firma”) |
+| `PGHL_COMPANY_NAME` | Name of the first sub-account (default “My company”) |
 
 ### Keys and security
 
@@ -57,7 +57,7 @@ All variables are optional except `PGHL_BASE_URL`; much of it can also be set in
 | `PGHL_CLOUD_MODE=1` | Hosted cloud version on this instance: pricing page `/cloud`, sign-up `/start`, Stripe billing, operator console under *Agency → Cloud* (default off) – [docs/cloud.md](cloud.md) |
 | `PGHL_CLOUD_SITES_DOMAIN` | Cloud mode: a separate domain for customers' websites (`<slug>.<domain>`, DNS `*.<domain>` to the server) – customer websites never run under the login address, customers' own domains only after the TXT record ([docs/cloud.md](cloud.md#customer-sites-their-own-origin-and-verified-domains)) |
 | `PGHL_CLOUD_DOMAIN`, `PGHL_CLOUD_TRIAL_DAYS`, `PGHL_CLOUD_CARD_REQUIRED` | Cloud mode: customers get `<name>.<domain>` (empty: all use `PGHL_BASE_URL`), trial in days (0–90, default 14) and whether Stripe asks for a card at sign-up (`1`/`0`); the last two can be changed in the console |
-| `PGHL_HQ_LOCATION` | Cloud mode: the operator's sub-account (HQ) in which every customer account runs along as a contact and deal in “Kunden (Cloud)” – sign-up, trial, subscription, plan change, dunning, cancellation; anonymised on deletion (empty = off) – [docs/cloud.md](cloud.md#cloud--hq-crm-bridge) |
+| `PGHL_HQ_LOCATION` | Cloud mode: the operator's sub-account (HQ) in which every customer account runs along as a contact and deal in “Cloud customers” – sign-up, trial, subscription, plan change, dunning, cancellation; anonymised on deletion (empty = off) – [docs/cloud.md](cloud.md#cloud--hq-crm-bridge) |
 | `PGHL_LANDING_LOCATION`, `PGHL_LANDING_FORM` | Landing page waitlist: sub-account and form ID that `POST /api/public/landing/waitlist` writes to (empty form = the newest “Waitlist & Newsletter”; empty sub-account = off) – [docs/company-playbook.md](company-playbook.md#landing-page-waitlist-dogfooding) |
 | `PGHL_CLOUD_WAITLIST` | Waitlist instead of sign-up: `1` = on (also with Stripe, and on the home page without cloud mode), `0` = off; empty = on as long as cloud mode has no Stripe key. Then nobody creates an account or pays; `/cloud`, `/start` and the home page show self-hosting and the waitlist form – [docs/cloud.md](cloud.md#waitlist-mode) |
 | `PGHL_CLOUD_STRIPE_SECRET_KEY`, `PGHL_CLOUD_STRIPE_WEBHOOK_SECRET` | Cloud mode: the operator's Stripe access; taken over once as long as nothing is set under *Agency → SaaS → Settings* |

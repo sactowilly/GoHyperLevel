@@ -51,7 +51,7 @@ services:
       - caddy-config:/config
 
   # Engine behind the Video-Studio (https://github.com/mutonby/openshorts, MIT – built from upstream,
-  # not bundled). Then in HyperLevel: Agentur → Integrationen → OpenShorts → http://openshorts:8000.
+  # not bundled). Then in HyperLevel: Agency → Integrations → OpenShorts → http://openshorts:8000.
   # Details, sizing and all options: deploy/openshorts/ and docs/video-studio.md.
   openshorts:
     profiles: [openshorts]
@@ -91,7 +91,7 @@ services:
   # (Auth + Proxy – what HyperLevel uses; syncs, webhooks and Nango's MCP server need Nango Cloud/Enterprise).
   # LICENCE: Nango is Elastic License 2.0 (source-available, NOT OSI open source). HyperLevel bundles no Nango
   # code – this pulls the official image. Don't offer Nango itself as a hosted service to third parties.
-  # In HyperLevel: Agentur → Integrationen → Nango → http://nango-server:3003 + "internes Netz erlauben",
+  # In HyperLevel: Agency → Integrations → Nango → http://nango-server:3003 + "allow internal network",
   # or the public URL behind your proxy (NANGO_SERVER_URL – OAuth callbacks need a public HTTPS address).
   nango-server:
     image: ${NANGO_IMAGE:-nangohq/nango-server:hosted}

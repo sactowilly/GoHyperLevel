@@ -52,7 +52,7 @@ It does not replace the pieces that already exist – it connects to them:
 | A | B |
 | --- | --- |            (tables, with :--- / ---: alignment)
 ```code```                (fenced code block)
-[@Maria Muster](user:USER_ID)          mention (the picker writes this; a plain @Name in API text works too)
+[@Maria Morgan](user:USER_ID)          mention (the picker writes this; a plain @Name in API text works too)
 [Onboarding](page:PAGE_ID)             link to another wiki page
 [Anna Beispiel](card:contact:ID)       on a line of its own: a live card; inside text: a chip
 ```

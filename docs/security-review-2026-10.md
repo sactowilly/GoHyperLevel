@@ -88,7 +88,7 @@ New test files: `tests/tenant-isolation.test.ts`, `tests/xss.test.ts`, `tests/se
 ## Follow-up review: versions 0.0.37–0.0.40
 
 Scope: everything added since the review above – record-level access and sales (sequences, quotes, duplicates), the hosted cloud mode,
-Rechnung 2.0, the consent ledger, forms in depth, the website builder 2.0, courses with hosted video, telephony (IVR, queues, power dialer,
+Invoicing 2.0, the consent ledger, forms in depth, the website builder 2.0, courses with hosted video, telephony (IVR, queues, power dialer,
 call intelligence), the 24 importers, the Cognee memory, the community extras and the iOS web app. Method: reading the new modules like an
 attacker (what can a restricted person, a tenant, the operator or an anonymous visitor reach that the author did not think of), then
 extending the existing harnesses – the leak harness of `tests/record-access-leaks.test.ts` got seeds for the data that hangs on a contact in

@@ -3,7 +3,7 @@ import type { Catalog } from '../registry';
 /**
  * English – the team wiki and the team chat with their shared pieces (pages/Wiki.tsx, WikiEditor.tsx, WikiDialogs.tsx,
  * TeamChat.tsx, ChatParts.tsx, ChatDialogs.tsx, CollabKit.tsx). Page, space and channel names are the team's own content;
- * the legacy chat aliases /aufgabe, /kontakt and @alle remain accepted alongside English commands.
+ * the legacy chat aliases /aufgabe, /kontakt and @alle remain accepted alongside /task, /contact and @everyone.
  */
 export default {
   // Wiki.tsx – navigation, spaces, page view

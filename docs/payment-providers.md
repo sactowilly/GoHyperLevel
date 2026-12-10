@@ -62,7 +62,7 @@ There is **no webhook to set up**: HyperLevel sends Mollie its address (`https:/
 
 ## Refunds
 
-`POST /api/pay/sessions/:id/refund` (whole or `amount_cents`) refunds through the provider: Stripe refunds the PaymentIntent, PayPal the capture, Mollie the payment; `payment.refunded` fires for webhooks and workflows. Store orders have their own *Erstatten* (the gift-card part goes back onto the card). A refund **does not cancel the invoice** – write a credit note or a Stornorechnung for the VAT correction ([invoicing.md](invoicing.md#storno-and-credit-notes)).
+`POST /api/pay/sessions/:id/refund` (whole or `amount_cents`) refunds through the provider: Stripe refunds the PaymentIntent, PayPal the capture, Mollie the payment; `payment.refunded` fires for webhooks and workflows. Store orders have their own *Refund* (the gift-card part goes back onto the card). A refund **does not cancel the invoice** – write a credit note or a cancellation invoice for the VAT correction ([invoicing.md](invoicing.md#invoice-cancellations-and-credit-notes)).
 
 ## Security
 

@@ -45,7 +45,7 @@ Area `settings` (the list is readable for everyone in the sub-account; changes n
 | --- | --- |
 | `GET /api/custom-values` | `{values: [{id, key, name, value, folder, description, in_snapshot, needs_value, placeholder}], folders, pending, limit}` |
 | `POST /api/custom-values` | `{name, key?, value, folder?, description?, in_snapshot?}` – `409` when the key exists |
-| `PATCH /api/custom-values/:id`, `DELETE /api/custom-values/:id` | Change (a new value clears *Wert fehlt*), delete |
+| `PATCH /api/custom-values/:id`, `DELETE /api/custom-values/:id` | Change (a new value clears *Value missing*), delete |
 | `PUT /api/custom-values/by-key/:key` | Upsert by key `{value, name?, folder?}` – for scripts and Zapier |
 | `POST /api/custom-values/preview` | `{text}` → `{text, keys}` rendered for this sub-account |
 | `GET /api/custom-values/form-targets`, `POST …/form-targets`, `DELETE …/form-targets/:id` | Form targets `{form_id, field_id, value_key}` |

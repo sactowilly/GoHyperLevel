@@ -47,6 +47,7 @@ Since version 1.0.1. The same tickets as in the web app (see [Bug reports & wish
   `/api/mobile/client-errors` on the next start. The server keeps them only if “Report errors automatically” is on for the user.
 
 <a id="wenn-die-seite-leer-bleibt-fehlersuche"></a>
+<a id="blank-page-troubleshooting"></a>
 
 ## If the page stays blank (troubleshooting)
 

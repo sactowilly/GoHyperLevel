@@ -434,12 +434,14 @@ describe('team chat: mentions, unread counters and notifications', () => {
     expect(pushed.some((p: any) => p.user_id === ids.Chef)).toBe(false);
   });
 
-  it('@alle reaches everybody in the channel; code and strangers do not count', async () => {
+  it('@everyone and legacy @alle reach everybody; code and strangers do not count', async () => {
     t.app.db.run('DELETE FROM push_log');
-    const m = await say(admin, ch, '@alle Meeting um 10');
+    const m = await say(admin, ch, '@everyone Meeting at 10');
     expect(m.mentions.sort()).toEqual([ids['Kai Klein'], ids['Maria Muster'], ids['Vera Vogel']].sort());
     await t.app.services.collabIdle();
     expect(t.app.db.get(`SELECT COUNT(*) n FROM push_log WHERE kind = 'chat'`)!.n).toBe(3);
+    const legacy = await say(admin, ch, '@alle Legacy mention');
+    expect(legacy.mentions.sort()).toEqual([ids['Kai Klein'], ids['Maria Muster'], ids['Vera Vogel']].sort());
     t.app.db.run('DELETE FROM push_log');
     const code = await say(admin, ch, 'Ein `@Maria Muster` im Code und ```\n@Vera\n``` auch');
     expect(code.mentions).toEqual([]);

@@ -283,7 +283,7 @@ export function outsideCode(text: string, fn: (s: string) => string): string {
 
 /**
  * Mentions of a text: "[@Name](user:ID)" from the picker, plain "@Name" (full name, or a first name that is
- * unique in the channel) turned into that form, and @alle / @channel / @here for everybody. Only people who
+ * unique in the channel) turned into that form, and @everyone / @alle / @channel / @here for everybody. Only people who
  * can be addressed in this channel count – a private channel never reveals who is outside.
  */
 export function resolveMentions(app: App, ch: ChannelRow, body: string, authorId: string | null): { body: string; ids: string[]; all: boolean } {
@@ -299,14 +299,14 @@ export function resolveMentions(app: App, ch: ChannelRow, body: string, authorId
   const names = new Map<string, string>(); // lower-case spelling → user id
   for (const c of cands) if (c.name) names.set(c.name.toLowerCase(), c.id);
   for (const [f, uid] of firstNames) if (uid && !names.has(f)) names.set(f, uid);
-  const keys = [...names.keys(), 'alle', 'channel', 'here'].sort((a, b) => b.length - a.length).slice(0, 600);
+  const keys = [...names.keys(), 'everyone', 'alle', 'channel', 'here'].sort((a, b) => b.length - a.length).slice(0, 600);
   const re = keys.length ? new RegExp(`(^|[^\\p{L}\\p{N}\\[@])@(${keys.map(escRe).join('|')})(?![\\p{L}\\p{N}])`, 'giu') : null;
   const text = outsideCode(body, (part) => {
     for (const r of extractRefs(part).users) if (byId.has(r)) ids.add(r);
     if (!re) return part;
     return part.replace(re, (m, pre: string, who: string) => {
       const key = who.toLowerCase();
-      if (['alle', 'channel', 'here'].includes(key) && !names.has(key)) {
+      if (['everyone', 'alle', 'channel', 'here'].includes(key) && !names.has(key)) {
         all = true;
         return m;
       }

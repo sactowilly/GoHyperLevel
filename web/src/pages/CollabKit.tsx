@@ -484,7 +484,7 @@ interface AutoProps {
   value: string;
   onChange: (v: string) => void;
   people?: Person[];
-  /** Offer "@alle" (everybody in the channel). */
+  /** Offer the English @everyone mention and keep the legacy @alle alias supported. */
   groupMention?: boolean;
   slash?: SlashItem[];
   /** "line": a "/" at the start of any line; "start": only at the very start of the text (chat commands). */
@@ -535,7 +535,9 @@ export const AutoTextarea = forwardRef<HTMLTextAreaElement, AutoProps>(function 
       const cands = people.filter((p) => p.name.toLowerCase().includes(q));
       cands.sort((a, b) => Number(b.name.toLowerCase().startsWith(q)) - Number(a.name.toLowerCase().startsWith(q)) || a.name.localeCompare(b.name));
       const items: PopItem[] = cands.slice(0, 8).map((p) => ({ key: p.id, label: p.name, insert: `[@${cleanName(p.name)}](user:${p.id}) ` }));
-      if (groupMention && 'alle'.startsWith(q)) items.push({ key: '@alle', label: 'Everyone', insert: '@alle ', sub: t('ganzer Kanal') });
+      if (groupMention && ['everyone', 'alle'].some((token) => token.startsWith(q))) {
+        items.push({ key: '@everyone', label: 'Everyone', insert: '@everyone ', sub: t('ganzer Kanal') });
+      }
       if (items.length) {
         const from = pos - mm[2].length - 1;
         const c = caretXY(el, from);

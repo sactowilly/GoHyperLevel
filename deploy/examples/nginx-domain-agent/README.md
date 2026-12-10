@@ -7,7 +7,7 @@ domains); the agent
 1. asks the app every 60 s (`GET /api/agent/domains`, header `x-agent-token`),
 2. waits until a domain's DNS points at `PGHL_SERVER_IP`,
 3. writes `/etc/nginx/sites-available/pghl-<domain>` (proxy to the app), runs `nginx -t` and reloads,
-4. gets a Let's Encrypt certificate with `certbot --nginx` and reports the result (visible under *Agentur → Domains*).
+4. gets a Let's Encrypt certificate with `certbot --nginx` and reports the result (visible under *Agency → Domains*).
 
 It only touches files named `pghl-*`, refuses domains another site on the server already serves, validates
 every domain against a strict pattern and runs commands without a shell. Removed domains are cleaned up.

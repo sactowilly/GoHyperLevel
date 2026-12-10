@@ -28,7 +28,7 @@ In the chat:
 
 | | |
 | --- | --- |
-| Context chip | Shows what you have open ("Contact: Max Mustermann") – on every record page: contacts, companies, conversations, tickets, invoices, forms, funnels, workflows, courses, campaigns, contracts, webinars, boards and wiki pages. It is sent with your message so "summarize this contact" or "take care of this" works; when only the address is known, the server finds the record itself (with your rights). The companion in focus mode sends the page it was opened from. Click the chip to leave the context out. |
+| Context chip | Shows what you have open ("Contact: Alex Morgan") – on every record page: contacts, companies, conversations, tickets, invoices, forms, funnels, workflows, courses, campaigns, contracts, webinars, boards and wiki pages. It is sent with your message so "summarize this contact" or "take care of this" works; when only the address is known, the server finds the record itself (with your rights). The companion in focus mode sends the page it was opened from. Click the chip to leave the context out. |
 | Agent switcher | The built-in **HyperLevel Agent** or one of your agents (top left). |
 | Model chip | Which model answers this chat – the default from [AI Providers](ai-providers.md), any other text connection, or your own subscription: **My ChatGPT subscription** ([sign-in](#d-sign-in-with-chatgpt-direct-personal)) or **My subscription through the bridge** ([bridge](#c-local-bridge-experimental)). |
 | Streaming | Answers appear while they are written (server-sent events). |
@@ -140,7 +140,7 @@ Everyday areas at a glance:
 
 \* sensitive: always a confirmation card.
 
-**Gesperrt** (never for agents): sign-in, 2FA, passkeys, sessions, SSO and login rules, the own language and calendar connections, keys (API, AI tools, MCP OAuth, OAuth connections), AI providers, connections and personal AI subscriptions, the agents' own configuration and bridge pairing, device pairing and push tokens, database backups, invitations – and the mobile app's mirror routes (`/api/mobile/*`), whose actions the regular tools cover. The test also found two gaps that are closed now: the agency's AI keys/provider and personal ChatGPT/Claude subscriptions were reachable through `ghl_api`, and the read-only calculation and dry-run tools (`ghl_calc_run`, `ghl_calc_breakeven`, `ghl_calc_scenario_run`, `ghl_workflow_test_run`, `ghl_workflow_generate` preview) were refused inside the agent.
+**Blocked** (never for agents): sign-in, 2FA, passkeys, sessions, SSO and login rules, the own language and calendar connections, keys (API, AI tools, MCP OAuth, OAuth connections), AI providers, connections and personal AI subscriptions, the agents' own configuration and bridge pairing, device pairing and push tokens, database backups, invitations – and the mobile app's mirror routes (`/api/mobile/*`), whose actions the regular tools cover. The test also found two gaps that are closed now: the agency's AI keys/provider and personal ChatGPT/Claude subscriptions were reachable through `ghl_api`, and the read-only calculation and dry-run tools (`ghl_calc_run`, `ghl_calc_breakeven`, `ghl_calc_scenario_run`, `ghl_workflow_test_run`, `ghl_workflow_generate` preview) were refused inside the agent.
 
 New module? Register tools in `app.services.mcpTools` for its everyday actions (read-only tools `readOnlyHint`, outbound ones `destructiveHint`/`openWorldHint`), or leave it to `ghl_api` – and only add it to `AGENT_EXEMPT` when agents must not touch it.
 

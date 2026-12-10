@@ -1,12 +1,12 @@
 # Team chat – talk to your team inside HyperLevel
 
-The Team-Chat is the internal messenger of a sub-account (and, if you want, of the whole agency): **channels**
+The Team Chat is the internal messenger of a sub-account (and, if you want, of the whole agency): **channels**
 (public or private), **direct messages and small groups**, **threads**, emoji reactions, @mentions, files,
 pinned messages, search, typing indicators and presence. It is wired into the CRM: pasting a link to a contact or
 ticket shows a **live card**, `/task` creates a task, `/contact` shares a contact, `/agent` asks the HyperLevel
 Agent in the channel. Notifications arrive as in-app counters, **web push** and on the **Android app**.
 
-Menu: **Team-Chat** (`/app/team-chat`, area `teamchat` in the member rights) with an unread badge. No extra
+Menu: **Team Chat** (`/app/team-chat`, area `teamchat` in the member rights) with an unread badge. No extra
 service, no npm package, nothing to install: the realtime part is one Server-Sent-Events stream per open tab
 (*SSE for what the server tells you, ordinary POST requests for everything you do*).
 
@@ -26,7 +26,7 @@ not duplicate other pieces:
 | Do | How |
 | --- | --- |
 | Send | Enter sends, Shift + Enter starts a new line. A message is Markdown-light: `**bold**`, `*italic*`, `` `code` ``, code blocks, lists, quotes, links. |
-| Mention | `@` and a name (or the picker); `@alle` (also `@channel`, `@here`) addresses everybody in the channel. |
+| Mention | `@` and a name (or the picker); `@everyone` (also `@channel`, `@here`) addresses everybody; legacy alias `@alle` remains supported. |
 | Reply in a thread | Hover a message → ↳. Replies stay together; the channel shows "3 replies". Threads are one level deep. |
 | React | Hover → 😀＋, or click an existing reaction. One reaction per person and emoji. |
 | Pin | *… → Pin* (up to 100 per channel); the pin button in the header lists them. |
@@ -114,4 +114,4 @@ Deleting a channel removes its messages and files for good.
 * MCP: `ghl_chat_post` and `ghl_chat_history` – **public channels of one sub-account only**; keys and MCP
   connections never see private channels or direct messages. Posts show up as a bot ("AI app").
 * Mobile (device token): `/api/mobile/chat/…` for the channel list, messages, posting and reading.
-* Full list: [api.md → Wiki & Team-Chat](api.md#wiki--team-chat).
+* Full list: [api.md → Wiki & Team Chat](api.md#wiki--team-chat).

@@ -105,7 +105,7 @@ Trigger **Checkout abandoned (abandoned cart)** (`checkout.abandoned`) and the w
 
 **Campaigns → Template gallery**: 60 ready-made, responsive English-language templates in 13 categories – Newsletter, Offer & discount, Welcome, Event & invitation, Webinar, Course & training, Invoice & payment, Holidays & seasons, B2B & sales, Coach & consulting, Trades & services, E-commerce, Feedback & reactivation.
 
-- **Search** across name, description and keywords (umlaut-tolerant: “gruesse” finds “Grüße”); the numbers on the categories belong to the search.
+- **Search** across name, description and keywords (umlaut-aware: ASCII transliterations find words containing umlauts); the numbers on the categories belong to the search.
 - A click opens the **preview** (computer and smartphone, with sample data). *Create a new campaign with it* or *Save as your own template* (appears under *Templates*). In the campaign draft, *Choose from the gallery* takes the template into the current campaign (optionally with the template's subject).
 - The templates are completely ordinary designs of the [e-mail designer](email-builder.md): you can change everything afterwards. They have preview text, a footer with address and unsubscribe link, sufficient contrast and large tap targets. *Sie* / *du* (formal/informal address) and *Service* (invoice, order – not advertising) are noted on the template.
 

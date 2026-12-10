@@ -7,7 +7,7 @@
 - [States and what each one allows](#states-and-what-each-one-allows)
 - [Finalising (GoBD)](#finalising-gobd)
 - [Number ranges](#number-ranges)
-- [Storno and credit notes](#storno-and-credit-notes)
+- [Invoice cancellations and credit notes](#invoice-cancellations-and-credit-notes)
 - [Fields of an invoice](#fields-of-an-invoice)
 - [The e-invoice (XRechnung)](#the-e-invoice-xrechnung)
 - [ZUGFeRD / Factur-X (PDF with the XML inside)](#zugferd--factur-x-pdf-with-the-xml-inside)
@@ -59,14 +59,16 @@ Four ranges, each gap-free and with its own counter: **Invoices** (`RE-`), **Cre
 
 Drafts have **no number** (the API shows `""`; the screen says “Draft”). Quotes get their number when they are created, as before.
 
-## Storno and credit notes
+<a id="storno-and-credit-notes"></a>
+<a id="invoice-cancellations-and-credit-notes"></a>
+## Invoice cancellations and credit notes
 
 - **Cancel invoice** (button on a finalised invoice, `POST /api/invoices/:id/storno`, `ghl_invoice_cancel`) creates a **cancellation invoice** with its own number from the `ST-` range, a reference to the original (for example, “Cancellation of RE-1001 dated …”) and **all amounts with the opposite sign**. The original becomes `cancelled`, the ledger gets the counter-booking, and the invoice drops out of dunning. You can email the cancellation invoice in the same step. Time entries billed on the invoice are released.
 - **No cancellation after a credit note; credit the remainder instead.** A cancellation invoice reverses the **whole** invoice; under § 14 UStG, a partial correction is a credit note. After a credit note has been finalised for an invoice, cancellation is refused with **409** because it would refund more than the invoice amount. The message identifies the remaining amount and points to **Credit remaining balance** – the button in the credit-note dialog, `POST /api/invoices/:id/credit-note` with `{ "remainder": true }`, or `ghl_invoice_credit_note` with `remainder: true`. It creates a draft credit note with one line per tax rate for the amount not yet credited. For a final invoice, this is the amount still due on that invoice; deducted partial invoices stay valid. VAT is rounded per rate, so net amounts may shift by a cent to make the remainder exact. When exact rounding is not possible, the credit note stops **one cent short, never above**; its `warnings` explain this. Settle that cent manually. Finalising it closes the invoice when fully credited; any paid portion is refunded separately.
 - **Credit note** (`POST /api/invoices/:id/credit-note`, `ghl_invoice_credit_note`) is the partial-correction path: pick lines, quantities, and prices; a draft credit note with negative amounts is created, which you finalise like an invoice. The total of all credit notes cannot exceed the invoice. When credits leave **nothing open and nothing was paid**, the invoice closes in state `credited` (stored as `void` with `cancelled_at` so it cannot take a payment, further credit note, or cancellation). It drops out of open lists, dunning, online payment, and SEPA collection, and reports show it as **Credited**. Pending dunning notices are withdrawn. Credit notes already reverse the invoice's ledger entry. Invoices fully credited before the update were closed by migration `invoicing:002-credited-closed`.
 - Credit notes and cancellations are separate documents (`kind: credit_note`, `credit_type: storno | credit`), frozen like invoices, booked **reversed** in the ledger with a reference to the original number, and exported with **type code 381** in XRechnung.
 - Rounding is symmetric (half away from zero), so a cancellation invoice **exactly negates** the original, cent for cent.
-- A payment that was received on a cancelled invoice is not refunded automatically – the dialog says so; the refund is a separate step at your bank or Stripe (a Stripe refund of an invoice triggers the Storno automatically for team-calendar bookings).
+- A payment that was received on a cancelled invoice is not refunded automatically – the dialog says so; the refund is a separate step at your bank or Stripe (a Stripe refund of an invoice triggers the cancellation entry automatically for team-calendar bookings).
 
 ## Fields of an invoice
 
@@ -91,7 +93,7 @@ A finalised invoice or credit note can be downloaded as **XRechnung 3.0** – `u
 - **CII** (UN/CEFACT Cross Industry Invoice D16B) – the format inside ZUGFeRD / Factur-X;
 - **UBL 2.1** (`Invoice`, or `CreditNote` for type code 381).
 
-Covered: seller and buyer with address and contact (BG-4/5/6/8/9), VAT IDs and tax number, invoice and service date or period, due date and structured payment terms, **SEPA credit transfer** (IBAN, BIC), lines with quantity, unit and VAT category, **VAT breakdown** (S, Z, E, AE, K, G with exemption reason and VATEX code), document-level totals, prepaid amount, references to a preceding invoice (Storno, credit note, final invoice) and the order/Leitweg-ID, notes.
+Covered: seller and buyer with address and contact (BG-4/5/6/8/9), VAT IDs and tax number, invoice and service date or period, due date and structured payment terms, **SEPA credit transfer** (IBAN, BIC), lines with quantity, unit and VAT category, **VAT breakdown** (S, Z, E, AE, K, G with exemption reason and VATEX code), document-level totals, prepaid amount, references to a preceding invoice (cancellation invoice, credit note, final invoice) and the order/Leitweg-ID, notes.
 
 **Own validator.** Every file is parsed back and checked before it is offered: all mandatory business terms (BT) of XRechnung, the arithmetic rules **BR-CO-10 … BR-CO-17** (sums, rounding, VAT per category), VAT-breakdown consistency (BR-S/Z/E/AE/IC/G rules), code lists (currency, country, unit, VAT category, type code), and the German **BR-DE** rules (seller contact, payment means, Leitweg-ID/reference). A failing file is never handed out (`422` with the list of problems). **Check e-invoice** in the invoice shows the same validation as a preview, including for drafts.
 
@@ -101,7 +103,7 @@ Covered: seller and buyer with address and contact (BG-4/5/6/8/9), VAT IDs and t
 
 ## ZUGFeRD / Factur-X (PDF with the XML inside)
 
-*Dokumente → ZUGFeRD-PDF* on a finalised invoice or credit note (or `GET /api/invoices/:id/zugferd`) gives a **hybrid invoice**: the same PDF as the PDF download, with the CII XML embedded the way **ZUGFeRD 2.3 / Factur-X 1.07** describe it. A person reads the PDF, a program (DATEV, lexoffice, sevDesk, the receipts inbox of another HyperLevel …) reads the XML.
+*Documents → ZUGFeRD PDF* on a finalised invoice or credit note (or `GET /api/invoices/:id/zugferd`) gives a **hybrid invoice**: the same PDF as the PDF download, with the CII XML embedded the way **ZUGFeRD 2.3 / Factur-X 1.07** describe it. A person reads the PDF, a program (DATEV, lexoffice, sevDesk, the receipts inbox of another HyperLevel …) reads the XML.
 
 | | |
 | --- | --- |
@@ -171,7 +173,7 @@ Finalised, open invoices can also be **collected by SEPA direct debit** with you
 | Endpoint | |
 | --- | --- |
 | `POST /api/invoices/:id/finalise` · `GET …/precheck` | Finalise / what blocks or warns |
-| `POST …/storno` · `POST …/credit-note` · `POST …/convert` | Storno (`reason`, `send`; 409 once credit notes exist), credit note (`items`, `reason` – or `remainder: true` for the rest), quote → invoice (`inv_type`) |
+| `POST …/storno` · `POST …/credit-note` · `POST …/convert` | cancellation (`reason`, `send`; 409 once credit notes exist), credit note (`items`, `reason` – or `remainder: true` for the rest), quote → invoice (`inv_type`) |
 | `GET/POST …/payments` · `POST …/payments/:pid/revert` | Payments (`amount_cents`, `paid_at`, `method`, `note`, `skonto`) and taking one back (a reversal row, nothing is deleted) |
 | `GET …/pdf` · `GET …/xrechnung?syntax=cii\|ubl[&format=json]` · `GET …/zugferd?profile=en16931\|xrechnung[&format=json[&include_pdf=1]][&download=1]` · `GET …/einvoice/check` | Files and the preview check |
 | `GET …/documents` · `GET …/documents/:docId/download` | The archive of the invoice |

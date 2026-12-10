@@ -24,12 +24,12 @@ carries the client's branding.
 
 ```json
 {
-  "schema": 1, "name": "Muster Agentur", "short_name": "Muster",
-  "logo": "https://crm.agentur.de/uploads/logo.png", "logo_dark": "…", "mark": null,
-  "icon": "https://crm.agentur.de/pwa/icon/icon-512.png?v=…",
+  "schema": 1, "name": "Example Agency", "short_name": "Example",
+  "logo": "https://crm.example.com/uploads/logo.png", "logo_dark": "…", "mark": null,
+  "icon": "https://crm.example.com/pwa/icon/icon-512.png?v=…",
   "colors": { "primary": "#ffcc00", "on_primary": "#000000", "background": "#ffffff", "background_dark": "#0b1220" },
-  "api_base": "https://crm.agentur.de", "web_url": "https://crm.agentur.de/app",
-  "support_email": "hilfe@agentur.de",
+  "api_base": "https://crm.example.com", "web_url": "https://crm.example.com/app",
+  "support_email": "support@example.com",
   "push": { "mode": "relay", "content": "generic", "providers": ["fcm", "apns"] }
 }
 ```

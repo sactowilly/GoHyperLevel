@@ -60,7 +60,7 @@ A rule of type *Reply to an Instagram story* looks at **messages that answer you
 
 The action **Send message with buttons (Instagram/Messenger/WhatsApp)** (`meta_buttons_send`) in *Workflows*:
 
-- **Instagram and Messenger:** up to three buttons (*Link* or *Antwort*) as a button template, or – if all are replies – up to 13 **quick replies**. The text of a button template is cut at 640 characters, button titles at 20.
+- **Instagram and Messenger:** up to three buttons (*Link* or *Reply*) as a button template, or – if all are replies – up to 13 **quick replies**. The text of a button template is cut at 640 characters, button titles at 20.
 - **WhatsApp:** up to three reply buttons, **or** one link button – not mixed.
 - Only **within 24 hours** after the contact's last message (outside it Meta refuses free messages; WhatsApp then needs an approved template). The action fails with a clear message and sends nothing when the window is closed or the buttons do not fit the channel.
 - A tap arrives as an ordinary incoming message with the button's title – use the trigger *Message received* (filter channel and text) to continue.

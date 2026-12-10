@@ -27,7 +27,7 @@ It only *reads* public DNS (and, when you have connected your sending provider, 
 
 The overall status is the worst of the required checks: **Good**, **Review** (something to improve, mail still works) or **Error** (fix this – delivery is at risk). **Unknown** means the DNS lookup itself failed (timeout, SERVFAIL) – try again; it is never shown as an error of yours. Recommendations never turn the status red.
 
-Subdomains inherit: for `news.kunde.de` a missing DMARC record is looked up on `kunde.de` before it counts as missing.
+Subdomains inherit: for `news.customer.example` a missing DMARC record is looked up on `customer.example` before it counts as missing.
 
 ## The wizard
 
