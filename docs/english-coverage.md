@@ -1230,3 +1230,5 @@ Added an English `subscription-sign-in` fragment, updated current internal links
 ## Continuation update (2026-12-09, email-footer terminology)
 
 A focused review of email-related documentation found the German word “Abmelden” in the API guide's explanation of transactional mail. Replaced it with “Unsubscribe”; this describes the English footer behavior and changes no mail logic. The German voice-agent greeting found in the source scan is a legacy stored default that `withVoiceDefaults` replaces with the English greeting and sign-off. The wider audit remains incomplete.
+
+The checkout guides also quoted German button text although the application default and validator use the English “Order with obligation to pay” label. Reworded both guides around the English default and validator behavior; checkout code and validation are unchanged.

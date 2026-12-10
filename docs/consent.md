@@ -132,7 +132,7 @@ Not covered: the banner is added to pages HyperLevel serves. Forms or booking pa
 
 *Settings → Consent & legal → Checkout.* Applies to buy pages (`/buy/<key>`) and what they open:
 
-- **Button:** the required German statutory wording "zahlungspflichtig bestellen" (§ 312j Abs. 3 BGB) – replaces "Jetzt kaufen" / "Jetzt abonnieren". You can reword it, but it must include a qualifying paid-order term plus an order verb, otherwise the setting is refused.
+- **Button:** the English default is “Order with obligation to pay.” It replaces generic “Buy now” or “Subscribe now” labels. The validator accepts wording that includes both a payment-obligation term and an order verb; otherwise it refuses the setting.
 - **Terms and conditions:** with a terms URL set, a **required checkbox**; the version of the text and the time are stored with the order.
 - **Withdrawal:** link to your withdrawal policy (the hosted one by default). For **digital content** and **services** a second required checkbox asks for the start before the end of the withdrawal period (§ 356 Abs. 4/5 BGB); the exact wording, its version, time and IP network are **stored with the order** (*Stored consents*). Type per product or as default: none, digital, service, goods.
 - **VAT note** under the button: *§ 19 UStG* for small businesses (from the invoice settings) or "VAT included as required by law"; "No shipping costs" for digital offers.
