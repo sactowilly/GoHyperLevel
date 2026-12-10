@@ -873,7 +873,7 @@ What it does and its limits (no legal advice): [docs/consent.md](consent.md). Ro
 | Checkout | `GET/PUT /api/checkout-law/settings`, `GET /api/checkout-law/acceptances` |
 | Public | `GET/POST /consent/confirm/:token`, `GET/POST /consent/p/:contact/:token`, `GET /legal/:subAccount/impressum \| datenschutz \| widerruf` |
 
-MCP: `ghl_contact_consent` (read-only proof). Workflow triggers: `consent.confirmed`, `consent.revoked`; workflow steps *Send email* / *Send SMS* accept `purpose: "transactional"` (service message, exempt from the send rule; the mail gets no "Abmelden" (unsubscribe) footer and its open pixel follows `settings.email.track_business_opens`).
+MCP: `ghl_contact_consent` (read-only proof). Workflow triggers: `consent.confirmed`, `consent.revoked`; workflow steps *Send email* / *Send SMS* accept `purpose: "transactional"` (service message, exempt from the send rule; the mail gets no "Unsubscribe" footer and its open pixel follows `settings.email.track_business_opens`).
 
 ## Website builder (Funnels & Websites)
 

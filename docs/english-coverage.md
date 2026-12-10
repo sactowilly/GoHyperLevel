@@ -1226,3 +1226,7 @@ The documentation candidate review found two German strings in English operation
 ## Continuation update (2026-12-09, English documentation anchors)
 
 Added an English `subscription-sign-in` fragment, updated current internal links to use it, and added an English `errors-and-wishes` fragment. Existing English section headings already provide `for-developers` and `how-counting-works` fragments. Kept the former German subscription and bug-report fragments, plus older developer and attribution aliases, so bookmarks continue to resolve. The docs link and anchor checker passes; broader source and visual audits remain incomplete.
+
+## Continuation update (2026-12-09, email-footer terminology)
+
+A focused review of email-related documentation found the German word “Abmelden” in the API guide's explanation of transactional mail. Replaced it with “Unsubscribe”; this describes the English footer behavior and changes no mail logic. The German voice-agent greeting found in the source scan is a legacy stored default that `withVoiceDefaults` replaces with the English greeting and sign-off. The wider audit remains incomplete.
