@@ -144,7 +144,7 @@ at the copies; lists and scorecards stay behind) and edits and deletes are in th
 
 ## Call intelligence
 
-*Calls → Conversations.* Analyses of **recorded calls** (*Anrufliste → ✨*, or automatically) and **uploaded meeting recordings** or pasted **transcripts** (Teams, Zoom, Meet):
+*Calls → Conversations.* Analyses of **recorded calls** (*Call history → ✨*, or automatically) and **uploaded meeting recordings** or pasted **transcripts** (Teams, Zoom, Meet):
 
 1. **Transcript.** Recorded calls have two audio channels; each side is transcribed separately, so the transcript is labelled *Agent* / *Other party* (an uploaded single-channel recording or a pasted transcript has no speaker separation). Long recordings are cut into pieces for the speech provider.
 2. **Counted, no AI needed:** talk-time ratio and longest monologue (measured on the audio), number of turns, words, questions, filler words per 100 words (built-in list plus your own), speech rate, keywords and a word-list sentiment.
@@ -157,7 +157,7 @@ Per person the page shows calls, talk share, filler words and scorecard average 
 
 ## Scorecards
 
-*Conversations → Scorecards.* A scorecard has **criteria** with a weight (1–10) and a scale (*Yes/No* or *1 bis 5*); templates for sales and customer service are included. **AI pre-scores** reads the transcript and proposes a score per criterion with a **reason and a quote** (a criterion that does not apply is left out). A **manager** (administrators and people with access to *Settings*) reviews: per criterion the manager's score counts, otherwise the AI's; the total (0–100) follows, the AI's proposal stays visible. A *Default scorecard* is pre-scored automatically after each analysis. *Analysis* shows per criterion and per person where coaching is needed.
+*Conversations → Scorecards.* A scorecard has **criteria** with a weight (1–10) and a scale (*Yes/No* or *1 to 5*); templates for sales and customer service are included. **AI pre-scores** reads the transcript and proposes a score per criterion with a **reason and a quote** (a criterion that does not apply is left out). A **manager** (administrators and people with access to *Settings*) reviews: per criterion the manager's score counts, otherwise the AI's; the total (0–100) follows, the AI's proposal stays visible. A *Default scorecard* is pre-scored automatically after each analysis. *Analysis* shows per criterion and per person where coaching is needed.
 
 ## Recording notice and retention
 
@@ -169,7 +169,7 @@ Per person the page shows calls, talk share, filler words and scorecard average 
 
 ## Workflows, API and MCP
 
-**Triggers:** *Anruf verpasst*, *Voicemail erhalten*, *Anruf beendet* (as before), *Power-Dialer: Ergebnis* (filter: outcome code), *Conversation analyzed* (filter: sentiment). **Events:** `call.recorded`, `call.transferred`, `call.analyzed`, `call.scored`, `dialer.disposition`, `dialer.voicemail_drop`, `phone_number.bought`, `phone_number.released`. **MCP:** `ghl_call_analyses`, `ghl_call_analysis` (read only) next to `ghl_list_calls`.
+**Triggers:** *Missed call*, *Voicemail received*, *Call ended* (as before), *Power dialer: outcome* (filter: outcome code), *Conversation analyzed* (filter: sentiment). **Events:** `call.recorded`, `call.transferred`, `call.analyzed`, `call.scored`, `dialer.disposition`, `dialer.voicemail_drop`, `phone_number.bought`, `phone_number.released`. **MCP:** `ghl_call_analyses`, `ghl_call_analysis` (read only) next to `ghl_list_calls`.
 
 | Area | Endpoints |
 | --- | --- |

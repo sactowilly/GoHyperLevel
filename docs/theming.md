@@ -89,8 +89,8 @@ and the web app; the web side lives in `web/src/areas/`.
   does not fit into three buttons; destructive actions (`.danger`) always go into "⋯". A page opened with `?new=1` starts its
   primary action once (quick actions).
 
-- **Forms and tables** (`web/src/areas/fields.tsx`, rules in `fields-model.ts`) – in Einfach-Modus a form shows only what
-  most people fill in. Secondary fields go into `<MoreFields id="…" values={[…]}>`, one "Weitere Felder" toggle that opens by
+- **Forms and tables** (`web/src/areas/fields.tsx`, rules in `fields-model.ts`) – in Simple mode a form shows only what
+  most people fill in. Secondary fields go into `<MoreFields id="…" values={[…]}>`, one "More fields" toggle that opens by
   itself when one of its fields already holds a value and stays open once someone opened it (per form, in this browser).
   Expert settings go into `<ProOnly>`. Tables pick their columns with `useSimpleColumns(id, cols, essential)`: the essential
   columns plus those switched on in the small "Columns" picker. In Pro everything shows inline, nothing is hidden. New
@@ -107,8 +107,8 @@ and the web app; the web side lives in `web/src/areas/`.
   missing (company details, e-mail sending, AI key, two-factor login for admins; invoice details and online payment for
   the goals that sell) – each a link to the section that fixes it; ✕ hides it in this browser. Inside the sections,
   technical settings (SMTP port and reply-to, tracking, inbound webhook URLs, webhook signing, manual Twilio IDs, SSO
-  claims and scopes, number ranges, e-invoice options, limits, retention, Double-Opt-in texts …) sit behind "Weitere
-  Felder"; a provider's webhook steps open by themselves when its key is saved but the webhook is still missing.
+  claims and scopes, number ranges, e-invoice options, limits, retention, double opt-in texts …) sit behind "More
+  fields"; a provider's webhook steps open by themselves when its key is saved but the webhook is still missing.
 - **Daily pages** (lists and rules in `web/src/areas/easy-core.ts`, tested in `tests/easy-core.test.ts`) – what a busy admin
   sees at first glance in Simple mode; Pro is unchanged:
   - *Dashboard*: four tiles that call for action – open tasks (overdue in red), unread messages, upcoming appointments, open
@@ -119,7 +119,7 @@ and the web app; the web side lives in `web/src/areas/`.
     company, lead-score and health filters behind "More filters (n)"; workflow and "Do not disturb" in the bulk bar behind
     "More". New contact: name, e-mail, phone, company (website, tags folded). Editing: name, e-mail, phone, company (address,
     birthday, source and custom fields folded). Contact page: workflows & sequences and the lead score, service, courses
-    and origin panels each behind one toggle; no "Termine" card when there are none.
+    and origin panels each behind one toggle; no "Appointments" card when there are none.
   - *Companies*: new company with name, domain, industry (the rest folded); the list starts with Name, Stage, City, Contacts.
     Company and record pages show only filled properties; editing shows the required and the first six, the rest folded.
   - *Opportunities*: the deal dialog shows contact, name, value and stage (currency and expected close folded; open when
@@ -133,7 +133,7 @@ and the web app; the web side lives in `web/src/areas/`.
     description, place, duration and colour (timing, URL path and booking questions folded); the custom confirmation text
     and the booking limits fold away unless set.
   - Both modes: shorter hints (pipeline stages, loss reasons, inbox subtitle), the composer's placeholder warning only
-    when one is typed, no "Keine Zahlung" section in the appointment drawer, no empty separator under contact data.
+    when one is typed, no "No payment" section in the appointment drawer, no empty separator under contact data.
 - **Marketing & automation** (rules in `web/src/areas/marketing-fields.ts`, tests in `tests/easy-marketing.test.ts`) – the
   editors below keep their everyday fields in view and fold the rest; a folded part opens by itself when it differs from
   what a new item starts with:
@@ -144,7 +144,7 @@ and the web app; the web side lives in `web/src/areas/`.
     ([workflow-actions](workflow-actions.md#the-editor)); the workflow's error handling.
   - *Forms*: placeholder, key, show-if and jumps of a field; description, button, redirect, opportunity, consent,
     ticket and spam protection of the form.
-  - *Websites*: font, favicon, sharing details, noindex, footer, chat (the `<head>` code only in Profi unless it holds
+  - *Websites*: font, favicon, sharing details, noindex, footer, chat (the `<head>` code only in Pro mode unless it holds
     code); *Blog*: address, excerpt, author, tags and **SEO & Social Media**.
   - *Sequences*: description, send window and stop rules; *Quizzes*: intro and rules, points and explanation per question;
     *NPS surveys*: question text and smart list.
@@ -170,7 +170,7 @@ Every row of key figures and every grid of cards can be put into your own order:
 plugin widgets – also in Simple mode and behind *Show more*), Agency → Projects, the project's key figures, the
 key figures of the other areas (helpdesk, calls, accounting, SEPA, shop, reviews, courses, community, sales, cloud …),
 the lists of cards (courses, communities, agents, boards, objects, project planning, budgets, NPS surveys, AI Studio,
-integrations) and the Fokus-Modus tiles.
+integrations) and the Focus mode tiles.
 
 - **Mouse / pen**: press anywhere on a tile and move it – there are no handles. The drag starts after 6 px, so a click on
   the tile, a link or a button in it stays a click. Text fields, selects, sliders, code and tables inside a tile (so their
@@ -191,7 +191,7 @@ The order is saved **per login and grid** in the appearance preferences (`tile_o
 follows you to every device, and in the browser (`localStorage`, `pghl.tile-order:<user>` – never in the look cache
 `pghl.look`, which everyone on the browser shares), so it shows at once and survives being offline – changes made offline
 are sent when the connection is back, and a server copy never overwrites them in the meantime. A saved order holds for the
-rest of the session too: pages, Fokus answers and grids that show up later take it from the browser's store, never from the
+rest of the session too: pages, Focus answers and grids that show up later take it from the browser's store, never from the
 copy loaded at sign-in.
 
 It is **the same in every sub-account**, like the theme: an agency admin who arranges the dashboard's key figures while
@@ -206,7 +206,7 @@ that grid only, `{ "dashboard.stats": null }` resets it, `"tile_order": null` re
 spaces and `_#:./@+=~!&(),'-`; at most 200 grids (the app has about 90), 200 keys per grid and 128 KB in all – a body
 beyond that is answered with 400, and when the stored orders outgrow it the grids changed longest ago go first. When a
 grid's list is full, the tiles on screen always stay and the hidden ones ranked last are dropped (deleted records, tiles of
-earlier Fokus answers). A stored copy that no longer fits the rules loses only the grids or keys that do not fit.
+earlier Focus answers). A stored copy that no longer fits the rules loses only the grids or keys that do not fit.
 
 For developers – a grid of direct children:
 
@@ -214,7 +214,7 @@ For developers – a grid of direct children:
 import { SortableGrid } from '../sortable/Sortable';
 
 <SortableGrid id="invoices.stats" className="stats" data-tour="invoices-stats">
-  <Stat label="Offen" value={open} />
+  <Stat label="Open" value={open} />
   {items.map((x) => <div key={x.id} className="card">…</div>)}
 </SortableGrid>
 ```
@@ -222,7 +222,7 @@ import { SortableGrid } from '../sortable/Sortable';
 Children are told apart by their React key (without one: their position in the code, `#0`, `#1` …); `pinned={['new']}`
 keeps an "add" tile in place, `[data-nodrag]` on an element keeps drags from starting there. The grid previews the order
 with CSS `order` while dragging (nothing moves in the DOM, iframes do not reload) and renders the new order on drop. Tiles
-that are not direct children (rows packed from one list, like the Fokus tiles) use `useSortable({ id, keys })` and put
+that are not direct children (rows packed from one list, like the Focus tiles) use `useSortable({ id, keys })` and put
 `data-sort-key` on each tile. Tiles with live embeds take `keepDom` (the plugin widgets on the dashboard): the children stay
 in their natural DOM order and the saved order is shown with CSS `order`, so a drop or a keyboard move never moves – and
 reloads – an iframe (the Tab order then follows the natural order). Code that is part of the first download (the dashboard, its plugin widgets) imports

@@ -1284,3 +1284,7 @@ The appearance test initially exposed two brittle route-list assertions that onl
 ## Continuation update (2026-12-09, attribution fallback)
 
 A focused review of attribution defaults found that partially specified UTM links exposed the German fallback “(nicht gesetzt)” in the stored source and medium values. Changed both fallbacks to “(not set)” and added a regression assertion; `tests/attribution.test.ts` passes 15/15. Updated the growth guide's direct-traffic label and replaced an obsolete German consent-action label in the legal guidance with the current English UI wording. `pnpm docs:check`, `pnpm typecheck`, the production `pnpm build`, and `git diff --check` pass. The latest whole-repository scan still reports 701 display candidates, 143 documentation candidates, 134 visual-review assets, and two unsupported binary paths; these heuristic and visual queues remain incompletely reviewed, so this does not certify 100% English coverage.
+
+## Continuation update (2026-12-09, remaining German documentation labels)
+
+Reviewed another set of documentation candidates and translated the remaining German UI phrases in the website, telephony, and appearance guides. Kept legacy page kinds and provider/API values as identifiers. `pnpm docs:check` still passes for all 121 Markdown files; the documentation candidate count fell from 143 to 134. The latest scan still reports 701 display candidates, 134 visual-review assets, and two unsupported binary paths, so the broader audit remains incomplete and 100% coverage is not certified.
