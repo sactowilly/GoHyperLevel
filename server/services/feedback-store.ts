@@ -193,7 +193,7 @@ export function findItem(app: App, ref: string): FeedbackRow | undefined {
   return getItem(app, raw) ?? itemByTicket(app, raw);
 }
 
-/** Follows "Duplikat von …" to the item that is worked on. */
+/** Follows the duplicate reference to the item that is being worked on. */
 export function canonical(app: App, f: FeedbackRow): FeedbackRow {
   let cur = f;
   for (let i = 0; i < 10 && cur.duplicate_of; i++) {
@@ -371,7 +371,7 @@ const stripHtml = (s: string) => String(s ?? '').replace(/<br\s*\/?>/gi, '\n').r
 
 /**
  * What a reporter (or, for wishes, everyone) may read: the team's replies, comments, status changes
- * and „Behoben in Version …“ – never internal notes, assignments or SLA events.
+ * and “Resolved in version …” – never internal notes, assignments or SLA events.
  */
 export function publicThread(app: App, f: FeedbackRow, viewer: { id: string; role: string }) {
   const admin = viewer.role === 'admin';
@@ -534,12 +534,12 @@ export function setStatus(app: App, f: FeedbackRow, key: StatusKey, actor: Actor
 
 /** A public answer from the team (visible to the reporter / on the wish) + notification incl. email. */
 export async function publicReply(app: App, f: FeedbackRow, body: unknown, actor: Actor) {
-  const text = str(body, 'Antwort', { required: true, max: 20_000 });
+  const text = str(body, 'Message', { required: true, max: 20_000 });
   const t = ticketOf(app, f);
   if (!t) throw notFound("Ticket not found");
   addTicketEvent(app, t, 'reply', { body: text, userId: actor.userId ?? null, data: { channel: 'app', status: 'sent', via: actor.via ?? 'user' } });
   app.db.run('UPDATE tickets SET last_agent_at = ?, first_response_at = COALESCE(first_response_at, ?), updated_at = ? WHERE id = ?', now(), now(), now(), t.id);
-  // Neu → Bestätigt after the first answer, like the helpdesk does.
+  // Move from New to Confirmed after the first answer, matching the helpdesk.
   if (t.status_kind === 'new' && t.pipeline_id === loadFeedbackSettings(app).pipelines[f.support_location_id]) updateTicket(app, f.support_location_id, t.id, { status: 'bestaetigt' }, actor);
   await notifyReply(app, f, text, []);
 }

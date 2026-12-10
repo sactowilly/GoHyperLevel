@@ -527,8 +527,8 @@ function coerce(v: unknown, types: string[]): unknown {
 
 /**
  * A tool call's arguments checked against the tool's input schema (top-level properties): near misses are converted (a number
- * for a text, "5" for a number, "false" for a boolean, a list or object sent as JSON text), anything else is refused with a German
- * message – instead of reaching the handler and coming back as "x.map is not a function". Unknown properties stay as they are.
+ * for a text, "5" for a number, "false" for a boolean, a list or object sent as JSON text), anything else is refused with a
+ * clear message instead of reaching the handler and coming back as "x.map is not a function". Unknown properties stay as they are.
  * Used by the MCP endpoint and the in-app agent (services/agent-tools.ts); throws HttpError 400.
  */
 export function normalizeArgs(tool: Pick<Tool, 'name' | 'inputSchema'>, input: unknown): Json {
