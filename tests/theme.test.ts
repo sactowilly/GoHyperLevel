@@ -204,9 +204,9 @@ describe('department colours', () => {
 
   it('maps every menu route to a department and covers every department', () => {
     const main = read('web/src/main.tsx');
-    const routes = [...main.matchAll(/\[\s*'([\w-]+)',\s*'[\w]+',\s*'[^']+',\s*'[^']*'\s*\]/g)].map((m) => m[1]);
+    const routes = [...main.matchAll(/\[\s*['"]([\w-]+)['"],\s*['"]([\w]+)['"],\s*['"][^'"]+['"],\s*['"][^'"]*['"]\s*\]/g)].map((m) => m[1]);
     expect(routes.length).toBeGreaterThan(30);
-    for (const r of routes) expect(DEPT_OF_ROUTE[r], `Bereich für ${r}`).toBeTruthy();
+    for (const r of routes) expect(DEPT_OF_ROUTE[r], `Department for ${r}`).toBeTruthy();
     const ids = DEPTS.map((d) => d.id) as string[];
     for (const d of Object.values(DEPT_OF_ROUTE)) expect(ids).toContain(d);
     for (const id of ids) expect(Object.values(DEPT_OF_ROUTE), id).toContain(id);
@@ -261,7 +261,7 @@ describe('department colours', () => {
 
 describe('menu and icon pack consistency', () => {
   const main = read('web/src/main.tsx');
-  const nav = [...main.matchAll(/\[\s*'([\w-]+)',\s*'([\w]+)',\s*'[^']+',\s*'[^']*'\s*\]/g)].map((m) => ({ route: m[1], icon: m[2] }));
+  const nav = [...main.matchAll(/\[\s*['"]([\w-]+)['"],\s*['"]([\w]+)['"],\s*['"][^'"]+['"],\s*['"][^'"]*['"]\s*\]/g)].map((m) => ({ route: m[1], icon: m[2] }));
 
   it('lists every menu entry as hideable or always visible', () => {
     for (const { route } of nav) expect([...MODULE_IDS, ...ALWAYS_VISIBLE], route).toContain(route);
