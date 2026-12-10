@@ -344,7 +344,6 @@ export default {
 
   FAQ: 'FAQ',
   Frage: 'Question',
-  Antwort: 'Answer',
 
 
   Preis: 'Price',
