@@ -33,7 +33,7 @@ export const AUTHORIZE_FALLBACK = `${ISSUER}/api/accounts/authorize`;
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
-/** A failed step with a German message that can be shown as it is. */
+/** A failed step with an English message that can be shown as it is. */
 export class OAuthError extends Error {
   constructor(
     message: string,

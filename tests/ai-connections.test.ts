@@ -195,6 +195,11 @@ describe('registry API', () => {
     const failed = (await t.api.get(`/api/ai-connections/${c.id}/models?refresh=1`)).data;
     expect(failed).toMatchObject({ live: false });
     expect(failed.models.length).toBeGreaterThan(0);
+    net.reset();
+    net.reply(json({ error: { message: 'Zugriff ungültig' } }, 403));
+    const germanFailure = (await t.api.get(`/api/ai-connections/${c.id}/models?refresh=1`)).data;
+    expect(germanFailure.error).toMatch(/OpenRouter: This key is not allowed to use the model/);
+    expect(germanFailure.error).not.toMatch(/Zugriff|ungültig/i);
     // providers without a list: suggestions
     const fal = (await t.api.post('/api/ai-connections', { provider: 'fal', api_key: 'fal-1' })).data;
     expect((await t.api.get(`/api/ai-connections/${fal.id}/models`)).data).toMatchObject({ live: false, models: expect.arrayContaining(['fal-ai/flux/schnell']) });

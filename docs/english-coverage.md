@@ -1339,6 +1339,10 @@ The template API keeps its German category values as stable keys and emits the E
 
 The realtime Companion Live session now pins Gemini speech output to `en-GB`; its previous German fallback was unreachable while the app's locale resolver was English-only, but could have reintroduced German speech if locale behavior changed. Added an integration assertion for the actual Live setup message. The focused Companion Live suite passes 31/31 with local loopback access, `pnpm typecheck` passes, and `pnpm build` passes with the existing large-chunk warning. This closes that specific fallback path only; full runtime and visual English coverage remains uncertified.
 
+## Continuation update (2026-12-10, provider error details)
+
+Testing the AI model-list API with a German provider error uncovered a mixed-language message: the legacy error translator translated “ungültig” but left “Zugriff.” Provider error details now pass through the existing English error translator and are omitted when translation changes them, leaving the app's own English status message. The regression test passes (9/9 `tests/ai-connections.test.ts`); `pnpm typecheck` and the production `pnpm build` pass, with the existing large-chunk warning. This closes the tested provider-error path, but does not certify arbitrary third-party generated text or complete the broader source, public-page, and visual audits.
+
 The wider source sweep found one direct German UI string outside the catalog: voicemail transcription wrote “Voicemail transkribiert” to the contact activity timeline. Replaced the label with “Voicemail transcript” without changing the activity type or the caller's transcript. Its targeted integration test passes; the full 20-test phone-module file had 19 passes and one unrelated flaky WebSocket fallback timing assertion. `pnpm typecheck` passes. This is another specific gap closed, not a completion of the remaining route and visual audit.
 
 ## Continuation update (2026-12-10, payment and gift-card history)

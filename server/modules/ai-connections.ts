@@ -1,5 +1,6 @@
 import type { App, Module } from '../core/app.js';
 import { HttpError, bad, notFound, str, type Ctx, type User } from '../core/http.js';
+import { errorText } from '../i18n/errors-en.js';
 import { monthStart, withDefaults } from '../services/ai-context.js';
 import { DEFAULT_MODEL as CLAUDE_DEFAULT, type Usage } from '../services/anthropic.js';
 import { chatWithTools, providerError, AgentError } from '../services/agent-llm.js';
@@ -407,7 +408,7 @@ export const aiConnectionsModule: Module = {
         modelCache.set(raw.id, all);
         return { ...shaped(list.length ? all : fallback, opts.q ?? ''), live: list.length > 0, cached: false, free_text: true as const };
       } catch (e) {
-        return { ...shaped(fallback, opts.q ?? ''), live: false, cached: false, free_text: true as const, error: (e as Error).message };
+        return { ...shaped(fallback, opts.q ?? ''), live: false, cached: false, free_text: true as const, error: errorText((e as Error).message) };
       }
     };
 
@@ -775,7 +776,7 @@ export const aiConnectionsModule: Module = {
         return out;
       } catch (e) {
         const msg = (e as Error).message;
-        if (row) db.run('UPDATE ai_connections SET status = ?, status_message = ?, checked_at = ? WHERE id = ?', 'error', msg.slice(0, 300), now(), row.id);
+        if (row) db.run('UPDATE ai_connections SET status = ?, status_message = ?, checked_at = ? WHERE id = ?', 'error', errorText(msg).slice(0, 300), now(), row.id);
         throw new HttpError(e instanceof AgentError ? e.status : 502, msg);
       }
     });

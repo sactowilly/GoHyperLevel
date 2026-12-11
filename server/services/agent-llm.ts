@@ -1,11 +1,12 @@
 import { ZERO_USAGE, readUsage, type Usage } from './anthropic.js';
+import { errorText } from '../i18n/errors-en.js';
 import { chatEndpoint, presetById, type FetchLike, type Resolved } from './ai-presets.js';
 import { DEFAULT_EFFORT, effortFields, effortKind, isEffortRejection, planEffort, type Effort, type EffortPlan } from './ai-effort.js';
 
 /**
  * Provider-agnostic chat with tool use for the HyperLevel Agent: one neutral message format, two wire
  * adapters (Anthropic Messages API and OpenAI-compatible Chat Completions), streaming over SSE with
- * a small parser, usage in one shape and German errors. No SDKs – plain fetch (test hook:
+ * a small parser, usage in one shape and English errors. No SDKs – plain fetch (test hook:
  * `app.services.agentFetch`).
  *
  *   chatWithTools({ connection, system, messages, tools, stream: true, onText }) → { message, text, toolCalls, usage }
@@ -88,7 +89,7 @@ export interface ChatResult {
   effort?: EffortPlan;
 }
 
-/** A failed model call: German message, HTTP status to answer with, usage if tokens were billed. */
+/** A failed model call: English message, HTTP status to answer with, usage if tokens were billed. */
 export class AgentError extends Error {
   constructor(
     message: string,
@@ -317,7 +318,8 @@ export function estimateUsage(req: ChatRequest, outText: string, calls: ToolCall
 // --- errors -----------------------------------------------------------------------------------------
 
 export function providerError(provider: string, status: number, message: string, label = presetById(provider)?.label ?? provider): AgentError {
-  const detail = message ? `: ${message.slice(0, 240)}` : '';
+  const englishDetail = message ? errorText(message) : '';
+  const detail = englishDetail && englishDetail === message ? `: ${message.slice(0, 240)}` : '';
   if (status === 401) return new AgentError(`${label}: The API key is invalid. Check the connection under “Connect models.”`, 502, 'auth');
   if (status === 402) return new AgentError(`${label}: The provider reported a billing issue (possibly insufficient credits).`, 502, 'billing');
   if (status === 403) return new AgentError(`${label}: This key is not allowed to use the model${detail}`, 502, 'permission');
@@ -338,7 +340,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export function envelopeError(data: any, label: string): AgentError | null {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
   const code = Number(data.code ?? data.status);
-  const msg = String(data.msg ?? data.message ?? (typeof data.error === 'string' ? data.error : (data.error?.message ?? '')) ?? '').slice(0, 240);
+  const rawMessage = String(data.msg ?? data.message ?? (typeof data.error === 'string' ? data.error : (data.error?.message ?? '')) ?? '').slice(0, 240);
+  const msg = errorText(rawMessage) === rawMessage ? rawMessage : '';
   if (!msg && !(code >= 400)) return null;
   if (code === 429 || /rate.?limit|too many/i.test(msg)) return new AgentError(`${label}: Too many requests or quota exhausted. Please wait a moment.`, 429, 'rate_limit');
   if (code === 401 || code === 403) return new AgentError(`${label}: The key is invalid or not allowed to use this model${msg ? `: ${msg}` : ''}`, 502, code === 401 ? 'auth' : 'permission');

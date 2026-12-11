@@ -418,7 +418,7 @@ export function requireEnabled(app: App, locationId: string): AccSettings {
   return s;
 }
 
-/** Posts one entry. Idempotent per `source_key`. Throws German errors; nothing is written when a check fails. */
+/** Posts one entry. Idempotent per `source_key`. Throws user-facing errors; nothing is written when a check fails. */
 export function postEntry(app: App, locationId: string, input: EntryInput): { entry: EntryRow; created: boolean } {
   const settings = requireEnabled(app, locationId);
   if (input.source_key) {
