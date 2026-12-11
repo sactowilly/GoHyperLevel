@@ -745,6 +745,8 @@ describe('MCP tools (HyperLevel Agent, Claude, Codex)', () => {
     const tools = ((await r.json()) as any).result.tools as any[];
     const mine = tools.filter((x) => ['ghl_booking_summary', 'ghl_euer_report', 'ghl_vat_overview', 'ghl_open_items', 'ghl_receipt_status'].includes(x.name));
     expect(mine.map((x) => x.name).sort()).toEqual(['ghl_booking_summary', 'ghl_euer_report', 'ghl_open_items', 'ghl_receipt_status', 'ghl_vat_overview']);
+    expect(mine.find((x) => x.name === 'ghl_euer_report')?.title).toBe('Cash-basis income statement');
+    expect(mine.find((x) => x.name === 'ghl_vat_overview')?.title).toBe('VAT advance return overview');
     for (const x of mine) expect(x.annotations?.readOnlyHint, x.name).toBe(true);
   });
 

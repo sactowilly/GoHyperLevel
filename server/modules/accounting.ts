@@ -148,7 +148,7 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_euer_report',
-    title: 'Cash-basis income statement (EÜR)',
+    title: 'Cash-basis income statement',
     description:
       'Cash-basis income statement for a year or date range (income and expenses by category, VAT, and profit). Give year (for example, 2025) or from/to. This is a summary for tax preparation, not a tax return.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, year: { type: 'integer' }, from: { type: 'string' }, to: { type: 'string' } }, additionalProperties: false },
@@ -157,7 +157,7 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_vat_overview',
-    title: 'VAT advance return overview (USt-Voranmeldung)',
+    title: 'VAT advance return overview',
     description: 'VAT advance return figures (codes 81, 86, 66, and payable amount) for a month (YYYY-MM), quarter (YYYY-Q1), or year. Preparation only; this does not submit anything to ELSTER.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, period: { type: 'string', description: 'YYYY-MM, YYYY-Q1 … YYYY-Q4, or YYYY' } }, required: ['period'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },

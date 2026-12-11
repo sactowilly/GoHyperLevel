@@ -1343,6 +1343,10 @@ The realtime Companion Live session now pins Gemini speech output to `en-GB`; it
 
 Testing the AI model-list API with a German provider error uncovered a mixed-language message: the legacy error translator translated “ungültig” but left “Zugriff.” Provider error details now pass through the existing English error translator and are omitted when translation changes them, leaving the app's own English status message. The regression test passes (9/9 `tests/ai-connections.test.ts`); `pnpm typecheck` and the production `pnpm build` pass, with the existing large-chunk warning. This closes the tested provider-error path, but does not certify arbitrary third-party generated text or complete the broader source, public-page, and visual audits.
 
+## Continuation update (2026-12-10, accounting tool labels)
+
+The wider audit found two MCP accounting tool titles containing the German abbreviations “EÜR” and “USt-Voranmeldung.” Their displayed titles now read “Cash-basis income statement” and “VAT advance return overview”; stable tool names and routes remain unchanged. The whole-repository scanner now reports 699 display candidates, 13,322 translation-ID candidates, 869 comment candidates, 129 documentation candidates, 2,577 identifier candidates, 6,954 fixture candidates, 133 visual-review items, and two unsupported binary paths. These are heuristic findings; retained IDs and sample data still account for some matches. Full source, public-page, and visual review remains incomplete.
+
 The wider source sweep found one direct German UI string outside the catalog: voicemail transcription wrote “Voicemail transkribiert” to the contact activity timeline. Replaced the label with “Voicemail transcript” without changing the activity type or the caller's transcript. Its targeted integration test passes; the full 20-test phone-module file had 19 passes and one unrelated flaky WebSocket fallback timing assertion. `pnpm typecheck` passes. This is another specific gap closed, not a completion of the remaining route and visual audit.
 
 ## Continuation update (2026-12-10, payment and gift-card history)
