@@ -1372,3 +1372,7 @@ Started a disposable fresh local instance with `PGHL_LANDING=1` and `PGHL_CLOUD_
 ## Continuation update (2026-12-10, planning tool template hints)
 
 The unregistered tool-description scan found that the planning agent listed the stable German-keyed project template IDs without explaining their English names. The description now identifies `kunden-onboarding` as customer onboarding and `website-projekt` as a website project while retaining both IDs. The dedicated English planning-tool tests pass (2/2). No other user-facing copy change was needed in this candidate: the surrounding description and returned template content were already English.
+
+## Continuation update (2026-12-10, webinar duration copy)
+
+Reviewing the prior full-suite log exposed the singular webinar duration label `1 Minute`. The public registration page now uses “1 minute” and lowercase English unit labels; the regression checks both 1- and 60-minute durations. The isolated public-page test passes. A full `tests/webinar-flow.test.ts` run had four unrelated existing failures in polls/purchase statistics; the registration-page test itself passed.

@@ -82,6 +82,7 @@ describe('registration page', () => {
     const p = await page(`/w/${slug}`);
     expect(p.status).toBe(200);
     expect(p.html).toContain('Automated webinar');
+    expect(p.html).toContain('Duration: about 60 minutes');
     expect(p.html).toContain('Grow with &lt;b&gt;webinars&lt;/b&gt;');
     expect(p.html).not.toContain('<b>Webinaren</b>');
     expect(p.html).toContain(`<time datetime="${MONDAY}">`);
@@ -94,6 +95,9 @@ describe('registration page', () => {
     expect(csp).toContain("frame-ancestors 'self'");
     expect(p.headers.get('x-robots-tag')).toContain('noindex');
     expect(p.headers.get('cache-control')).toBe('no-store');
+    await t.api.patch(`/api/webinars/${wid}`, { duration_s: 60 });
+    expect((await page(`/w/${slug}`)).html).toContain('Duration: about 1 minute');
+    await t.api.patch(`/api/webinars/${wid}`, { duration_s: 3600 });
     const embed = await page(`/w/${slug}?embed=1`);
     expect(embed.headers.get('content-security-policy')).toContain('frame-ancestors *');
   });

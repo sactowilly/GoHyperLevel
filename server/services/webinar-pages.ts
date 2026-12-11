@@ -29,10 +29,10 @@ const headers = (csp: string): Record<string, string> => ({
 const page = (status: number, body: string, csp: string): RawResult => ({ __raw: true, status, headers: headers(csp), body });
 
 /** A small page with a message (invalid link, not published, expired …). */
-/** "1 Minute", "45 Minuten" (at least one minute). */
+/** Duration copy in English (at least one minute). */
 const minutesText = (sec: number) => {
   const m = Math.max(1, Math.round(sec / 60));
-  return `${m} ${m === 1 ? 'Minute' : "Minutes"}`;
+  return `${m} ${m === 1 ? 'minute' : 'minutes'}`;
 };
 
 export function noticePage(app: App, title: string, text: string, status = 200, link?: { href: string; label: string }): RawResult {
