@@ -26,5 +26,7 @@ describe('English planning tools', () => {
     const createProject = TOOLS.find(({ name }) => name === 'ghl_pm_create_project')!;
     expect(createProject.description).toContain('`kunden-onboarding`');
     expect(createProject.description).toContain('`website-projekt`');
+    expect(createProject.description).toContain('customer onboarding');
+    expect(createProject.description).toContain('website project');
   });
 });

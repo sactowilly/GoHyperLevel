@@ -126,7 +126,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'ghl_pm_create_project',
     title: 'Planning: Create project',
-    description: 'Creates an empty planning project or one from a template (template: `kunden-onboarding`, `website-projekt`, or the ID of a saved template; task dates and dependencies are calculated from `start`). Link a customer with contact_id, company_id, or opportunity_id.',
+    description: 'Creates an empty planning project or one from a template (`kunden-onboarding` = customer onboarding; `website-projekt` = website project; or the ID of a saved template). Task dates and dependencies are calculated from `start`. Link a customer with contact_id, company_id, or opportunity_id.',
     inputSchema: obj(
       { ...LOC, name: { type: 'string' }, description: { type: 'string' }, template: { type: 'string' }, start: { type: 'string', description: 'Start date in YYYY-MM-DD format (for templates)' }, contact_id: { type: 'string' }, company_id: { type: 'string' }, opportunity_id: { type: 'string' }, hourly_rate_euro: { type: 'number', description: 'Project hourly rate in euros' }, billable: { type: 'boolean' }, portal_visible: { type: 'boolean', description: 'Show in the customer portal (read-only)' } },
       ['location_id', 'name'],

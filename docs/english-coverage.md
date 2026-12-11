@@ -1368,3 +1368,7 @@ The whole-repository scan found that the date formatting helper still accepted `
 ## Continuation update (2026-12-10, optional public-route runtime check)
 
 Started a disposable fresh local instance with `PGHL_LANDING=1` and `PGHL_CLOUD_MODE=1`, then checked its public HTTP responses. `/`, `/vergleich`, `/vergleich/highlevel`, and `/cloud` returned 200 and showed English page titles and headings. `/de`, `/de/vergleich`, and `/de/vergleich/highlevel` returned 301 redirects to the English routes. `/cloud/signup` and `/cloud/login` returned the generic app shell rather than a live signup or billing flow, so those flows remain unverified. This extends the prior 63-route authenticated crawl, but does not cover every landing-page section, link destination, email, modal, or dynamic record; no German marketing copy was identified in the checked responses.
+
+## Continuation update (2026-12-10, planning tool template hints)
+
+The unregistered tool-description scan found that the planning agent listed the stable German-keyed project template IDs without explaining their English names. The description now identifies `kunden-onboarding` as customer onboarding and `website-projekt` as a website project while retaining both IDs. The dedicated English planning-tool tests pass (2/2). No other user-facing copy change was needed in this candidate: the surrounding description and returned template content were already English.
