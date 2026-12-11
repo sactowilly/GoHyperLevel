@@ -455,11 +455,11 @@ export const COMPACT_TOOLS = [
 
 const SYNONYMS: Record<string, string[]> = {
   contact: ['kontakt', 'kunde', 'lead', 'person'], kontakt: ['contact'], kunde: ['contact'], deal: ['opportunit', 'pipeline'], opportunity: ['deal'],
-  invoice: ['rechnung'], rechnung: ['invoice'], task: ['aufgabe', 'todo'], aufgabe: ['task'], message: ['nachricht', 'mail', 'sms'], nachricht: ['message', 'send'],
+  invoice: ['rechnung', 'rechnungen'], rechnung: ['invoice'], rechnungen: ['invoice'], task: ['aufgabe', 'todo'], aufgabe: ['task'], message: ['nachricht', 'mail', 'sms'], nachricht: ['message', 'send'],
   appointment: ['termin', 'calendar', 'booking'], termin: ['appointment', 'calendar'], create: ['anlegen', 'erstellen', 'upsert'], anlegen: ['create', 'upsert'],
   erstellen: ['create'], list: ['liste', 'alle'], liste: ['list'], delete: ['löschen', 'entfernen'], löschen: ['delete'], update: ['ändern', 'bearbeiten'],
-  ändern: ['update'], send: ['senden', 'schicken'], senden: ['send'], schicken: ['send'], post: ['beitrag', 'social'], beitrag: ['post'], project: ['projekt', 'location'],
-  projekt: ['project'], company: ['firma', 'unternehmen'], firma: ['company'], note: ['notiz'], notiz: ['note'], workflow: ['automation'], automation: ['workflow'],
+  ändern: ['update'], send: ['senden', 'schicken'], senden: ['send'], schicken: ['send'], post: ['beitrag', 'social'], beitrag: ['post'], project: ['projekt', 'projekte', 'location'],
+  projekt: ['project'], projekte: ['project'], company: ['firma', 'unternehmen'], firma: ['company'], note: ['notiz'], notiz: ['note'], workflow: ['automation'], automation: ['workflow'],
 };
 const words = (s: string) => s.toLowerCase().split(/[^a-z0-9äöüß]+/).filter((w) => w.length > 1);
 
