@@ -92,7 +92,7 @@ HyperLevel is an all-in-one CRM for agencies. Every project/customer is a **sub-
 
 ## Compact mode
 If you only see \`ghl_search\` and \`ghl_execute\`:
-- \`ghl_search\` with a few keywords (German or English, e.g. "kontakt anlegen", "invoice list") returns matching tools with their inputSchema.
+- \`ghl_search\` with a few English keywords (for example, "create contact" or "invoice list") returns matching tools with their inputSchema.
 - \`ghl_execute\` with \`{tool, arguments}\` runs one of them. Permissions, checks and the audit log apply as for a direct call.
 - Search again when unsure about a tool name; never guess arguments – follow the inputSchema.
 

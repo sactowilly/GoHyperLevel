@@ -22,11 +22,11 @@ const { Segments } = lazyPages(() => import('./Segments'), 'Segments');
 const { EmailGallery, GalleryPicker } = lazyPages(() => import('./EmailGallery'), 'EmailGallery', 'GalleryPicker');
 const { Deliverability } = lazyPages(() => import('./Deliverability'), 'Deliverability');
 
-// German labels (message ids of the campaigns catalog), shown through t()
-const STATUS: Record<string, [string, any]> = { draft: ['Entwurf', 'gray'], scheduled: ['geplant', 'yellow'], testing: ["A/B test running", 'purple'], sending: ["sending", 'blue'], sent: ['gesendet', 'green'] };
+// Status labels are English source copy; `t()` keeps the shared UI rendering path.
+const STATUS: Record<string, [string, any]> = { draft: ['Draft', 'gray'], scheduled: ['Scheduled', 'yellow'], testing: ['A/B test running', 'purple'], sending: ['Sending', 'blue'], sent: ['Sent', 'green'] };
 const CHANNEL: Record<string, string> = { email: 'E-Mail', sms: 'SMS', whatsapp: 'WhatsApp' };
 /** Recipient states of the sending loop: held = waits for the winner of an A/B test. */
-const RECIPIENT: Record<string, [string, any]> = { sent: ['gesendet', 'green'], failed: ["Error", 'red'], pending: ['ausstehend', 'gray'], sending: ["sending", 'blue'], held: ["waiting for the winner", 'purple'], skipped: ['übersprungen', 'gray'] };
+const RECIPIENT: Record<string, [string, any]> = { sent: ['Sent', 'green'], failed: ['Error', 'red'], pending: ['Pending', 'gray'], sending: ['Sending', 'blue'], held: ['Waiting for the winner', 'purple'], skipped: ['Skipped', 'gray'] };
 const TABS: [string, string][] = [['campaigns', "Campaigns"], ['segments', "Segments"], ['gallery', "Template gallery"], ['templates', "Templates"], ['deliverability', "Deliverability"], ['links', "Trigger links"]];
 
 function Templates() {

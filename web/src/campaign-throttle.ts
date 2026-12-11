@@ -1,5 +1,3 @@
-import { intlLocale } from './i18n';
-
 /** Helpers for the sending-speed box of campaigns (pure, tested without a browser). */
 
 /** Speeds offered in the list (messages per hour); anything between 10 and 50 000 can be typed. */
@@ -7,7 +5,10 @@ export const SPEEDS = [50, 100, 250, 500, 1000, 2500, 5000];
 export const MIN_SPEED = 10;
 export const MAX_SPEED = 50_000;
 
-const number = (n: number) => n.toLocaleString(intlLocale());
+// This text is English, so its numbers and dates must stay English even when
+// the browser or stored user locale is German.
+const ENGLISH_LOCALE = 'en-US';
+const number = (n: number) => n.toLocaleString(ENGLISH_LOCALE);
 
 /** A short English estimate of how long sending takes. */
 export function durationText(minutes: number): string {
@@ -26,7 +27,7 @@ export function etaText(remaining: number, perHour: number, at: Date = new Date(
   const minutes = Math.ceil((remaining / perHour) * 60);
   const end = new Date(at.getTime() + minutes * 60_000);
   const sameDay = end.toDateString() === at.toDateString();
-  const when = sameDay ? end.toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' }) : end.toLocaleString(intlLocale(), { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const when = sameDay ? end.toLocaleTimeString(ENGLISH_LOCALE, { hour: '2-digit', minute: '2-digit' }) : end.toLocaleString(ENGLISH_LOCALE, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   return sameDay
     ? `About ${durationText(minutes)} for ${number(remaining)} recipients — done around ${when}.`
     : `About ${durationText(minutes)} for ${number(remaining)} recipients — done on ${when}.`;

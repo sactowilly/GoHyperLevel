@@ -3,7 +3,7 @@ import { startTestApp } from './helpers.js';
 
 /**
  * Compact MCP mode: /mcp?tools=compact lists only ghl_search and ghl_execute (a fraction of the context of the full catalogue),
- * search finds tools in German and English, execute runs them with the same checks, rights and scoping as a direct call.
+ * search finds tools from English queries, execute runs them with the same checks, rights and scoping as a direct call.
  */
 
 type T = Awaited<ReturnType<typeof startTestApp>>;
@@ -48,12 +48,11 @@ describe('compact MCP mode (search + execute)', () => {
     expect(init.instructions).toMatch(/ghl_search/);
   });
 
-  it('finds tools in German and English, with their schema', async () => {
-    expect((await search('kontakt anlegen')).slice(0, 3)).toContain('ghl_upsert_contact');
+  it('finds tools from English queries, with their schema', async () => {
     expect((await search('create contact')).slice(0, 3)).toContain('ghl_upsert_contact');
-    expect((await search('rechnungen liste')).slice(0, 3)).toContain('ghl_list_invoices');
+    expect((await search('invoice list')).slice(0, 3)).toContain('ghl_list_invoices');
     expect((await search('deal')).some((n) => /opportunit/.test(n))).toBe(true);
-    const r = (await call('ghl_search', { query: 'projekte', limit: 2 })).result.structuredContent;
+    const r = (await call('ghl_search', { query: 'projects', limit: 2 })).result.structuredContent;
     expect(r.tools.length).toBeLessThanOrEqual(2);
     expect(r.tools[0].inputSchema.type).toBe('object');
     expect((await call('ghl_search', { query: '' })).result.structuredContent.tools).toEqual([]);

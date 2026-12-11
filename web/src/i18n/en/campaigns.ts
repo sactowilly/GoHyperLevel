@@ -10,15 +10,7 @@ import type { Catalog } from '../registry';
 export default {
   // tabs, states, channels
   Kampagnen: 'Campaigns',
-
-
-  geplant: 'scheduled',
-
-
   Fehler: 'Error',
-  ausstehend: 'pending',
-
-  übersprungen: 'skipped',
   // list
   'E-Mail-, SMS- und WhatsApp-Kampagnen an Tags, Smart Lists oder Segmente': 'Email, SMS and WhatsApp campaigns to tags, smart lists or segments',
   'Neue Kampagne': 'New campaign',
