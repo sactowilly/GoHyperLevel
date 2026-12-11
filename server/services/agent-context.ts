@@ -30,7 +30,7 @@ export const RECORD_KINDS: Record<string, RecordKind> = {
   workflows: { type: 'workflow', label: 'Automation', path: (id) => `/api/workflows/${id}`, name: (r) => r?.name || 'Automation' },
   courses: { type: 'course', label: "Course", path: (id) => `/api/courses/${id}`, name: (r) => r?.title || r?.name || r?.course?.title || "Course" },
   campaigns: { type: 'campaign', label: "Campaign", path: (id) => `/api/campaigns/${id}`, name: (r) => r?.name || "Campaign" },
-  contracts: { type: 'contract', label: 'Vertrag', path: (id) => `/api/contracts/${id}`, name: (r) => r?.title || r?.name || 'Vertrag' },
+  contracts: { type: 'contract', label: 'Contract', path: (id) => `/api/contracts/${id}`, name: (r) => r?.title || r?.name || 'Contract' },
   webinars: { type: 'webinar', label: 'Webinar', path: (id) => `/api/webinars/${id}`, name: (r) => r?.title || r?.name || r?.webinar?.title || 'Webinar' },
 };
 

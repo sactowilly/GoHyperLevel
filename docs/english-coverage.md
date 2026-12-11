@@ -1344,3 +1344,7 @@ The wider source sweep found one direct German UI string outside the catalog: vo
 ## Continuation update (2026-12-10, payment and gift-card history)
 
 The next server-side display sweep found German gift-card activity text, ledger-protection errors, and automatic payment actor names. These now render in English while keeping the activity types and payment identifiers stable; existing installations update the ledger trigger messages through a migration. Stripe payout entries now use English descriptions. Focused Gift Card and Team Inbox suites pass (44/44), and `pnpm typecheck` passes. The source, rendered-route, generated-output, and visual audits remain incomplete, so 100% English coverage is not certified.
+
+## Continuation update (2026-12-10, contract context label)
+
+The whole-server candidate review found that the AI context chip used the German label “Vertrag” on contract pages. It now says “Contract” while preserving the `contract` type and `/api/contracts/:id` route. The focused agent-context route test passes; the full 19-test agent-coverage file has two unrelated appointment-list failures (17 passed, 2 failed). Typecheck passes. Full route and visual audits remain open.

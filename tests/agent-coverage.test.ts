@@ -399,6 +399,8 @@ describe('"Erledige das hier" from any record page, noise-free results', () => {
     expect(routeRecord('settings/ai')).toBeNull();
     const wf = (await t.api.post('/api/workflows', { name: 'Willkommen', trigger: { type: 'contact.created', config: {} }, steps: [] })).data;
     expect((await t.api.get(`/api/agent/context?route=${encodeURIComponent(`workflows/${wf.id}`)}`)).data).toMatchObject({ entity: { type: 'workflow', id: wf.id, label: 'Willkommen' } });
+    const contract = (await t.api.post('/api/contracts', { kind: 'contract', title: 'Service agreement', content: 'English contract text.' })).data;
+    expect((await t.api.get(`/api/agent/context?route=${encodeURIComponent(`contracts/${contract.id}`)}`)).data).toMatchObject({ entity: { type: 'contract', id: contract.id, label: 'Service agreement' }, label: 'Contract: Service agreement' });
     // the server resolves the record when the client only sends the route – also the page focus mode was opened from
     model.reply(sse(anthropicSse([say('Erledigt.')])));
     await chat({ message: 'Pausiere das hier', ui: { route: 'focus', label: 'Fokus-Modus', from: `workflows/${wf.id}` } });
