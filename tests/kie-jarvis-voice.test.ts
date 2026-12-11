@@ -77,7 +77,7 @@ describe('"auto" per provider', () => {
     const info = { stt: true, tts: true, connections: [{ id: 'k1', label: 'kie', provider: 'kie' }] };
     const prefs = { tts_provider: 'kie', tts_connection_id: '', tts_voice: 'auto', browser_voice: '' };
     expect(speechPlan(prefs, info, 'en').tts).toEqual({ connection_id: 'k1', voice: BRIAN, lang: 'en' });
-    expect(speechPlan({ ...prefs, tts_voice: 'MJ0RnG71ty4LH3dvNfSd' }, info).tts).toEqual({ connection_id: 'k1', voice: 'MJ0RnG71ty4LH3dvNfSd', lang: 'de' });
+    expect(speechPlan({ ...prefs, tts_voice: 'MJ0RnG71ty4LH3dvNfSd' }, info).tts).toEqual({ connection_id: 'k1', voice: 'MJ0RnG71ty4LH3dvNfSd', lang: 'en' });
   });
 });
 

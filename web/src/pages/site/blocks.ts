@@ -84,7 +84,7 @@ export const BLOCKS: Record<string, BlockSpec> = {
       ['collection_id', 'collection', "Collection"],
       ['heading', 'text', "Heading"],
       ['heading_level', 'select', "Heading level", [['2', 'H2'], ['1', 'H1'], ['3', 'H3']]],
-      ['layout', 'select', 'Darstellung', [['', "As in the collection"], ['grid', "Grid"], ['list', "List"]]],
+      ['layout', 'select', 'Layout', [['', "As in the collection"], ['grid', "Grid"], ['list', "List"]]],
       ['columns', 'select', "Columns", [['', "As in the collection"], '1', '2', '3', '4']],
       ['limit', 'number', "At most this many entries (0 = all)"],
       ['show_filters', 'bool', "Show filters and search"],
