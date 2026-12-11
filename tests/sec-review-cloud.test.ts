@@ -153,7 +153,7 @@ describe('the storage fair-use meter', () => {
     // a chunked course video that would pass the plan is refused when it starts; a small one is fine
     const big = await callB('POST', '/api/courses/videos', { name: 'Gross.mp4', size: 600 * MB }, B.h);
     expect(big.status, big.text).toBe(403);
-    expect(big.data.error).toMatch(/Speicher-Limit/);
+    expect(big.data.error).toMatch(/Storage limit reached/);
     expect((await callB('POST', '/api/courses/videos', { name: 'Klein.mp4', size: 100 * MB }, B.h)).status).toBe(200);
     // the same for raw audio of a meeting recording and for a community member's video
     const over = Buffer.alloc(8);
@@ -163,7 +163,7 @@ describe('the storage fair-use meter', () => {
     db.run('UPDATE call_audio SET bytes = ? WHERE id = ?', 1500 * MB, 'ca-b-1');
     const refused = await fetch(`${t.base}/api/call-intel/upload?consent=1&title=x`, { method: 'POST', headers: { cookie: `pghl_session=${B.b.cookie('pghl_session')}`, 'x-pghl': '1', 'x-location-id': B.loc, 'content-type': 'application/octet-stream' }, body: over });
     expect(refused.status).toBe(403);
-    expect(await refused.text()).toMatch(/Speicher-Limit/);
+    expect(await refused.text()).toMatch(/Storage limit reached/);
     // another customer is not affected
     expect((await callA('POST', '/api/courses/videos', { name: 'Gross.mp4', size: 600 * MB }, A.h)).status).toBe(200);
   });

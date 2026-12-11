@@ -368,12 +368,12 @@ describe('segments in workflows: entering and leaving', () => {
   });
 
   it('a segment that starts an active workflow cannot be deleted', async () => {
-    const seg = (await t.api.post('/api/segments', { name: 'Mit Workflow', watch: true, definition: g('and', { type: 'tag', tag: 'xyz' }) })).data;
-    const wf = (await t.api.post('/api/workflows', { name: 'Hängt dran', trigger: { type: 'segment.entered', config: { segment_id: seg.id } }, steps: [] })).data;
+    const seg = (await t.api.post('/api/segments', { name: 'With workflow', watch: true, definition: g('and', { type: 'tag', tag: 'xyz' }) })).data;
+    const wf = (await t.api.post('/api/workflows', { name: 'Related workflow', trigger: { type: 'segment.entered', config: { segment_id: seg.id } }, steps: [] })).data;
     await t.api.patch(`/api/workflows/${wf.id}`, { status: 'active' });
     const r = await t.api.del(`/api/segments/${seg.id}`);
     expect(r.status).toBe(400);
-    expect(r.data.error).toContain('Hängt dran');
+    expect(r.data.error).toContain('The segment starts the workflow');
   });
 });
 

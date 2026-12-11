@@ -58,7 +58,7 @@ describe('cloud: prices and plans', () => {
 });
 
 describe('cloud: settings', () => {
-  it('validates input with German messages and keeps what was not sent', () => {
+  it('validates input with English messages and keeps what was not sent', () => {
     const cur = defaultSettings({});
     const next = cleanSettings({ trial_days: 21, prices: { team: 8900 }, fair_use: { team: { emails: '', ai: 5000 } }, extra_blocked_domains: 'Wegwerf.example, @Muell.test' }, cur);
     expect(next.trial_days).toBe(21);
