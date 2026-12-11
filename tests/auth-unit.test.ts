@@ -113,7 +113,7 @@ describe('OIDC helpers', () => {
     const doc = { issuer: 'https://idp.test', authorization_endpoint: 'https://idp.test/a', token_endpoint: 'https://idp.test/t', jwks_uri: 'https://idp.test/k' };
     expect(parseDiscovery(doc, 'https://idp.test/').issuer).toBe('https://idp.test');
     expect(() => parseDiscovery({ ...doc, issuer: 'https://evil.test' }, 'https://idp.test')).toThrow(/Issuer/);
-    expect(() => parseDiscovery({ ...doc, token_endpoint: 'http://idp.test/t' }, 'https://idp.test')).toThrow(/https/);
+    expect(() => parseDiscovery({ ...doc, token_endpoint: 'http://idp.test/t' }, 'https://idp.test')).toThrow(/HTTPS/);
     expect(parseDiscovery({ ...doc, token_endpoint: 'http://idp.test/t' }, 'https://idp.test', { allowHttp: true }).token_endpoint).toBe('http://idp.test/t');
     expect(clientAuthFor({ token_endpoint_auth_methods_supported: ['client_secret_post'] }, true)).toBe('post');
     expect(clientAuthFor({}, true)).toBe('basic');
