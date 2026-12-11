@@ -461,12 +461,12 @@ export function markInvoicePaid(app: App, locationId: string, invoiceId: string,
   if (!inv || inv.status === 'paid') return false;
   if (inv.kind === 'estimate' || inv.kind === 'credit_note') {
     // quotes carry a legacy "paid" flag, credit notes are settled by a refund: no payment row, no revenue event
-    if (inv.kind === 'credit_note') ensureFinal(app, locationId, invoiceId, { actor: { id: null, name: via ? `Automatik (${via})` : 'System' }, adopt: inv.status !== 'draft' });
+    if (inv.kind === 'credit_note') ensureFinal(app, locationId, invoiceId, { actor: { id: null, name: via ? `Automatic (${via})` : 'System' }, adopt: inv.status !== 'draft' });
     const r = app.db.run(`UPDATE invoices SET status = 'paid', paid_at = COALESCE(paid_at, ?), updated_at = ? WHERE id = ? AND location_id = ? AND status != 'paid'`, now(), now(), invoiceId, locationId);
     return r.changes > 0 && inv.kind === 'estimate' ? emitPaid(app, locationId, invoiceId) : r.changes > 0;
   }
   if (inv.status === 'void') return false;
-  const actor: Actor = { id: null, name: via ? `Automatik (${via})` : 'System' };
+  const actor: Actor = { id: null, name: via ? `Automatic (${via})` : 'System' };
   const cur = ensureFinal(app, locationId, invoiceId, { actor, adopt: inv.status !== 'draft' });
   if (openCents(cur as any) <= 0) {
     // nothing open (credited / deducted in full): settle without a payment

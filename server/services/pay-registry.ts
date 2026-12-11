@@ -384,7 +384,7 @@ export const sessionOut = (app: App, s: PaySession) => ({
 export function bookInvoicePayment(app: App, locationId: string, invoiceId: string, o: { amount: number; currency: string; via: string; note?: string }): string {
   const inv = loadInvoice(app, locationId, invoiceId);
   if (!inv || inv.kind !== 'invoice') return 'unknown_invoice';
-  const actor: Actor = { id: null, name: `Automatik (${o.via})` };
+  const actor: Actor = { id: null, name: `Automatic (${o.via})` };
   const money = (c: number, cur = inv.currency) => centsToMoney(c, String(cur).toUpperCase());
   const flag = (text: string) => {
     invAudit(app, locationId, inv.id, 'payment.mismatch', text, actor);

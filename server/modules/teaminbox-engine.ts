@@ -37,7 +37,7 @@ const VIEWING_MS = 45_000;
 const TYPING_MS = 6_000;
 
 const customer: Who = { userId: null, name: "New message", via: 'customer' };
-const auto: Who = { ...SYSTEM, name: 'Automatik' };
+const auto: Who = { ...SYSTEM, name: 'Automatic' };
 
 export const teamInboxEngineModule: Module = {
   name: 'teaminbox-engine',

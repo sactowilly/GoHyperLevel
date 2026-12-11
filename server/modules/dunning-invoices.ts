@@ -302,7 +302,7 @@ export const dunningInvoicesModule: Module = {
         created.push({ id: n.id, invoice_id: n.invoice_id, number: c.invoice.number, label: n.label });
         auditLog(app, undefined, loc, 'dunning.notice_created', `${n.label} created for ${c.invoice.number} (${mode === 'auto' ? 'sent automatically' : 'awaiting approval'})`, n.id, o.by);
         if (mode === 'auto') {
-          const r = await send(n, o.by ?? 'Automatik');
+          const r = await send(n, o.by ?? 'Automatic');
           sent.push({ id: r.id, number: c.invoice.number, label: r.label, status: r.status });
         } else {
           void Promise.resolve(app.services.pushNotify?.({ locationId: loc, kind: 'payments', title: `${n.label} is awaiting approval`, body: `Invoice ${c.invoice.number}`, url: '/app/dunning', tag: `dunning-${n.id}` })).catch(() => undefined);

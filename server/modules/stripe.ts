@@ -55,7 +55,7 @@ function throttled(ip: string, max = 20, windowMs = 60 * 60_000): boolean {
 }
 
 const PAID_SESSION = new Set(['paid', 'no_payment_required']);
-const STRIPE_ACTOR: Actor = { id: null, name: 'Automatik (Stripe)' };
+const STRIPE_ACTOR: Actor = { id: null, name: 'Automatic (Stripe)' };
 
 export const stripeModule: Module = {
   name: 'stripe',

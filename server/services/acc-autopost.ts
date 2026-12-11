@@ -311,14 +311,14 @@ export function bookStripePayout(app: App, locationId: string, payout: any): { h
   const out = postEntry(app, locationId, {
     date: bookingDate(app, locationId, date),
     doc_date: date,
-    text: `Stripe-Auszahlung ${payout.id}`,
+    text: `Stripe payout ${payout.id}`,
     doc_ref: String(payout.id),
     source: 'stripe',
     source_id: String(payout.id),
     source_key: `stripe:payout:${payout.id}`,
-    postings: [{ debit: m.bank, credit: m.transit, amount_cents: amount, tax_code: 'none', text: 'Auszahlung von Stripe' }],
+    postings: [{ debit: m.bank, credit: m.transit, amount_cents: amount, tax_code: 'none', text: 'Stripe payout' }],
     party_name: 'Stripe',
-    actor: 'Automatik (Stripe)',
+    actor: 'Automatic (Stripe)',
   });
   return { handled: 'payout_booked', entry: out.entry.id };
 }
@@ -357,7 +357,7 @@ export async function bookStripeFees(app: App, locationId: string, payout: any):
     source_key: key,
     postings: [{ debit: m.fees, credit: m.transit, amount_cents: fees, tax_code: 'none', text: 'Stripe payment fees' }],
     party_name: 'Stripe',
-    actor: 'Automatik (Stripe)',
+    actor: 'Automatic (Stripe)',
   });
   return fees;
 }
@@ -385,7 +385,7 @@ export function bookStripeRefund(app: App, locationId: string, e: { invoiceId?: 
     postings: [{ debit: m.receivable, credit: m.transit, amount_cents: amount, tax_code: 'none', text: `Refund ${inv.number}` }],
     party_name: partyOf(app, inv),
     contact_id: inv.contact_id ?? null,
-    actor: 'Automatik (Stripe)',
+    actor: 'Automatic (Stripe)',
   });
   return { handled: 'refund_booked' };
 }

@@ -48,9 +48,9 @@ CREATE TABLE gift_card_ledger (
 CREATE INDEX gift_card_ledger_card ON gift_card_ledger(card_id, created_at);
 CREATE INDEX gift_card_ledger_loc ON gift_card_ledger(location_id, created_at);
 CREATE TRIGGER gift_card_ledger_no_update BEFORE UPDATE ON gift_card_ledger
-BEGIN SELECT RAISE(ABORT, 'Das Gutschein-Journal ist unveränderbar – bitte eine Korrekturbuchung'); END;
+BEGIN SELECT RAISE(ABORT, 'Gift card ledger entries cannot be changed; add a correction entry instead'); END;
 CREATE TRIGGER gift_card_ledger_no_delete BEFORE DELETE ON gift_card_ledger WHEN EXISTS (SELECT 1 FROM locations WHERE id = OLD.location_id)
-BEGIN SELECT RAISE(ABORT, 'Das Gutschein-Journal ist unveränderbar – bitte eine Korrekturbuchung'); END;
+BEGIN SELECT RAISE(ABORT, 'Gift card ledger entries cannot be changed; add a correction entry instead'); END;
 CREATE TABLE gift_card_holds (
   ref TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE, card_id TEXT NOT NULL REFERENCES gift_cards(id) ON DELETE CASCADE,
   amount_cents INTEGER NOT NULL, expires_at TEXT NOT NULL, created_at TEXT NOT NULL
@@ -62,7 +62,17 @@ const KIND_LABELS: Record<string, string> = { issue: "Issued", redeem: "Redeemed
 
 export const giftCardsModule: Module = {
   name: 'giftcards',
-  migrations: [['001-init', SQL]],
+  migrations: [
+    ['001-init', SQL],
+    ['002-english-ledger-errors', `
+      DROP TRIGGER IF EXISTS gift_card_ledger_no_update;
+      DROP TRIGGER IF EXISTS gift_card_ledger_no_delete;
+      CREATE TRIGGER gift_card_ledger_no_update BEFORE UPDATE ON gift_card_ledger
+      BEGIN SELECT RAISE(ABORT, 'Gift card ledger entries cannot be changed; add a correction entry instead'); END;
+      CREATE TRIGGER gift_card_ledger_no_delete BEFORE DELETE ON gift_card_ledger WHEN EXISTS (SELECT 1 FROM locations WHERE id = OLD.location_id)
+      BEGIN SELECT RAISE(ABORT, 'Gift card ledger entries cannot be changed; add a correction entry instead'); END;
+    `],
+  ],
   register(app: App) {
     const { db, router } = app;
     const actor = (ctx: Ctx) => (ctx.user ? ctx.user.id : null);
@@ -93,7 +103,7 @@ export const giftCardsModule: Module = {
       if (to) {
         const mail = composeEmail({ body: m.body, unsubUrl: '', company: loc.name, address: loc.address, unsubscribe: false });
         const r = await deliverEmail(loc, { to, subject: m.subject, html: mail.html, text: mail.text });
-        if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'gift_card.sent', `Gutschein ${maskCode(c.code)} an ${to} geschickt`);
+        if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'gift_card.sent', `Gift card ${maskCode(c.code)} sent to ${to}`);
         return { status: r.status, to };
       }
       if (!c.contact_id) throw bad("Neither a recipient email nor a contact: who should the gift card go to?");
@@ -109,7 +119,7 @@ export const giftCardsModule: Module = {
       activeIn: (loc: string) => !!db.get(`SELECT 1 AS x FROM gift_cards WHERE location_id = ? AND status = 'active' AND balance_cents > 0 AND (expires_at IS NULL OR expires_at > ?) LIMIT 1`, loc, now()),
       refund: (loc: string, cardId: string, amount: number, refType: string, refId: string) => {
         const c = cardById(app, loc, cardId);
-        if (c && amount > 0) ledger(app, c, 'refund', amount, { type: refType, id: refId, note: 'Erstattung' });
+        if (c && amount > 0) ledger(app, c, 'refund', amount, { type: refType, id: refId, note: 'Refund' });
       },
       mask: (loc: string, cardId: string) => {
         const c = cardById(app, loc, cardId);
@@ -131,10 +141,10 @@ export const giftCardsModule: Module = {
         const open = inv && inv.kind === 'invoice' && inv.status !== 'paid' && inv.status !== 'void' ? openCents(inv) : 0;
         const take = Math.min(open, amount);
         const masked = app.services.giftCards.mask(loc, cardId);
-        if (take > 0) recordPayment(app, loc, invoiceId, { amount_cents: take, method: "Gift card", note: `${masked} · ${ref}` }, { id: null, name: 'Automatik (Gutschein)' }, { source: 'auto', via: "Gift card" });
+        if (take > 0) recordPayment(app, loc, invoiceId, { amount_cents: take, method: "Gift card", note: `${masked} · ${ref}` }, { id: null, name: 'Automatic (gift card)' }, { source: 'auto', via: "Gift card" });
         if (amount > take) {
           app.services.giftCards.refund(loc, cardId, amount - take, 'invoice', invoiceId);
-          invAudit(app, loc, invoiceId, 'payment.mismatch', `Gutschein ${masked}: ${centsToMoney(amount - take, inv?.currency ?? 'EUR')} exceeded the invoice balance and was returned to the gift card`);
+          invAudit(app, loc, invoiceId, 'payment.mismatch', `Gift card ${masked}: ${centsToMoney(amount - take, inv?.currency ?? 'EUR')} exceeded the invoice balance and was returned to the gift card`);
         }
         return take;
       },

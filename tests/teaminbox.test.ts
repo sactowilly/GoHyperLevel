@@ -535,7 +535,7 @@ describe('automatic closing', () => {
     expect(conv(unanswered).inbox_status).toBe('open');
     expect(conv(snoozed).inbox_status).toBe('open');
     expect(events.find((e) => e.conversationId === silent)).toMatchObject({ status: 'closed', via: 'system', reason: 'No reply for 3 days' });
-    expect(audit('inbox.status').some((a) => a.actor === 'Automatik')).toBe(true);
+    expect(audit('inbox.status').some((a) => a.actor === 'Automatic')).toBe(true);
     await setSettings({ auto_close_days: 0 });
   });
 });
