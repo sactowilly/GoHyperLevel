@@ -31,4 +31,15 @@ describe('English visible defaults', () => {
     expect(redirects).toContain('placeholder="/blog/my-post"');
     expect(workshopAdmin).toContain('placeholder="core.my-feature"');
   });
+
+  it('uses English model policy guidance and placeholder copy', () => {
+    const workshopAdmin = source('../web/src/werkstatt/Admin.tsx');
+    const agentTour = source('../web/src/agent/tour.ts');
+    expect(workshopAdmin).toContain('“{NAMES.werkstatt}.”');
+    expect(workshopAdmin).toContain('placeholder="Pattern + Enter"');
+    expect(workshopAdmin).not.toContain('“Werkstatt.”');
+    expect(workshopAdmin).not.toContain('Muster + Enter');
+    expect(workshopAdmin).not.toContain('Werkstatt: Second opinion');
+    expect(agentTour).toContain('the Workshop never requests less than “high.”');
+  });
 });

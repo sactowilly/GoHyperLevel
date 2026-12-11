@@ -206,7 +206,7 @@ export function PolicyTab() {
       <div className="card" data-tour="wk-model-policy">
         <h3>Minimum model for {NAMES.werkstatt}</h3>
         <p className="muted small">
-          Only top-tier models can reliably write and review code. {NAMES.werkstatt} therefore uses only one of the following (including OpenRouter prefixes such as <code>anthropic/</code>). Choose the model under Settings → AI providers → “Werkstatt.”
+          Only top-tier models can reliably write and review code. {NAMES.werkstatt} therefore uses only one of the following (including OpenRouter prefixes such as <code>anthropic/</code>). Choose the model under Settings → AI providers → “{NAMES.werkstatt}.”
         </p>
         <Check checked={p.model_gate.enabled} onChange={(v) => set({ model_gate: { ...p.model_gate, enabled: v } })} label="Allow top-tier models only (recommended)" tour="wk-gate-on" />
         {p.model_gate.enabled && (
@@ -228,7 +228,7 @@ export function PolicyTab() {
             <Check checked={p.model_gate.newer} onChange={(v) => set({ model_gate: { ...p.model_gate, newer: v } })} label="Include newer versions of these families (e.g. GPT-7 Sol, Claude Opus 5.6, Fable 6)" />
             <Check checked={p.model_gate.stage1_normal} onChange={(v) => set({ model_gate: { ...p.model_gate, stage1_normal: v } })} label="Allow planning and building setups (stage 1, no code) with the regular model" />
             <Field label="Custom patterns" hint="Model IDs with * as a wildcard, case-insensitive; for example, *my-model*. At least three fixed characters.">
-              <TagInput value={p.model_gate.extra} onChange={(v) => set({ model_gate: { ...p.model_gate, extra: v } })} placeholder="Muster + Enter" />
+              <TagInput value={p.model_gate.extra} onChange={(v) => set({ model_gate: { ...p.model_gate, extra: v } })} placeholder="Pattern + Enter" />
             </Field>
           </>
         )}
@@ -278,7 +278,7 @@ export function PolicyTab() {
         <p className="muted small">
           A plugin is automatically disabled after {p.kill.errors} errors within {p.kill.window_min} minutes (and at least {Math.round(p.kill.ratio * 100)}% of all calls){p.kill.latency_ms ? `, or if average response time exceeds ${p.kill.latency_ms} ms (after ${p.kill.min_calls} calls)` : ''}. Admins and the author are notified (in-app, push, and email) and can roll back to the previous version with one click.
         </p>
-        <Check checked={p.second_opinion} onChange={(v) => set({ second_opinion: v })} label={<>Require a second opinion from another top-tier model before publishing <ProMark /> (only when a second model is configured: AI providers → “Werkstatt: Second opinion”)</>} />
+        <Check checked={p.second_opinion} onChange={(v) => set({ second_opinion: v })} label={<>Require a second opinion from another top-tier model before publishing <ProMark /> (only when a second model is configured: AI providers → “{NAMES.werkstatt}: Second opinion”)</>} />
       </div>
       <div className="card" data-tour="wk-trusted-keys">
         <h3>Signed plugins</h3>

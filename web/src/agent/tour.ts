@@ -45,7 +45,7 @@ export const AGENT_TOURS: Tour[] = [
       { title: 'Choose a provider', target: 'aic-presets', text: 'Choose a provider and enter your key. Local models (Ollama, LM Studio) and any OpenAI-compatible server also work.' },
       { title: "Connected providers", target: 'aic-list', optional: true, text: 'Review connected providers, capabilities, default models, connection status, and this month’s costs. Keys are never shown again.' },
       { title: 'Choose a model for each task', target: 'aic-routing', text: 'Choose which connection powers the AI agent, quick AI text, summaries, images, videos, or voice. HyperLevel picks the first compatible provider when none is selected.' },
-      { title: 'Reasoning effort', target: 'aic-effort', text: 'Choose how much reasoning models use: a default (maximum) and a level for each area. The phone agent and quick text can use a lower level; Werkstatt never requests less than “high.”' },
+      { title: 'Reasoning effort', target: 'aic-effort', text: 'Choose how much reasoning models use: a default (maximum) and a level for each area. The phone agent and quick text can use a lower level; the Workshop never requests less than “high.”' },
       { title: 'Choose any model ID', text: 'Where supported, HyperLevel loads the provider’s model list live. You can also enter any model ID yourself, including new ones.' },
     ],
   },
