@@ -316,7 +316,7 @@ function StepAudience({ spec, setAud }: { spec: Spec; setAud: (p: Partial<Spec['
             <Select value={a.genders?.length === 1 ? a.genders[0] : ''} onChange={(v) => setAud({ genders: v ? [v] : [] })} options={[['', "All"], ['female', 'Women'], ['male', 'Men']]} />
           </Field>
         </div>
-        <MoreFields id="ads-audience-meta" label="Interessen & eigene Zielgruppen" values={[a.interests, a.audience_ids, a.exclude_audience_ids]}>
+        <MoreFields id="ads-audience-meta" label="Interests & custom audiences" values={[a.interests, a.audience_ids, a.exclude_audience_ids]}>
           <Field label="Interests (optional)">
             <Search<any> url={(q) => `/api/ads/targeting/interests?q=${encodeURIComponent(q)}`} placeholder="Search interests, e.g. yoga…" render={(x) => `${x.name}${x.path ? ` – ${x.path}` : ''}`} onPick={(x) => setAud({ interests: [...(a.interests ?? []).filter((i) => i.id !== x.id), { id: x.id, name: x.name }] })} />
           </Field>

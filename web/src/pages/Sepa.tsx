@@ -382,7 +382,7 @@ function SettingsTab({ onSaved }: { onSaved: () => void }) {
           <Field label="Your IBAN" hint={cr.iban && !f.iban ? `Blank: ${cr.iban} (billing settings)` : 'The account used to receive direct debits and send transfers'}>
             <Input value={f.iban} onChange={set('iban')} spellCheck={false} />
           </Field>
-          <Field label="Eigene BIC (optional)">
+          <Field label="Your BIC (optional)">
             <Input value={f.bic} onChange={set('bic')} spellCheck={false} maxLength={11} />
           </Field>
         </div>

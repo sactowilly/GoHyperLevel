@@ -167,23 +167,23 @@ function Overview() {
                         {x.revenue_retainer_open_hours > 0 && <div className="jc-hint">{hoursText(x.revenue_retainer_open_hours)} {t('im laufenden Retainer')}</div>}
                         {x.missing_cost_rate && <div className="jc-hint">{t('Kostensatz fehlt')}</div>}
                       </td>
-                      <td className="r" data-label="Stunden">
+                      <td className="r" data-label="Hours">
                         {hoursText(x.hours)}
                       </td>
-                      <td className="r" data-label="Umsatz abgerechnet">
+                      <td className="r" data-label="Invoiced revenue">
                         {money(x.revenue_invoiced_cents)}
                       </td>
-                      <td className="r" data-label="Umsatz offen">
+                      <td className="r" data-label="Unbilled revenue">
                         {money(x.revenue_unbilled_cents)}
                       </td>
-                      <td className="r" data-label="Kosten">
+                      <td className="r" data-label="Costs">
                         {money(x.cost_cents)}
                         {x.external_cost_cents > 0 && <div className="jc-hint">{t('davon Fremdkosten')} {money(x.external_cost_cents)}</div>}
                       </td>
-                      <td className={`r${x.margin_cents < 0 ? ' jc-neg' : ''}`} data-label="Marge">
+                      <td className={`r${x.margin_cents < 0 ? ' jc-neg' : ''}`} data-label="Margin">
                         {money(x.margin_cents)}
                       </td>
-                      <td className={`r${(x.margin_percent ?? 0) < 0 ? ' jc-neg' : ''}`} data-label="Marge %">
+                      <td className={`r${(x.margin_percent ?? 0) < 0 ? ' jc-neg' : ''}`} data-label="Margin %">
                         {pct(x.margin_percent)}
                       </td>
                     </tr>
@@ -443,20 +443,20 @@ function RetainerModal({ id, manager, onClose, onEdit, onChanged }: { id: string
                 <tbody>
                   {x.periods.map((p: any) => (
                     <tr key={p.id}>
-                      <td data-label="Monat">{p.label}</td>
-                      <td className="r" data-label="Verfügbar">
+                      <td data-label="Month">{p.label}</td>
+                      <td className="r" data-label="Available">
                         {hoursText(p.available_hours)}
                       </td>
-                      <td className="r" data-label="Genutzt">
+                      <td className="r" data-label="Used">
                         {hoursText(p.used_hours)}
                       </td>
-                      <td className="r" data-label="Mehrstunden">
+                      <td className="r" data-label="Overage hours">
                         {hoursText(p.overage_hours)}
                       </td>
-                      <td className="r" data-label="Übertrag">
+                      <td className="r" data-label="Carried over">
                         {hoursText(p.carry_out_hours)}
                       </td>
-                      <td data-label="Rechnung">
+                      <td data-label="Invoice">
                         {p.void ? (
                           <span className="jc-state over">{t('storniert – erneut abschließbar')}</span>
                         ) : p.invoice ? (

@@ -44,7 +44,7 @@ export function Headline({ input, res }: { input: CalcInput; res: RunResult }) {
         <Stat label="Net profit per month" value={<span className={neg(c.m.net_profit)}>{eur(c.m.net_profit)}</span>} sub={`${eur(c.y.net_profit)} per year · margin ${pctS(c.margin)}`} tour="calc-net" />
         <Stat label="Break-even" value={be.customers === null ? 'Never' : be.customers === 0 ? 'Immediately' : `At ${de(be.customers)} customers`} sub={be.customers_net !== null && be.customers_net !== be.customers ? `after tax at ${de(be.customers_net)}` : be.customers === null ? 'at these prices' : 'before tax'} />
         <Stat label="MRR / ARR" value={eur(mrr)} sub={`ARR ${eur(mrr * 12)}`} />
-        <Stat label="Kundenwert / Kosten" value={u.ltv_cac === null ? '–' : `${de(u.ltv_cac, 1)}×`} sub={`LTV ${eur(u.ltv)} · CAC ${eur(u.cac)}`} />
+        <Stat label="LTV / CAC" value={u.ltv_cac === null ? '–' : `${de(u.ltv_cac, 1)}×`} sub={`LTV ${eur(u.ltv)} · CAC ${eur(u.cac)}`} />
         <Stat label="Payback per customer" value={u.payback_months === null ? 'Never' : `${de(u.payback_months, 1)} months`} sub={`Average lifetime: ${de(u.lifetime_months, 1)} months`} />
       </SortableGrid>
     </section>

@@ -32,6 +32,7 @@ const germanWords = words(
   'sichtbar speichern speicherung starten steuer steuern stornieren suche suchen termin termine ' +
   'ueber uebersicht uebersetzen uebersetzung umsatz umsaetze ungueltig unternehmen verbindung verbinden verbunden verkauf ' +
   'verlauf verloren veroeffentlichen veroeffentlicht versand verschieben versenden versionen verwalten vorlage vorlagen vorschau ' +
+  'eigene interessen zielgruppe zielgruppen verfügbar uebertrag stunden umsatz abgerechnet offen kosten genutzt mehrstunden monat rechnung marge kundenwert ' +
   'waehle waehlen weiter weitere weiteren willkommen wiederholen wirklich woche wochen wunsch wuensche ' +
   'zahlung zahlungen zeichen zeile zeilen zeigen zeit zeiten zugang zugewiesen zuordnung zuweisen zurueck zuruecksetzen',
 );
@@ -47,7 +48,7 @@ const borrowedTerms = words(
 );
 const displayAttributes = words(
   'alt aria-description aria-label aria-placeholder aria-roledescription aria-valuetext caption confirm content ' +
-  'contentdescription data-confirm description empty heading hint label message placeholder prompt sub summary text title tooltip value',
+  'contentdescription data-confirm data-label description empty heading hint label message placeholder prompt sub summary text title tooltip value',
 );
 const inlineEventAttributes = words(
   'onabort onblur onchange onclick oncontextmenu ondblclick ondragend ondragstart ondrop onerror onfocus ' +
