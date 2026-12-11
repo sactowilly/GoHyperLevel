@@ -532,9 +532,7 @@ export function diffDates(a: Date, b: Date, unit: DiffUnit | string, tz: string 
   throw new FormatError(`Unknown unit: ${unit}`);
 }
 
-const MONTHS_DE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const DAYS_DE = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** ISO weekday 1 (Mon) … 7 (Sun). */
@@ -545,16 +543,17 @@ export const isoWeekday = (ymd: string) => ['sun', 'mon', 'tue', 'wed', 'thu', '
  * ddd, Z (+02:00), plus the shortcuts "iso" (UTC), "date" (31.12.2026), "datetime" (31.12.2026 14:30), "time" (14:30),
  * "long" (Donnerstag, 31. Dezember 2026) and "unix". `lang` is de or en for names. Text in [brackets] is kept as it is.
  */
-export function formatDate(at: Date, pattern: string, tz: string = DEFAULT_TZ, lang: 'de' | 'en' = 'en'): string {
+/** `lang` remains accepted for old callers; generated month and weekday names are always English in this fork. */
+export function formatDate(at: Date, pattern: string, tz: string = DEFAULT_TZ, _lang: 'de' | 'en' = 'en'): string {
   const p = pattern || 'datetime';
   if (p === 'iso') return at.toISOString();
   if (p === 'unix') return String(Math.floor(at.getTime() / 1000));
-  if (p === 'iso_local') return formatDate(at, 'YYYY-MM-DD[T]HH:mm:ssZ', tz, lang);
+  if (p === 'iso_local') return formatDate(at, 'YYYY-MM-DD[T]HH:mm:ssZ', tz, _lang);
   const w = wallClock(at, tz);
   const ymd = ymdOf(w);
-  const names = lang === 'en' ? { m: MONTHS_EN, d: DAYS_EN } : { m: MONTHS_DE, d: DAYS_DE };
+  const names = { m: MONTHS_EN, d: DAYS_EN };
   const dow = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(weekdayKey(ymd));
-  const preset: Record<string, string> = { date: 'YYYY-MM-DD', datetime: 'YYYY-MM-DD HH:mm', time: 'HH:mm', long: lang === 'en' ? 'dddd, MMMM D, YYYY' : 'dddd, D. MMMM YYYY' };
+  const preset: Record<string, string> = { date: 'YYYY-MM-DD', datetime: 'YYYY-MM-DD HH:mm', time: 'HH:mm', long: 'dddd, MMMM D, YYYY' };
   const off = tzOffsetMinutes(at, tz);
   const offStr = `${off < 0 ? '-' : '+'}${pad2(Math.floor(Math.abs(off) / 60))}:${pad2(Math.abs(off) % 60)}`;
   const tokens: Record<string, string> = {

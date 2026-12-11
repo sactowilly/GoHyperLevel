@@ -138,6 +138,7 @@ describe('dates: parsing and formatting', () => {
     expect(formatDate(at, 'date', BER)).toBe('2026-12-31');
     expect(formatDate(at, 'long', BER)).toBe('Thursday, December 31, 2026');
     expect(formatDate(at, 'long', BER, 'en')).toBe('Thursday, December 31, 2026');
+    expect(formatDate(at, 'long', BER, 'de')).toBe('Thursday, December 31, 2026');
     expect(formatDate(at, 'DD.MM.YY [um] HH:mm [Uhr]', BER)).toBe('31.12.26 um 14:30 Uhr');
     expect(formatDate(at, 'YYYY-MM-DD HH:mm Z', 'America/New_York')).toBe('2026-12-31 08:30 -05:00');
     expect(formatDate(new Date('2026-07-01T12:00:00Z'), 'HH:mm Z', BER)).toBe('14:00 +02:00');
