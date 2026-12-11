@@ -19,7 +19,7 @@ Open the target project and environment in Coolify, select **+ New**, and choose
 | Base Directory | `/` |
 | Dockerfile Location | `/Dockerfile` |
 | Docker Build Stage Target | Leave blank to build the final image. |
-| Build server | Use the Oracle deployment server so the build runs on ARM64. |
+| Build server | Keep Coolify's default deployment-server build; the Oracle ARM64 server builds the image. If you use a dedicated build server, it must also be ARM64 and its image must be available to the deployment server. |
 | Ports Exposes | `4700` |
 | Port Mappings | Leave blank. The Coolify proxy connects on the Docker network. |
 | Auto deploy | **Manual deployments only** under **Advanced → Deployment**. |
