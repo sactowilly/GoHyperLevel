@@ -1364,3 +1364,7 @@ On the current `feat/english-only` build (`9fe8a92`) running at `http://localhos
 ## Continuation update (2026-12-10, generated date names)
 
 The whole-repository scan found that the date formatting helper still accepted `lang: "de"`, which could produce German month names in generated text. Month and weekday names now remain English even when old callers pass that option; the parameter remains accepted for compatibility. The formatter suite passes 19/19, `pnpm typecheck`, `pnpm build`, `pnpm i18n:check`, and `pnpm i18n:app-wide` pass, with the existing large-chunk warning. This does not affect regional numeric date patterns or currency formatting.
+
+## Continuation update (2026-12-10, optional public-route runtime check)
+
+Started a disposable fresh local instance with `PGHL_LANDING=1` and `PGHL_CLOUD_MODE=1`, then checked its public HTTP responses. `/`, `/vergleich`, `/vergleich/highlevel`, and `/cloud` returned 200 and showed English page titles and headings. `/de`, `/de/vergleich`, and `/de/vergleich/highlevel` returned 301 redirects to the English routes. `/cloud/signup` and `/cloud/login` returned the generic app shell rather than a live signup or billing flow, so those flows remain unverified. This extends the prior 63-route authenticated crawl, but does not cover every landing-page section, link destination, email, modal, or dynamic record; no German marketing copy was identified in the checked responses.
