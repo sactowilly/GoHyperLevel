@@ -74,14 +74,14 @@ export function setBlocked(app: App, locationId: string, blocker: string, blocke
 
 /** Why `from` may not write to `to` – or undefined when it is fine. */
 export function whyNot(app: App, locationId: string, from: string, to: string): string | undefined {
-  if (from === to) return 'Du kannst dir nicht selbst schreiben.';
-  if (from === TEAM) return getContact(app, locationId, to) ? undefined : 'Dieses Mitglied gibt es nicht.';
-  if (to === TEAM) return dmGroups(app, locationId, from).length ? undefined : 'Nachrichten sind in deinen Gruppen ausgeschaltet.';
-  if (!getContact(app, locationId, to)) return 'Dieses Mitglied gibt es nicht.';
+  if (from === to) return 'You cannot send a message to yourself.';
+  if (from === TEAM) return getContact(app, locationId, to) ? undefined : 'This member does not exist.';
+  if (to === TEAM) return dmGroups(app, locationId, from).length ? undefined : 'Messaging is disabled in your groups.';
+  if (!getContact(app, locationId, to)) return 'This member does not exist.';
   const groups = sharedGroups(app, locationId, from, to).filter((g) => extOf(app, g.id).dms.enabled);
-  if (!groups.length) return 'Nachrichten sind hier nicht möglich – ihr habt keine Gruppe gemeinsam, in der sie eingeschaltet sind.';
-  if (isBlocked(app, locationId, to, from)) return 'Die Nachricht kann nicht zugestellt werden.';
-  if (isBlocked(app, locationId, from, to)) return 'Du hast dieses Mitglied blockiert. Hebe die Blockierung auf, um zu schreiben.';
+  if (!groups.length) return 'You cannot message this person because you do not share a group where messaging is enabled.';
+  if (isBlocked(app, locationId, to, from)) return 'This message could not be delivered.';
+  if (isBlocked(app, locationId, from, to)) return 'You blocked this member. Unblock them to send a message.';
   return undefined;
 }
 
@@ -103,8 +103,8 @@ const previewOf = (s: string) => s.replace(/\s+/g, ' ').trim().slice(0, 140);
 
 function cleanBody(body: unknown): string {
   const s = String(body ?? '').replace(/\r\n?/g, '\n').trim();
-  if (!s) throw bad('Bitte eine Nachricht schreiben.');
-  if (s.length > TEXT_MAX) throw bad(`Die Nachricht ist zu lang (höchstens ${TEXT_MAX} Zeichen).`);
+  if (!s) throw bad("Please write a message.");
+  if (s.length > TEXT_MAX) throw bad(`The message is too long (at most ${TEXT_MAX} characters).`);
   return s;
 }
 
@@ -113,10 +113,10 @@ function checkLimits(app: App, locationId: string, from: string, to: string, gro
   const perHour = Math.min(...groups.map((g) => extOf(app, g.id).dms.per_hour));
   const newPerDay = Math.min(...groups.map((g) => extOf(app, g.id).dms.new_per_day));
   const hour = app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_dm_messages WHERE location_id = ? AND sender_id = ? AND created_at > ?', locationId, from, new Date(Date.now() - 36e5).toISOString())!.n;
-  if (hour >= perHour) throw new HttpError(429, `Du kannst höchstens ${perHour} Nachrichten pro Stunde schreiben – bitte später noch einmal.`);
+  if (hour >= perHour) throw new HttpError(429, `You can write at most ${perHour} messages per hour; please try again later.`);
   if (!threadOf(app, locationId, from, to)) {
     const day = app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_dm_threads t WHERE t.location_id = ? AND t.created_at > ? AND EXISTS (SELECT 1 FROM community_dm_messages m WHERE m.thread_id = t.id AND m.sender_id = ?)', locationId, new Date(Date.now() - 864e5).toISOString(), from)!.n;
-    if (day >= newPerDay) throw new HttpError(429, `Du kannst höchstens ${newPerDay} neue Gespräche pro Tag beginnen.`);
+    if (day >= newPerDay) throw new HttpError(429, `You can start at most ${newPerDay} new conversations per day.`);
   }
 }
 
@@ -137,7 +137,7 @@ export function sendDm(app: App, locationId: string, from: string, to: string, b
     for (const g of groups) {
       const s = groupSettings(g);
       const r = applyWordFilter(text, s.word_filter, s.filter_mode);
-      if (r.blocked) throw bad('Deine Nachricht enthält Wörter, die hier nicht erlaubt sind.');
+      if (r.blocked) throw bad("Your message contains words that are not allowed here.");
       text = r.text;
     }
   }
@@ -159,13 +159,13 @@ export function sendDm(app: App, locationId: string, from: string, to: string, b
       notify(app, g, [to], { kind: 'dm', postId: thread.id, actor: fromName, text: `${fromName}: ${previewOf(text).slice(0, 80)}` });
     }
     app.events.emit(locationId, 'community.dm_received', { contactId: to, from: { id: from === TEAM ? '' : from, name: fromName, team: from === TEAM }, message: { id: msg.id, text: previewOf(text) }, threadId: thread.id, ...(opts.via ? { viaWorkflow: opts.via } : {}) });
-    if (from !== TEAM) logActivity(app, locationId, from, 'community.dm_sent', `Nachricht an ${nameOf(app, locationId, to)} geschrieben`);
+    if (from !== TEAM) logActivity(app, locationId, from, 'community.dm_sent', `Sent a message to ${nameOf(app, locationId, to)}`);
   } else {
     // A member writes to the team: a workflow trigger and a line in the member's timeline; the team answers in the CRM.
     app.events.emit(locationId, 'community.dm_received', { contactId: from, from: { id: from, name: fromName, team: false }, toTeam: true, message: { id: msg.id, text: previewOf(text) }, threadId: thread.id });
-    logActivity(app, locationId, from, 'community.dm_to_team', `Nachricht an das Community-Team: ${previewOf(text).slice(0, 80)}`);
+    logActivity(app, locationId, from, 'community.dm_to_team', `Message to the community team: ${previewOf(text).slice(0, 80)}`);
     // The team gets one mail per member and hour, not one per line.
-    if (!lastOwn || Date.parse(lastOwn) < Date.now() - 36e5) void notifyStaff(app, locationId, `Community: Nachricht von ${fromName}`, `${fromName} hat dem Team geschrieben:\n\n${text}\n\nAntworten kannst du im CRM am Kontakt (Community → Nachrichten).`);
+    if (!lastOwn || Date.parse(lastOwn) < Date.now() - 36e5) void notifyStaff(app, locationId, `Community: message from ${fromName}`, `${fromName} messaged the team:\n\n${text}\n\nReply in the CRM on the contact (Community → Messages).`);
   }
   return { message: msg, thread: next };
 }
@@ -175,7 +175,7 @@ export function nameOf(app: App, locationId: string, contactId: string): string 
   const pr = app.db.get<{ display_name: string }>('SELECT display_name FROM community_profiles WHERE location_id = ? AND contact_id = ?', locationId, contactId);
   if (pr?.display_name) return pr.display_name;
   const c = getContact(app, locationId, contactId);
-  return [c?.first_name, c?.last_name].filter(Boolean).join(' ') || 'Mitglied';
+  return [c?.first_name, c?.last_name].filter(Boolean).join(' ') || 'Member';
 }
 
 export function markRead(app: App, threadId: string, contactId: string, at = now()) {
@@ -223,8 +223,8 @@ export function messagesOf(app: App, threadId: string, since = '', limit = 200):
 
 export function reportMessage(app: App, locationId: string, reporter: string, messageId: string, reason: unknown) {
   const m = app.db.get<Message>('SELECT m.* FROM community_dm_messages m JOIN community_dm_threads t ON t.id = m.thread_id WHERE m.id = ? AND m.location_id = ? AND (t.contact_a = ? OR t.contact_b = ?)', messageId, locationId, reporter, reporter);
-  if (!m) throw new HttpError(404, 'Nachricht nicht gefunden');
-  if (m.sender_id === reporter) throw bad('Eigene Nachrichten kann man nicht melden.');
+  if (!m) throw new HttpError(404, "Message not found");
+  if (m.sender_id === reporter) throw bad("You cannot report your own messages.");
   const r = app.db.run(
     'INSERT OR IGNORE INTO community_dm_reports (id, location_id, thread_id, message_id, reporter_id, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
     id(),
@@ -235,6 +235,6 @@ export function reportMessage(app: App, locationId: string, reporter: string, me
     String(reason ?? '').trim().slice(0, 500),
     now(),
   );
-  if (r.changes) logActivity(app, locationId, reporter, 'community.dm_reported', 'Eine Nachricht an das Team gemeldet');
+  if (r.changes) logActivity(app, locationId, reporter, 'community.dm_reported', 'Reported a message to the team');
   return { created: r.changes > 0 };
 }

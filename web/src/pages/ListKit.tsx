@@ -46,13 +46,13 @@ export interface ListViewConfig {
 
 /** Operators per field type; the labels are message ids of the `lists` catalog. */
 const OPS_BY_TYPE: Record<string, [string, string][]> = {
-  text: [['contains', 'enthält'], ['eq', 'ist'], ['neq', 'ist nicht'], ['not_contains', 'enthält nicht'], ['empty', 'ist leer'], ['not_empty', 'ist nicht leer']],
-  number: [['eq', '='], ['gt', '>'], ['lt', '<'], ['gte', '≥'], ['lte', '≤'], ['empty', 'ist leer'], ['not_empty', 'ist nicht leer']],
-  date: [['gt', 'nach'], ['lt', 'vor'], ['eq', 'am'], ['empty', 'ist leer'], ['not_empty', 'ist nicht leer']],
-  select: [['eq', 'ist'], ['neq', 'ist nicht'], ['empty', 'ist leer'], ['not_empty', 'ist nicht leer']],
-  multiselect: [['contains', 'enthält'], ['not_contains', 'enthält nicht'], ['empty', 'ist leer'], ['not_empty', 'ist nicht leer']],
+  text: [['contains', 'enthält'], ['eq', 'ist'], ['neq', "is not"], ['not_contains', "does not contain"], ['empty', "is empty"], ['not_empty', "is not empty"]],
+  number: [['eq', '='], ['gt', '>'], ['lt', '<'], ['gte', '≥'], ['lte', '≤'], ['empty', "is empty"], ['not_empty', "is not empty"]],
+  date: [['gt', 'nach'], ['lt', 'vor'], ['eq', 'am'], ['empty', "is empty"], ['not_empty', "is not empty"]],
+  select: [['eq', 'ist'], ['neq', "is not"], ['empty', "is empty"], ['not_empty', "is not empty"]],
+  multiselect: [['contains', 'enthält'], ['not_contains', "does not contain"], ['empty', "is empty"], ['not_empty', "is not empty"]],
   checkbox: [['eq', 'ist']],
-  user: [['eq', 'ist'], ['neq', 'ist nicht'], ['empty', 'niemand'], ['not_empty', 'jemand']],
+  user: [['eq', 'ist'], ['neq', "is not"], ['empty', 'niemand'], ['not_empty', 'jemand']],
 };
 export const opsFor = (type: string) => OPS_BY_TYPE[type === 'currency' ? 'number' : type === 'datetime' ? 'date' : type] ?? OPS_BY_TYPE.text;
 

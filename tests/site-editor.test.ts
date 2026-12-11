@@ -200,13 +200,14 @@ describe('block catalog', () => {
     expect(saved.status).toBe(200);
     expect(countNodes(saved.data.blocks)).toBe(3 + blocks.length);
     const html = await (await t.api.raw(`/p/${f.slug}`, { headers: FF })).text();
-    expect(html).toContain('Große Überschrift');
-    expect(html).toContain('Deine Vorteile');
+    expect(html).toContain('Big headline');
+    expect(html).toContain('Your benefits');
     const prev = await t.api.post(`/api/funnel-pages/${f.pages[0].id}/preview`, { blocks: saved.data.blocks });
     expect(prev.status).toBe(200);
   });
 
   it('knows which fields hold numbers and where a picture keeps its size', () => {
+    expect(BLOCKS.collection.fields.find(([key]) => key === 'layout')?.[2]).toBe('Layout');
     expect(coerce('level', '2')).toBe(2);
     expect(coerce('heading_level', '3')).toBe(3);
     expect(coerce('layout', 'grid')).toBe('grid');

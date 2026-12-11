@@ -11,12 +11,12 @@ import { PayError, accountOf, amountValue, centsOf, payJson, type Account, type 
 const API = 'https://api.mollie.com/v2';
 export const MOLLIE_METHODS: [string, string][] = [
   ['ideal', 'iDEAL'],
-  ['creditcard', 'Kreditkarte'],
-  ['banktransfer', 'SEPA-Überweisung'],
+  ['creditcard', 'Credit card'],
+  ['banktransfer', 'SEPA bank transfer'],
   ['klarna', 'Klarna'],
   ['bancontact', 'Bancontact'],
   ['eps', 'eps'],
-  ['paypal', 'PayPal (über Mollie)'],
+  ['paypal', 'PayPal (through Mollie)'],
   ['applepay', 'Apple Pay'],
 ];
 export const isMollieKey = (k: string) => /^(test|live)_[A-Za-z0-9]{20,}$/.test(k);
@@ -31,7 +31,7 @@ export function mollieApi(app: App, acc: Account, method: 'GET' | 'POST', path: 
 
 const accOf = (app: App, locationId: string): Account => {
   const a = accountOf(app, locationId, 'mollie');
-  if (!a?.secrets.api_key) throw new PayError(409, 'Mollie ist für diesen Sub-Account nicht eingerichtet');
+  if (!a?.secrets.api_key) throw new PayError(409, 'Mollie is not configured for this sub-account');
   return a;
 };
 
@@ -114,12 +114,12 @@ export const mollieProvider: PayProvider = {
       '/payments',
       {
         amount: { currency: s.currency, value: amountValue(s.amount_cents) },
-        description: s.description.slice(0, 255) || 'Zahlung',
+        description: s.description.slice(0, 255) || "Payment",
         redirectUrl: `${base}/pay/${s.id}/return`,
         cancelUrl: `${base}/pay/${s.id}/cancel`,
         webhookUrl: `${base}/hooks/mollie/${s.location_id}`,
         metadata: { pay_session: s.id },
-        locale: 'de_DE',
+        locale: 'en_US',
         ...(chosen.length ? { method: chosen } : {}),
         ...(lines ? { lines } : {}),
         ...(billing ? { billingAddress: billing, shippingAddress: billing } : {}),
@@ -131,7 +131,7 @@ export const mollieProvider: PayProvider = {
   async fetch(app: App, s: PaySession) {
     const acc = accOf(app, s.location_id);
     const p = await mollieApi(app, acc, 'GET', `/payments/${encodeURIComponent(s.provider_ref)}`);
-    if (p?.metadata?.pay_session && p.metadata.pay_session !== s.id) throw new PayError(409, 'Die Mollie-Zahlung gehört zu einer anderen Zahlung');
+    if (p?.metadata?.pay_session && p.metadata.pay_session !== s.id) throw new PayError(409, 'This Mollie payment belongs to a different payment');
     // Klarna: authorised – take the money now (the order or invoice is complete once it is paid).
     if (p?.status === 'authorized') {
       await mollieApi(app, acc, 'POST', `/payments/${encodeURIComponent(s.provider_ref)}/captures`, {}, `cap-${s.provider_ref}`).catch((e) => console.error('[mollie] capture', (e as Error).message));

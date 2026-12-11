@@ -12,22 +12,22 @@ export type RecycleKind = 'blog' | 'newsletter' | 'linkedin' | 'x_thread' | 'ins
 type Needs = 'blog' | 'campaigns' | 'social' | 'community' | 'courses' | null;
 
 export const RECYCLE_KINDS: Record<RecycleKind, { label: string; icon: string; needs: Needs; platforms?: string[]; draft: boolean }> = {
-  blog: { label: 'Blog-Beitrag', icon: 'blog', needs: 'blog', draft: true },
+  blog: { label: 'Blog post', icon: 'blog', needs: 'blog', draft: true },
   newsletter: { label: 'Newsletter', icon: 'email', needs: 'campaigns', draft: true },
-  linkedin: { label: 'LinkedIn-Beitrag', icon: 'social', needs: 'social', platforms: ['linkedin', 'linkedin-page'], draft: true },
+  linkedin: { label: 'LinkedIn post', icon: 'social', needs: 'social', platforms: ['linkedin', 'linkedin-page'], draft: true },
   x_thread: { label: 'X-Thread', icon: 'social', needs: 'social', platforms: ['x'], draft: true },
-  instagram: { label: 'Instagram-Caption', icon: 'instagram', needs: 'social', platforms: ['instagram', 'instagram-standalone'], draft: true },
-  facebook: { label: 'Facebook-Beitrag', icon: 'social', needs: 'social', platforms: ['facebook'], draft: true },
-  youtube: { label: 'YouTube-Beschreibung & 10 Titel', icon: 'play', needs: null, draft: false },
-  shownotes: { label: 'Podcast-Shownotes', icon: 'doc', needs: null, draft: false },
-  community: { label: 'Community-Beitrag', icon: 'community', needs: 'community', draft: false },
-  lesson: { label: 'Lektion-Teaser', icon: 'courses', needs: 'courses', draft: false },
+  instagram: { label: 'Instagram caption', icon: 'instagram', needs: 'social', platforms: ['instagram', 'instagram-standalone'], draft: true },
+  facebook: { label: 'Facebook post', icon: 'social', needs: 'social', platforms: ['facebook'], draft: true },
+  youtube: { label: 'YouTube description and 10 titles', icon: 'play', needs: null, draft: false },
+  shownotes: { label: 'Podcast show notes', icon: 'doc', needs: null, draft: false },
+  community: { label: 'Community post', icon: 'community', needs: 'community', draft: false },
+  lesson: { label: 'Lesson teaser', icon: 'courses', needs: 'courses', draft: false },
 };
 export const KIND_KEYS = Object.keys(RECYCLE_KINDS) as RecycleKind[];
 export const isKind = (k: unknown): k is RecycleKind => typeof k === 'string' && k in RECYCLE_KINDS;
 export const SOCIAL_KINDS: RecycleKind[] = ['linkedin', 'x_thread', 'instagram', 'facebook'];
 
-export const LANGUAGES: Record<string, string> = { auto: 'Sprache des Videos', de: 'Deutsch', en: 'Englisch', es: 'Spanisch', fr: 'Französisch', it: 'Italienisch', nl: 'Niederländisch' };
+export const LANGUAGES: Record<string, string> = { en: 'English' };
 
 // --- transcript ---------------------------------------------------------------------------------
 
@@ -74,21 +74,21 @@ export interface RecycleContext {
 }
 
 export function systemBlocks(c: RecycleContext, transcript: string) {
-  const lang = c.language === 'auto' || !LANGUAGES[c.language] ? 'in der Sprache des Transkripts' : `auf ${LANGUAGES[c.language]}`;
+  const lang = 'in English';
   const clips = c.clips
     .slice(0, 8)
-    .map((x) => `- ${x.start !== null && x.end !== null ? `[${fmtTime(x.start)}–${fmtTime(x.end)}] ` : ''}${x.title}${x.score !== null ? ` (Viralität ${x.score}/100)` : ''}${x.description ? ` – ${x.description}` : ''}`)
+    .map((x) => `- ${x.start !== null && x.end !== null ? `[${fmtTime(x.start)}–${fmtTime(x.end)}] ` : ''}${x.title}${x.score !== null ? ` (virality ${x.score}/100)` : ''}${x.description ? ` – ${x.description}` : ''}`)
     .join('\n');
   return [
     {
       text:
-        `Du bist Content-Redakteur für „${c.locationName}“ und machst aus einem Video weitere Inhalte. ` +
-        'Nutze nur, was im Transkript und in den Clip-Infos steht: keine erfundenen Fakten, Zahlen, Namen oder Zitate. ' +
-        'Schreibe klar und konkret, ohne Floskeln und ohne Emojis-Spam. ' +
-        `Schreibe ${lang}. Antworte ausschließlich im verlangten JSON.`,
+        `You are a content editor for “${c.locationName}” and will create additional content from a video. ` +
+        'Use only information from the transcript and clip details. Do not invent facts, numbers, names, or quotes. ' +
+        'Write clearly and concretely, without clichés or excessive emoji use. ' +
+        `Write ${lang}. Respond only with the requested JSON.`,
     },
     {
-      text: `Video: ${c.title}\n${c.sourceUrl ? `Quelle: ${c.sourceUrl}\n` : ''}${c.durationSec ? `Länge: ${fmtTime(c.durationSec)}\n` : ''}${clips ? `Beste Clips:\n${clips}\n` : ''}\nTranskript mit Zeitmarken:\n${transcript || '(kein Transkript verfügbar – nur die Clip-Infos nutzen)'}`,
+      text: `Video: ${c.title}\n${c.sourceUrl ? `Source: ${c.sourceUrl}\n` : ''}${c.durationSec ? `Duration: ${fmtTime(c.durationSec)}\n` : ''}${clips ? `Best clips:\n${clips}\n` : ''}\nTranscript with timestamps:\n${transcript || '(no transcript available – use only the clip details)'}`,
       cache: true,
     },
   ];
@@ -105,61 +105,61 @@ export function promptFor(kind: RecycleKind): { user: string; schema: Record<str
   switch (kind) {
     case 'blog':
       return {
-        user: 'Schreibe daraus einen Blog-Beitrag: Titel (max. 80 Zeichen), Kurzbeschreibung (max. 300 Zeichen), Text in Markdown mit kurzer Einleitung und 3–6 Zwischenüberschriften (## …), konkrete Tipps und Beispiele aus dem Video, Schluss mit Handlungsaufforderung, 700–1200 Wörter, keine H1. Dazu SEO-Titel (max. 60 Zeichen), Meta-Beschreibung (max. 155 Zeichen) und 3–6 Tags.',
+        user: 'Create a blog post from this: title (max 80 characters), excerpt (max 300 characters), Markdown text with a short introduction and 3–6 section headings (## …), practical tips and examples from the video, a closing call to action, 700–1,200 words, and no H1. Also provide an SEO title (max 60 characters), meta description (max 155 characters), and 3–6 tags.',
         schema: obj({ title: S('string'), excerpt: S('string'), markdown: S('string'), seo_title: S('string'), seo_description: S('string'), tags: arr(S('string')) }),
         maxTokens: 6000,
       };
     case 'newsletter':
       return {
-        user: 'Schreibe daraus einen Newsletter: Betreff (max. 60 Zeichen, neugierig machend), Vorschautext (max. 110 Zeichen), Überschrift, Einleitung (2–3 Sätze, ohne Anrede – die setzen wir), genau 3 wichtigste Erkenntnisse (je Titel + 1–2 Sätze) und einen Button-Text (max. 30 Zeichen) zum Video.',
+        user: 'Create a newsletter from this: subject (max 60 characters, intriguing), preview text (max 110 characters), headline, introduction (2–3 sentences, no greeting—we add that), exactly 3 key takeaways (each with a title and 1–2 sentences), and button text (max 30 characters) linking to the video.',
         schema: obj({ subject: S('string'), preheader: S('string'), headline: S('string'), intro: S('string'), takeaways: arr(obj({ title: S('string'), text: S('string') })), cta_label: S('string') }),
         maxTokens: 2500,
       };
     case 'linkedin':
       return {
-        user: 'Schreibe daraus einen LinkedIn-Beitrag (1200–2000 Zeichen): starke erste Zeile, kurze Absätze, eine konkrete Erkenntnis oder Geschichte aus dem Video, Frage an die Leser am Ende, 3–5 passende Hashtags in der letzten Zeile.',
+        user: 'Create a LinkedIn post from this (1,200–2,000 characters): a strong opening line, short paragraphs, one practical insight or story from the video, a question for readers at the end, and 3–5 relevant hashtags on the last line.',
         schema: obj({ text: S('string') }),
         maxTokens: 1800,
       };
     case 'x_thread':
       return {
-        user: 'Schreibe daraus einen X-Thread mit 4–8 Posts, jeder höchstens 270 Zeichen: Post 1 ist der Hook, dann je ein Gedanke, der letzte Post verweist auf das Video. Keine Nummerierung wie „1/“ nötig.',
+        user: 'Create an X thread from this with 4–8 posts, each no longer than 270 characters: post 1 is the hook, each following post covers one idea, and the final post points to the video. Do not add numbering such as “1/”.',
         schema: obj({ tweets: arr(S('string')) }),
         maxTokens: 1800,
       };
     case 'instagram':
       return {
-        user: 'Schreibe daraus eine Instagram-Caption für den besten Clip (Reel): Hook in der ersten Zeile, 3–6 kurze Zeilen Inhalt, Handlungsaufforderung, höchstens 1800 Zeichen ohne Hashtags. Dazu 6–10 passende Hashtags separat.',
+        user: 'Create an Instagram caption for the best clip (Reel): hook in the first line, 3–6 short lines of content, a call to action, and no more than 1,800 characters excluding hashtags. Also provide 6–10 relevant hashtags separately.',
         schema: obj({ caption: S('string'), hashtags: arr(S('string')) }),
         maxTokens: 1400,
       };
     case 'facebook':
       return {
-        user: 'Schreibe daraus einen Facebook-Beitrag (400–900 Zeichen): persönlich, ein konkreter Nutzen aus dem Video, Frage oder Handlungsaufforderung am Ende, höchstens 3 Hashtags.',
+        user: 'Create a Facebook post from this (400–900 characters): use a personal tone, include one concrete benefit from the video, end with a question or call to action, and use no more than 3 hashtags.',
         schema: obj({ text: S('string') }),
         maxTokens: 1200,
       };
     case 'youtube':
       return {
-        user: 'Erstelle für das lange Video auf YouTube: genau 10 Titel-Ideen (je max. 70 Zeichen, neugierig, ehrlich), eine Beschreibung (Einleitung in 2–3 Sätzen) und Kapitelmarken aus den Zeitmarken des Transkripts (erstes Kapitel 00:00, 4–12 Kapitel, Format mm:ss oder h:mm:ss) sowie 3–5 Hashtags.',
+        user: 'For the full YouTube video, create exactly 10 title ideas (max 70 characters each, intriguing and honest), a description (2–3 sentence introduction), and chapters based on transcript timestamps (first chapter at 00:00, 4–12 chapters, format mm:ss or h:mm:ss), plus 3–5 hashtags.',
         schema: obj({ titles: arr(S('string')), intro: S('string'), chapters: arr(chapter), hashtags: arr(S('string')) }),
         maxTokens: 2500,
       };
     case 'shownotes':
       return {
-        user: 'Schreibe Podcast-Shownotes: Titel, Zusammenfassung (3–5 Sätze), Kapitel aus den Zeitmarken (erstes 00:00), 3–7 Kernaussagen und 0–3 wörtliche Zitate (nur exakt so, wie sie im Transkript stehen).',
+        user: 'Create podcast show notes: title, summary (3–5 sentences), chapters based on timestamps (first at 00:00), 3–7 key takeaways, and 0–3 direct quotes (use only the exact wording from the transcript).',
         schema: obj({ title: S('string'), summary: S('string'), chapters: arr(chapter), key_points: arr(S('string')), quotes: arr(S('string')) }),
         maxTokens: 2500,
       };
     case 'community':
       return {
-        user: 'Schreibe einen Beitrag für die Community (Mitgliederbereich): Titel (max. 100 Zeichen) und Text in Markdown (600–1200 Zeichen) mit der wichtigsten Erkenntnis aus dem Video und einer Frage an die Mitglieder am Ende.',
+        user: 'Create a community post for the member area: title (max 100 characters) and Markdown text (600–1,200 characters) with the most important insight from the video and a question for members at the end.',
         schema: obj({ title: S('string'), body: S('string') }),
         maxTokens: 1400,
       };
     case 'lesson':
       return {
-        user: 'Schreibe einen Teaser für eine Kurs-Lektion, der den besten Clip als Vorschau zeigt: kurze Überschrift (max. 60 Zeichen) und 2–3 Sätze, warum sich die Lektion lohnt.',
+        user: 'Create a teaser for a course lesson that previews the best clip: a short heading (max 60 characters) and 2–3 sentences explaining why the lesson is worth watching.',
         schema: obj({ title: S('string'), teaser: S('string') }),
         maxTokens: 800,
       };
@@ -174,7 +174,7 @@ export function parseJsonAnswer(text: string): any {
   } catch {
     const m = t.match(/\{[\s\S]*\}/);
     if (m) return JSON.parse(m[0]);
-    throw new Error('Die KI hat kein gültiges JSON geliefert');
+    throw new Error("The AI did not return valid JSON");
   }
 }
 
@@ -202,7 +202,7 @@ export function cleanContent(kind: RecycleKind, raw: any): Record<string, any> {
         headline: txt(r.headline, 200),
         intro: txt(r.intro, 3000),
         takeaways: (Array.isArray(r.takeaways) ? r.takeaways : []).slice(0, 5).map((t: any) => ({ title: txt(t?.title, 200), text: txt(t?.text, 1000) })).filter((t: any) => t.title || t.text),
-        cta_label: txt(r.cta_label, 60) || 'Video ansehen',
+        cta_label: txt(r.cta_label, 60) || "Watch the video",
         cta_url: /^https:\/\/\S+$/i.test(String(r.cta_url ?? '')) ? txt(r.cta_url, 1000) : '',
       };
     case 'linkedin':
@@ -226,20 +226,20 @@ export function cleanContent(kind: RecycleKind, raw: any): Record<string, any> {
 /** A piece must have its essential parts before it can be used. */
 export function assertUsable(kind: RecycleKind, c: Record<string, any>) {
   const need: Record<RecycleKind, [string, string][]> = {
-    blog: [['title', 'Titel'], ['markdown', 'Text']],
-    newsletter: [['subject', 'Betreff'], ['intro', 'Einleitung']],
+    blog: [['title', "Title"], ['markdown', 'Text']],
+    newsletter: [['subject', "Subject"], ['intro', "Introduction"]],
     linkedin: [['text', 'Text']],
     facebook: [['text', 'Text']],
     x_thread: [['tweets', 'Posts']],
     instagram: [['caption', 'Caption']],
-    youtube: [['titles', 'Titel']],
-    shownotes: [['summary', 'Zusammenfassung']],
-    community: [['title', 'Titel'], ['body', 'Text']],
+    youtube: [['titles', "Title"]],
+    shownotes: [['summary', "Summary"]],
+    community: [['title', "Title"], ['body', 'Text']],
     lesson: [['teaser', 'Teaser']],
   };
   for (const [k, label] of need[kind]) {
     const v = c[k];
-    if (Array.isArray(v) ? !v.length : !String(v ?? '').trim()) throw bad(`${label} fehlt`);
+    if (Array.isArray(v) ? !v.length : !String(v ?? '').trim()) throw bad(`${label} is missing`);
   }
 }
 
@@ -250,7 +250,7 @@ export function chaptersText(ch: { time: string; title: string }[]): string {
 }
 
 export function youtubeDescription(c: Record<string, any>): string {
-  return [c.intro, c.chapters?.length ? `Kapitel:\n${chaptersText(c.chapters)}` : '', (c.hashtags ?? []).join(' ')].filter(Boolean).join('\n\n');
+  return [c.intro, c.chapters?.length ? `Chapters:\n${chaptersText(c.chapters)}` : '', (c.hashtags ?? []).join(' ')].filter(Boolean).join('\n\n');
 }
 
 /** Plain text of a piece (copy button, documents, social posts). */
@@ -259,7 +259,7 @@ export function asText(kind: RecycleKind, c: Record<string, any>): string {
     case 'blog':
       return `# ${c.title}\n\n${c.markdown}`;
     case 'newsletter':
-      return [`Betreff: ${c.subject}`, c.headline, c.intro, ...(c.takeaways ?? []).map((t: any, i: number) => `${i + 1}. ${t.title}: ${t.text}`)].filter(Boolean).join('\n\n');
+      return [`Subject: ${c.subject}`, c.headline, c.intro, ...(c.takeaways ?? []).map((t: any, i: number) => `${i + 1}. ${t.title}: ${t.text}`)].filter(Boolean).join('\n\n');
     case 'linkedin':
     case 'facebook':
       return c.text;
@@ -270,7 +270,7 @@ export function asText(kind: RecycleKind, c: Record<string, any>): string {
     case 'youtube':
       return `${(c.titles ?? []).map((t: string, i: number) => `${i + 1}. ${t}`).join('\n')}\n\n${youtubeDescription(c)}`;
     case 'shownotes':
-      return [c.title, c.summary, c.chapters?.length ? `Kapitel:\n${chaptersText(c.chapters)}` : '', c.key_points?.length ? `Kernaussagen:\n${c.key_points.map((p: string) => `• ${p}`).join('\n')}` : '', c.quotes?.length ? `Zitate:\n${c.quotes.map((q: string) => `„${q}“`).join('\n')}` : ''].filter(Boolean).join('\n\n');
+      return [c.title, c.summary, c.chapters?.length ? `Chapters:\n${chaptersText(c.chapters)}` : '', c.key_points?.length ? `Key points:\n${c.key_points.map((p: string) => `• ${p}`).join('\n')}` : '', c.quotes?.length ? `Quotes:\n${c.quotes.map((q: string) => `“${q}”`).join('\n')}` : ''].filter(Boolean).join('\n\n');
     case 'community':
       return `${c.title}\n\n${c.body}`;
     case 'lesson':
@@ -297,24 +297,24 @@ export function newsletterDesign(c: Record<string, any>, media: { videoUrl: stri
   d.settings.preheader = String(c.preheader ?? '').slice(0, 200);
   const color = /^#[0-9a-f]{6}$/i.test(media.color ?? '') ? media.color! : '#2563eb';
   const one = (...blocks: ReturnType<typeof newBlock>[]) => d.sections.push(newSection(1, [blocks]));
-  one(newBlock('heading', { text: c.headline || c.subject, level: 1 }, { paddingY: 18 }), newBlock('text', { text: `Hallo {{contact.first_name|du}},\n\n${c.intro}` }));
-  if (media.videoUrl && media.videoThumb) one(newBlock('video', { url: media.videoUrl, thumbnail: media.videoThumb, alt: 'Video ansehen', caption: '▶ Video ansehen' }));
+  one(newBlock('heading', { text: c.headline || c.subject, level: 1 }, { paddingY: 18 }), newBlock('text', { text: `Hi {{contact.first_name|there}},\n\n${c.intro}` }));
+  if (media.videoUrl && media.videoThumb) one(newBlock('video', { url: media.videoUrl, thumbnail: media.videoThumb, alt: "Watch the video", caption: "▶ Watch the video" }));
   if (c.takeaways?.length) {
     one(
-      newBlock('heading', { text: c.takeaways.length === 3 ? 'Die 3 wichtigsten Punkte' : 'Die wichtigsten Punkte', level: 2 }),
+      newBlock('heading', { text: c.takeaways.length === 3 ? 'The 3 key takeaways' : 'Key takeaways', level: 2 }),
       newBlock('text', { text: c.takeaways.map((t: any, i: number) => `**${i + 1}. ${t.title}**\n${t.text}`).join('\n\n') }),
     );
   }
   const clips = media.clips.slice(0, 3);
   if (clips.length) {
-    one(newBlock('heading', { text: 'Die besten Momente als Kurzvideo', level: 3 }, { paddingY: 8 }));
+    one(newBlock('heading', { text: 'Best moments as short clips', level: 3 }, { paddingY: 8 }));
     if (clips.every((x) => x.thumb)) {
       const widths = clips.length === 3 ? [33, 34, 33] : clips.length === 2 ? [50, 50] : [100];
       d.sections.push(newSection(clips.length, clips.map((x) => [newBlock('image', { src: x.thumb, alt: x.title, href: x.url, width: 0 }, { paddingX: 8 }), newBlock('text', { text: `[▶ ${x.title}](${x.url})` }, { paddingX: 8, fontSize: 14, align: 'center' })]), widths));
     } else one(newBlock('text', { text: clips.map((x) => `▶ [${x.title}](${x.url})`).join('\n') }));
   }
   const cta = c.cta_url || media.ctaUrl;
-  if (cta) one(newBlock('button', { label: c.cta_label || 'Video ansehen', href: cta, background: color }));
+  if (cta) one(newBlock('button', { label: c.cta_label || "Watch the video", href: cta, background: color }));
   one(newBlock('footer', {}));
   return d;
 }
@@ -397,13 +397,13 @@ export function youtubeFeedUrl(input: string): string | null {
 }
 
 export const DAY_LABELS: [DayKey, string][] = [
-  ['mon', 'Mo'],
-  ['tue', 'Di'],
-  ['wed', 'Mi'],
-  ['thu', 'Do'],
-  ['fri', 'Fr'],
-  ['sat', 'Sa'],
-  ['sun', 'So'],
+  ['mon', "Mon"],
+  ['tue', "Tue"],
+  ['wed', "Wed"],
+  ['thu', "Thu"],
+  ['fri', "Fri"],
+  ['sat', "Sat"],
+  ['sun', "Sun"],
 ];
 
 /** The next `count` posting slots after `after` (local times on the chosen weekdays). */

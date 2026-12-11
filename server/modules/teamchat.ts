@@ -118,8 +118,8 @@ export const teamchatModule: Module = {
     app.services.chatFts = createFts(db, 'teamchat_fts', ['body']);
     ftsOf(app).backfill(() => db.all<{ r: number; body: string }>(`SELECT rowid AS r, body FROM teamchat_messages WHERE deleted_at IS NULL`).map((m) => ({ rowid: m.r, values: { body: markdownToText(m.body) } })));
     Object.assign(PUSH_KINDS, {
-      chat: { label: 'Team-Chat: Direktnachrichten und Erwähnungen', perm: 'teamchat' },
-      wiki: { label: 'Wiki: Erwähnungen und Kommentare', perm: 'wiki' },
+      chat: { label: 'Team chat: direct messages and mentions', perm: 'teamchat' },
+      wiki: { label: 'Wiki: mentions and comments', perm: 'wiki' },
     });
     hub.revalidate = (s) => {
       const u = userById(app, s.userId);
@@ -134,7 +134,7 @@ export const teamchatModule: Module = {
       ctx.skipAfterWrite = true;
     };
     const person = (ctx: Ctx) => {
-      if (isBot(ctx) || !ctx.user) throw new HttpError(403, 'Das geht nur mit Anmeldung');
+      if (isBot(ctx) || !ctx.user) throw new HttpError(403, "This only works with a sign-in");
       return ctx.user;
     };
     /** Chat messages arrive in bursts: one audit line per sender, channel and ten minutes (the messages are the record). */
@@ -144,7 +144,7 @@ export const teamchatModule: Module = {
       if (Date.now() - (lastAudit.get(key) ?? 0) < 10 * 60_000) return;
       lastAudit.set(key, Date.now());
       if (lastAudit.size > 5000) lastAudit.clear();
-      app.services.audit?.({ ctx, action: 'chat.post', route: 'POST /api/team-chat/channels/:id/messages', entityId: ch.id, summary: `Nachricht in ${channelLabel(app, ch, ctx.user?.id ?? null)}` });
+      app.services.audit?.({ ctx, action: 'chat.post', route: 'POST /api/team-chat/channels/:id/messages', entityId: ch.id, summary: `Message in ${channelLabel(app, ch, ctx.user?.id ?? null)}` });
     };
     const log = (ctx: Ctx, action: string, route: string, ch: ChannelRow, entityId: string, summary: string) => {
       quiet(ctx);
@@ -172,7 +172,7 @@ export const teamchatModule: Module = {
         unread: me ? c.unread : 0,
         mentions: me ? c.mentions : 0,
         last_message_at: ch.last_message_at,
-        preview: last ? { text: markdownToText(last.body).slice(0, 100) || (last.kind === 'agent' ? 'Antwort des Agenten' : '📎'), author: last.author_name } : null,
+        preview: last ? { text: markdownToText(last.body).slice(0, 100) || (last.kind === 'agent' ? 'Agent reply' : '📎'), author: last.author_name } : null,
         archived: !!ch.archived_at,
         slack_mirror: !!ch.slack_mirror,
         created_by_name: ch.created_by_name,
@@ -224,17 +224,17 @@ export const teamchatModule: Module = {
       if (manage) {
         loadChannel(app, ctx, ch.id, 'owner');
         if (ch.kind === 'dm' || ch.kind === 'group') {
-          if (b.name !== undefined || b.archived !== undefined || b.slack_mirror !== undefined) throw bad('Direktnachrichten lassen sich nicht umbenennen oder archivieren');
+          if (b.name !== undefined || b.archived !== undefined || b.slack_mirror !== undefined) throw bad("Direct messages cannot be renamed or archived");
         }
         if (b.name !== undefined) {
           const name = cleanChannelName(b.name);
-          if (db.get(`SELECT 1 AS x FROM teamchat_channels WHERE location_id IS ? AND kind IN ('public', 'private') AND LOWER(name) = ? AND id != ?`, ch.location_id, name, ch.id)) throw bad(`Einen Kanal „${name}“ gibt es schon`);
+          if (db.get(`SELECT 1 AS x FROM teamchat_channels WHERE location_id IS ? AND kind IN ('public', 'private') AND LOWER(name) = ? AND id != ?`, ch.location_id, name, ch.id)) throw bad(`A channel “${name}” already exists`);
           patch.name = name;
         }
         if (b.topic !== undefined) patch.topic = String(b.topic).slice(0, 250);
         if (b.archived !== undefined) patch.archived_at = b.archived ? now() : null;
         if (b.slack_mirror !== undefined) {
-          if (b.slack_mirror && (!ch.location_id || !slackReady(ch.location_id))) throw bad('Slack ist für diesen Sub-Account nicht eingerichtet (Einstellungen → Weitere Kanäle)');
+          if (b.slack_mirror && (!ch.location_id || !slackReady(ch.location_id))) throw bad("Slack is not set up for this sub-account (Settings → More channels)");
           patch.slack_mirror = b.slack_mirror ? 1 : 0;
         }
         patch.updated_at = now();
@@ -242,14 +242,14 @@ export const teamchatModule: Module = {
       }
       // everybody may mute a channel or choose how loud it is for them
       if (b.notify !== undefined) {
-        if (!['', 'all', 'mentions', 'none'].includes(String(b.notify))) throw bad('notify: all, mentions oder none');
+        if (!['', 'all', 'mentions', 'none'].includes(String(b.notify))) throw bad("notify: all, mentions or none");
         const u = person(ctx);
-        if (!memberOf(app, ch.id, u.id)) throw bad('Erst dem Kanal beitreten');
+        if (!memberOf(app, ch.id, u.id)) throw bad("Join the channel first");
         db.run('UPDATE teamchat_members SET notify = ? WHERE channel_id = ? AND user_id = ?', String(b.notify), ch.id, u.id);
       }
       const fresh = db.get<ChannelRow>('SELECT * FROM teamchat_channels WHERE id = ?', ch.id)!;
       if (manage) {
-        log(ctx, 'chat.channel.update', 'PATCH /api/team-chat/channels/:id', fresh, ch.id, `Kanal geändert: ${Object.keys(patch).filter((k) => k !== 'updated_at').join(', ')}`);
+        log(ctx, 'chat.channel.update', 'PATCH /api/team-chat/channels/:id', fresh, ch.id, `Channel updated: ${Object.keys(patch).filter((k) => k !== 'updated_at').join(', ')}`);
         publish(app, fresh, 'channel', { id: fresh.id, change: 'updated' });
       }
       return channelOut(ctx, fresh, role);
@@ -257,7 +257,7 @@ export const teamchatModule: Module = {
 
     router.delete('/api/team-chat/channels/:id', 'location', (ctx) => {
       const { ch } = loadChannel(app, ctx, ctx.params.id, 'owner');
-      if (ch.kind === 'dm' || ch.kind === 'group') throw bad('Direktnachrichten lassen sich nicht löschen – nur verlassen');
+      if (ch.kind === 'dm' || ch.kind === 'group') throw bad("Direct messages cannot be deleted, only left");
       publish(app, ch, 'channel', { id: ch.id, change: 'deleted' });
       purgeMessages(app, db.all<{ id: string }>('SELECT id FROM teamchat_messages WHERE channel_id = ?', ch.id).map((m) => m.id));
       removeFiles(app, db.all<{ file: string }>('SELECT file FROM teamchat_files WHERE channel_id = ?', ch.id));
@@ -268,7 +268,7 @@ export const teamchatModule: Module = {
     router.post('/api/team-chat/channels/:id/join', 'location', (ctx) => {
       const u = person(ctx);
       const { ch } = loadChannel(app, ctx, ctx.params.id);
-      if (ch.kind !== 'public') throw new HttpError(403, 'Diesem Kanal kannst du nur auf Einladung beitreten');
+      if (ch.kind !== 'public') throw new HttpError(403, "You can only join this channel by invitation");
       addMember(app, ch.id, u.id);
       return channelOut(ctx, ch, channelAccess(app, ctx, ch) as Role);
     });
@@ -285,8 +285,8 @@ export const teamchatModule: Module = {
     });
     router.post('/api/team-chat/channels/:id/members', 'location', (ctx) => {
       const { ch } = loadChannel(app, ctx, ctx.params.id, 'member');
-      if (ch.kind === 'dm') throw bad('Eine Direktnachricht hat genau zwei Personen – für mehr bitte eine Gruppe anlegen');
-      if (ch.kind === 'group' && memberIds(app, ch.id).length + (Array.isArray(ctx.body?.user_ids) ? ctx.body.user_ids.length : 0) > LIMITS.groupMax) throw bad(`Höchstens ${LIMITS.groupMax} Personen in einer Gruppe`);
+      if (ch.kind === 'dm') throw bad("A direct message has exactly two people; for more, please create a group");
+      if (ch.kind === 'group' && memberIds(app, ch.id).length + (Array.isArray(ctx.body?.user_ids) ? ctx.body.user_ids.length : 0) > LIMITS.groupMax) throw bad(`At most ${LIMITS.groupMax} people in a group`);
       const added: string[] = [];
       for (const uid of Array.isArray(ctx.body?.user_ids) ? ctx.body.user_ids.map(String).slice(0, 50) : []) if (!memberOf(app, ch.id, uid) && addInvited(app, ctx, ch, uid)) added.push(uid);
       if (added.length) publish(app, ch, 'channel', { id: ch.id, change: 'members' });
@@ -296,7 +296,7 @@ export const teamchatModule: Module = {
       const u = person(ctx);
       const { ch } = loadChannel(app, ctx, ctx.params.id, 'member');
       if (ctx.params.userId !== u.id) loadChannel(app, ctx, ch.id, 'owner');
-      if (ch.kind === 'dm') throw bad('Aus einer Direktnachricht kann man nur selbst gehen');
+      if (ch.kind === 'dm') throw bad("You can only leave a direct message yourself");
       db.run('DELETE FROM teamchat_members WHERE channel_id = ? AND user_id = ?', ch.id, ctx.params.userId);
       publish(app, ch, 'channel', { id: ch.id, change: 'members' });
       return { ok: true, id: ch.id, name: ch.name || undefined };
@@ -337,7 +337,7 @@ export const teamchatModule: Module = {
     router.get('/api/team-chat/messages/:id/thread', 'location', (ctx) => {
       const { msg } = loadMessage(app, ctx, ctx.params.id);
       const root = msg.thread_id ? db.get<MessageRow>('SELECT * FROM teamchat_messages WHERE id = ?', msg.thread_id) : msg;
-      if (!root) throw notFound('Nachricht nicht gefunden');
+      if (!root) throw notFound("Message not found");
       const replies = db.all<MessageRow>('SELECT * FROM teamchat_messages WHERE thread_id = ? ORDER BY created_at, id LIMIT 500', root.id);
       const [parent, ...rest] = messageOut(app, [root, ...replies]);
       return { parent, replies: rest };
@@ -346,7 +346,7 @@ export const teamchatModule: Module = {
     router.patch('/api/team-chat/messages/:id', 'location', (ctx) => {
       const { msg, ch } = loadMessage(app, ctx, ctx.params.id, 'member');
       const { out, fresh } = editMessage(app, ctx, ch, msg, String(ctx.body?.body ?? ''));
-      log(ctx, 'chat.edit', 'PATCH /api/team-chat/messages/:id', ch, msg.id, 'Nachricht bearbeitet');
+      log(ctx, 'chat.edit', 'PATCH /api/team-chat/messages/:id', ch, msg.id, 'Message edited');
       if (fresh.length) notifyMessage(app, ctx, ch, { ...msg, body: out.body, author_name: msg.author_name } as MessageRow, fresh);
       return out;
     });
@@ -354,14 +354,14 @@ export const teamchatModule: Module = {
     router.delete('/api/team-chat/messages/:id', 'location', (ctx) => {
       const { msg, ch, role } = loadMessage(app, ctx, ctx.params.id, 'member');
       deleteMessage(app, ctx, ch, role, msg);
-      log(ctx, 'chat.delete', 'DELETE /api/team-chat/messages/:id', ch, msg.id, 'Nachricht gelöscht');
+      log(ctx, 'chat.delete', 'DELETE /api/team-chat/messages/:id', ch, msg.id, 'Message deleted');
       return { ok: true, id: msg.id };
     });
 
     router.post('/api/team-chat/messages/:id/pin', 'location', (ctx) => {
       const { msg, ch } = loadMessage(app, ctx, ctx.params.id, 'member');
       const out = setPinned(app, ctx, ch, msg, true);
-      log(ctx, 'chat.pin', 'POST /api/team-chat/messages/:id/pin', ch, msg.id, 'Nachricht angepinnt');
+      log(ctx, 'chat.pin', 'POST /api/team-chat/messages/:id/pin', ch, msg.id, 'Message pinned');
       return out;
     });
     router.delete('/api/team-chat/messages/:id/pin', 'location', (ctx) => {
@@ -385,8 +385,8 @@ export const teamchatModule: Module = {
     /** Keeps a chat message with the customer: as an internal note on the contact (the notes of the CRM). */
     router.post('/api/team-chat/messages/:id/note', 'location', async (ctx) => {
       const { msg, ch } = loadMessage(app, ctx, ctx.params.id);
-      if (msg.deleted_at) throw bad('Die Nachricht wurde gelöscht');
-      const contactId = str(ctx.body?.contact_id, 'Kontakt', { required: true, max: 40 });
+      if (msg.deleted_at) throw bad("The message was deleted");
+      const contactId = str(ctx.body?.contact_id, "Contact", { required: true, max: 40 });
       const text = markdownToText(msg.body).slice(0, 4000);
       const note = await callRoute(app, ctx, 'POST', `/api/contacts/${encodeURIComponent(contactId)}/notes`, { body: `Aus dem Team-Chat (${channelLabel(app, ch, ctx.user?.id ?? null)}) – ${msg.author_name}:\n${text}` });
       return { ok: true, note_id: note?.id, contact_id: contactId };
@@ -410,17 +410,17 @@ export const teamchatModule: Module = {
     // --- files -----------------------------------------------------------------------------------------------------
     router.post('/api/team-chat/channels/:id/files', 'location', (ctx) => {
       const { ch } = loadChannel(app, ctx, ctx.params.id, 'member');
-      if (ch.archived_at) throw new HttpError(409, 'Dieser Kanal ist archiviert');
+      if (ch.archived_at) throw new HttpError(409, "This channel is archived");
       return saveFile(app, ctx, ch, ctx.body ?? {});
     });
     router.get('/api/team-chat/files/:id', 'location', (ctx): RawResult => {
       const f = db.get<any>('SELECT * FROM teamchat_files WHERE id = ?', ctx.params.id);
-      if (!f) throw notFound('Datei nicht gefunden');
+      if (!f) throw notFound("File not found");
       loadChannel(app, ctx, f.channel_id);
       // a file that is not in a message yet belongs to the person who is about to send it
-      if (!f.message_id && f.uploader_id !== ctx.user?.id) throw notFound('Datei nicht gefunden');
+      if (!f.message_id && f.uploader_id !== ctx.user?.id) throw notFound("File not found");
       const p = filePath(app, f.file);
-      if (!p) throw notFound('Datei nicht gefunden');
+      if (!p) throw notFound("File not found");
       const image = /^image\/(png|jpeg|gif|webp)$/.test(f.mime);
       return {
         __raw: true,
@@ -501,11 +501,11 @@ export const teamchatModule: Module = {
     router.get('/api/team-chat/stream', 'location', (ctx): RawResult => {
       const u = person(ctx);
       const clientId = String(ctx.query.get('clientId') ?? '');
-      if (!/^[A-Za-z0-9_-]{6,64}$/.test(clientId)) throw bad('clientId fehlt');
+      if (!/^[A-Za-z0-9_-]{6,64}$/.test(clientId)) throw bad("clientId is missing");
       const mine = new Set(teamUsers(app, ctx.locationId, 'teamchat').map((p) => p.id));
       const stream = hub.subscribe({ clientId, userId: u.id, locationId: ctx.locationId, admin: u.role === 'admin', alive: loginOf(app, ctx), onlineIds: (ids) => ids.filter((x) => mine.has(x)) });
       // not a 200 stream that ends at once: the browser's EventSource gives up instead of retrying every few seconds
-      if (!stream) throw new HttpError(503, 'Zu viele Live-Verbindungen – bitte später noch einmal');
+      if (!stream) throw new HttpError(503, "Too many live connections; please try again later");
       return { __raw: true, status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' }, body: stream };
     });
     /** "This tab is in the foreground / not": keeps push quiet for people who are reading. */
@@ -531,7 +531,7 @@ export const teamchatModule: Module = {
     };
     const scopeOf = (ctx: Ctx) => {
       if (ctx.query.get('scope') === 'agency') {
-        if (ctx.user?.role !== 'admin' || isBot(ctx)) throw new HttpError(403, 'Nur für die Agentur');
+        if (ctx.user?.role !== 'admin' || isBot(ctx)) throw new HttpError(403, "Agency only");
         return '_agency';
       }
       return ctx.locationId;
@@ -542,13 +542,13 @@ export const teamchatModule: Module = {
     });
     router.put('/api/team-chat/settings', 'location', (ctx) => {
       const u = person(ctx);
-      if (!(u.role === 'admin' || !u.permissions || u.permissions.includes('settings'))) throw new HttpError(403, 'Dafür fehlt das Recht „Einstellungen des Sub-Accounts“');
+      if (!(u.role === 'admin' || !u.permissions || u.permissions.includes('settings'))) throw new HttpError(403, "This needs the “Sub-account settings” permission");
       const scope = scopeOf(ctx);
       const cur = settingsOf(scope);
       const days = ctx.body?.retention_days;
       if (days !== undefined) {
         const n = Math.round(Number(days));
-        if (!Number.isFinite(n) || n < 0 || n > 3650 || (n > 0 && n < 7)) throw bad('Aufbewahrung: 0 (unbegrenzt) oder 7 bis 3650 Tage');
+        if (!Number.isFinite(n) || n < 0 || n > 3650 || (n > 0 && n < 7)) throw bad("Retention: 0 (unlimited) or 7 to 3650 days");
         cur.retention_days = n;
       }
       db.run('INSERT INTO teamchat_settings (scope, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(scope) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at', scope, JSON.stringify(cur), now());

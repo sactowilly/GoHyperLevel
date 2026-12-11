@@ -34,7 +34,7 @@ module.exports = {
   searchOrCreates: {
     find_contact: {
       key: 'find_contact',
-      display: { label: 'Kontakt finden oder anlegen', description: 'Sucht per E-Mail und legt den Kontakt an, wenn es ihn noch nicht gibt.' },
+      display: { label: 'Find or create contact', description: 'Searches by email and creates the contact if it does not exist.' },
       search: 'find_contact',
       create: 'create_contact',
     },

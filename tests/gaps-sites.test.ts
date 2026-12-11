@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp } from './helpers.js';
-import { buildSchema, checkSeo, faqOf, schemaScript, seoScore, siteSeoIssues } from '../server/services/site-seo.js';
+import { buildSchema, checkSeo, externalSeoIssues, faqOf, schemaScript, SCHEMA_TYPES, seoScore, siteSeoIssues } from '../server/services/site-seo.js';
 import { fillUrlParams } from '../server/modules/site-dyntext.js';
 import { cleanFamily, fontCss, fontFormat } from '../server/modules/site-fonts.js';
 
@@ -25,6 +25,16 @@ describe('SEO check (pure)', () => {
     expect(facts.images_without_alt).toBe(1);
     expect(issues[0].level).toBe('error');
     expect(seoScore(issues)).toBeLessThan(60);
+    expect(JSON.stringify(issues)).not.toMatch(/[äöüß]|\b(Keine|Ein|Google zeigt|Wenig Text)\b/);
+  });
+  it('returns English guidance and schema labels', () => {
+    const issues = checkSeo('<html><head><meta name="robots" content="noindex"></head><body></body></html>').issues;
+    expect(issues.find((i) => i.rule === 'noindex')?.message).toBe('This page is set to “noindex.”');
+    expect(JSON.stringify(issues)).not.toMatch(/[äöüß]|\b(Keine|Ein|Google zeigt|Wenig Text)\b/);
+    expect(JSON.stringify(SCHEMA_TYPES)).not.toMatch(/[äöüß]|\b(Lokales Unternehmen|Öffnungszeiten|Währung|Veranstaltung)\b/);
+    const external = externalSeoIssues('', { url: 'http://example.test', status: 404, ms: 4000, bytes: 2_000_000 });
+    expect(external.find((i) => i.rule === 'lang')?.hint).toContain('<html lang="en">');
+    expect(JSON.stringify(external)).not.toMatch(/[äöüß]|\b(Die Seite|Google nimmt|Keine Einstellung)\b/);
   });
   it('a good page scores high; duplicates across pages are reported', () => {
     const words = Array.from({ length: 320 }, (_, i) => `Wort${i} text`).join(' ');
@@ -116,35 +126,35 @@ describe('password-protected pages', () => {
     expect(JSON.stringify(set.data)).not.toContain('hash');
     const path = `/p/${f.slug}/${page.slug}`;
     const locked = await visit(path);
-    expect(locked.html).toContain('passwortgeschützt');
+    expect(locked.html).toContain('This page is password protected.');
     expect(locked.html).toContain('Steht in der Einladung.');
     expect(locked.html).not.toContain('Angaben gemäß');
     expect(locked.headers.get('cache-control')).toContain('no-store');
     // Other pages stay open.
-    expect((await visit(`/p/${f.slug}`)).html).not.toContain('passwortgeschützt');
+    expect((await visit(`/p/${f.slug}`)).html).not.toContain('This page is password protected.');
     const lockId = set.data[0].id;
     const form = (pw: string, back = path) => ({ method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ lock: lockId, back, password: pw }).toString() });
     const wrong = await visit('/api/site-unlock', form('falsch'));
     expect(wrong.status).toBe(401);
-    expect(wrong.html).toContain('stimmt nicht');
+    expect(wrong.html).toContain('The password is wrong.');
     const ok = await visit('/api/site-unlock', form('sesam123'));
     expect(ok.status).toBe(303);
     expect(ok.headers.get('location')).toBe(path);
     const cookie = (ok.headers.get('set-cookie') ?? '').split(';')[0];
     expect(cookie).toMatch(/^pghl_sl_/);
     const open = await visit(path, { headers: { cookie } });
-    expect(open.html).not.toContain('passwortgeschützt');
+    expect(open.html).not.toContain('This page is password protected.');
     // Never sends the visitor to another host.
     expect((await visit('/api/site-unlock', form('sesam123', '//evil.example/x'))).headers.get('location')).toBe('/');
     // A new password ends the old access.
     await t.api.put(`/api/funnels/${f.id}/locks`, { page_id: page.id, password: 'neu-4567' });
-    expect((await visit(path, { headers: { cookie } })).html).toContain('passwortgeschützt');
+    expect((await visit(path, { headers: { cookie } })).html).toContain('This page is password protected.');
     // The whole site, then removing the locks.
     const site = await t.api.put(`/api/funnels/${f.id}/locks`, { password: 'ganzeseite' });
     expect(site.data).toHaveLength(2);
-    expect((await visit(`/p/${f.slug}`)).html).toContain('passwortgeschützt');
+    expect((await visit(`/p/${f.slug}`)).html).toContain('This page is password protected.');
     for (const l of site.data) expect((await t.api.del(`/api/funnels/${f.id}/locks/${l.id}`)).status).toBe(200);
-    expect((await visit(path)).html).not.toContain('passwortgeschützt');
+    expect((await visit(path)).html).not.toContain('This page is password protected.');
   });
 });
 

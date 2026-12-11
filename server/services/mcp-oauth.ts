@@ -37,21 +37,21 @@ const BLOCKED_SCHEMES = new Set(['javascript:', 'data:', 'file:', 'vbscript:', '
  * like cursor:// or com.example.app:/ – never with a fragment. Returns an error message or null.
  */
 export function redirectUriProblem(uri: unknown): string | null {
-  if (typeof uri !== 'string' || !uri || uri.length > 2000) return 'redirect_uri fehlt oder ist zu lang';
-  if (/[\s<>"]/.test(uri)) return 'redirect_uri enthält ungültige Zeichen';
+  if (typeof uri !== 'string' || !uri || uri.length > 2000) return 'redirect_uri is missing or too long';
+  if (/[\s<>"]/.test(uri)) return 'redirect_uri contains invalid characters';
   let u: URL;
   try {
     u = new URL(uri);
   } catch {
-    return 'redirect_uri ist keine gültige URL';
+    return 'redirect_uri is not a valid URL';
   }
-  if (u.hash || uri.includes('#')) return 'redirect_uri darf keinen #-Teil haben';
-  if (u.username || u.password) return 'redirect_uri darf keine Zugangsdaten enthalten';
-  if (BLOCKED_SCHEMES.has(u.protocol)) return 'redirect_uri: dieses Schema ist nicht erlaubt';
-  if (u.protocol === 'https:') return u.hostname ? null : 'redirect_uri braucht einen Host';
-  if (u.protocol === 'http:') return LOOPBACK.has(u.hostname) ? null : 'redirect_uri: http nur für localhost/127.0.0.1, sonst https';
+  if (u.hash || uri.includes('#')) return 'redirect_uri must not contain a fragment';
+  if (u.username || u.password) return 'redirect_uri must not contain credentials';
+  if (BLOCKED_SCHEMES.has(u.protocol)) return 'redirect_uri: this scheme is not allowed';
+  if (u.protocol === 'https:') return u.hostname ? null : 'redirect_uri requires a host';
+  if (u.protocol === 'http:') return LOOPBACK.has(u.hostname) ? null : 'redirect_uri: HTTP is allowed only for localhost/127.0.0.1; otherwise use HTTPS';
   // Private-use scheme (cursor://…, vscode://…, com.example.app:/…)
-  return /^[a-z][a-z0-9+.-]{1,40}:$/i.test(u.protocol) ? null : 'redirect_uri: unbekanntes Schema';
+  return /^[a-z][a-z0-9+.-]{1,40}:$/i.test(u.protocol) ? null : 'redirect_uri: unrecognized scheme';
 }
 
 /** Who will receive the code, as shown on the consent screen. */
@@ -100,20 +100,20 @@ const clean = (v: unknown, max: number) =>
 
 /** RFC 7591 registration request → stored metadata, or an `invalid_*` error. */
 export function cleanClientMeta(b: any): { ok: true; value: ClientMeta } | { ok: false; error: 'invalid_redirect_uri' | 'invalid_client_metadata'; description: string } {
-  if (!b || typeof b !== 'object') return { ok: false, error: 'invalid_client_metadata', description: 'JSON-Objekt erwartet' };
+  if (!b || typeof b !== 'object') return { ok: false, error: 'invalid_client_metadata', description: "A JSON object is expected" };
   const uris = b.redirect_uris;
-  if (!Array.isArray(uris) || !uris.length) return { ok: false, error: 'invalid_redirect_uri', description: 'redirect_uris fehlt' };
-  if (uris.length > 10) return { ok: false, error: 'invalid_redirect_uri', description: 'Höchstens 10 redirect_uris' };
+  if (!Array.isArray(uris) || !uris.length) return { ok: false, error: 'invalid_redirect_uri', description: 'redirect_uris is required' };
+  if (uris.length > 10) return { ok: false, error: 'invalid_redirect_uri', description: 'At most 10 redirect_uris' };
   for (const u of uris) {
     const p = redirectUriProblem(u);
     if (p) return { ok: false, error: 'invalid_redirect_uri', description: p };
   }
   const grants = b.grant_types === undefined ? ['authorization_code', 'refresh_token'] : b.grant_types;
   if (!Array.isArray(grants) || !grants.length || grants.some((g: unknown) => g !== 'authorization_code' && g !== 'refresh_token'))
-    return { ok: false, error: 'invalid_client_metadata', description: 'grant_types: nur authorization_code und refresh_token' };
-  if (!grants.includes('authorization_code')) return { ok: false, error: 'invalid_client_metadata', description: 'grant_types braucht authorization_code' };
+    return { ok: false, error: 'invalid_client_metadata', description: 'grant_types supports authorization_code and refresh_token only' };
+  if (!grants.includes('authorization_code')) return { ok: false, error: 'invalid_client_metadata', description: 'grant_types must include authorization_code' };
   const responses = b.response_types === undefined ? ['code'] : b.response_types;
-  if (!Array.isArray(responses) || responses.some((r: unknown) => r !== 'code')) return { ok: false, error: 'invalid_client_metadata', description: 'response_types: nur code' };
+  if (!Array.isArray(responses) || responses.some((r: unknown) => r !== 'code')) return { ok: false, error: 'invalid_client_metadata', description: 'response_types supports code only' };
   const method = b.token_endpoint_auth_method === undefined ? 'client_secret_basic' : b.token_endpoint_auth_method;
   if (!['none', 'client_secret_post', 'client_secret_basic'].includes(method))
     return { ok: false, error: 'invalid_client_metadata', description: 'token_endpoint_auth_method: none, client_secret_post oder client_secret_basic' };

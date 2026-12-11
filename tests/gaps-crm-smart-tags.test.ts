@@ -18,7 +18,7 @@ describe('deal smart tags', () => {
   it('validates rules and builds parameterised SQL', () => {
     expect(cleanRule({ kind: 'value_min', value: '5000' })).toEqual({ kind: 'value_min', value: 5000 });
     expect(cleanRule({ kind: 'overdue', value: 3 })).toEqual({ kind: 'overdue' });
-    expect(() => cleanRule({ kind: 'stale_days' })).toThrow(/Tage/);
+    expect(() => cleanRule({ kind: 'stale_days' })).toThrow(/days/);
     expect(() => cleanRule({ kind: 'drop table' })).toThrow();
     const q = ruleSql({ kind: 'stale_days', value: 14, pipeline_id: 'p1' }, '2026-10-22', '2026-10-22T10:00:00.000Z');
     expect(q.params).toEqual(['2026-10-08T10:00:00.000Z', 'p1']);

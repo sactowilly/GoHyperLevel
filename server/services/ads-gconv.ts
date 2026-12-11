@@ -11,7 +11,7 @@ import type { TouchRow } from './attribution.js';
 
 export type GEvent = 'deal_won' | 'form_submitted' | 'booking' | 'invoice_paid';
 export const G_EVENTS: GEvent[] = ['deal_won', 'form_submitted', 'booking', 'invoice_paid'];
-export const G_EVENT_LABEL: Record<GEvent, string> = { deal_won: 'Deal gewonnen', form_submitted: 'Formular abgeschickt', booking: 'Termin gebucht', invoice_paid: 'Rechnung bezahlt' };
+export const G_EVENT_LABEL: Record<GEvent, string> = { deal_won: "Deal won", form_submitted: "Form submitted", booking: 'Appointment booked', invoice_paid: "Invoice paid" };
 
 /** Google keeps clicks for 90 days; older ones can't be uploaded. */
 export const CLICK_WINDOW_MS = 90 * 864e5;
@@ -47,7 +47,7 @@ export function actionName(input: unknown, customerId: string): string {
   const m = ACTION_RE.exec(s.replace(/^customers\/(\d{3})-?(\d{3})-?(\d{4})\//, 'customers/$1$2$3/'));
   if (m) return `customers/${m[1]}/conversionActions/${m[2]}`;
   if (/^\d{1,20}$/.test(s) && /^\d{10}$/.test(customerId)) return `customers/${customerId}/conversionActions/${s}`;
-  throw new Error('Conversion-Aktion: „customers/1234567890/conversionActions/987654321“ oder nur die Aktions-ID (Google Ads → Ziele → Conversions → Aktion → in der Adresszeile ctId)');
+  throw new Error("Conversion action: “customers/1234567890/conversionActions/987654321” or just the action ID (Google Ads → Goals → Conversions → action → ctId in the address bar)");
 }
 
 /** Settings from a request on top of the stored ones; German errors. */
@@ -58,7 +58,7 @@ export function cleanConfig(input: Record<string, any> | undefined, cur: Partial
   if (b.enhanced_leads !== undefined) base.enhanced_leads = !!b.enhanced_leads;
   if (b.currency !== undefined) {
     const c = String(b.currency ?? '').trim().toUpperCase() || 'EUR';
-    if (!/^[A-Z]{3}$/.test(c)) throw new Error('Währung: dreistelliger Code wie EUR');
+    if (!/^[A-Z]{3}$/.test(c)) throw new Error("Currency: a three-letter code such as GBP");
     base.currency = c;
   }
   for (const ev of G_EVENTS) {
@@ -69,11 +69,11 @@ export function cleanConfig(input: Record<string, any> | undefined, cur: Partial
     if (e.action !== undefined) next.action = actionName(e.action, customerId);
     if (e.value !== undefined) {
       const v = Number(String(e.value).replace(',', '.'));
-      if (!Number.isFinite(v) || v < 0 || v > 1e9) throw new Error(`${G_EVENT_LABEL[ev]}: Wert muss eine Zahl ≥ 0 sein`);
+      if (!Number.isFinite(v) || v < 0 || v > 1e9) throw new Error(`${G_EVENT_LABEL[ev]}: the value must be a number ≥ 0`);
       next.value = Math.round(v * 100) / 100;
     }
     if (e.form_ids !== undefined) next.form_ids = (Array.isArray(e.form_ids) ? e.form_ids : String(e.form_ids).split(/[\s,]+/)).map((x: unknown) => String(x).trim()).filter((x: string) => /^[\w-]{4,64}$/.test(x)).slice(0, 50);
-    if (next.enabled && !next.action) throw new Error(`${G_EVENT_LABEL[ev]}: Conversion-Aktion fehlt`);
+    if (next.enabled && !next.action) throw new Error(`${G_EVENT_LABEL[ev]}: conversion action is missing`);
     base.events[ev] = next;
   }
   return base;
@@ -167,17 +167,17 @@ export interface RowResult {
 const RETRY_CODES = new Set(['CLICK_NOT_FOUND', 'TOO_RECENT_CONVERSION_ACTION', 'TOO_RECENT_CLICK', 'CONVERSION_NOT_FOUND', 'INTERNAL_ERROR', 'TRANSIENT_ERROR', 'RESOURCE_EXHAUSTED', 'RESOURCE_TEMPORARILY_EXHAUSTED']);
 const DUPLICATE_CODES = new Set(['CLICK_CONVERSION_ALREADY_EXISTS', 'DUPLICATE_ORDER_ID', 'ORDER_ID_ALREADY_IN_USE']);
 const HINT: Record<string, string> = {
-  CLICK_NOT_FOUND: 'Google kennt den Klick (noch) nicht – neuer Versuch später',
-  TOO_RECENT_CONVERSION_ACTION: 'Die Conversion-Aktion ist jünger als 6 Stunden – neuer Versuch später',
-  EXPIRED_CLICK: 'Der Klick ist älter als das Conversion-Fenster',
-  CONVERSION_PRECEDES_CLICK: 'Die Conversion liegt vor dem Klick',
-  INVALID_CONVERSION_ACTION: 'Unbekannte Conversion-Aktion',
-  NO_CONVERSION_ACTION_FOUND: 'Unbekannte Conversion-Aktion',
-  CONVERSION_ACTION_NOT_ELIGIBLE_FOR_ENHANCED_CONVERSIONS: 'Die Aktion ist nicht für erweiterte Conversions für Leads eingerichtet',
-  CUSTOMER_NOT_ACCEPTED_CUSTOMER_DATA_TERMS: 'Im Google-Ads-Konto sind die Bedingungen für Kundendaten noch nicht akzeptiert',
-  UNPARSEABLE_GCLID: 'Die Klick-ID ist ungültig',
-  CLICK_CONVERSION_ALREADY_EXISTS: 'Schon hochgeladen',
-  DUPLICATE_ORDER_ID: 'Schon hochgeladen',
+  CLICK_NOT_FOUND: 'Google does not recognize the click yet; try again later',
+  TOO_RECENT_CONVERSION_ACTION: 'The conversion action is less than 6 hours old; try again later',
+  EXPIRED_CLICK: 'The click is older than the conversion window',
+  CONVERSION_PRECEDES_CLICK: 'The conversion happened before the click',
+  INVALID_CONVERSION_ACTION: 'Unknown conversion action',
+  NO_CONVERSION_ACTION_FOUND: 'Unknown conversion action',
+  CONVERSION_ACTION_NOT_ELIGIBLE_FOR_ENHANCED_CONVERSIONS: 'The action is not set up for enhanced conversions for leads',
+  CUSTOMER_NOT_ACCEPTED_CUSTOMER_DATA_TERMS: 'The customer data terms have not been accepted in the Google Ads account',
+  UNPARSEABLE_GCLID: 'The click ID is invalid',
+  CLICK_CONVERSION_ALREADY_EXISTS: "Already uploaded",
+  DUPLICATE_ORDER_ID: "Already uploaded",
 };
 
 /**

@@ -41,14 +41,14 @@ export function cleanSnippet(s: string): string {
 const TOOLS: Tool[] = [
   {
     name: 'ghl_search_messages',
-    title: 'Nachrichten durchsuchen (Volltext)',
+    title: 'Search messages (full text)',
     description:
-      'Volltextsuche über alle Nachrichten aller Kanäle (E-Mail, SMS, Chat, WhatsApp …) des Sub-Accounts: findet Wörter in Betreff und Text (Wortanfänge genügen), mit Ausschnitt, Kanal, Richtung, Datum, Kontakt und Konversations-ID. Optional nach Kanal, Tag, Pipeline/Stufe oder Zuständigem filtern.',
+      'Searches all messages across a sub-account’s channels (email, SMS, chat, WhatsApp, and more). Finds words in subjects and message text; word prefixes are enough. Results include a snippet, channel, direction, date, contact, and conversation ID. Optionally filter by channel, tag, pipeline/stage, or owner.',
     inputSchema: {
       type: 'object',
       properties: {
         location_id: { type: 'string' },
-        q: { type: 'string', description: 'Suchwörter' },
+        q: { type: 'string', description: 'Search terms' },
         channel: { type: 'string', description: 'email, sms, chat, whatsapp …' },
         tag: { type: 'string' },
         pipeline_id: { type: 'string' },
@@ -109,7 +109,7 @@ export const inboxFiltersModule: Module = {
       if (st && st.cursor < st.max) backfill = { cursor: st.cursor, max: st.max };
       fts = true;
     } catch (e) {
-      console.error('[inbox-filters] FTS5 nicht verfügbar – Suche über LIKE', (e as Error).message);
+      console.error('[inbox-filters] FTS5 unavailable — searching with LIKE', (e as Error).message);
     }
     /** One slice of the backfill (rowid order); true while more is left. */
     const backfillStep = (budgetMs = 40): boolean => {
@@ -153,7 +153,7 @@ export const inboxFiltersModule: Module = {
     // --- full-text search -----------------------------------------------------------------------------------------------------
     router.get('/api/conversations/search', 'location', (ctx) => {
       const q = String(ctx.query.get('q') ?? '').trim().slice(0, 200);
-      if (q.length < 2) throw bad('q: mindestens zwei Zeichen');
+      if (q.length < 2) throw bad("q: at least two characters");
       const limit = clampLimit(ctx.query.get('limit'), 30, 100);
       const where = ['v.location_id = ?'];
       const params: unknown[] = [ctx.locationId];

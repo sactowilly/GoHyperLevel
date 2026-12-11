@@ -41,3 +41,4 @@ signing.properties
 # Private terms for scripts/oss-check.mjs (never commit)
 .oss-denylist
 /perf-data/
+/.english-work/

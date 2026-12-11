@@ -33,10 +33,10 @@ export const updateDataModel = (surfaceId: string, p: string, value: unknown) =>
 export const agentFunctionResponse = (functionCallId: string, out: { value: unknown } | { error: { code: string; message: string } }) =>
   msg({ agentFunctionResponse: { functionCallId, ...out } });
 
-/** "Di. 25.11. · 10:00" for a local date and time of a calendar. */
+/** "Tue 11/25 · 10:00" for a local date and time of a calendar. */
 export function slotLabel(date: string, time: string): string {
   const d = new Date(`${date}T12:00:00Z`);
-  const day = Number.isNaN(d.getTime()) ? date : d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }).replace(',', '');
+  const day = Number.isNaN(d.getTime()) ? date : d.toLocaleDateString('en-US', { weekday: 'short', month: '2-digit', day: '2-digit', timeZone: 'UTC' });
   return `${day} · ${time}`;
 }
 
@@ -52,7 +52,7 @@ export interface PickerInput {
   maxOptions?: number;
 }
 
-/** The free times as options (value "JJJJ-MM-TTTHH:MM"), spread over the days: a few per day rather than one full morning. */
+/** Free time options (value "YYYY-MM-DDTHH:MM"), spread over the days: a few per day rather than one full morning. */
 export function slotOptions(days: PickerInput['days'], max = 8): { label: string; value: string }[] {
   const out: { label: string; value: string }[] = [];
   const perDay = Math.max(2, Math.ceil(max / Math.max(1, days.length)));
@@ -68,14 +68,14 @@ export function slotOptions(days: PickerInput['days'], max = 8): { label: string
 /** An appointment picker: free times as chips, name and e-mail when needed, one button. */
 export function slotPicker(o: PickerInput): A2uiMessage[] {
   const options = slotOptions(o.days, o.maxOptions ?? 8);
-  const title = `**${o.calendar.name}**${o.calendar.duration ? ` · ${o.calendar.duration} Min.` : ''}`;
+  const title = `**${o.calendar.name}**${o.calendar.duration ? ` · ${o.calendar.duration} min` : ''}`;
   const children = ['title', 'times'];
   const components: Component[] = [
     { id: 'title', component: 'Text', text: title },
     {
       id: 'times',
       component: 'ChoicePicker',
-      label: 'Freie Termine',
+      label: 'Available times',
       options,
       value: path('/slot'),
       variant: 'mutuallyExclusive',
@@ -88,11 +88,11 @@ export function slotPicker(o: PickerInput): A2uiMessage[] {
   ];
   if (o.mode === 'book' && o.askName) {
     children.push('name');
-    components.push({ id: 'name', component: 'TextField', label: 'Vor- und Nachname', value: path('/name'), variant: 'shortText', '@accessibility': { label: 'Vor- und Nachname' } });
+    components.push({ id: 'name', component: 'TextField', label: 'First and last name', value: path('/name'), variant: 'shortText', '@accessibility': { label: 'First and last name' } });
   }
   if (o.mode === 'book' && o.askEmail) {
     children.push('email');
-    components.push({ id: 'email', component: 'TextField', label: 'E-Mail', value: path('/email'), variant: 'shortText', '@accessibility': { label: 'E-Mail' } });
+    components.push({ id: 'email', component: 'TextField', label: 'Email', value: path('/email'), variant: 'shortText', '@accessibility': { label: 'Email' } });
   }
   children.push('book', 'status');
   components.push(
@@ -108,11 +108,11 @@ export function slotPicker(o: PickerInput): A2uiMessage[] {
             : { name: 'choose_slot', context: { calendar_id: o.calendar.id, calendar: o.calendar.name, slot: path('/slot') } },
       },
     },
-    { id: 'book_label', component: 'Text', text: o.mode === 'book' ? 'Termin buchen' : 'Diesen Termin nehmen' },
+    { id: 'book_label', component: 'Text', text: o.mode === 'book' ? 'Book appointment' : 'Choose this time' },
     { id: 'status', component: 'Text', text: path('/status'), variant: 'caption', '@accessibility': { live: 'polite' } },
     { id: 'root', component: 'Column', children },
   );
-  return createSurface(o.surfaceId, { slot: [], name: '', email: '', status: options.length ? '' : 'Gerade ist nichts frei.' }, components);
+  return createSurface(o.surfaceId, { slot: [], name: '', email: '', status: options.length ? '' : 'No times are available right now.' }, components);
 }
 
 /** After booking: the picker turns into the confirmation. */

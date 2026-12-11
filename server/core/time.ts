@@ -75,7 +75,7 @@ export function localDayStart(tz: string, at: Date = new Date(), offsetDays = 0)
 }
 
 export function formatInTz(at: Date | string, tz: string, opts: Intl.DateTimeFormatOptions = {}): string {
-  return format('de-DE', {
+  return format('en-GB', {
     timeZone: tz,
     weekday: 'short',
     day: '2-digit',
@@ -88,7 +88,7 @@ export function formatInTz(at: Date | string, tz: string, opts: Intl.DateTimeFor
 }
 
 export function hmInTz(at: Date, tz: string): string {
-  return format('de-DE', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
+  return format('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
 }
 
 export function isValidTz(tz: string): boolean {

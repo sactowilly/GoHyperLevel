@@ -112,7 +112,7 @@ export function pipelineOf(app: App, locationId: string, pipelineId?: string | n
   const all = ticketPipelines(app, locationId);
   if (!pipelineId) return all[0];
   const p = all.find((x) => x.id === pipelineId);
-  if (!p) throw bad('Unbekannte Ticket-Pipeline');
+  if (!p) throw bad("Unknown ticket pipeline");
   return p;
 }
 
@@ -301,13 +301,13 @@ export function autoAssign(app: App, locationId: string, s: HelpdeskSettings, in
 function checkOwner(app: App, locationId: string, v: unknown): string | null {
   const s = String(v ?? '').trim();
   if (!s) return null;
-  if (!agentsOf(app, locationId).some((a) => a.id === s)) throw bad('Mitarbeiter hat keinen Zugriff auf diesen Sub-Account');
+  if (!agentsOf(app, locationId).some((a) => a.id === s)) throw bad("The staff member has no access to this sub-account");
   return s;
 }
 function checkTeam(app: App, locationId: string, v: unknown): string | null {
   const s = String(v ?? '').trim();
   if (!s) return null;
-  if (!app.db.get('SELECT id FROM helpdesk_teams WHERE id = ? AND location_id = ?', s, locationId)) throw bad('Unbekanntes Team');
+  if (!app.db.get('SELECT id FROM helpdesk_teams WHERE id = ? AND location_id = ?', s, locationId)) throw bad("Unknown team");
   return s;
 }
 function cleanTags(v: unknown): string[] {
@@ -317,7 +317,7 @@ function cleanTags(v: unknown): string[] {
 function cleanDue(v: unknown): string | null {
   if (v === null || v === undefined || v === '') return null;
   const t = Date.parse(String(v));
-  if (Number.isNaN(t)) throw bad('Fälligkeitsdatum ungültig');
+  if (Number.isNaN(t)) throw bad("Invalid due date");
   return new Date(t).toISOString();
 }
 
@@ -353,26 +353,26 @@ const CHANNEL_OF_SOURCE: Record<string, string> = { 'E-Mail': 'email', SMS: 'sms
 export function createTicket(app: App, locationId: string, input: TicketInput, actor: Actor = {}, opts: { messageId?: string; messageAt?: string } = {}) {
   const { db } = app;
   const s = loadHelpdeskSettings(app, locationId);
-  const description = str(input.description, 'Beschreibung', { max: 50_000 });
-  let subject = str(input.subject, 'Betreff', { max: 300 });
+  const description = str(input.description, "Description", { max: 50_000 });
+  let subject = str(input.subject, "Subject", { max: 300 });
   if (!subject) subject = description.split('\n').find((l) => l.trim())?.trim().slice(0, 120) ?? '';
-  if (!subject) throw bad('Betreff fehlt');
-  const contactId = str(input.contact_id, 'Kontakt', { max: 40 }) || null;
+  if (!subject) throw bad("Subject is missing");
+  const contactId = str(input.contact_id, "Contact", { max: 40 }) || null;
   const contact = contactId ? getContact(app, locationId, contactId) : undefined;
-  if (contactId && !contact) throw notFound('Kontakt nicht gefunden');
+  if (contactId && !contact) throw notFound("Contact not found");
   const pipe = pipelineOf(app, locationId, str(input.pipeline_id, 'Pipeline', { max: 40 }) || null);
   const stage = findStage(pipe.stages, input.stage_id ?? input.status) ?? firstOfKind(pipe.stages, 'new', 'open');
-  const priority: Priority = input.priority === undefined || input.priority === '' ? 'normal' : isPriority(input.priority) ? input.priority : (() => { throw bad('Unbekannte Priorität'); })();
-  const category = str(input.category, 'Kategorie', { max: 60 });
+  const priority: Priority = input.priority === undefined || input.priority === '' ? 'normal' : isPriority(input.priority) ? input.priority : (() => { throw bad("Unknown priority"); })();
+  const category = str(input.category, "Category", { max: 60 });
   const source = cleanSource(input.source);
   const assigned = autoAssign(app, locationId, s, { category, team_id: checkTeam(app, locationId, input.team_id), owner_id: checkOwner(app, locationId, input.owner_id) });
-  let conversationId = str(input.conversation_id, 'Konversation', { max: 40 }) || null;
+  let conversationId = str(input.conversation_id, "Conversation", { max: 40 }) || null;
   if (conversationId) {
     const conv = db.get('SELECT contact_id FROM conversations WHERE id = ? AND location_id = ?', conversationId, locationId);
-    if (!conv) throw notFound('Konversation nicht gefunden');
-    if (contactId && conv.contact_id !== contactId) throw bad('Konversation gehört zu einem anderen Kontakt');
+    if (!conv) throw notFound("Conversation not found");
+    if (contactId && conv.contact_id !== contactId) throw bad("The conversation belongs to another contact");
   } else if (contact) conversationId = db.get('SELECT id FROM conversations WHERE location_id = ? AND contact_id = ?', locationId, contact.id)?.id ?? null;
-  const channelIn = str(input.channel, 'Kanal', { max: 20 });
+  const channelIn = str(input.channel, "Channel", { max: 20 });
   const channel = channelIn || CHANNEL_OF_SOURCE[source] || (contact?.email ? 'email' : contact?.phone ? 'sms' : '');
   const created = now();
   const number = db.get<{ n: number }>('SELECT COALESCE(MAX(number), 0) + 1 AS n FROM tickets WHERE location_id = ?', locationId)!.n;
@@ -392,13 +392,13 @@ export function createTicket(app: App, locationId: string, input: TicketInput, a
     owner_id: assigned.owner_id,
     team_id: assigned.team_id,
     contact_id: contact?.id ?? null,
-    company_id: str(input.company_id, 'Firma', { max: 40 }) || null,
+    company_id: str(input.company_id, "Company", { max: 40 }) || null,
     conversation_id: conversationId,
     source,
     channel,
     due_at: cleanDue(input.due_at),
-    call_id: str(input.call_id, 'Anruf', { max: 40 }) || null,
-    form_submission_id: str(input.form_submission_id, 'Formular', { max: 40 }) || null,
+    call_id: str(input.call_id, "Call", { max: 40 }) || null,
+    form_submission_id: str(input.form_submission_id, "Form", { max: 40 }) || null,
     ...sla,
     resolved_at: stage.kind === 'resolved' || stage.kind === 'closed' ? created : null,
     closed_at: stage.kind === 'closed' ? created : null,
@@ -411,14 +411,14 @@ export function createTicket(app: App, locationId: string, input: TicketInput, a
   db.insert('tickets', row);
   addTicketEvent(app, row as any, 'created', { body: description, userId: actor.userId ?? null, data: { source, via: actor.via ?? 'user', stage: stage.name, priority } });
   if (opts.messageId) addTicketEvent(app, row as any, 'customer_reply', { messageId: opts.messageId, body: description, data: { origin: true } });
-  if (contact) logActivity(app, locationId, contact.id, 'ticket.created', `Ticket #${number} „${subject}“ angelegt`, { ticketId: row.id });
+  if (contact) logActivity(app, locationId, contact.id, 'ticket.created', `Ticket #${number} “${subject}” created`, { ticketId: row.id });
   const t = getTicketRow(app, locationId, row.id);
   const brief = ticketBrief(app, t);
   app.events.emit(locationId, 'ticket.created', { contactId: t.contact_id, ticketId: t.id, ticket: brief });
   if (t.owner_id || t.team_id) {
     addTicketEvent(app, t, 'assigned', { data: { owner_id: t.owner_id, team_id: t.team_id, auto: !input.owner_id } });
     app.events.emit(locationId, 'ticket.assigned', { contactId: t.contact_id, ticketId: t.id, ticket: brief, ownerId: t.owner_id, teamId: t.team_id, previousOwnerId: null });
-    if (t.owner_id && t.owner_id !== actor.userId) notifyOwner(app, locationId, t.owner_id, t, 'Neues Ticket für dich');
+    if (t.owner_id && t.owner_id !== actor.userId) notifyOwner(app, locationId, t.owner_id, t, 'New ticket assigned to you');
   }
   return t;
 }
@@ -431,7 +431,7 @@ export interface TicketPatch extends TicketInput {
 export function updateTicket(app: App, locationId: string, ticketId: string, patch: TicketPatch, actor: Actor = {}) {
   const { db } = app;
   const t = getTicketRow(app, locationId, ticketId);
-  if (!t) throw notFound('Ticket nicht gefunden');
+  if (!t) throw notFound("Ticket not found");
   const s = loadHelpdeskSettings(app, locationId);
   const cal = workCalendar(app, locationId, s);
   const upd: Record<string, any> = {};
@@ -439,20 +439,20 @@ export function updateTicket(app: App, locationId: string, ticketId: string, pat
   const emits: [string, Record<string, any>][] = [];
   const at = now();
 
-  if (patch.subject !== undefined) upd.subject = str(patch.subject, 'Betreff', { required: true, max: 300 });
-  if (patch.description !== undefined) upd.description = str(patch.description, 'Beschreibung', { max: 50_000 });
+  if (patch.subject !== undefined) upd.subject = str(patch.subject, "Subject", { required: true, max: 300 });
+  if (patch.description !== undefined) upd.description = str(patch.description, "Description", { max: 50_000 });
   if (patch.category !== undefined) {
-    const c = str(patch.category, 'Kategorie', { max: 60 });
-    if (c !== t.category) (upd.category = c), events.push(['field', `Kategorie: ${c || '–'}`, { field: 'category', from: t.category, to: c }]);
+    const c = str(patch.category, "Category", { max: 60 });
+    if (c !== t.category) (upd.category = c), events.push(['field', `Category: ${c || '–'}`, { field: 'category', from: t.category, to: c }]);
   }
   if (patch.tags !== undefined) upd.tags = cleanTags(patch.tags);
   if (patch.due_at !== undefined) upd.due_at = cleanDue(patch.due_at);
-  if (patch.company_id !== undefined) upd.company_id = str(patch.company_id, 'Firma', { max: 40 }) || null;
+  if (patch.company_id !== undefined) upd.company_id = str(patch.company_id, "Company", { max: 40 }) || null;
   if (patch.source !== undefined) upd.source = cleanSource(patch.source);
-  if (patch.channel !== undefined) upd.channel = str(patch.channel, 'Kanal', { max: 20 });
+  if (patch.channel !== undefined) upd.channel = str(patch.channel, "Channel", { max: 20 });
   if (patch.contact_id !== undefined) {
-    const cid = str(patch.contact_id, 'Kontakt', { max: 40 }) || null;
-    if (cid && !getContact(app, locationId, cid)) throw notFound('Kontakt nicht gefunden');
+    const cid = str(patch.contact_id, "Contact", { max: 40 }) || null;
+    if (cid && !getContact(app, locationId, cid)) throw notFound("Contact not found");
     upd.contact_id = cid;
   }
 
@@ -468,7 +468,7 @@ export function updateTicket(app: App, locationId: string, ticketId: string, pat
   let st: Stage | undefined;
   if (wantStage !== undefined && wantStage !== '') {
     st = findStage(pipe.stages, wantStage);
-    if (!st) throw bad('Unbekannter Status');
+    if (!st) throw bad("Unknown status");
   } else if (pipelineChanged) st = firstOfKind(pipe.stages, oldStage.kind as string, 'open');
   if (st) {
     if (st.id !== t.stage_id || pipelineChanged) {
@@ -503,7 +503,7 @@ export function updateTicket(app: App, locationId: string, ticketId: string, pat
   // Priority: SLA deadlines follow the new policy (timers that already finished stay as they are).
   if (patch.priority !== undefined && patch.priority !== '') {
     const p = patch.priority === 'raise' ? raisePriority(t.priority) : patch.priority;
-    if (!isPriority(p)) throw bad('Unbekannte Priorität');
+    if (!isPriority(p)) throw bad("Unknown priority");
     if (p !== t.priority) {
       upd.priority = p;
       if (s.sla.enabled) {
@@ -511,7 +511,7 @@ export function updateTicket(app: App, locationId: string, ticketId: string, pat
         if (!t.first_response_at) Object.assign(upd, { first_response_due_at: d.first_response_due_at, first_response_warn_at: d.first_response_warn_at, sla_first_state: '' });
         if (!t.resolved_at && !t.closed_at) Object.assign(upd, { resolution_due_at: d.resolution_due_at, resolution_warn_at: d.resolution_warn_at, sla_resolution_state: '' });
       }
-      events.push(['priority', `Priorität: ${t.priority} → ${p}`, { from: t.priority, to: p }]);
+      events.push(['priority', `Priority: ${t.priority} → ${p}`, { from: t.priority, to: p }]);
     }
   }
 
@@ -532,13 +532,13 @@ export function updateTicket(app: App, locationId: string, ticketId: string, pat
   upd.updated_at = at;
   db.update('tickets', t.id, upd, locationId);
   for (const [type, body, data] of events) addTicketEvent(app, t, type, { body, userId: actor.userId ?? null, data: { ...data, via: actor.via ?? 'user' } });
-  if (patch.note !== undefined && String(patch.note).trim()) addTicketEvent(app, t, 'note', { body: str(patch.note, 'Notiz', { max: 20_000 }), userId: actor.userId ?? null });
+  if (patch.note !== undefined && String(patch.note).trim()) addTicketEvent(app, t, 'note', { body: str(patch.note, "Note", { max: 20_000 }), userId: actor.userId ?? null });
   const next = getTicketRow(app, locationId, t.id);
   const brief = ticketBrief(app, next);
   for (const [type, data] of emits) app.events.emit(locationId, type, { contactId: next.contact_id, ticketId: next.id, ticket: brief, ...data });
-  if (upd.owner_id && upd.owner_id !== t.owner_id && upd.owner_id !== actor.userId) notifyOwner(app, locationId, upd.owner_id, next, 'Ticket an dich zugewiesen');
+  if (upd.owner_id && upd.owner_id !== t.owner_id && upd.owner_id !== actor.userId) notifyOwner(app, locationId, upd.owner_id, next, 'Ticket assigned to you');
   if (next.contact_id && upd.status_kind && upd.status_kind !== t.status_kind && (upd.status_kind === 'resolved' || upd.status_kind === 'closed')) {
-    logActivity(app, locationId, next.contact_id, 'ticket.resolved', `Ticket #${next.number} ${upd.status_kind === 'closed' ? 'geschlossen' : 'gelöst'}`, { ticketId: next.id });
+    logActivity(app, locationId, next.contact_id, 'ticket.resolved', `Ticket #${next.number} ${upd.status_kind === 'closed' ? 'closed' : 'resolved'}`, { ticketId: next.id });
   }
   return next;
 }
@@ -562,18 +562,18 @@ export const renderTicketText = (app: App, t: any, tpl: string, userId?: string 
  */
 export async function replyToTicket(app: App, locationId: string, ticketId: string, input: { body: unknown; channel?: unknown; subject?: unknown; isHtml?: boolean; status?: unknown }, actor: Actor = {}) {
   const t = getTicketRow(app, locationId, ticketId);
-  if (!t) throw notFound('Ticket nicht gefunden');
-  if (!t.contact_id) throw bad('Das Ticket hat keinen Kontakt – bitte erst einen Kontakt zuordnen');
+  if (!t) throw notFound("Ticket not found");
+  if (!t.contact_id) throw bad("The ticket has no contact; please assign a contact first");
   const contact = getContact(app, locationId, t.contact_id);
-  if (!contact) throw bad('Kontakt nicht gefunden');
-  const body = str(input.body, 'Antwort', { required: true, max: 100_000 });
-  const channel = str(input.channel, 'Kanal', { max: 20 }) || t.channel || (contact.email ? 'email' : contact.phone ? 'sms' : 'email');
+  if (!contact) throw bad("Contact not found");
+  const body = str(input.body, 'Reply', { required: true, max: 100_000 });
+  const channel = str(input.channel, "Channel", { max: 20 }) || t.channel || (contact.email ? 'email' : contact.phone ? 'sms' : 'email');
   let msg: any;
   if (channel === 'email' || channel === 'sms' || channel === 'chat') {
     msg = await sendToContact(app, locationId, {
       contactId: contact.id,
       channel,
-      subject: channel === 'email' ? str(input.subject, 'Betreff', { max: 300 }) || replySubject(t.subject, t.number) : undefined,
+      subject: channel === 'email' ? str(input.subject, "Subject", { max: 300 }) || replySubject(t.subject, t.number) : undefined,
       body,
       isHtml: !!input.isHtml,
       userId: actor.userId ?? undefined,
@@ -582,7 +582,7 @@ export async function replyToTicket(app: App, locationId: string, ticketId: stri
     });
   } else {
     const ext = app.services.messageChannels?.[channel];
-    if (!ext) throw bad(`Kanal „${channel}“ ist nicht verfügbar`);
+    if (!ext) throw bad(`Channel “${channel}” is not available`);
     msg = await ext({ locationId, body: { contact_id: contact.id, body }, user: actor.userId ? { id: actor.userId } : undefined, method: 'POST', query: new URLSearchParams() });
   }
   const failed = msg?.status === 'failed';
@@ -672,19 +672,19 @@ export async function sendAutoReply(app: App, locationId: string, ticketId: stri
 export function mergeTickets(app: App, locationId: string, targetId: string, sourceIds: string[], actor: Actor = {}) {
   const { db } = app;
   const target = getTicketRow(app, locationId, targetId);
-  if (!target) throw notFound('Ticket nicht gefunden');
+  if (!target) throw notFound("Ticket not found");
   const sources = uniq(sourceIds.map(String)).filter((x) => x !== targetId).map((x) => getTicketRow(app, locationId, x));
-  if (!sources.length || sources.some((x) => !x)) throw bad('Tickets zum Zusammenführen fehlen');
+  if (!sources.length || sources.some((x) => !x)) throw bad("Tickets to merge are missing");
   let tags: string[] = target.tags ?? [];
   db.tx(() => {
     for (const src of sources) {
       db.run('UPDATE ticket_events SET ticket_id = ? WHERE ticket_id = ?', target.id, src.id);
       tags = uniq([...tags, ...(src.tags ?? [])]);
-      addTicketEvent(app, target, 'merged', { body: `Ticket #${src.number} „${src.subject}“ zusammengeführt${src.description ? `\n\n${src.description}` : ''}`, userId: actor.userId ?? null, data: { from: src.id, number: src.number } });
+      addTicketEvent(app, target, 'merged', { body: `Ticket #${src.number} “${src.subject}” merged${src.description ? `\n\n${src.description}` : ''}`, userId: actor.userId ?? null, data: { from: src.id, number: src.number } });
       const pipe = pipelineOf(app, locationId, src.pipeline_id);
       const closed = firstOfKind(pipe.stages, 'closed', 'resolved');
       db.update('tickets', src.id, { merged_into: target.id, stage_id: closed.id, status_kind: closed.kind, closed_at: now(), resolved_at: src.resolved_at ?? now(), updated_at: now() }, locationId);
-      addTicketEvent(app, src, 'merged', { body: `Zusammengeführt in Ticket #${target.number}`, userId: actor.userId ?? null, data: { into: target.id } });
+      addTicketEvent(app, src, 'merged', { body: `Merged into ticket #${target.number}`, userId: actor.userId ?? null, data: { into: target.id } });
     }
     db.update('tickets', target.id, { tags, contact_id: target.contact_id ?? sources.find((x) => x.contact_id)?.contact_id ?? null, updated_at: now() }, locationId);
   });
@@ -715,7 +715,7 @@ export function importTicket(app: App, locationId: string, input: TicketImport):
   const { db } = app;
   const source = String(input.external_source ?? '').trim().slice(0, 40) || 'import';
   const extId = String(input.external_id ?? '').trim().slice(0, 120);
-  if (!extId) throw bad('external_id fehlt');
+  if (!extId) throw bad("external_id is missing");
   const pipes = ticketPipelines(app, locationId);
   const wanted = String(input.pipeline ?? '').trim().toLowerCase();
   const pipe = (wanted && pipes.find((p) => p.name.toLowerCase() === wanted)) || pipes[0];

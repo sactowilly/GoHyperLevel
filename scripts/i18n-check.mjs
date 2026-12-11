@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Translation checks (docs/translating.md) – `npm run i18n:check`; tests/i18n.test.ts runs the same functions.
  *
@@ -6,8 +5,8 @@
  *   node scripts/i18n-check.mjs --json
  *   node scripts/i18n-check.mjs --todo en # what is left to translate into a language, also in namespaces not declared complete
  *
- * German is the source language: the texts in the code are the message ids, the catalogs in web/src/i18n/<lang>/<namespace>.ts
- * map them (web/src/i18n/registry.ts lists languages and namespaces). Rules:
+ * The catalogs map existing message IDs to display text. The English-only app also accepts English copy directly in
+ * the source. Rules:
  *  - missing:      a t('…') text of a namespace declared `complete` has no translation (in its own catalog or in core)
  *  - untranslated: a German UI text in a file of a complete namespace that is neither wrapped in t() nor in a catalog –
  *                  JSX text, titles, labels, placeholders, toasts, texts with German words or umlauts. Brand names and
@@ -105,6 +104,23 @@ export function readCatalog(rel, root = repoRoot) {
   return out;
 }
 
+/** Read a named plain-object export such as HANDBOOK_EN, retaining its source keys and English values. */
+function readNamedObject(rel, name, root = repoRoot) {
+  const sf = parse(rel, read(rel, root));
+  const out = new Map();
+  sf.forEachChild((s) => {
+    if (!ts.isVariableStatement(s)) return;
+    for (const d of s.declarationList.declarations) {
+      if (!ts.isIdentifier(d.name) || d.name.text !== name) continue;
+      let e = d.initializer;
+      while (e && (ts.isAsExpression(e) || ts.isSatisfiesExpression(e) || ts.isParenthesizedExpression(e))) e = e.expression;
+      if (!e || !ts.isObjectLiteralExpression(e)) continue;
+      for (const p of e.properties) if (ts.isPropertyAssignment(p) && propName(p) !== undefined) out.set(propName(p), { value: literalValue(p.initializer), line: lineOf(sf, p) });
+    }
+  });
+  return out;
+}
+
 const UI_ATTRS = new Set(['title', 'placeholder', 'aria-label', 'alt', 'label', 'hint', 'sub', 'empty', 'text', 'message', 'tooltip', 'heading', 'description', 'caption', 'aria-description', 'aria-valuetext', 'confirm', 'aria']);
 const CODE_ATTRS = /^(className|class|key|tour|href|to|src|type|id|name|role|rel|target|autoComplete|inputMode|htmlFor|method|icon|tone|kind|size|variant|mode|align|value|defaultValue|lang|dept|accept|pattern|d|viewBox|fill|stroke|xmlns|loading|style|width|height|min|max|step|form|data-.*|aria-(hidden|current|live|expanded|haspopup|controls|selected|pressed|busy|modal|checked|orientation))$/;
 const UI_CALLS = new Set(['toast', 'confirmAsk', 'confirm', 'alert', 'prompt', 'setErr', 'setError', 'setMsg', 'setWaiting', 'Error']);
@@ -125,16 +141,21 @@ function calleeName(e) {
  * What a source file holds: t() texts (static first argument of a translator: `t`, or a name bound to useT()/tr()), every string
  * literal (for dynamic keys such as menu labels), and – if `scan` – the German UI texts it shows without translation.
  */
-export function scanSource(rel, src, { catalogKeys = new Set(), scan = true, only } = {}) {
+export function scanSource(rel, src, { catalogKeys = new Set(), catalogValues = new Set(), englishOnly = false, scan = true, only } = {}) {
   const sf = parse(rel, src);
   const lines = src.split('\n');
   const translators = new Set(['t']);
+  const translatorNamespaces = new Map();
   const calls = [];
   const literals = new Set();
   const untranslated = [];
   // Names bound to a translator (const t = useT('x'); const tc = tr('core')).
   const findTranslators = (n) => {
-    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer && ts.isCallExpression(n.initializer) && ['useT', 'tr'].includes(calleeName(n.initializer.expression))) translators.add(n.name.text);
+    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer && ts.isCallExpression(n.initializer) && ['useT', 'tr'].includes(calleeName(n.initializer.expression))) {
+      translators.add(n.name.text);
+      const namespace = n.initializer.arguments[0] && textOf(n.initializer.arguments[0]);
+      if (namespace !== undefined) translatorNamespaces.set(n.name.text, namespace);
+    }
     n.forEachChild(findTranslators);
   };
   findTranslators(sf);
@@ -156,6 +177,7 @@ export function scanSource(rel, src, { catalogKeys = new Set(), scan = true, onl
     // merge tags ({{contact.first_name}}) and placeholders are code, not words
     const words = s.replace(/\{\{[^}]*\}\}|\{\w+\}/g, ' ');
     if (!/\p{L}.*\p{L}/u.test(words) || ALLOW.has(s) || catalogKeys.has(s) || ignored(node)) return;
+    if (englishOnly && (catalogValues.has(s) || !GERMAN.test(words))) return;
     // examples and code-like values: import-2026, smtp.example.com, +49…, https://…
     if (/^[a-z0-9._@:/+#=?&%~…-]+$/.test(s) || /^<[a-z][\s\S]*>$/i.test(s) || /^[{[]["{[]/.test(s)) return;
     untranslated.push({ line: lineOf(sf, node), text: s, why });
@@ -184,6 +206,8 @@ export function scanSource(rel, src, { catalogKeys = new Set(), scan = true, onl
     if (ts.isBinaryExpression(p) && [ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken].includes(p.operatorToken.kind)) return { kind: 'code' };
     if (ts.isCaseClause(p) || ts.isElementAccessExpression(p) || ts.isLiteralTypeNode(p) || ts.isImportDeclaration(p) || ts.isExportDeclaration(p) || ts.isExternalModuleReference(p) || ts.isImportTypeNode(p)) return { kind: 'code' };
     if (ts.isPropertyAssignment(p) && p.name === n) return { kind: 'code' };
+    // Tour keywords are internal search aliases, not text shown to the person using the app.
+    if (ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === 'keywords') return { kind: 'code' };
     if (ts.isArrayLiteralExpression(p) || ts.isPropertyAssignment(p)) return { kind: 'data' };
     return { kind: 'value' };
   };
@@ -194,11 +218,11 @@ export function scanSource(rel, src, { catalogKeys = new Set(), scan = true, onl
       const plural = ts.isPropertyAccessExpression(n.expression);
       if (plural) {
         const forms = n.arguments[1] && ts.isObjectLiteralExpression(n.arguments[1]) ? literalValue(n.arguments[1]) : undefined;
-        if (forms?.other) calls.push({ key: forms.other, forms, line: lineOf(sf, n) });
+        if (forms?.other) calls.push({ key: forms.other, forms, line: lineOf(sf, n), namespace: translatorNamespaces.get(n.expression.expression.text) });
         if (n.arguments[1]) keyNodes.add(n.arguments[1]);
       } else {
         const key = n.arguments[0] && textOf(n.arguments[0]);
-        if (key !== undefined) calls.push({ key, line: lineOf(sf, n) });
+        if (key !== undefined) calls.push({ key, line: lineOf(sf, n), namespace: ts.isIdentifier(n.expression) ? translatorNamespaces.get(n.expression.text) : undefined });
         if (n.arguments[0]) keyNodes.add(n.arguments[0]);
       }
     }
@@ -240,6 +264,7 @@ export function checkTranslations(root = repoRoot, { todo = false } = {}) {
   const findings = [];
   const add = (rule, file, line, text, extra = {}) => findings.push({ rule, file, line, text, ...extra });
   const targets = reg.locales.filter((l) => l !== reg.source);
+  const englishOnly = reg.locales.length === 1 && reg.locales[0] === 'en' && reg.source !== 'en';
 
   // catalogs
   const catalogs = {};
@@ -260,7 +285,9 @@ export function checkTranslations(root = repoRoot, { todo = false } = {}) {
   }
 
   // sources
-  const allKeys = new Set(targets.flatMap((l) => Object.values(catalogs[l]).flatMap((c) => [...c.keys()])));
+  const englishValues = new Set(Object.values(catalogs.en ?? {}).flatMap((catalog) => [...catalog.values()].flatMap(({ value }) => (
+    typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value) : []
+  ))));
   const perNs = {};
   for (const [ns, meta] of Object.entries(reg.namespaces)) {
     perNs[ns] = { calls: [], literals: new Set(), files: [] };
@@ -274,7 +301,7 @@ export function checkTranslations(root = repoRoot, { todo = false } = {}) {
         continue;
       }
       const keys = new Set([...targets.flatMap((l) => [...(catalogs[l][ns]?.keys() ?? []), ...(catalogs[l].core?.keys() ?? [])])]);
-      const r = scanSource(rel, read(rel, root), { catalogKeys: keys, scan: !!meta.complete, only });
+      const r = scanSource(rel, read(rel, root), { catalogKeys: keys, catalogValues: englishValues, englishOnly, scan: !!meta.complete, only });
       perNs[ns].files.push(rel);
       for (const c of r.calls) perNs[ns].calls.push({ ...c, file: rel });
       for (const s of r.literals) perNs[ns].literals.add(s);
@@ -330,18 +357,52 @@ export function checkTranslations(root = repoRoot, { todo = false } = {}) {
         if (!used) add('unused', rel, line, key, { locale: l });
       }
     }
-  void allKeys;
-  return findings;
+  return findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.rule.localeCompare(b.rule));
+}
+
+/** Scan every frontend source file, including files not yet assigned to a translation namespace. */
+export function checkAppWideTranslations(root = repoRoot) {
+  const reg = readRegistry(root);
+  const englishOnly = reg.locales.length === 1 && reg.locales[0] === 'en' && reg.source !== 'en';
+  if (!englishOnly) return [];
+  const catalogs = Object.values(reg.catalogs.en ?? {}).filter((rel) => exists(rel, root)).map((rel) => readCatalog(rel, root));
+  const catalogKeys = new Set(catalogs.flatMap((cat) => [...cat.keys()]));
+  const catalogValues = new Set(catalogs.flatMap((cat) => [...cat.values()].flatMap(({ value }) => (
+    typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value) : []
+  ))));
+  const handbookRel = `${WEB}/tour/handbook.en.ts`;
+  if (exists(handbookRel, root)) {
+    const handbook = readNamedObject(handbookRel, 'HANDBOOK_EN', root);
+    for (const [key, { value }] of handbook) {
+      catalogKeys.add(key);
+      if (typeof value === 'string') catalogValues.add(value);
+    }
+  }
+
+  const nsCatalogs = Object.fromEntries(Object.entries(reg.catalogs.en ?? {}).map(([ns, rel]) => [ns, exists(rel, root) ? readCatalog(rel, root) : new Map()]));
+  const core = nsCatalogs.core ?? new Map();
+  const findings = [];
+  for (const rel of walk(WEB, root)) {
+    if (rel.startsWith(`${I18N}/`)) continue;
+    const r = scanSource(rel, read(rel, root), { catalogKeys, catalogValues, englishOnly, scan: true });
+    for (const u of r.untranslated) findings.push({ rule: 'untranslated', file: rel, line: u.line, text: u.text, why: u.why });
+    for (const c of r.calls) {
+      if (!c.namespace || !Object.hasOwn(reg.namespaces, c.namespace)) continue;
+      if (!nsCatalogs[c.namespace]?.has(c.key) && !core.has(c.key)) findings.push({ rule: 'missing', file: rel, line: c.line, text: c.key, namespace: c.namespace });
+    }
+  }
+  return findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.rule.localeCompare(b.rule));
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 if (isMain) {
   const args = process.argv.slice(2);
   const todoAt = args.indexOf('--todo');
-  const all = checkTranslations(repoRoot, { todo: todoAt >= 0 });
+  const appWide = args.includes('--app-wide');
+  const all = appWide ? checkAppWideTranslations(repoRoot) : checkTranslations(repoRoot, { todo: todoAt >= 0 });
   const findings = todoAt >= 0 ? all.filter((f) => f.rule === 'todo' || f.rule === 'missing') : all;
   if (args.includes('--json')) console.log(JSON.stringify(findings, null, 2));
-  else if (!findings.length) console.log('i18n: every declared namespace is complete, nothing untranslated or unused.');
+  else if (!findings.length) console.log(appWide ? 'i18n: all frontend source files have English UI copy or catalog coverage.' : 'i18n: every declared namespace is complete, nothing untranslated or unused.');
   else {
     for (const f of findings) console.log(`${f.rule.padEnd(12)} ${relative(repoRoot, join(repoRoot, f.file))}${f.line ? `:${f.line}` : ''}  ${f.locale ? `[${f.locale}] ` : ''}${f.text}${f.why ? `  (${f.why})` : ''}`);
     console.log(`\n${findings.length} finding(s) – see docs/translating.md`);

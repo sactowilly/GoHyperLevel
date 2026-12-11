@@ -52,7 +52,7 @@ const DEFAULTS: AttributionSettings = {
   cookie: 'consent',
   cookie_days: 90,
   banner: false,
-  banner_text: 'Wir merken uns mit einem eigenen Cookie (kein Fremd-Tracking), über welche Werbung oder Seite du zu uns gefunden hast.',
+  banner_text: 'We use a first-party cookie (no third-party tracking) to remember which ad or page brought you here.',
 };
 const REPEAT_MS = 30 * 60_000;
 const GROUPS = ['source', 'source_medium', 'campaign', 'funnel'] as const;
@@ -61,13 +61,13 @@ type Group = (typeof GROUPS)[number];
 const TOOLS: Tool[] = [
   {
     name: 'ghl_attribution_report',
-    title: 'Attribution: Leads & Umsatz je Quelle',
+    title: 'Attribution: leads and revenue by source',
     description:
-      'Woher Leads, gewonnene Deals und Umsatz (bezahlte Rechnungen inkl. Stripe) kommen – je Quelle, Quelle/Medium, Kampagne (utm_campaign) oder Funnel. from/to als YYYY-MM-DD (Standard: letzte 30 Tage), model first|last (erster oder letzter Kontaktpunkt).',
+      'Shows where leads, won deals, and revenue (paid invoices, including Stripe) come from, grouped by source, source/medium, campaign (utm_campaign), or funnel. Set from/to as YYYY-MM-DD (defaults to the last 30 days); model is first|last (first or last touchpoint).',
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
+        location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
         from: { type: 'string' },
         to: { type: 'string' },
         group: { type: 'string', enum: [...GROUPS] },
@@ -317,7 +317,7 @@ export const attributionModule: Module = {
     const banner = (s: AttributionSettings, prefix: string, back: string) => `
 <div id="pghl-consent" style="position:fixed;left:16px;right:16px;bottom:16px;max-width:560px;margin:0 auto;background:#111827;color:#fff;border-radius:12px;padding:14px 16px;z-index:2147483000;box-shadow:0 10px 30px rgba(0,0,0,.3);font:14px/1.45 system-ui,sans-serif">
 ${escapeHtml(s.banner_text)}
-<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><a href="${escapeHtml(`${prefix}/pghl-consent?v=1&r=${encodeURIComponent(back)}`)}" style="background:#fff;color:#111827;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:600">Einverstanden</a><a href="${escapeHtml(`${prefix}/pghl-consent?v=0&r=${encodeURIComponent(back)}`)}" style="color:#fff;padding:8px 14px;border-radius:8px;text-decoration:underline">Nein, danke</a></div></div>`;
+<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><a href="${escapeHtml(`${prefix}/pghl-consent?v=1&r=${encodeURIComponent(back)}`)}" style="background:#fff;color:#111827;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:600">Einverstanden</a><a href="${escapeHtml(`${prefix}/pghl-consent?v=0&r=${encodeURIComponent(back)}`)}" style="color:#fff;padding:8px 14px;border-radius:8px;text-decoration:underline">No, thanks</a></div></div>`;
 
     app.services.pageVisit = [
       ...(app.services.pageVisit ?? []),
@@ -381,7 +381,7 @@ fetch(base+'/api/public/attribution/'+encodeURIComponent(loc)+'/touch',{method:'
       const b = ctx.body ?? {};
       if (String(ctx.req.headers['sec-gpc'] ?? '') === '1' && b.consent !== 'granted') return { token: '' };
       const t = parseTouch({ url: str(b.url, 'URL', { max: 2000 }), referrer: str(b.referrer, 'Referrer', { max: 2000 }) });
-      if (!t.landing_page) throw bad('URL fehlt');
+      if (!t.landing_page) throw bad("URL is missing");
       const vid = track(loc.id, verifyVisitor(app.config.secret, b.token), t, { ip: ctx.ip, userAgent: String(ctx.req.headers['user-agent'] ?? ''), persistent: !!b.persistent || t.channel !== 'direct' });
       return { token: signVisitor(app.config.secret, vid) };
     });
@@ -433,7 +433,7 @@ fetch(base+'/api/public/attribution/'+encodeURIComponent(loc)+'/touch',{method:'
       const ok = (s: string | null) => (s && /^\d{4}-\d\d-\d\d$/.test(s) ? s : '');
       const to = ok(ctx.query.get('to')) || today;
       const from = ok(ctx.query.get('from')) || ymdInTz(new Date(Date.parse(`${to}T12:00:00Z`) - 29 * 864e5), tz);
-      if (from > to) throw bad('„Von“ liegt nach „Bis“');
+      if (from > to) throw bad("“From” is after “To”");
       const end = new Date(zonedToUtc(to, '00:00', tz).getTime() + 864e5);
       return { from, to, fromIso: zonedToUtc(from, '00:00', tz).toISOString(), toIso: end.toISOString() };
     };
@@ -484,7 +484,7 @@ fetch(base+'/api/public/attribution/'+encodeURIComponent(loc)+'/touch',{method:'
       }
       const funnels = new Map(db.all('SELECT id, name FROM funnels WHERE location_id = ?', locationId).map((f) => [f.id, f.name]));
       const list = [...rows.values()]
-        .map((x) => ({ ...x, funnel_name: x.funnel_id ? (funnels.get(x.funnel_id) ?? '(gelöscht)') : '', label: opts.group === 'funnel' ? (x.funnel_id ? (funnels.get(x.funnel_id) ?? '(gelöscht)') : '(kein Funnel)') : [x.source, opts.group !== 'source' ? x.medium : '', opts.group === 'campaign' ? x.campaign || '–' : ''].filter((v, i) => i === 0 || v).map(sourceLabel).join(' / ') }))
+        .map((x) => ({ ...x, funnel_name: x.funnel_id ? (funnels.get(x.funnel_id) ?? '(deleted)') : '', label: opts.group === 'funnel' ? (x.funnel_id ? (funnels.get(x.funnel_id) ?? '(deleted)') : '(no funnel)') : [x.source, opts.group !== 'source' ? x.medium : '', opts.group === 'campaign' ? x.campaign || '–' : ''].filter((v, i) => i === 0 || v).map(sourceLabel).join(' / ') }))
         .sort((a, b) => b.revenue_cents - a.revenue_cents || b.leads - a.leads || a.label.localeCompare(b.label));
       const totals = list.reduce((t, x) => ({ leads: t.leads + x.leads, deals_won: t.deals_won + x.deals_won, deal_value: t.deal_value + x.deal_value, revenue_cents: t.revenue_cents + x.revenue_cents, customers: t.customers + x.customers }), { leads: 0, deals_won: 0, deal_value: 0, revenue_cents: 0, customers: 0 });
       return { rows: list, totals };
@@ -504,16 +504,16 @@ fetch(base+'/api/public/attribution/'+encodeURIComponent(loc)+'/touch',{method:'
     router.get('/api/attribution/report.csv', 'location', (ctx) => {
       const a = reportArgs(ctx);
       const { rows } = report(ctx.locationId, a);
-      const head = a.group === 'funnel' ? ['Funnel'] : ['Quelle', 'Medium', 'Kampagne'];
+      const head = a.group === 'funnel' ? ['Funnel'] : ["Source", 'Medium', "Campaign"];
       const csv = toCsv([
-        [...head, 'Leads', 'Gewonnene Deals', 'Deal-Wert (EUR)', 'Kunden', 'Umsatz (EUR)'],
+        [...head, 'Leads', "Won deals", 'Deal value (EUR)', "Customers", 'Revenue (EUR)'],
         ...rows.map((r) => [
           ...(a.group === 'funnel' ? [r.label] : [sourceLabel(r.source), a.group === 'source' ? '' : sourceLabel(r.medium), a.group === 'campaign' ? r.campaign : '']),
           r.leads,
           r.deals_won,
           r.deal_value,
           r.customers,
-          (r.revenue_cents / 100).toFixed(2).replace('.', ','),
+          (r.revenue_cents / 100).toFixed(2),
         ]),
       ]);
       const out = text('\ufeff' + csv, 'text/csv; charset=utf-8');

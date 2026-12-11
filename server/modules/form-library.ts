@@ -9,7 +9,7 @@ import { FONTS, PRESETS, cleanTheme } from '../services/form-themes.js';
 import { captchaKeys } from '../services/form-captcha.js';
 
 /**
- * The form editor's library (docs/forms.md): the template gallery (German starting points, opened as a normal form), the theme presets and
+ * The form editor's library (docs/forms.md): the template gallery (English starting points, opened as a normal form), the theme presets and
  * the Turnstile keys of the sub-account (secret key sealed, never returned). These routes sit before /api/forms/:id in the registry.
  */
 
@@ -34,20 +34,20 @@ export const formLibraryModule: Module = {
     router.get('/api/forms/templates', 'location', () => ({ categories: TEMPLATE_CATEGORIES, templates: TEMPLATES.map(templateCard) }));
     router.get('/api/forms/templates/:tid', 'location', (ctx) => {
       const t = templateById(ctx.params.tid);
-      if (!t) throw notFound('Vorlage nicht gefunden');
+      if (!t) throw notFound("Template not found");
       return t;
     });
     /** Opens a template as a new form of this sub-account. A payment template needs one of the sub-account's products. */
     router.post('/api/forms/templates/:tid/use', 'location', (ctx) => {
       const t = templateById(ctx.params.tid);
-      if (!t) throw notFound('Vorlage nicht gefunden');
-      const productId = str(ctx.body?.product_id, 'Produkt', { max: 60 });
+      if (!t) throw notFound("Template not found");
+      const productId = str(ctx.body?.product_id, "Product", { max: 60 });
       if (t.needs_product) {
-        if (!productId) throw bad('Bitte ein Produkt wählen, das bezahlt werden soll');
-        if (!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', productId, ctx.locationId)) throw bad('Produkt nicht gefunden');
+        if (!productId) throw bad("Please choose a product to be paid for");
+        if (!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', productId, ctx.locationId)) throw bad("Product not found");
       }
       const draft = t.fields.map((f) => (f.type === 'payment' ? { ...f, product_id: productId } : { ...f }));
-      const settings = { submit_text: 'Absenden', thank_you: 'Danke! Wir melden uns in Kürze.', tags: [], notify_team: true, ...t.settings, mode: t.mode };
+      const settings = { submit_text: 'Submit', thank_you: "Thank you! We'll be in touch soon.", tags: [], notify_team: true, ...t.settings, mode: t.mode };
       const fields = cleanFields(draft, { mode: t.mode, productOk: (pid) => !!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', pid, ctx.locationId) });
       const cleaned = cleanFormSettings(settings, fields);
       if (cleaned.theme) cleaned.theme = cleanTheme(cleaned.theme);
@@ -69,12 +69,12 @@ export const formLibraryModule: Module = {
     };
     router.get('/api/forms/captcha', 'location', (ctx) => status(ctx.locationId));
     router.put('/api/forms/captcha', 'location', (ctx) => {
-      const site = str(ctx.body?.site_key, 'Site Key', { required: true, max: 200 });
-      const secret = str(ctx.body?.secret_key, 'Secret Key', { max: 200 });
-      if (!KEY.test(site)) throw bad('Der Site Key sieht nicht richtig aus (er steht im Cloudflare-Dashboard unter Turnstile)');
+      const site = str(ctx.body?.site_key, "Site key", { required: true, max: 200 });
+      const secret = str(ctx.body?.secret_key, "Secret key", { max: 200 });
+      if (!KEY.test(site)) throw bad("The site key does not look right (it is in the Cloudflare dashboard under Turnstile)");
       const cur = db.get<{ secret_sealed: string; hint: string }>('SELECT secret_sealed, hint FROM form_captcha WHERE location_id = ?', ctx.locationId);
-      if (!secret && !cur) throw bad('Bitte auch den Secret Key eintragen');
-      if (secret && !KEY.test(secret)) throw bad('Der Secret Key sieht nicht richtig aus');
+      if (!secret && !cur) throw bad("Please enter the secret key too");
+      if (secret && !KEY.test(secret)) throw bad("The secret key does not look right");
       db.run(
         'INSERT INTO form_captcha (location_id, site_key, secret_sealed, hint, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(location_id) DO UPDATE SET site_key = excluded.site_key, secret_sealed = excluded.secret_sealed, hint = excluded.hint, updated_at = excluded.updated_at',
         ctx.locationId,

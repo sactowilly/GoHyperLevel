@@ -9,7 +9,7 @@ import { addDaysYmd, hmInTz, weekdayKey, ymdInTz, zonedToUtc, type DayKey } from
 
 export const STEP_TYPES = ['email', 'task', 'call', 'linkedin'] as const;
 export type StepType = (typeof STEP_TYPES)[number];
-export const STEP_LABEL: Record<StepType, string> = { email: 'E-Mail', task: 'Aufgabe', call: 'Anruf', linkedin: 'LinkedIn (manuell)' };
+export const STEP_LABEL: Record<StepType, string> = { email: 'Email', task: "Task", call: "Call", linkedin: 'LinkedIn (manual)' };
 
 export interface Variant {
   id: string;
@@ -55,8 +55,8 @@ const ID = /^[A-Za-z0-9_-]{4,24}$/;
  * `mint()`. At least one step, at most 20; an e-mail step needs a subject and a text, a task step a title.
  */
 export function cleanSteps(input: unknown, mint: () => string): Step[] {
-  if (!Array.isArray(input) || !input.length) throw new SequenceError('Mindestens ein Schritt');
-  if (input.length > MAX_STEPS) throw new SequenceError(`Höchstens ${MAX_STEPS} Schritte`);
+  if (!Array.isArray(input) || !input.length) throw new SequenceError("At least one step");
+  if (input.length > MAX_STEPS) throw new SequenceError(`A sequence can have at most ${MAX_STEPS} steps`);
   const seen = new Set<string>();
   const unique = (v: unknown) => {
     let id = typeof v === 'string' && ID.test(v) && !seen.has(v) ? v : mint();
@@ -66,7 +66,7 @@ export function cleanSteps(input: unknown, mint: () => string): Step[] {
   };
   return input.map((raw: any, i): Step => {
     const type = STEP_TYPES.includes(raw?.type) ? (raw.type as StepType) : null;
-    if (!type) throw new SequenceError(`Schritt ${i + 1}: Art ist E-Mail, Aufgabe, Anruf oder LinkedIn`);
+    if (!type) throw new SequenceError(`Step ${i + 1}: type must be email, task, call, or LinkedIn`);
     const step: Step = {
       id: unique(raw.id),
       type,
@@ -91,9 +91,9 @@ export function cleanSteps(input: unknown, mint: () => string): Step[] {
         subject: text(v?.subject, 300).replace(/\n/g, ' ').trim() || step.subject,
         body: text(v?.body, 20_000).trim() ? text(v?.body, 20_000) : step.body,
       }));
-      if (!step.body.trim()) throw new SequenceError(`Schritt ${i + 1}: Der Text der E-Mail fehlt`);
-      if (!step.subject && !step.reply_in_thread) throw new SequenceError(`Schritt ${i + 1}: Der Betreff fehlt`);
-    } else if (!step.title) throw new SequenceError(`Schritt ${i + 1}: Der Titel der Aufgabe fehlt`);
+      if (!step.body.trim()) throw new SequenceError(`Step ${i + 1}: email body is required`);
+      if (!step.subject && !step.reply_in_thread) throw new SequenceError(`Step ${i + 1}: email subject is required`);
+    } else if (!step.title) throw new SequenceError(`Step ${i + 1}: task title is required`);
     return step;
   });
 }
@@ -117,9 +117,9 @@ export function cleanWindow(v: unknown, isTz: (tz: string) => boolean = () => tr
   const days = Array.isArray(b.days) ? ALL_DAYS.filter((d) => b.days.includes(d)) : DEFAULT_WINDOW.days;
   const from = typeof b.from === 'string' && HM.test(b.from) ? b.from : DEFAULT_WINDOW.from;
   const to = typeof b.to === 'string' && HM.test(b.to) ? b.to : DEFAULT_WINDOW.to;
-  if (from >= to) throw new SequenceError('Sendezeitraum: „von“ muss vor „bis“ liegen');
+  if (from >= to) throw new SequenceError('Sending window: “from” must be before “to”.');
   const tz = typeof b.tz === 'string' && b.tz && isTz(b.tz) ? b.tz : '';
-  if (b.enabled !== false && !days.length) throw new SequenceError('Sendezeitraum: mindestens ein Wochentag');
+  if (b.enabled !== false && !days.length) throw new SequenceError('Sending window: select at least one day of the week.');
   return { enabled: b.enabled !== false, days, from, to, tz };
 }
 
@@ -164,16 +164,16 @@ export function dueAt(prev: Date, step: Pick<Step, 'delay_days' | 'delay_hours'>
 export const STOP_REASONS = ['reply', 'meeting', 'stage_change', 'deal_closed', 'unsubscribed', 'consent', 'manual', 'send_failed', 'contact_removed', 'paused_user'] as const;
 export type StopReason = (typeof STOP_REASONS)[number];
 export const STOP_LABEL: Record<StopReason, string> = {
-  reply: 'Antwort erhalten',
-  meeting: 'Termin gebucht',
-  stage_change: 'Deal-Phase geändert',
-  deal_closed: 'Deal gewonnen oder verloren',
-  unsubscribed: 'Abgemeldet oder „Nicht stören“',
-  consent: 'Keine Einwilligung',
-  manual: 'Von Hand beendet',
-  send_failed: 'Versand fehlgeschlagen',
-  contact_removed: 'Kontakt entfernt',
-  paused_user: 'Person nicht mehr verfügbar',
+  reply: 'Reply received',
+  meeting: 'Appointment booked',
+  stage_change: 'Deal stage changed',
+  deal_closed: 'Deal won or lost',
+  unsubscribed: 'Unsubscribed or Do Not Disturb enabled',
+  consent: 'Consent missing',
+  manual: 'Stopped manually',
+  send_failed: 'Sending failed',
+  contact_removed: 'Contact removed',
+  paused_user: 'User no longer available',
 };
 
 export interface SequenceSettings {
@@ -216,5 +216,5 @@ export function pickVariant(step: Pick<Step, 'id' | 'subject' | 'body' | 'varian
   return all[n % all.length];
 }
 
-/** The unsubscribe line: plain text, short, in German. */
-export const footerText = (url: string) => `\n\n—\nKeine weiteren Nachrichten von mir? Hier abmelden: ${url}`;
+/** The unsubscribe line: plain text and concise. */
+export const footerText = (url: string) => `\n\n—\nNo longer want these messages? Unsubscribe here: ${url}`;

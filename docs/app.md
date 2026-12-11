@@ -1,5 +1,3 @@
-**English** · [Deutsch](app.de.md)
-
 # Installing the app & push notifications
 
 Two ways onto your phone: the installable web app (below) or the native [Android app](#android-app).
@@ -65,7 +63,7 @@ After you sign in to the app, it exchanges its session once for a **device key**
 ```bash
 curl -X PUT https://crm.example.com/api/mobile/app \
   -H "Authorization: Bearer $AGENTUR_KEY" -H 'content-type: application/vnd.android.package-archive' \
-  -H 'x-version-code: 4' -H 'x-version-name: 1.1.0' -H "x-changelog: $(printf 'Neue Widgets' | jq -sRr @uri)" \
+  -H 'x-version-code: 4' -H 'x-version-name: 1.1.0' -H "x-changelog: $(printf 'New widgets' | jq -sRr @uri)" \
   --data-binary @app-release.apk
 ```
 

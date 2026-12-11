@@ -24,7 +24,7 @@ export default {
   'Passwort ist zu lang': 'The password is too long',
   'E-Mail schon vergeben': 'This email is already in use',
   'Link abgelaufen': 'Link expired',
-  'Dieser Link ist nicht gültig.': 'This link is not valid.',
+
   'Dieser Link ist abgelaufen oder wurde schon benutzt.': 'This link has expired or was already used.',
   'Dieser Link ist abgelaufen oder wurde schon benutzt – fordere einfach einen neuen an': 'This link has expired or was already used – just request a new one',
   // limits
@@ -35,8 +35,6 @@ export default {
   // generic
   'Nicht gefunden': 'Not found',
   'Interner Fehler': 'Internal error',
-  'Interner Fehler (Request-ID {id})': 'Internal error (request ID {id})',
-  'Fehler {id}': 'Error {id}',
   'Diesen Eintrag gibt es schon': 'This entry already exists',
   'Der verknüpfte Datensatz existiert nicht (mehr)': 'The linked record does not exist (any more)',
   'Ungültiger Wert': 'Invalid value',
@@ -47,7 +45,7 @@ export default {
   'Ungültiges JSON': 'Invalid JSON',
   'Unbekannte Zeitzone': 'Unknown time zone',
   'Bitte eine gültige E-Mail-Adresse angeben': 'Please enter a valid email address',
-  'Bitte eine gültige E-Mail-Adresse angeben.': 'Please enter a valid email address.',
+
   'Der externe Dienst ist gerade nicht erreichbar oder antwortet nicht – bitte später noch einmal versuchen': 'The external service cannot be reached or does not answer right now – please try again later',
   'Dieser Schlüssel darf nur lesen': 'This key is read-only',
   'Datei größer als 8 MB': 'File larger than 8 MB',

@@ -161,7 +161,7 @@ describe('without a public https address', () => {
       expect((await plain.t.api.get('/api/agency/mailbox-push')).data.graph).toMatchObject({ ready: false });
       const r = await plain.t.api.post(`/api/mailboxes/${c.id}/push`, {});
       expect(r.status).toBe(409);
-      expect(r.data.error).toMatch(/öffentliche https-Adresse/);
+      expect(r.data.error).toMatch(/public HTTPS address/i);
       expect(plain.fake.ms.subs.size).toBe(0);
     } finally {
       await plain.t.close();

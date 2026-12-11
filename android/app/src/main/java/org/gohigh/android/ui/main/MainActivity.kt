@@ -67,7 +67,7 @@ class MainUiState {
     /** The native error screen in front of the page (empty page, never finished, render process lost over and over …). */
     var fallback by mutableStateOf<FallbackInfo?>(null)
 
-    /** „Diagnose senden“ is running. */
+    /** "Send diagnostics" is running. */
     var sending by mutableStateOf(false)
 }
 
@@ -215,13 +215,13 @@ class MainActivity : ComponentActivity() {
         when (intent?.action) {
             ACTION_CHECK_UPDATE -> updates.check(manual = true)
             ACTION_SIGN_IN -> if (g.session.status.value != AuthStatus.ACTIVE) lifecycleScope.launch { onPairResult(pairing.maybePair(force = true)) }
-            ACTION_RELOAD -> monitor.afterReset() // after Einstellungen → App zurücksetzen (Web-Daten)
+            ACTION_RELOAD -> monitor.afterReset() // after Settings → Reset app (web data)
         }
     }
 
     private fun onPairResult(r: Pairing.Result) {
         if (r != Pairing.Result.PAIRED) return
-        android.widget.Toast.makeText(this, "Verbunden – Widgets werden gefüllt", android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(this, "Connected. Loading widgets.", android.widget.Toast.LENGTH_SHORT).show()
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -239,7 +239,7 @@ class MainActivity : ComponentActivity() {
                 reportBug()
             }
             MenuAction.SHARE -> startActivity(
-                Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, web.url), "Link teilen"),
+                Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, web.url), "Share link"),
             )
             is MenuAction.Quick -> startActivity(
                 org.gohigh.android.widget.Launch.quick(this, action.action, g.settings.defaultLocation, "menu"),
@@ -247,7 +247,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** „Fehler melden“ (menu or shake): screenshot of what is on screen, then the report form. */
+    /** "Report a bug" (menu or shake): screenshot of what is on screen, then the report form. */
     private fun reportBug() {
         if (reporting) return
         reporting = true
@@ -343,7 +343,7 @@ class MainActivity : ComponentActivity() {
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-            val text = error.description?.toString() ?: "Seite nicht erreichbar"
+            val text = error.description?.toString() ?: "Page unreachable"
             if (request.isForMainFrame) {
                 ui.loadError = text
                 monitor.mainFrameError(text, request.url.toString())
@@ -370,7 +370,7 @@ class MainActivity : ComponentActivity() {
             ui.progress = newProgress / 100f
         }
 
-        /** Console errors go to the ring buffer of the error screen and Einstellungen → Diagnose. */
+        /** Console errors go to the ring buffer of the error screen and Settings → Diagnostics. */
         override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
             monitor.console(consoleMessage)
             return super.onConsoleMessage(consoleMessage)

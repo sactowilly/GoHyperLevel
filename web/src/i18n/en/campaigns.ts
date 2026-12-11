@@ -5,23 +5,12 @@ import type { Catalog } from '../registry';
  * segments, the template gallery, templates, deliverability (reputation, warm-up, list hygiene, address checks) and trigger links
  * (pages/Campaigns.tsx, CampaignAb.tsx, CampaignExtras.tsx, CampaignThrottle.tsx, Segments.tsx, EmailGallery.tsx,
  * Deliverability.tsx, DeliverabilityTools.tsx, MarketingKit.tsx, UmzugMailBanner.tsx, web/src/campaign-throttle.ts).
- * The gallery's templates are German e-mails and keep their German names.
+ * The gallery's starter templates and names are English.
  */
 export default {
   // tabs, states, channels
   Kampagnen: 'Campaigns',
-  Segmente: 'Segments',
-  Vorlagengalerie: 'Template gallery',
-  Vorlagen: 'Templates',
-  Zustellbarkeit: 'Deliverability',
-  'Trigger-Links': 'Trigger links',
-  geplant: 'scheduled',
-  'A/B-Test läuft': 'A/B test running',
-  'wird gesendet': 'sending',
   Fehler: 'Error',
-  ausstehend: 'pending',
-  'wartet auf Gewinner': 'waiting for the winner',
-  übersprungen: 'skipped',
   // list
   'E-Mail-, SMS- und WhatsApp-Kampagnen an Tags, Smart Lists oder Segmente': 'Email, SMS and WhatsApp campaigns to tags, smart lists or segments',
   'Neue Kampagne': 'New campaign',
@@ -121,25 +110,12 @@ export default {
 
   // A/B test
   'Öffnungen (Personen)': 'Opens (people)',
-  Klicks: 'Clicks',
-  'Umsatz (bezahlte Rechnungen)': 'Revenue (paid invoices)',
+
+
   Öffnungen: 'Opens',
   Umsatz: 'Revenue',
-  '1 Stunde': '1 hour',
-  '2 Stunden': '2 hours',
-  '4 Stunden': '4 hours',
-  '8 Stunden': '8 hours',
-  '12 Stunden': '12 hours',
-  '24 Stunden': '24 hours',
-  '2 Tage': '2 days',
-  '3 Tage': '3 days',
-  '7 Tage': '7 days',
-  'nach 1 Tag': 'after 1 day',
-  'nach 2 Tagen': 'after 2 days',
-  'nach 3 Tagen': 'after 3 days',
-  'nach 4 Tagen': 'after 4 days',
-  'nach 7 Tagen': 'after 7 days',
-  'nach 14 Tagen': 'after 14 days',
+
+
   '{n} Stunden': { one: '{n} hour', other: '{n} hours' },
   'nach {n} Stunden': { one: 'after {n} hour', other: 'after {n} hours' },
   '{n} Tagen': { one: '{n} day', other: '{n} days' },
@@ -174,10 +150,8 @@ export default {
     'Mail programs that load images in the background (Apple Mail, Gmail proxy) do not count. Without data the original goes out.',
   'Bei nur {n} Empfängern ist ein Test wenig aussagekräftig. Jede Variante braucht mindestens 2 Empfänger, sonst wird ohne Test gesendet.':
     'With only {n} recipients a test says little. Each variant needs at least 2 recipients, otherwise it is sent without a test.',
-  'noch zu früh': 'too early',
-  'deutlich besser als A': 'clearly better than A',
-  'schlechter als A': 'worse than A',
-  'kein klarer Unterschied': 'no clear difference',
+
+
   'Variante {key} jetzt an alle übrigen {n} Empfänger senden?': 'Send variant {key} to the remaining {n} recipients now?',
   'Den Gewinner jetzt automatisch bestimmen und an alle übrigen senden?': 'Pick the winner automatically now and send it to everyone else?',
   'Gewinner steht fest – der Rest wird gesendet': 'Winner chosen – the rest is being sent',
@@ -255,9 +229,9 @@ export default {
   'Bounces, Beschwerden oder Abmeldungen sind erhöht.': 'Bounces, complaints or unsubscribes are up.',
   'Prüfe vor dem Versand die': 'Before sending, check the',
   Reputation: 'reputation',
-  Werbung: 'Marketing',
+
   Service: 'Service',
-  Einmalcode: 'One-time code',
+
   'Kanäle einrichten': 'Set up channels',
   'Vorlagen werden geladen …': 'Loading templates …',
   'WhatsApp-Vorlage': 'WhatsApp template',
@@ -290,14 +264,6 @@ export default {
   'Entspricht etwa {n} Nachrichten alle {s} Sekunden.': 'That is about {n} messages every {s} seconds.',
   'Standard: {n} Nachrichten alle {s} Sekunden (Einstellung des Sub-Accounts).': 'Default: {n} messages every {s} seconds (sub-account setting).',
   'Die Zeit ist eine Schätzung – langsame Mailserver oder Fehler verlängern sie.': 'The time is an estimate – slow mail servers or errors make it longer.',
-  'unter 1 Min.': 'under 1 min',
-  '{n} Min.': '{n} min',
-  '{h} Std. {m} Min.': '{h} h {m} min',
-  '{h} Std.': '{h} h',
-  '{n} Tage {h} Std.': { one: '{n} day {h} h', other: '{n} days {h} h' },
-  '{n} Tage': { one: '{n} day', other: '{n} days' },
-  'Dauer ca. {duration} für {n} Empfänger – fertig gegen {when} Uhr.': { one: 'About {duration} for {n} recipient – done around {when}.', other: 'About {duration} for {n} recipients – done around {when}.' },
-  'Dauer ca. {duration} für {n} Empfänger – fertig am {when} Uhr.': { one: 'About {duration} for {n} recipient – done on {when}.', other: 'About {duration} for {n} recipients – done on {when}.' },
   // sender domain
   'Achtung: Bei deiner Absender-Domain {domain} gibt es Probleme mit der E-Mail-Zustellung ({what}). Die Mails können im Spam landen. Wie du das behebst, steht unter Einstellungen → E-Mail-Zustellung.':
     'Careful: your sender domain {domain} has email delivery problems ({what}). The emails may end up in spam. Settings → Email delivery explains how to fix it.',
@@ -311,28 +277,17 @@ export default {
   'E-Mail-Zustellung prüfen': 'Check email delivery',
 
   // segments
-  'E-Mail-Verhalten': 'Email behaviour',
+
   Kauf: 'Purchase',
-  'Seite besucht': 'Page visited',
+
   Formular: 'Form',
   Tag: 'Tag',
   Kontaktfeld: 'Contact field',
   Einwilligung: 'Consent',
   'Letzte Aktivität': 'Last activity',
   'Kontakt angelegt': 'Contact created',
-  'Interesse an Mails': 'Interest in emails',
-  'Nicht stören': 'Do not disturb',
-  'Anderes Segment': 'Other segment',
-  'Geklickt, aber nicht gekauft': 'Clicked but did not buy',
-  'Haben in den letzten 30 Tagen auf einen Mail-Link geklickt und nichts gekauft': 'Clicked an email link in the last 30 days and bought nothing',
-  'Lange nicht geöffnet': 'Not opened for a long time',
-  'Bekommen Mails, öffnen oder klicken aber seit 6 Monaten nie': 'Receive emails but have not opened or clicked in 6 months',
-  'Neu im Verteiler': 'New on the list',
-  'In den letzten 30 Tagen angelegt': 'Created in the last 30 days',
-  'Preisseite besucht, nicht gekauft': 'Visited the pricing page, did not buy',
-  'Haben in den letzten 14 Tagen eine Seite mit „preis“ besucht und nichts gekauft': 'Visited a page with “preis” in the last 14 days and bought nothing',
-  'Aktive Leser': 'Active readers',
-  'Haben in den letzten 30 Tagen eine Mail geöffnet': 'Opened an email in the last 30 days',
+
+
   Vorname: 'First name',
   Nachname: 'Last name',
   Adresse: 'Address',
@@ -340,21 +295,16 @@ export default {
   PLZ: 'Postcode',
   Land: 'Country',
   Website: 'Website',
-  Zuständig: 'Owner',
-  Geburtstag: 'Birthday',
+
   ist: 'is',
-  'ist nicht': 'is not',
+
   enthält: 'contains',
-  'enthält nicht': 'does not contain',
-  'beginnt mit': 'starts with',
-  'ist leer': 'is empty',
-  'ist ausgefüllt': 'is filled in',
-  'größer als': 'greater than',
-  'kleiner als': 'less than',
+
+
   mindestens: 'at least',
   höchstens: 'at most',
-  'vor (Datum)': 'before (date)',
-  'nach (Datum)': 'after (date)',
+
+
   egal: 'any',
   Tage: 'days',
   'hat das Tag': 'has the tag',
@@ -451,8 +401,8 @@ export default {
   Kategorie: 'Category',
   Vorschautext: 'Preview text',
   Anrede: 'Form of address',
-  'Sie (förmlich)': 'Sie (formal)',
-  'Du (persönlich)': 'Du (personal)',
+  Formal: 'Formal',
+  Informal: 'Informal',
   'Service-Mail für bestehende Kundenbeziehungen (Rechnung, Bestellung) – keine Werbung. Werbliche Zusätze brauchen eine Einwilligung.':
     'Service email for existing customer relationships (invoice, order) – no advertising. Marketing additions need consent.',
   'Die Vorschau zeigt Beispieldaten. Platzhalter wie': 'The preview shows sample data. Placeholders like',
@@ -462,11 +412,11 @@ export default {
   'Neue Kampagne damit anlegen': 'Create a new campaign with it',
   'Als eigene Vorlage speichern': 'Save as your own template',
   '← Zurück zur Galerie': '← Back to the gallery',
-  '{n} fertige deutsche Vorlagen': '{n} ready-made German templates',
-  'Fertige deutsche Vorlagen': 'Ready-made German templates',
-  'für Newsletter, Angebote, Events, Rechnungen und mehr – alle auch auf dem Smartphone gut lesbar. Vorlage anklicken, ansehen, übernehmen und im Designer anpassen.':
-    'for newsletters, offers, events, invoices and more – all easy to read on a phone too. Click a template, look at it, apply it and adjust it in the designer.',
-  'Suchen, z. B. Rabatt, Webinar, Mahnung, Ostern …': 'Search, e.g. Rabatt, Webinar, Mahnung, Ostern …',
+  '{n} ready-made templates': '{n} ready-made templates',
+  'Ready-made templates': 'Ready-made templates',
+  'for newsletters, offers, events, invoices, and more. They are easy to read on phones. Select a template to preview it, apply it, and customize it in the designer.':
+    'for newsletters, offers, events, invoices, and more. They are easy to read on phones. Select a template to preview it, apply it, and customize it in the designer.',
+  'Suchen, z. B. Rabatt, Webinar, Mahnung, Ostern …': 'Search, e.g. discount, webinar, overdue invoice, Easter …',
   'Vorlagen suchen': 'Search templates',
   Kategorien: 'Categories',
   '{name} ansehen': 'View {name}',
@@ -475,8 +425,8 @@ export default {
   'Vorlage aus der Galerie': 'Template from the gallery',
 
   // deliverability
-  'zu wenig Daten': 'too little data',
-  Warnung: 'Warning',
+
+
   kritisch: 'critical',
   'Warnung ab {warn}, kritisch ab {critical}': 'Warning from {warn}, critical from {critical}',
   'Gemessen an den Kampagnen-Mails der letzten {days} Tage ({sent} versendet, Absender-Domain {domain}).': 'Based on the campaign emails of the last {days} days ({sent} sent, sender domain {domain}).',

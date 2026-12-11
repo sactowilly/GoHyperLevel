@@ -69,7 +69,7 @@ describe('create, edit, publish', () => {
     const b = await make('Mein Webinar');
     expect(a).toMatchObject({ title: 'Mein Webinar', slug: 'mein-webinar', status: 'draft', duration_s: 0, video: { type: 'none' } });
     expect(b.slug).toBe('mein-webinar-2');
-    expect(a.settings.room).toMatchObject({ label: 'Automatisiertes Webinar', replay_label: 'Aufzeichnung', show_counter: false, scripted_enabled: false, questions: true });
+    expect(a.settings.room).toMatchObject({ label: 'Automated webinar', replay_label: 'Recording', show_counter: false, scripted_enabled: false, questions: true });
     expect(a.settings.reminders.items.map((r: any) => [r.key, r.offset_min])).toEqual([['24h', 1440], ['1h', 60], ['15m', 15], ['start', 0]]);
     expect(a.settings.replay).toEqual({ enabled: true, hours: 48 });
     expect(a.urls.page).toBe('http://localhost/w/mein-webinar');
@@ -79,18 +79,18 @@ describe('create, edit, publish', () => {
     expect(audit('webinars.create').length).toBeGreaterThanOrEqual(2);
   });
 
-  it('refuses nonsense in German and publishing before it is ready', async () => {
-    expect((await t.api.post('/api/webinars', {})).data.error).toMatch(/Titel/);
-    expect((await t.api.post('/api/webinars', { title: 'X', status: 'published' })).data.error).toMatch(/als Entwurf/);
+  it('rejects invalid settings and publishing before requirements are met', async () => {
+    expect((await t.api.post('/api/webinars', {})).data.error).toMatch(/Title/i);
+    expect((await t.api.post('/api/webinars', { title: 'X', status: 'published' })).data.error).toMatch(/starts as a draft/);
     expect((await t.api.post('/api/webinars', { title: 'X', schedule: { fixed: { enabled: true, times: ['abc'] } } })).data.error).toMatch(/HH:MM/);
     expect((await t.api.post('/api/webinars', { title: 'X', video: { type: 'url', url: 'http://unsicher.example.com/a.mp4' } })).data.error).toMatch(/https/);
-    const w = await make('Noch nicht fertig');
+    const w = await make('Not ready yet');
     const early = await t.api.patch(`/api/webinars/${w.id}`, { status: 'published' });
     expect(early.status).toBe(400);
-    expect(early.data.error).toMatch(/Noch nicht bereit zum Veröffentlichen/);
-    expect(early.data.error).toMatch(/Videoquelle/);
-    expect(early.data.error).toMatch(/Dauer/);
-    expect(early.data.error).toMatch(/Termin/);
+    expect(early.data.error).toMatch(/Not ready to publish/);
+    expect(early.data.error).toMatch(/video source/i);
+    expect(early.data.error).toMatch(/Video duration/);
+    expect(early.data.error).toMatch(/session/);
     const ok = await t.api.patch(`/api/webinars/${w.id}`, { ...READY, status: 'published' });
     expect(ok.status, JSON.stringify(ok.data)).toBe(200);
     expect(ok.data.status).toBe('published');
@@ -100,40 +100,40 @@ describe('create, edit, publish', () => {
   });
 
   it('changes settings section by section without losing the rest, and refuses anything that calls the webinar live', async () => {
-    const w = await make('Einstellungen');
+    const w = await make('Settings');
     const r = await t.api.patch(`/api/webinars/${w.id}`, { settings: { room: { show_counter: true }, replay: { hours: 72 } } });
-    expect(r.data.settings.room).toMatchObject({ show_counter: true, label: 'Automatisiertes Webinar', questions: true });
+    expect(r.data.settings.room).toMatchObject({ show_counter: true, label: 'Automated webinar', questions: true });
     expect(r.data.settings.replay).toEqual({ enabled: true, hours: 72 });
     expect(r.data.settings.reminders.items).toHaveLength(4);
     const live = await t.api.patch(`/api/webinars/${w.id}`, { settings: { room: { label: 'Live-Webinar' } } });
     expect(live.status).toBe(400);
-    expect(live.data.error).toMatch(/nicht als „live“ bezeichnet/);
-    expect((await t.api.get(`/api/webinars/${w.id}`)).data.settings.room.label).toBe('Automatisiertes Webinar');
+    expect(live.data.error).toMatch(/must not be called “live”/);
+    expect((await t.api.get(`/api/webinars/${w.id}`)).data.settings.room.label).toBe('Automated webinar');
     // scripted messages: off by default, kept when switched on, sorted by time
-    const s = await t.api.patch(`/api/webinars/${w.id}`, { duration_s: 600, settings: { room: { scripted_enabled: true, scripted: [{ at_s: 300, name: 'Team', text: 'Später' }, { at_s: 30, text: 'Früh' }] } } });
-    expect(s.data.settings.room.scripted.map((m: any) => [m.at_s, m.text, m.name])).toEqual([[30, 'Früh', 'Team'], [300, 'Später', 'Team']]);
+    const s = await t.api.patch(`/api/webinars/${w.id}`, { duration_s: 600, settings: { room: { scripted_enabled: true, scripted: [{ at_s: 300, name: 'Team', text: 'Later' }, { at_s: 30, text: 'Earlier' }] } } });
+    expect(s.data.settings.room.scripted.map((m: any) => [m.at_s, m.text, m.name])).toEqual([[30, 'Earlier', 'Team'], [300, 'Later', 'Team']]);
     // a moment outside the video is an error; when the video gets shorter later, moments move to its end
-    expect((await t.api.patch(`/api/webinars/${w.id}`, { settings: { room: { scripted: [{ at_s: 9999, text: 'Zu spät' }] } } })).data.error).toMatch(/Zeitpunkt/);
+    expect((await t.api.patch(`/api/webinars/${w.id}`, { settings: { room: { scripted: [{ at_s: 9999, text: 'Too late' }] } } })).data.error).toMatch(/time/);
     const shorter = await t.api.patch(`/api/webinars/${w.id}`, { duration_s: 200 });
     expect(shorter.data.settings.room.scripted.map((m: any) => m.at_s)).toEqual([30, 200]);
-    expect((await t.api.patch(`/api/webinars/${w.id}`, { settings: { room: { scripted: [{ at_s: 1, text: '' }] } } })).data.error).toMatch(/Text fehlt/);
+    expect((await t.api.patch(`/api/webinars/${w.id}`, { settings: { room: { scripted: [{ at_s: 1, text: '' }] } } })).data.error).toMatch(/text is missing/);
   });
 
   it('validates the offer: a product or form of this sub-account, an https link, a real deadline', async () => {
-    const w = await make('Angebot');
+    const w = await make('Offer');
     const product = (await t.api.post('/api/products', { name: 'Kurs', price_cents: 9900 })).data;
     const ok = await t.api.patch(`/api/webinars/${w.id}`, { duration_s: 600, settings: { offer: { enabled: true, at_s: 100, title: 'Kurs', target: { type: 'product', product_id: product.id }, countdown_s: 600 } } });
     expect(ok.status, JSON.stringify(ok.data)).toBe(200);
     expect(ok.data.settings.offer).toMatchObject({ enabled: true, at_s: 100, countdown_s: 600, target: { type: 'product', product_id: product.id } });
-    expect((await t.api.patch(`/api/webinars/${w.id}`, { settings: { offer: { target: { type: 'product', product_id: 'gibt-es-nicht' } } } })).data.error).toMatch(/Produkt gibt es/);
+    expect((await t.api.patch(`/api/webinars/${w.id}`, { settings: { offer: { target: { type: 'product', product_id: 'does-not-exist' } } } })).data.error).toMatch(/product does not exist/);
     expect((await t.api.patch(`/api/webinars/${w.id}`, { settings: { offer: { target: { type: 'url', url: 'javascript:alert(1)' } } } })).status).toBe(400);
-    expect((await t.api.patch(`/api/webinars/${w.id}`, { settings: { offer: { target: { type: 'form', form_id: 'nix-nix-nix' } } } })).data.error).toMatch(/Formular gibt es/);
+    expect((await t.api.patch(`/api/webinars/${w.id}`, { settings: { offer: { target: { type: 'form', form_id: 'not-a-form' } } } })).data.error).toMatch(/form does not exist/);
     expect((await t.api.patch(`/api/webinars/${w.id}`, { settings: { offer: { target: { type: 'url', url: 'https://example.com/angebot' } } } })).status).toBe(200);
     // another sub-account's product is not "yours"
     t.api.setLocation(other);
-    const foreign = (await t.api.post('/api/products', { name: 'Fremdes Produkt', price_cents: 100 })).data;
+    const foreign = (await t.api.post('/api/products', { name: 'Other account product', price_cents: 100 })).data;
     t.api.setLocation(loc);
-    expect((await t.api.patch(`/api/webinars/${w.id}`, { settings: { offer: { target: { type: 'product', product_id: foreign.id } } } })).data.error).toMatch(/Produkt gibt es/);
+    expect((await t.api.patch(`/api/webinars/${w.id}`, { settings: { offer: { target: { type: 'product', product_id: foreign.id } } } })).data.error).toMatch(/product does not exist/);
   });
 
   it('lists with numbers in one query, duplicates as a draft and deletes with everything attached', async () => {
@@ -184,23 +184,23 @@ describe('registrations by the team', () => {
     // the team can fill seats up to the limit, then it is full for everybody
     const full = await t.api.post(`/api/webinars/${w.id}/registrations`, { email: 'dritte@example.com', first_name: 'Dritte', session: '2026-11-09T18:00:00.000Z' });
     expect(full.status).toBe(409);
-    expect(full.data.error).toMatch(/ausgebucht/);
+    expect(full.data.error).toMatch(/fully booked/);
     // without a session the next free one is taken
     const next = await t.api.post(`/api/webinars/${w.id}/registrations`, { email: 'vierte@example.com', first_name: 'Vierte' });
     expect(next.data.session.start).toBe('2026-11-16T18:00:00.000Z');
     const second = await t.api.post(`/api/webinars/${w.id}/registrations`, { email: 'dritte@example.com', first_name: 'Dritte', session: '2026-11-16T18:00:00.000Z' });
     expect(second.status).toBe(200);
-    expect((await t.api.post(`/api/webinars/${w.id}/registrations`, { email: 'x@example.com' })).data.error).toMatch(/Vornamen/);
-    expect((await t.api.post(`/api/webinars/${w.id}/registrations`, { contact_id: 'gibt-es-nicht' })).status).toBe(404);
-    const noMail = (await t.api.post('/api/contacts', { first_name: 'Ohne', phone: '+4915112345678' })).data;
-    expect((await t.api.post(`/api/webinars/${w.id}/registrations`, { contact_id: noMail.id })).data.error).toMatch(/E-Mail/);
+    expect((await t.api.post(`/api/webinars/${w.id}/registrations`, { email: 'x@example.com' })).data.error).toMatch(/first name/i);
+    expect((await t.api.post(`/api/webinars/${w.id}/registrations`, { contact_id: 'does-not-exist' })).status).toBe(404);
+    const noMail = (await t.api.post('/api/contacts', { first_name: 'Missing email', phone: '+14155551234' })).data;
+    expect((await t.api.post(`/api/webinars/${w.id}/registrations`, { contact_id: noMail.id })).data.error).toMatch(/email address/i);
     // a draft cannot take registrations
-    const draft = await make('Entwurf');
+    const draft = await make('Draft');
     expect((await t.api.post(`/api/webinars/${draft.id}/registrations`, { email: 'e@example.com', first_name: 'E' })).status).toBe(409);
     expect(audit('webinars.registrations.create').length).toBeGreaterThanOrEqual(3);
     // silent: no confirmation for the import
     await t.app.events.flush();
-    const mails = (email: string) => t.app.db.all<any>(`SELECT m.* FROM messages m JOIN contacts c ON c.id = m.contact_id WHERE c.email = ? AND m.source = 'Webinar-Bestätigung'`, email);
+    const mails = (email: string) => t.app.db.all<any>(`SELECT m.* FROM messages m JOIN contacts c ON c.id = m.contact_id WHERE c.email = ? AND m.source = 'Webinar confirmation'`, email);
     expect(mails('neu@example.com')).toHaveLength(0);
     expect(mails('karla@example.com')).toHaveLength(1);
   });
@@ -236,16 +236,16 @@ describe('the video file', () => {
 
   it('takes the file in parts, checks the first bytes and makes the finished upload the webinar’s video', async () => {
     w = await make('Mit Upload', { duration_s: 1800, schedule: READY.schedule });
-    expect((await t.api.post(`/api/webinars/${w.id}/video/upload`, { name: 'datei.exe', size: 100 })).data.error).toMatch(/Videodateien/);
-    expect((await t.api.post(`/api/webinars/${w.id}/video/upload`, { name: 'v.mp4', size: 0 })).data.error).toMatch(/Dateigröße/);
-    expect((await t.api.post(`/api/webinars/${w.id}/video/upload`, { name: 'v.mp4', size: 9e15 })).data.error).toMatch(/größer als/);
-    const start = (await t.api.post(`/api/webinars/${w.id}/video/upload`, { name: 'Mein Video.mp4', size: body.length })).data;
+    expect((await t.api.post(`/api/webinars/${w.id}/video/upload`, { name: 'file.exe', size: 100 })).data.error).toMatch(/Only video files/);
+    expect((await t.api.post(`/api/webinars/${w.id}/video/upload`, { name: 'v.mp4', size: 0 })).data.error).toMatch(/File size/);
+    expect((await t.api.post(`/api/webinars/${w.id}/video/upload`, { name: 'v.mp4', size: 9e15 })).data.error).toMatch(/larger than/);
+    const start = (await t.api.post(`/api/webinars/${w.id}/video/upload`, { name: 'My video.mp4', size: body.length })).data;
     uid = start.id;
     expect(start).toMatchObject({ chunk_size: 8 * 1024 * 1024, size: 5000, received: 0 });
     // something that is not a video is refused at the first part
     expect((await put(w.id, uid, Buffer.from('<html><script>alert(1)</script></html>'.padEnd(64, ' ')), 0)).status).toBe(400);
     expect(t.app.db.get('SELECT COUNT(*) n FROM webinar_uploads WHERE id = ?', uid)!.n).toBe(0);
-    const again = (await t.api.post(`/api/webinars/${w.id}/video/upload`, { name: 'Mein Video.mp4', size: body.length })).data;
+    const again = (await t.api.post(`/api/webinars/${w.id}/video/upload`, { name: 'My video.mp4', size: body.length })).data;
     uid = again.id;
     expect((await put(w.id, uid, body.subarray(0, 3000), 0)).data).toMatchObject({ received: 3000, complete: false });
     // out of order, repeated and too long
@@ -255,7 +255,7 @@ describe('the video file', () => {
     const done = await put(w.id, uid, body.subarray(3000), 3000);
     expect(done.data).toMatchObject({ received: 5000, complete: true });
     const detail = (await t.api.get(`/api/webinars/${w.id}`)).data;
-    expect(detail.video).toEqual({ type: 'upload', upload_id: uid, name: 'Mein Video.mp4' });
+    expect(detail.video).toEqual({ type: 'upload', upload_id: uid, name: 'My video.mp4' });
     expect(detail.problems).toEqual([]);
     const file = t.app.db.get<any>('SELECT * FROM webinar_uploads WHERE id = ?', uid)!;
     expect(existsSync(join(t.app.config.dataDir, 'webinars', file.file))).toBe(true);
@@ -306,7 +306,7 @@ describe('the video file', () => {
     await t.api.patch(`/api/webinars/${copy.id}`, { video: { type: 'url', url: 'https://cdn.example.com/x.mp4' } });
     expect(files().length).toBe(before - 1);
     // an upload cannot be borrowed by another webinar
-    expect((await t.api.patch(`/api/webinars/${copy.id}`, { video: { type: 'upload', upload_id: uid, name: 'x' } })).data.error).toMatch(/gehört nicht zu diesem Webinar/);
+    expect((await t.api.patch(`/api/webinars/${copy.id}`, { video: { type: 'upload', upload_id: uid, name: 'x' } })).data.error).toMatch(/does not belong to this webinar/);
     await t.api.del(`/api/webinars/${w.id}`);
     expect(files().length).toBe(before - 2);
     // an orphan older than a day goes, a fresh one stays
@@ -332,7 +332,7 @@ describe('the video file', () => {
     expect(assets.uploads.map((u: any) => u.id)).toEqual(['studioup1']);
     expect(assets.clips).toEqual([]);
     const s = await make('Studio', { duration_s: 600, schedule: READY.schedule });
-    expect((await t.api.patch(`/api/webinars/${s.id}`, { video: { type: 'studio_upload', upload_id: 'studioup2' } })).data.error).toMatch(/Video-Studio dieses Sub-Accounts/);
+    expect((await t.api.patch(`/api/webinars/${s.id}`, { video: { type: 'studio_upload', upload_id: 'studioup2' } })).data.error).toMatch(/this sub-account's video studio/);
     expect((await t.api.patch(`/api/webinars/${s.id}`, { video: { type: 'studio_upload', upload_id: 'studioup1' } })).status).toBe(200);
     await t.api.patch(`/api/webinars/${s.id}`, { status: 'published' });
     const reg = (await t.api.post(`/api/webinars/${s.id}/registrations`, { email: 'studio@example.com', first_name: 'Studio', session: '2026-11-09T18:00:00.000Z' })).data;
@@ -348,7 +348,7 @@ describe('the video file', () => {
     expect((await t.api.patch(`/api/webinars/${s.id}`, { video: { type: 'studio_clip', clip_id: 'clipaaaa1' } })).status).toBe(200);
     t.api.setLocation(other);
     const foreign = await make('Fremd', { duration_s: 60 });
-    expect((await t.api.patch(`/api/webinars/${foreign.id}`, { video: { type: 'studio_clip', clip_id: 'clipaaaa1' } })).data.error).toMatch(/Clip gibt es/);
+    expect((await t.api.patch(`/api/webinars/${foreign.id}`, { video: { type: 'studio_clip', clip_id: 'clipaaaa1' } })).data.error).toMatch(/clip does not exist/i);
     t.api.setLocation(loc);
     clock.ms = Date.parse('2026-11-06T12:00:00Z');
   });
@@ -366,7 +366,7 @@ describe('the team’s preview', () => {
     const html = await page.text();
     const cfg = JSON.parse(/<script type="application\/json" id="wb-cfg">(.*?)<\/script>/s.exec(html)![1]);
     expect(cfg).toMatchObject({ mode: 'preview', clock: { state: 'running', offset_s: 120 }, token: expect.any(String) });
-    expect(cfg.scripted_label).toBe('Automatische Nachricht');
+    expect(cfg.scripted_label).toBe('Automated message');
     expect(cfg.scripted).toEqual([{ id: expect.any(String), at_s: 60, name: 'Team', text: 'Hallo!' }]);
     expect(t.app.db.get('SELECT COUNT(*) n FROM webinar_registrations WHERE webinar_id = ?', w.id)!.n).toBe(0);
     // another webinar's preview token, an expired one and nonsense are refused
@@ -483,7 +483,7 @@ describe('MCP tools', () => {
     const tools: any[] = ((await r.json()) as any).result.tools.filter((x: any) => x.name.startsWith('ghl_webinar_'));
     expect(tools.map((x) => x.name).sort()).toEqual(['ghl_webinar_get', 'ghl_webinar_list', 'ghl_webinar_register', 'ghl_webinar_stats']);
     for (const tool of WEBINAR_TOOLS) {
-      expect(tool.description).toMatch(/nie „live“|Automatisiert/);
+      expect(tool.description).toMatch(/never call them “live”|automated/i);
       expect(tool.annotations.readOnlyHint === true).toBe(tool.name !== 'ghl_webinar_register');
     }
     // the HyperLevel Agent asks before it registers somebody (a write that sends mail)
@@ -514,7 +514,7 @@ describe('MCP tools', () => {
     // errors are readable
     const gone = await mcp('ghl_webinar_get', { location_id: loc, webinar_id: 'gibt-es-nicht' });
     expect(gone.isError).toBe(true);
-    expect(gone.text).toMatch(/nicht gefunden/);
+    expect(gone.text).toMatch(/not found/i);
   });
 
   it('never reaches another sub-account’s webinar', async () => {

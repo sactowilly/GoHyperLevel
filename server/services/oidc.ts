@@ -17,9 +17,9 @@ export function discoveryTarget(input: string): { url: string; issuer: string } 
   try {
     u = new URL(raw);
   } catch {
-    throw new OidcError('Issuer-/Discovery-URL ungültig');
+    throw new OidcError('Invalid issuer or discovery URL');
   }
-  if (u.search || u.hash) throw new OidcError('Issuer-URL ohne ?… oder #… angeben');
+  if (u.search || u.hash) throw new OidcError('Enter an issuer URL without a query string or fragment');
   const s = u.toString();
   if (s.endsWith(SUFFIX)) return { url: s, issuer: s.slice(0, -SUFFIX.length) };
   const issuer = s.replace(/\/$/, '');
@@ -49,14 +49,14 @@ const endpointOk = (v: unknown, allowHttp: boolean) => {
 
 /** Validates a discovery document (OIDC Discovery 4.3: the issuer must match exactly, trailing slash aside). */
 export function parseDiscovery(doc: any, expectIssuer: string, opts: { allowHttp?: boolean } = {}): Discovery {
-  if (!doc || typeof doc !== 'object') throw new OidcError('Discovery-Dokument unlesbar');
+  if (!doc || typeof doc !== 'object') throw new OidcError('Could not read the discovery document');
   const allowHttp = !!opts.allowHttp;
   for (const k of ['issuer', 'authorization_endpoint', 'token_endpoint', 'jwks_uri'] as const) {
-    if (!endpointOk(doc[k], allowHttp)) throw new OidcError(`Discovery-Dokument: „${k}“ fehlt oder ist keine https-Adresse`);
+    if (!endpointOk(doc[k], allowHttp)) throw new OidcError(`Discovery document: “${k}” is missing or is not an HTTPS URL`);
   }
   const norm = (s: string) => s.replace(/\/$/, '');
-  if (norm(doc.issuer) !== norm(expectIssuer)) throw new OidcError(`Issuer stimmt nicht: Dokument nennt ${String(doc.issuer).slice(0, 200)}`);
-  if (doc.userinfo_endpoint !== undefined && !endpointOk(doc.userinfo_endpoint, allowHttp)) throw new OidcError('Discovery-Dokument: userinfo_endpoint ungültig');
+  if (norm(doc.issuer) !== norm(expectIssuer)) throw new OidcError(`Issuer mismatch: document names ${String(doc.issuer).slice(0, 200)}`);
+  if (doc.userinfo_endpoint !== undefined && !endpointOk(doc.userinfo_endpoint, allowHttp)) throw new OidcError('Discovery document: userinfo_endpoint is invalid');
   const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 50) : undefined);
   return {
     issuer: doc.issuer,
@@ -75,16 +75,16 @@ export async function fetchJson(fetcher: Fetcher, url: string, init?: Parameters
   try {
     r = await fetcher(url, { ...init, headers: { accept: 'application/json', ...(init?.headers ?? {}) } });
   } catch (e) {
-    throw new OidcError(`Anbieter nicht erreichbar: ${(e as Error).message}`.slice(0, 300));
+    throw new OidcError(`Provider is unreachable: ${(e as Error).message}`.slice(0, 300));
   }
   const body = await r.text();
   let j: any;
   try {
     j = body ? JSON.parse(body) : {};
   } catch {
-    throw new OidcError(`Anbieter antwortet nicht mit JSON (HTTP ${r.status})`);
+    throw new OidcError(`Provider returned a non-JSON response (HTTP ${r.status})`);
   }
-  if (!r.ok) throw new OidcError(`Anbieter: ${String(j?.error_description || j?.error || `HTTP ${r.status}`).slice(0, 300)}`);
+  if (!r.ok) throw new OidcError(`Provider: ${String(j?.error_description || j?.error || `HTTP ${r.status}`).slice(0, 300)}`);
   return j;
 }
 
@@ -152,13 +152,13 @@ export async function exchangeCode(fetcher: Fetcher, endpoint: string, p: { code
     if (p.auth === 'post') form.client_secret = p.clientSecret ?? '';
   }
   const j = await fetchJson(fetcher, endpoint, { method: 'POST', headers, body: new URLSearchParams(form).toString() });
-  if (!j.access_token && !j.id_token) throw new OidcError(`Anbieter: ${String(j.error_description || j.error || 'keine Tokens erhalten').slice(0, 300)}`);
+  if (!j.access_token && !j.id_token) throw new OidcError(`Provider: ${String(j.error_description || j.error || 'no tokens returned').slice(0, 300)}`);
   return { access_token: String(j.access_token ?? ''), id_token: j.id_token ? String(j.id_token) : undefined, token_type: j.token_type, scope: j.scope };
 }
 
 export async function fetchUserinfo(fetcher: Fetcher, endpoint: string, accessToken: string): Promise<Record<string, any>> {
   const j = await fetchJson(fetcher, endpoint, { headers: { authorization: `Bearer ${accessToken}` } });
-  if (!j || typeof j !== 'object' || Array.isArray(j)) throw new OidcError('Userinfo unlesbar');
+  if (!j || typeof j !== 'object' || Array.isArray(j)) throw new OidcError('Could not read user info');
   return j;
 }
 

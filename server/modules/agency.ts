@@ -10,6 +10,7 @@ import { knowledgeSummary, translateKnowledge, withoutKnowledge } from './knowle
 import { createLocation } from './core.js';
 import { sealSettings } from '../core/secrets.js';
 import { locationStats, overviewExtras } from '../services/location-stats.js';
+import { isCountryRegion } from '../../shared/region-options.js';
 
 /** The white-label look of the whole app (agency level). */
 export interface Branding {
@@ -59,7 +60,7 @@ const BRAND_TEXT = ['name', 'logo_url', 'logo_dark_url', 'mark_url', 'mark_dark_
 /** A text field of the branding; image addresses must be http(s) or one of our own uploads (never javascript: or data:). */
 function brandText(key: string, value: unknown): string {
   const v = str(value, key, { max: 1000 });
-  if (key.endsWith('_url') && v && !/^(https?:\/\/|\/uploads\/)/i.test(v)) throw bad('Bild-Adresse muss mit https:// beginnen');
+  if (key.endsWith('_url') && v && !/^(https?:\/\/|\/uploads\/)/i.test(v)) throw bad("The image address must start with https://");
   return v;
 }
 
@@ -103,7 +104,7 @@ export const agencyModule: Module = {
       const u = ctx.user;
       if (!u || u.role === 'admin' || !u.permissions) return;
       const need = requiredPermission(ctx.method, ctx.path);
-      if (need && !grants(u.permissions, need)) throw new HttpError(403, `Kein Zugriff auf „${PERMISSIONS[need]}“`);
+      if (need && !grants(u.permissions, need)) throw new HttpError(403, `No access to “${PERMISSIONS[need]}”`);
     });
     // Tasks & projects without the contacts area (e.g. an AI agent without a data processing agreement): the task stays,
     // the customer behind it does not – contact names and the contact columns of /api/tasks are blanked.
@@ -163,7 +164,7 @@ export const agencyModule: Module = {
       const next: Partial<Branding> = { ...locationBranding(app, loc.id) };
       for (const k of BRAND_TEXT) if (b[k] !== undefined) next[k] = brandText(k, b[k]);
       if (b.color !== undefined) {
-        if (b.color && !/^#[0-9a-f]{6}$/i.test(b.color)) throw bad('Farbe als #rrggbb');
+        if (b.color && !/^#[0-9a-f]{6}$/i.test(b.color)) throw bad("Colour as #rrggbb");
         next.color = b.color || '';
       }
       if (b.app_domain !== undefined) {
@@ -173,7 +174,7 @@ export const agencyModule: Module = {
           (d === getBranding(app).app_domain ||
             db.get('SELECT id FROM funnels WHERE domain = ?', d) ||
             db.get(`SELECT id FROM locations WHERE id != ? AND json_extract(settings, '$.branding.app_domain') = ?`, loc.id, d));
-        if (taken) throw bad('Diese Domain ist schon vergeben');
+        if (taken) throw bad("This domain is already taken");
         next.app_domain = d;
       }
       db.run('UPDATE locations SET settings = ? WHERE id = ?', JSON.stringify(sealSettings(app, { ...loc.settings, branding: next }).value), loc.id);
@@ -186,7 +187,7 @@ export const agencyModule: Module = {
       const next: Branding = { ...cur };
       for (const k of BRAND_TEXT) if (b[k] !== undefined) next[k] = brandText(k, b[k]);
       if (b.color !== undefined) {
-        if (!/^#[0-9a-f]{6}$/i.test(b.color)) throw bad('Farbe als #rrggbb');
+        if (!/^#[0-9a-f]{6}$/i.test(b.color)) throw bad("Colour as #rrggbb");
         next.color = b.color;
       }
       if (b.app_domain !== undefined) next.app_domain = normalizeDomain(b.app_domain);
@@ -231,17 +232,18 @@ export const agencyModule: Module = {
     /** New client: sub-account, optionally from a snapshot, optionally with its own login. */
     router.post('/api/agency/clients', 'admin', (ctx) => {
       const b = ctx.body ?? {};
-      const name = str(b.name, 'Firmenname', { required: true, max: 120 });
-      const tz = str(b.timezone, 'Zeitzone') || 'Europe/Berlin';
-      if (!isValidTz(tz)) throw bad('Unbekannte Zeitzone');
+      const name = str(b.name, "Company name", { required: true, max: 120 });
+      const tz = str(b.timezone, "Time zone") || 'Europe/Berlin';
+      if (!isValidTz(tz)) throw bad("Unknown time zone");
+      if (b.country_code !== undefined && !isCountryRegion(b.country_code)) throw bad('Unknown country or region');
       const snap = b.snapshot_id ? db.get('SELECT * FROM snapshots WHERE id = ?', b.snapshot_id) : undefined;
-      if (b.snapshot_id && !snap) throw bad('Snapshot nicht gefunden');
+      if (b.snapshot_id && !snap) throw bad("Snapshot not found");
       const login = b.user?.email ? b.user : undefined;
       if (login) {
-        if (db.get('SELECT id FROM users WHERE email = ?', String(login.email).trim().toLowerCase())) throw bad('E-Mail für den Login ist schon vergeben');
-        if (String(login.password ?? '').length < 8) throw bad('Passwort braucht mindestens 8 Zeichen');
+        if (db.get('SELECT id FROM users WHERE email = ?', String(login.email).trim().toLowerCase())) throw bad("The sign-in email is already taken");
+        if (String(login.password ?? '').length < 8) throw bad("The password needs at least 8 characters");
       }
-      const loc = createLocation(db, name, tz, { email: b.email, phone: b.phone, website: b.website, address: b.address });
+      const loc = createLocation(db, name, tz, { email: b.email, phone: b.phone, website: b.website, address: b.address, country_code: b.country_code ?? 'DE' });
       let created;
       if (snap) {
         const data = validateSnapshot(JSON.parse(snap.data));
@@ -265,10 +267,10 @@ export const agencyModule: Module = {
     };
     router.get('/api/snapshots', 'admin', () => db.all('SELECT * FROM snapshots ORDER BY created_at DESC').map(out));
     router.post('/api/snapshots', 'admin', (ctx) => {
-      const locId = str(ctx.body.location_id, 'Sub-Account', { required: true });
+      const locId = str(ctx.body.location_id, "Sub-account", { required: true });
       const loc = app.location(locId);
-      if (!loc) throw notFound('Sub-Account nicht gefunden');
-      const row = { id: id(), name: str(ctx.body.name, 'Name') || `${loc.name} (${new Date().toLocaleDateString('de-DE')})`, description: str(ctx.body.description, 'Beschreibung', { max: 2000 }), source_location_id: locId, data: JSON.stringify(ctx.body.include_knowledge ? exportSnapshot(app, locId) : withoutKnowledge(exportSnapshot(app, locId))), created_at: now() };
+      if (!loc) throw notFound("Sub-account not found");
+      const row = { id: id(), name: str(ctx.body.name, 'Name') || `${loc.name} (${new Date().toLocaleDateString('en-GB')})`, description: str(ctx.body.description, "Description", { max: 2000 }), source_location_id: locId, data: JSON.stringify(ctx.body.include_knowledge ? exportSnapshot(app, locId) : withoutKnowledge(exportSnapshot(app, locId))), created_at: now() };
       db.insert('snapshots', row);
       return out(row);
     });
@@ -279,7 +281,7 @@ export const agencyModule: Module = {
       } catch (e) {
         throw bad((e as Error).message);
       }
-      const row = { id: id(), name: str(ctx.body.name, 'Name') || 'Importierter Snapshot', description: str(ctx.body.description, 'Beschreibung', { max: 2000 }), source_location_id: null, data: JSON.stringify(data), created_at: now() };
+      const row = { id: id(), name: str(ctx.body.name, 'Name') || 'Importierter Snapshot', description: str(ctx.body.description, "Description", { max: 2000 }), source_location_id: null, data: JSON.stringify(data), created_at: now() };
       db.insert('snapshots', row);
       return out(row);
     });
@@ -295,10 +297,10 @@ export const agencyModule: Module = {
     router.post('/api/snapshots/:id/apply', 'admin', async (ctx) => {
       const s = db.get('SELECT * FROM snapshots WHERE id = ?', ctx.params.id);
       if (!s) throw notFound();
-      const locId = str(ctx.body.location_id, 'Sub-Account', { required: true });
-      if (!app.location(locId)) throw notFound('Sub-Account nicht gefunden');
+      const locId = str(ctx.body.location_id, "Sub-account", { required: true });
+      if (!app.location(locId)) throw notFound("Sub-account not found");
       const data = validateSnapshot(JSON.parse(s.data));
-      const language = str(ctx.body.translate_to, 'Sprache', { max: 40 });
+      const language = str(ctx.body.translate_to, "Language", { max: 40 });
       let translated = 0;
       if (language) {
         try {
@@ -318,10 +320,10 @@ export const agencyModule: Module = {
     router.post('/api/funnels/:id/copy', 'location', (ctx) => {
       const f = db.get('SELECT id FROM funnels WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
       if (!f) throw notFound();
-      const target = str(ctx.body.location_id, 'Ziel-Sub-Account') || ctx.locationId;
+      const target = str(ctx.body.location_id, "Target sub-account") || ctx.locationId;
       const u = ctx.user;
-      if (!app.location(target)) throw notFound('Sub-Account nicht gefunden');
-      if (ctx.viaApiKey ? target !== ctx.locationId : u && u.role !== 'admin' && !u.locations.includes(target)) throw new HttpError(403, 'Kein Zugriff auf den Ziel-Sub-Account');
+      if (!app.location(target)) throw notFound("Sub-account not found");
+      if (ctx.viaApiKey ? target !== ctx.locationId : u && u.role !== 'admin' && !u.locations.includes(target)) throw new HttpError(403, "No access to the target sub-account");
       return applySnapshot(app, target, exportSnapshot(app, ctx.locationId, { funnelIds: [f.id] }));
     });
 
@@ -333,7 +335,7 @@ export const agencyModule: Module = {
       const appDomain = getBranding(app).app_domain;
       if (appDomain) list.push({ domain: appDomain, kind: 'app' });
       for (const l of db.all(`SELECT id, name, json_extract(settings, '$.branding.app_domain') AS d FROM locations WHERE COALESCE(json_extract(settings, '$.branding.app_domain'), '') != ''`))
-        list.push({ domain: l.d, kind: 'app', location_id: l.id, name: `${l.name} (Kunden-Login)` });
+        list.push({ domain: l.d, kind: 'app', location_id: l.id, name: `${l.name} (client login)` });
       return list;
     };
     // Other modules (tls-ask: Caddy on-demand certificates) read the same list.
@@ -366,7 +368,7 @@ export const agencyModule: Module = {
     const agentAuth = (ctx: { req: { headers: Record<string, any> } }) => {
       const want = process.env.PGHL_AGENT_TOKEN;
       const got = String(ctx.req.headers['x-agent-token'] ?? '');
-      if (!want || got.length !== want.length || !timingSafeEqual(Buffer.from(got), Buffer.from(want))) throw new HttpError(404, 'Nicht gefunden');
+      if (!want || got.length !== want.length || !timingSafeEqual(Buffer.from(got), Buffer.from(want))) throw new HttpError(404, "Not found");
     };
     router.get('/api/agent/domains', 'public', (ctx) => {
       agentAuth(ctx);
@@ -383,7 +385,7 @@ export const agencyModule: Module = {
            ON CONFLICT(domain) DO UPDATE SET status = excluded.status, message = excluded.message, checked_at = excluded.checked_at, updated_at = excluded.updated_at`,
           d,
           status,
-          str(ctx.body.message, 'Meldung', { max: 2000 }),
+          str(ctx.body.message, 'Message', { max: 2000 }),
           now(),
           now(),
         );

@@ -140,7 +140,7 @@ export function catalog(app: App, locationId: string, o: { publishedOnly?: boole
 /** One line of a cart → what the quote needs; the variant must be one of the product's (and is required when it has some). */
 export function quoteProduct(p: CatalogProduct, articleId?: string | null): QuoteProduct {
   const v = p.variants.length ? p.variants.find((x) => x.article_id === articleId) : undefined;
-  if (p.variants.length && !v) throw bad(`Bitte eine Variante von „${p.name}“ wählen`);
+  if (p.variants.length && !v) throw bad(`Please choose a variant of “${p.name}”`);
   const stock = v ? v.stock : p.stock;
   return {
     product_id: p.id,

@@ -51,7 +51,7 @@ describe('model and blank files', () => {
   it('names files with their extension, without paths or control characters', () => {
     expect(cleanName('Angebot Müller', 'docx')).toBe('Angebot Müller.docx');
     expect(cleanName('../../etc/passwd', 'xlsx')).toBe('-..-etc-passwd.xlsx');
-    expect(cleanName('', 'xlsx')).toBe('Neue Tabelle.xlsx');
+    expect(cleanName('', 'xlsx')).toBe('New spreadsheet.xlsx');
     expect(cleanName('Bericht.PDF', 'pdf')).toBe('Bericht.pdf');
     expect(kindOf('application/pdf', 'x')).toBe('pdf');
     expect(kindOf('', 'Folien.pptx')).toBe('pptx');
@@ -60,17 +60,17 @@ describe('model and blank files', () => {
 
   it('refuses engine commands that name files, folders or addresses, or open/save by themselves', () => {
     expect(cleanCommands([{ command: 'insert.text', params: { text: 'Hallo' } }], 'docx')).toEqual([{ command: 'insert.text', params: { text: 'Hallo' } }]);
-    expect(() => cleanCommands([{ command: 'insert.picture', params: { path: '/etc/passwd' } }], 'docx')).toThrow(/„path“ ist nicht erlaubt/);
-    expect(() => cleanCommands([{ command: 'x.y', params: { nested: [{ imageUrl: 'http://x' }] } }], 'docx')).toThrow(/nicht erlaubt/);
-    expect(() => cleanCommands([{ command: 'file.save', params: {} }], 'docx')).toThrow(/übernimmt HyperLevel/);
-    expect(() => cleanCommands([{ command: 'doc_save', params: {} }], 'pdf')).toThrow(/übernimmt HyperLevel/);
+    expect(() => cleanCommands([{ command: 'insert.picture', params: { path: '/etc/passwd' } }], 'docx')).toThrow(/parameter “path” is not allowed/);
+    expect(() => cleanCommands([{ command: 'x.y', params: { nested: [{ imageUrl: 'http://x' }] } }], 'docx')).toThrow(/not allowed/);
+    expect(() => cleanCommands([{ command: 'file.save', params: {} }], 'docx')).toThrow(/takes care of opening, saving and exporting/);
+    expect(() => cleanCommands([{ command: 'doc_save', params: {} }], 'pdf')).toThrow(/takes care of opening, saving and exporting/);
     expect(cleanCommands([{ command: 'page_rotate', params: { pages: [1], degrees: 90 } }], 'pdf')).toHaveLength(1);
-    expect(() => cleanCommands('x', 'docx')).toThrow('commands muss eine Liste sein');
+    expect(() => cleanCommands('x', 'docx')).toThrow('commands must be a list');
     expect(writesToCommands([{ range: 'a1:b2', values: [[1, 'x'], [true, null]], sheet: 'Umsatz' }])).toEqual([
       { command: 'sheet.activate', params: { sheet: 'Umsatz' } },
       { command: 'range.setValues', params: { range: 'A1:B2', values: [[1, 'x'], [true, null]] } },
     ]);
-    expect(() => writesToCommands([{ range: 'A1; rm -rf', values: [[1]] }])).toThrow(/Zellbereich/);
+    expect(() => writesToCommands([{ range: 'A1; rm -rf', values: [[1]] }])).toThrow(/range/);
   });
 
   it('makes valid blank files and reads their text without an engine', () => {
@@ -119,7 +119,7 @@ describe('files and versions', () => {
     // HTML disguised as a document, an executable, an unknown type
     const fake = await admin('POST', '/api/office/files', { name: 'boese.docx', data: Buffer.from('<html><script>alert(1)</script></html>').toString('base64') });
     expect(fake.status).toBe(400);
-    expect(fake.data.error).toContain('passt nicht');
+    expect(fake.data.error).toContain("does not match");
     expect((await admin('POST', '/api/office/files', { name: 'x.exe', data: 'TVqQAAMAAAAEAAAA' })).status).toBe(400);
     const dl = await raw(`/api/office/files/${f.id}/download`);
     expect(dl.headers.get('content-disposition')).toContain("filename*=UTF-8''Vertrag.docx");
@@ -152,14 +152,14 @@ describe('files and versions', () => {
     expect(list.map((v: any) => [v.version, v.author_name, v.author_kind, v.message])).toEqual([
       [3, 'Maria Muster', 'user', 'Meine Fassung'],
       [2, 'Chef', 'user', 'Kapitel 2'],
-      [1, 'Chef', 'user', 'Neu angelegt'],
+      [1, 'Chef', 'user', 'Created'],
     ]);
-    expect(() => t.app.db.run('UPDATE office_versions SET message = ? WHERE file_id = ?', 'manipuliert', doc.id)).toThrow(/unveränderlich/);
+    expect(() => t.app.db.run('UPDATE office_versions SET message = ? WHERE file_id = ?', 'manipulated', doc.id)).toThrow(/immutable/);
     const restored = await admin('POST', `/api/office/files/${doc.id}/versions/2/restore`);
     expect(restored.data.saved_version).toBe(4);
     const v4 = await raw(`/api/office/files/${doc.id}/raw?version=4`);
     expect(extractText('docx', Buffer.from(await v4.arrayBuffer()))).toBe('Zweite Fassung');
-    expect((await admin('GET', `/api/office/files/${doc.id}/versions`)).data[0]).toMatchObject({ version: 4, restored_from: 2, message: 'Version 2 wiederhergestellt' });
+    expect((await admin('GET', `/api/office/files/${doc.id}/versions`)).data[0]).toMatchObject({ version: 4, restored_from: 2, message: 'Restored version 2' });
     expect((await admin('POST', `/api/office/files/${doc.id}/versions/4/restore`)).status).toBe(400);
     expect((await admin('POST', `/api/office/files/${doc.id}/versions/99/restore`)).status).toBe(404);
   });
@@ -171,7 +171,7 @@ describe('files and versions', () => {
     t.api.setLocation(B);
     const foreign = (await t.api.post('/api/contacts', { first_name: 'Fremd', email: 'fremd@example.com' })).data;
     t.api.setLocation(A);
-    expect((await admin('PATCH', `/api/office/files/${doc.id}`, { contact_id: foreign.id ?? foreign.contact?.id })).data.error).toBe('Kontakt nicht gefunden');
+    expect((await admin('PATCH', `/api/office/files/${doc.id}`, { contact_id: foreign.id ?? foreign.contact?.id })).data.error).toBe("Contact not found");
     expect((await admin('POST', '/api/office/files', { kind: 'docx', name: 'x', deal_id: 'gibtsnicht' })).status).toBe(400);
     const actions = t.app.db.all<{ route: string }>(`SELECT route FROM audit_log WHERE route LIKE '% /api/office/%'`).map((x) => x.route);
     expect(actions).toEqual(expect.arrayContaining(['POST /api/office/files', 'POST /api/office/files/:id/versions/:version/restore', 'PATCH /api/office/files/:id']));
@@ -218,7 +218,7 @@ describe('edit lock and comments', () => {
     // the admin's save, lock and delete are refused while Maria holds it
     const save = await admin('POST', `/api/office/files/${f.id}/versions`, { data: blankFile('xlsx').toString('base64') });
     expect(save.status).toBe(423);
-    expect(save.data.error).toMatch(/^Maria Muster bearbeitet die Datei gerade/);
+    expect(save.data.error).toMatch(/^Maria Muster is editing this file/);
     expect(save.data.locked_by).toBe('Maria Muster');
     expect((await admin('POST', `/api/office/files/${f.id}/lock`)).status).toBe(423);
     expect((await admin('DELETE', `/api/office/files/${f.id}`)).status).toBe(423);
@@ -294,8 +294,8 @@ describe('a whole sub-account', () => {
     expect(blobs).toHaveLength(2);
 
     const out = exportTenant(t.app, { id: 'x', name: 'Drittfirma' }, [C]);
-    for (const b of blobs) expect(out.zip.includes(Buffer.from(`dateien/office-files/${b}`)), b).toBe(true);
-    expect(out.zip.includes(Buffer.from('daten/office_versions.json'))).toBe(true);
+    for (const b of blobs) expect(out.zip.includes(Buffer.from(`files/office-files/${b}`)), b).toBe(true);
+    expect(out.zip.includes(Buffer.from('data/office_versions.json'))).toBe(true);
     expect(out.zip.includes(Buffer.from(keptBlob.split('/').pop()!))).toBe(false);
 
     expect((await t.api.del(`/api/locations/${C}`)).status).toBe(200);
@@ -328,7 +328,7 @@ describe('browser editor page', () => {
     expect((await fetch(`${t.base}/office/app/docx/`)).status).toBe(401);
     const r = await raw('/office/app/docx/');
     expect(r.status).toBe(200);
-    expect(await r.text()).toContain('Editor nicht installiert');
+    expect(await r.text()).toContain('Editor not installed');
   });
 
   it('serves the upstream page with a strict CSP for WebAssembly, a nonce on every script and the bridge in front', async () => {

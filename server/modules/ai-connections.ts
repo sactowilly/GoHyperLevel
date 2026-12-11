@@ -1,5 +1,6 @@
 import type { App, Module } from '../core/app.js';
 import { HttpError, bad, notFound, str, type Ctx, type User } from '../core/http.js';
+import { errorText } from '../i18n/errors-en.js';
 import { monthStart, withDefaults } from '../services/ai-context.js';
 import { DEFAULT_MODEL as CLAUDE_DEFAULT, type Usage } from '../services/anthropic.js';
 import { chatWithTools, providerError, AgentError } from '../services/agent-llm.js';
@@ -193,9 +194,9 @@ export const aiConnectionsModule: Module = {
         /* no provider module */
       }
       const envA = (process.env.PGHL_ANTHROPIC_API_KEY ?? '').trim();
-      if (envA) out.push(base('implicit:env-anthropic', 'anthropic', 'Anthropic (Server-Schlüssel)', envA, CLAUDE_DEFAULT, null));
+      if (envA) out.push(base('implicit:env-anthropic', 'anthropic', 'Anthropic (server key)', envA, CLAUDE_DEFAULT, null));
       const envO = (process.env.PGHL_OPENAI_API_KEY ?? '').trim();
-      if (envO) out.push(base('implicit:env-openai', 'openai', 'OpenAI (Server-Schlüssel)', envO, OPENAI_DEFAULT, null));
+      if (envO) out.push(base('implicit:env-openai', 'openai', 'OpenAI (server key)', envO, OPENAI_DEFAULT, null));
       return out;
     };
 
@@ -387,7 +388,7 @@ export const aiConnectionsModule: Module = {
         const row = db.get('SELECT * FROM ai_connections WHERE id = ?', connectionId);
         return row ? fromRow(row) : undefined;
       })();
-      if (!raw) throw notFound('Verbindung nicht gefunden');
+      if (!raw) throw notFound("Connection not found");
       const preset = presetById(raw.provider);
       const suggestions = [...new Set(Object.values(preset?.models ?? {}).flat())];
       const fallback = { models: suggestions, details: [] as ModelInfo[], total: suggestions.length };
@@ -407,7 +408,7 @@ export const aiConnectionsModule: Module = {
         modelCache.set(raw.id, all);
         return { ...shaped(list.length ? all : fallback, opts.q ?? ''), live: list.length > 0, cached: false, free_text: true as const };
       } catch (e) {
-        return { ...shaped(fallback, opts.q ?? ''), live: false, cached: false, free_text: true as const, error: (e as Error).message };
+        return { ...shaped(fallback, opts.q ?? ''), live: false, cached: false, free_text: true as const, error: errorText((e as Error).message) };
       }
     };
 
@@ -455,7 +456,7 @@ export const aiConnectionsModule: Module = {
     const clean = (b: any, user: User, cur?: any) => {
       const provider: string = cur?.provider ?? String(b.provider ?? '');
       const preset = presetById(provider);
-      if (!preset) throw bad('Unbekannter Anbieter');
+      if (!preset) throw bad("Unknown provider");
       const prevOpts: ConnectionOptions = cur ? json(cur.options, {}) : {};
       const o: ConnectionOptions = { ...prevOpts };
       const ob = b.options ?? {};
@@ -465,66 +466,66 @@ export const aiConnectionsModule: Module = {
         if (ob[k] === null || ob[k] === '') delete o[k];
         else {
           const v = Number(ob[k]);
-          if (!Number.isFinite(v) || v < 0 || v > 1000) throw bad('Preis je Million Tokens: 0–1000 US-Dollar');
+          if (!Number.isFinite(v) || v < 0 || v > 1000) throw bad("Price per million tokens: 0–1000 US dollars");
           o[k] = v;
         }
       }
       if (ob.template !== undefined) {
         if (ob.template === null || ob.template === '') delete o.template;
         else {
-          if (provider !== 'custom_http') throw bad('Eine HTTP-Vorlage gibt es nur für „Benutzerdefiniert (HTTP)“.');
+          if (provider !== 'custom_http') throw bad("An HTTP template only exists for “Custom (HTTP)”.");
           let t: unknown = ob.template;
           if (typeof t === 'string') {
             try {
               t = JSON.parse(t);
             } catch {
-              throw bad('HTTP-Vorlage: kein gültiges JSON.');
+              throw bad("HTTP template: not valid JSON.");
             }
           }
-          if (!t || typeof t !== 'object' || Array.isArray(t)) throw bad('HTTP-Vorlage als JSON-Objekt {"url": "…", "body": "…"}');
+          if (!t || typeof t !== 'object' || Array.isArray(t)) throw bad("HTTP template as a JSON object {\"url\": \"…\", \"body\": \"…\"}");
           const tpl = t as Record<string, unknown>;
-          if (typeof tpl.url !== 'string' || !tpl.url.trim() || tpl.url.length > 500) throw bad('HTTP-Vorlage: „url“ fehlt.');
-          if (JSON.stringify(tpl).length > 16_000) throw bad('HTTP-Vorlage: höchstens 16 KB.');
+          if (typeof tpl.url !== 'string' || !tpl.url.trim() || tpl.url.length > 500) throw bad("HTTP template: “url” is missing.");
+          if (JSON.stringify(tpl).length > 16_000) throw bad("HTTP template: at most 16 KB.");
           o.template = tpl;
         }
       }
       if (ob.allow_private !== undefined) {
-        if (ob.allow_private && user.role !== 'admin') throw new HttpError(403, 'Lokale Netze darf nur ein Agentur-Admin freigeben.');
+        if (ob.allow_private && user.role !== 'admin') throw new HttpError(403, "Only an agency admin can allow local networks.");
         o.allow_private = !!ob.allow_private;
       }
       const label = b.label !== undefined ? str(b.label, 'Name', { max: 80 }) : (cur?.label ?? '');
       let baseUrl: string = cur?.base_url ?? '';
-      if (b.base_url !== undefined) baseUrl = str(b.base_url, 'Adresse', { max: 300 }).replace(/\/+$/, '');
+      if (b.base_url !== undefined) baseUrl = str(b.base_url, "Address", { max: 300 }).replace(/\/+$/, '');
       if (preset.customUrl) {
         if (!baseUrl) baseUrl = preset.baseUrl;
-        if (!baseUrl) throw bad(provider === 'azure' ? 'Bitte die Adresse der Azure-Ressource eintragen (https://<name>.openai.azure.com).' : 'Bitte die Adresse des Servers eintragen (z. B. https://…/v1).');
+        if (!baseUrl) throw bad(provider === 'azure' ? "Please enter the address of the Azure resource (https://<name>.openai.azure.com)." : "Please enter the server address (e.g. https://…/v1).");
         // Cloudflare and Alibaba presets carry a {placeholder} the person has to replace with an account or workspace id.
-        if (/[{}]|%7[Bb]|%7[Dd]/.test(baseUrl)) throw bad('Die Adresse enthält noch einen Platzhalter in {geschweiften Klammern} – bitte durch deine Konto- bzw. Workspace-ID ersetzen.');
+        if (/[{}]|%7[Bb]|%7[Dd]/.test(baseUrl)) throw bad("The address still contains a placeholder in {curly brackets}; please replace it with your account or workspace ID.");
         const problem = checkBaseUrl(baseUrl, !!o.allow_private);
         if (problem) throw bad(problem);
-      } else if (baseUrl && baseUrl !== preset.baseUrl) throw bad(`Für ${preset.label} ist die Adresse fest.`);
+      } else if (baseUrl && baseUrl !== preset.baseUrl) throw bad(`The address for ${preset.label} is fixed.`);
       else baseUrl = '';
       let authStyle: AuthStyle = cur?.auth_style ?? preset.auth;
       if (b.auth_style !== undefined) {
-        if (!AUTH_STYLES.includes(b.auth_style)) throw bad('Anmeldung: bearer, x-api-key, key, header, query oder none');
+        if (!AUTH_STYLES.includes(b.auth_style)) throw bad("Sign-in: bearer, x-api-key, key, header, query or none");
         authStyle = b.auth_style;
       }
-      if (authStyle === 'query' && preset.wire !== 'http') throw bad('Schlüssel in der Adresse (query) geht nur bei Bild-, Video- und Audio-Anbietern.');
+      if (authStyle === 'query' && preset.wire !== 'http') throw bad("A key in the address (query) only works for image, video and audio providers.");
       let authHeader: string = cur?.auth_header ?? '';
       if (b.auth_header !== undefined) authHeader = str(b.auth_header, 'Header', { max: 64 });
-      if (authStyle === 'header' && !(authHeader || preset.authHeader)) throw bad('Bitte den Namen des Headers für den Schlüssel angeben.');
-      if (authStyle === 'query' && !authHeader) throw bad('Bitte den Namen des URL-Parameters für den Schlüssel angeben (z. B. key).');
-      if (authHeader && (authStyle === 'query' ? !/^[A-Za-z0-9_.-]{1,64}$/.test(authHeader) : !headerAllowed(authHeader))) throw bad(authStyle === 'query' ? 'Ungültiger Parameter-Name.' : 'Ungültiger Header-Name.');
+      if (authStyle === 'header' && !(authHeader || preset.authHeader)) throw bad("Please give the name of the header for the key.");
+      if (authStyle === 'query' && !authHeader) throw bad("Please give the name of the URL parameter for the key (e.g. key).");
+      if (authHeader && (authStyle === 'query' ? !/^[A-Za-z0-9_.-]{1,64}$/.test(authHeader) : !headerAllowed(authHeader))) throw bad(authStyle === 'query' ? "Invalid parameter name." : "Invalid header name.");
       let extra: string | null = cur?.extra_headers ?? null;
       if (b.extra_headers !== undefined) {
         if (b.extra_headers === null) extra = null;
         else {
-          if (typeof b.extra_headers !== 'object' || Array.isArray(b.extra_headers)) throw bad('Zusätzliche Header als {"Name": "Wert"}');
+          if (typeof b.extra_headers !== 'object' || Array.isArray(b.extra_headers)) throw bad("Additional headers as {\"Name\": \"Value\"}");
           const entries = Object.entries(b.extra_headers as Record<string, unknown>).slice(0, 10);
           const prev = json<Record<string, string>>(open(cur?.extra_headers) || null, {});
           const out: Record<string, string> = {};
           for (const [k, v] of entries) {
-            if (!headerAllowed(k)) throw bad(`Header „${k}“ ist nicht erlaubt.`);
+            if (!headerAllowed(k)) throw bad(`Header “${k}” is not allowed.`);
             // An empty value keeps the stored one (values are never shown again).
             const val = v === '' || v === undefined ? prev[k] : String(v);
             if (val !== undefined && val !== null) out[k] = String(val).slice(0, 500);
@@ -534,44 +535,44 @@ export const aiConnectionsModule: Module = {
       }
       let caps: Capability[] = cur ? json<string[]>(cur.capabilities, []).filter(isCapability) : [...preset.capabilities];
       if (b.capabilities !== undefined) {
-        if (!Array.isArray(b.capabilities)) throw bad('Fähigkeiten als Liste');
+        if (!Array.isArray(b.capabilities)) throw bad("Capabilities as a list");
         caps = [...new Set(b.capabilities.filter(isCapability))] as Capability[];
       }
-      if (!caps.length) throw bad('Bitte mindestens eine Fähigkeit wählen.');
-      if (preset.wire === 'http' && caps.includes('text')) throw bad(`${preset.label} ist kein Text-Anbieter – für Text bitte eine OpenAI-kompatible Verbindung anlegen.`);
+      if (!caps.length) throw bad("Please choose at least one capability.");
+      if (preset.wire === 'http' && caps.includes('text')) throw bad(`${preset.label} is not a text provider; for text, please create an OpenAI-compatible connection.`);
       let mdl: Partial<Record<Capability, string>> = cur ? json(cur.models, {}) : {};
       if (b.models !== undefined) {
-        if (!b.models || typeof b.models !== 'object') throw bad('Modelle je Fähigkeit als {"text": "…"}');
+        if (!b.models || typeof b.models !== 'object') throw bad("Models per capability as {\"text\": \"…\"}");
         mdl = {};
         for (const [k, v] of Object.entries(b.models as Record<string, unknown>)) {
           if (!isCapability(k) || v === '' || v === null || v === undefined) continue;
           const m = String(v).trim();
-          if (!MODEL_RE.test(m)) throw bad(`Modell „${m.slice(0, 40)}“: bitte die Modell-ID des Anbieters (Buchstaben, Ziffern, . _ - : / @ +).`);
+          if (!MODEL_RE.test(m)) throw bad(`Model “${m.slice(0, 40)}”: please use the provider's model ID (letters, digits, . _ - : / @ +).`);
           mdl[k] = m;
         }
       }
       if (b.model !== undefined && b.model !== '') {
         const m = String(b.model).trim();
-        if (!MODEL_RE.test(m)) throw bad('Modell: bitte die Modell-ID des Anbieters.');
+        if (!MODEL_RE.test(m)) throw bad("Model: please use the provider's model ID.");
         mdl[caps.includes('text') ? 'text' : caps[0]] = m;
       }
-      if (provider === 'azure' && caps.includes('text') && !mdl.text) throw bad('Bitte den Namen des Deployments als Text-Modell eintragen.');
+      if (provider === 'azure' && caps.includes('text') && !mdl.text) throw bad("Please enter the deployment name as the text model.");
       let sealed: string | null = cur?.api_key ?? null;
       if (b.api_key === null || b.clear_key === true) sealed = null;
       else if (typeof b.api_key === 'string' && b.api_key.trim()) {
         const k = b.api_key.trim();
-        if (k.length > 1000 || /\s/.test(k)) throw bad('Der Schlüssel enthält Leerzeichen oder ist zu lang.');
-        if (provider === 'anthropic' && !/^sk-ant-/.test(k)) throw bad('Das sieht nicht nach einem Anthropic-Schlüssel aus (beginnt mit sk-ant-).');
+        if (k.length > 1000 || /\s/.test(k)) throw bad("The key contains spaces or is too long.");
+        if (provider === 'anthropic' && !/^sk-ant-/.test(k)) throw bad("That does not look like an Anthropic key (starts with sk-ant-).");
         sealed = sealSecret(app, k);
       }
-      if (preset.keyRequired && !sealed) throw bad('Bitte den API-Schlüssel eintragen.');
+      if (preset.keyRequired && !sealed) throw bad("Please enter the API key.");
       // Signing secret for provider callbacks (kie.ai): sealed, write-only; "" keeps, null clears.
       let webhook: string | null = cur?.webhook_secret ?? null;
       if (b.webhook_secret === null) webhook = null;
       else if (typeof b.webhook_secret === 'string' && b.webhook_secret.trim()) {
-        if (preset.wire !== 'http') throw bad('Ein Webhook-Geheimnis gibt es nur bei Bild-, Video- und Audio-Anbietern.');
+        if (preset.wire !== 'http') throw bad("A webhook secret only exists for image, video and audio providers.");
         const w = b.webhook_secret.trim();
-        if (w.length > 500 || /\s/.test(w)) throw bad('Das Webhook-Geheimnis enthält Leerzeichen oder ist zu lang.');
+        if (w.length > 500 || /\s/.test(w)) throw bad("The webhook secret contains spaces or is too long.");
         webhook = sealSecret(app, w);
       }
       const enabled = b.enabled !== undefined ? !!b.enabled : cur ? !!cur.enabled : true;
@@ -581,8 +582,8 @@ export const aiConnectionsModule: Module = {
     // --- routes -------------------------------------------------------------------------------------------------------------
     const editable = (ctx: Ctx) => {
       const row = db.get('SELECT * FROM ai_connections WHERE id = ?', ctx.params.id);
-      if (!row || (row.location_id && row.location_id !== ctx.locationId)) throw notFound('Verbindung nicht gefunden');
-      if (!row.location_id && ctx.user?.role !== 'admin') throw new HttpError(403, 'Agentur-Verbindungen verwaltet nur ein Admin.');
+      if (!row || (row.location_id && row.location_id !== ctx.locationId)) throw notFound("Connection not found");
+      if (!row.location_id && ctx.user?.role !== 'admin') throw new HttpError(403, "Only an admin manages agency connections.");
       return row;
     };
     const needUser = (ctx: Ctx): User => {
@@ -619,7 +620,7 @@ export const aiConnectionsModule: Module = {
     router.post('/api/ai-connections', 'location', (ctx) => {
       const u = needUser(ctx);
       const agency = ctx.body?.scope === 'agency';
-      if (agency && u.role !== 'admin') throw new HttpError(403, 'Agentur-Verbindungen verwaltet nur ein Admin.');
+      if (agency && u.role !== 'admin') throw new HttpError(403, "Only an admin manages agency connections.");
       const c = clean(ctx.body ?? {}, u);
       const row = { id: rid(), location_id: agency ? null : ctx.locationId, ...c, created_by: u.id, created_at: now(), updated_at: now() };
       db.insert('ai_connections', row);
@@ -673,22 +674,22 @@ export const aiConnectionsModule: Module = {
       const u = needUser(ctx);
       const b = ctx.body ?? {};
       const agency = b.scope === 'agency';
-      if (agency && u.role !== 'admin') throw new HttpError(403, 'Die Agentur-Zuordnung ändert nur ein Admin.');
+      if (agency && u.role !== 'admin') throw new HttpError(403, "Only an admin changes the agency assignment.");
       const scope = agency ? AGENCY : ctx.locationId;
       const data = routingOf(scope);
       const entries: [string, any][] = b.usage ? [[String(b.usage), { connection_id: b.connection_id, model: b.model, fallbacks: b.fallbacks }]] : Object.entries(b.routing ?? {});
       for (const [usage, v] of entries) {
-        if (!isUsage(usage)) throw bad(`Unbekannte Verwendung: ${usage}`);
+        if (!isUsage(usage)) throw bad(`Unknown use: ${usage}`);
         const cid = String(v?.connection_id ?? '');
         if (!cid) {
           delete data[usage];
           continue;
         }
         const c = rawFor(ctx.locationId, { all: true }).find((x) => x.id === cid && (agency ? !x.location_id : true));
-        if (!c) throw bad('Verbindung nicht gefunden');
-        if (!c.capabilities.includes(USAGES[usage].cap)) throw bad(`„${c.label || c.provider}“ kann kein ${CAPABILITY_LABELS[USAGES[usage].cap]}.`);
+        if (!c) throw bad("Connection not found");
+        if (!c.capabilities.includes(USAGES[usage].cap)) throw bad(`“${c.label || c.provider}” cannot do ${CAPABILITY_LABELS[USAGES[usage].cap]}.`);
         const model = String(v?.model ?? '').trim();
-        if (model && !MODEL_RE.test(model)) throw bad('Modell: bitte die Modell-ID des Anbieters.');
+        if (model && !MODEL_RE.test(model)) throw bad("Model: please use the provider's model ID.");
         let fallbacks: string[] = [];
         try {
           // not sent: kept while the routing stays on the same connection
@@ -716,7 +717,7 @@ export const aiConnectionsModule: Module = {
         raw = fromRow(edited ? { ...row, ...clean(b, u, row) } : row);
       } else if (b.id) {
         const c = rawFor(ctx.locationId).find((x) => x.id === b.id);
-        if (!c) throw notFound('Verbindung nicht gefunden');
+        if (!c) throw notFound("Connection not found");
         raw = c;
       } else raw = fromRow({ id: 'draft', location_id: ctx.locationId, ...clean(b, u), created_at: now() });
       const cap: Capability = isCapability(b.capability) && raw.capabilities.includes(b.capability) ? b.capability : raw.capabilities.includes('text') ? 'text' : raw.capabilities[0];
@@ -746,9 +747,9 @@ export const aiConnectionsModule: Module = {
           const res = await chatWithTools(
             {
               connection: r,
-              system: 'Du testest eine Verbindung. Rufe das Werkzeug ping auf.',
-              messages: [{ role: 'user', content: [{ type: 'text', text: 'Bitte rufe jetzt das Werkzeug ping mit ok=true auf.' }] }],
-              tools: [{ name: 'ping', description: 'Verbindungstest', inputSchema: { type: 'object', properties: { ok: { type: 'boolean' } }, required: ['ok'] } }],
+              system: 'You are testing a connection. Call the ping tool.',
+              messages: [{ role: 'user', content: [{ type: 'text', text: 'Call the ping tool now with ok=true.' }] }],
+              tools: [{ name: 'ping', description: 'Connection test', inputSchema: { type: 'object', properties: { ok: { type: 'boolean' } }, required: ['ok'] } }],
               maxTokens: 300,
               timeoutMs: 45_000,
               app: { baseUrl: app.baseUrl(), name: 'HyperLevel' },
@@ -760,22 +761,22 @@ export const aiConnectionsModule: Module = {
         }
         if ((!url || noList) && cap !== 'text') {
           out.ok = true;
-          out.message = 'Gespeichert. Dieser Anbieter hat keine Modell-Liste zum Prüfen – der Schlüssel wird beim ersten Auftrag geprüft.';
+          out.message = 'Saved. This provider does not offer a model list, so the key will be checked on the first request.';
           return out;
         }
         out.ok = true;
         out.ms = Date.now() - started;
         out.message =
           out.model_found === false
-            ? `Verbunden – aber das Modell „${r.model}“ steht nicht in der Liste des Anbieters (Freitext ist trotzdem erlaubt).`
+            ? `Connected, but model “${r.model}” is not listed by the provider. You can still enter a custom model name.`
             : out.tools === false
-              ? 'Verbunden – das Modell hat das Test-Werkzeug aber nicht benutzt. Für den KI-Agenten bitte ein Modell mit Werkzeug-Unterstützung (Tool Calling) wählen.'
-              : 'Verbindung funktioniert.';
+              ? 'Connected, but the model did not use the test tool. Choose a model with tool-calling support to use it with the AI agent.'
+              : 'Connection is working.';
         if (row) db.run('UPDATE ai_connections SET status = ?, status_message = ?, checked_at = ? WHERE id = ?', out.model_found === false || out.tools === false ? 'warning' : 'ok', out.message, now(), row.id);
         return out;
       } catch (e) {
         const msg = (e as Error).message;
-        if (row) db.run('UPDATE ai_connections SET status = ?, status_message = ?, checked_at = ? WHERE id = ?', 'error', msg.slice(0, 300), now(), row.id);
+        if (row) db.run('UPDATE ai_connections SET status = ?, status_message = ?, checked_at = ? WHERE id = ?', 'error', errorText(msg).slice(0, 300), now(), row.id);
         throw new HttpError(e instanceof AgentError ? e.status : 502, msg);
       }
     });

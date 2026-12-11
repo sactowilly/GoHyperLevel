@@ -58,13 +58,13 @@ export interface BuilderResult {
 
 /** Icon and German name of each block type (the names are message ids of the email catalog). */
 const BLOCK_META: Record<BlockType, [IconName, string]> = {
-  heading: ['heading', 'Überschrift'],
+  heading: ['heading', "Heading"],
   text: ['text', 'Text'],
-  image: ['image', 'Bild'],
+  image: ['image', "Image"],
   button: ['button', 'Button'],
-  divider: ['divider', 'Trennlinie'],
-  spacer: ['spacer', 'Abstand'],
-  social: ['social', 'Social Media'],
+  divider: ['divider', "Divider"],
+  spacer: ['spacer', "Spacer"],
+  social: ['social', "Social media"],
   video: ['video', 'Video'],
   html: ['code', 'HTML'],
   footer: ['footer', 'Footer'],
@@ -74,35 +74,35 @@ const PALETTE: BlockType[] = ['heading', 'text', 'image', 'button', 'divider', '
 /** Placeholder menu – German labels, shown through t(). */
 const MERGE_FIELDS: [string, [string, string][]][] = [
   [
-    'Kontakt',
+    "Contact",
     [
-      ['{{contact.first_name|du}}', 'Vorname (sonst „du“)'],
-      ['{{contact.first_name}}', 'Vorname'],
-      ['{{contact.last_name}}', 'Nachname'],
+      ['{{contact.first_name|du}}', "First name (else “there”)"],
+      ['{{contact.first_name}}', "First name"],
+      ['{{contact.last_name}}', "Last name"],
       ['{{contact.name}}', 'Name'],
       ['{{contact.email}}', 'E-Mail'],
-      ['{{contact.phone}}', 'Telefon'],
-      ['{{contact.company}}', 'Firma'],
-      ['{{contact.address}}', 'Adresse'],
+      ['{{contact.phone}}', "Phone"],
+      ['{{contact.company}}', "Company"],
+      ['{{contact.address}}', "Address"],
       ['{{contact.city}}', 'Ort'],
       ['{{contact.website}}', 'Website'],
     ],
   ],
   [
-    'Eigene Firma',
+    "Your company",
     [
-      ['{{location.name}}', 'Firmenname'],
-      ['{{location.address}}', 'Adresse'],
-      ['{{location.phone}}', 'Telefon'],
+      ['{{location.name}}', "Company name"],
+      ['{{location.address}}', "Address"],
+      ['{{location.phone}}', "Phone"],
       ['{{location.email}}', 'E-Mail'],
       ['{{location.website}}', 'Website'],
     ],
   ],
-  ['Sonstiges', [['{{unsubscribe_url}}', 'Abmeldelink (Adresse)']]],
+  ["Other", [['{{unsubscribe_url}}', "Unsubscribe link (URL)"]]],
 ];
 
 // i18n-ignore – sample person for previews (company and city are translated in fillSample)
-const SAMPLE_CONTACT = { first_name: 'Max', last_name: 'Mustermann', name: 'Max Mustermann', full_name: 'Max Mustermann', email: 'max@example.com', phone: '+49 151 23456789', company: 'Musterfirma', city: 'Musterstadt', custom: {} };
+const SAMPLE_CONTACT = { first_name: 'Max', last_name: 'Mustermann', name: 'Max Mustermann', full_name: 'Max Mustermann', email: 'max@example.com', phone: '+49 151 23456789', company: "Sample Ltd", city: "Sampletown", custom: {} };
 
 /** Fills merge fields with sample data for the preview (the real values come at send time). */
 function fillSample(html: string, location: Record<string, any> | undefined, escape = true): string {

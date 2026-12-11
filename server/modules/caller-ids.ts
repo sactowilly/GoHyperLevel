@@ -74,7 +74,7 @@ export const callerIdsModule: Module = {
 
     const rowOf = (loc: string, key: string) => {
       const r = db.get<CallerId>('SELECT * FROM caller_ids WHERE id = ? AND location_id = ?', key, loc);
-      if (!r) throw notFound('Nummer nicht gefunden');
+      if (!r) throw notFound("Number not found");
       return r;
     };
     const rowOut = (r: CallerId) => ({ id: r.id, number: r.number, name: r.friendly_name, status: r.status, validation_code: r.status === 'pending' ? r.validation_code : '', error: r.error, created_at: r.created_at, verified_at: r.verified_at });
@@ -101,16 +101,16 @@ export const callerIdsModule: Module = {
 
     /** Starts Twilio's verification call: the number rings and the person types the code shown here. */
     router.post('/api/caller-ids', 'location', async (ctx) => {
-      const number = normalizePhone(str(ctx.body?.number, 'Nummer', { required: true, max: 30 }));
-      if (!E164.test(number)) throw bad('Nummer im Format +49… angeben');
-      if (twilioNumbers(ctx.locationId).includes(number)) throw bad('Das ist schon eine Twilio-Nummer dieses Sub-Accounts – sie ist ohne Bestätigung nutzbar');
-      const name = str(ctx.body?.name, 'Bezeichnung', { max: 64 }) || number;
+      const number = normalizePhone(str(ctx.body?.number, "Number", { required: true, max: 30 }));
+      if (!E164.test(number)) throw bad("Enter the number in the format +44…");
+      if (twilioNumbers(ctx.locationId).includes(number)) throw bad("This is already a Twilio number of this sub-account; it can be used without verification");
+      const name = str(ctx.body?.name, "Description", { max: 64 }) || number;
       const cfg = telephonyConfig(app, ctx.locationId);
-      if (!cfg.accountSid || !cfg.token) throw bad('Twilio-Zugangsdaten fehlen (Einstellungen → Telefonie)');
+      if (!cfg.accountSid || !cfg.token) throw bad("Twilio credentials are missing (Settings → Telephony)");
       let r = db.get<CallerId>('SELECT * FROM caller_ids WHERE location_id = ? AND number = ?', ctx.locationId, number);
-      if (r?.status === 'verified') throw bad('Diese Nummer ist schon bestätigt');
+      if (r?.status === 'verified') throw bad("This number is already verified");
       if (!r) {
-        if (db.get<{ n: number }>('SELECT COUNT(*) n FROM caller_ids WHERE location_id = ?', ctx.locationId)!.n >= 20) throw bad('Höchstens 20 eigene Nummern je Sub-Account');
+        if (db.get<{ n: number }>('SELECT COUNT(*) n FROM caller_ids WHERE location_id = ?', ctx.locationId)!.n >= 20) throw bad("At most 20 own numbers per sub-account");
         db.insert('caller_ids', { id: id(), location_id: ctx.locationId, number, friendly_name: name, status: 'pending', created_at: now(), updated_at: now() });
         r = db.get<CallerId>('SELECT * FROM caller_ids WHERE location_id = ? AND number = ?', ctx.locationId, number)!;
       }
@@ -146,7 +146,7 @@ export const callerIdsModule: Module = {
 
     router.put('/api/caller-ids/default', 'location', (ctx) => {
       const n = ctx.body?.number ? normalizePhone(String(ctx.body.number)) : '';
-      if (n && !allowed(ctx.locationId).includes(n)) throw bad('Nur eine Twilio-Nummer oder eine bestätigte eigene Nummer');
+      if (n && !allowed(ctx.locationId).includes(n)) throw bad("Only a Twilio number or a verified own number");
       db.run('INSERT INTO caller_id_settings (location_id, default_number, updated_at) VALUES (?, ?, ?) ON CONFLICT(location_id) DO UPDATE SET default_number = excluded.default_number, updated_at = excluded.updated_at', ctx.locationId, n, now());
       return listOut(ctx.locationId);
     });
@@ -174,7 +174,7 @@ export const callerIdsModule: Module = {
       const p = (ctx.body ?? {}) as Record<string, string>;
       if (r && r.status !== 'verified') {
         if (String(p.VerificationStatus) === 'success') markVerified(r, /^PN[0-9a-fA-F]{32}$/.test(String(p.OutgoingCallerIdSid ?? '')) ? String(p.OutgoingCallerIdSid) : null);
-        else db.run(`UPDATE caller_ids SET status = 'failed', error = ?, updated_at = ? WHERE id = ?`, 'Bestätigung fehlgeschlagen – Code nicht oder falsch eingegeben', now(), r.id);
+        else db.run(`UPDATE caller_ids SET status = 'failed', error = ?, updated_at = ? WHERE id = ?`, 'Verification failed—the code was not entered or was incorrect.', now(), r.id);
       }
       return text(twiml(''), 'text/xml; charset=utf-8');
     });

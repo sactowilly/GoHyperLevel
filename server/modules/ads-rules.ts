@@ -96,22 +96,22 @@ export const adsRulesModule: Module = {
           if (!res.hit) continue;
           const recent = db.get('SELECT 1 FROM ads_rule_log WHERE rule_id = ? AND platform = ? AND campaign_id = ? AND created_at > ?', rule.id, c.platform, c.campaign_id, new Date(Date.now() - COOLDOWN_MS).toISOString());
           if (recent && !o.dryRun) continue;
-          const hit: RuleHit = { rule_id: rule.id, rule: rule.name, platform: c.platform, campaign_id: c.campaign_id, campaign: c.name, value: res.value, action: rule.action, result: o.dryRun ? 'würde ausgelöst' : '' };
+          const hit: RuleHit = { rule_id: rule.id, rule: rule.name, platform: c.platform, campaign_id: c.campaign_id, campaign: c.name, value: res.value, action: rule.action, result: o.dryRun ? 'Would trigger' : '' };
           if (!o.dryRun) {
             try {
               if (rule.action === 'pause') {
-                await applyStatus(app, undefined, { locationId, platform: c.platform, remoteId: c.campaign_id, status: 'paused', actor: `Regel „${rule.name}“`, why: describeRule(rule, row.currency) });
-                hit.result = 'pausiert';
-              } else hit.result = 'gemeldet';
+                await applyStatus(app, undefined, { locationId, platform: c.platform, remoteId: c.campaign_id, status: 'paused', actor: `Rule "${rule.name}"`, why: describeRule(rule, row.currency) });
+                hit.result = 'Paused';
+              } else hit.result = 'Notified';
             } catch (e) {
-              hit.result = `Fehler: ${(e as Error).message}`.slice(0, 300);
+              hit.result = `Error: ${(e as Error).message}`.slice(0, 300);
             }
             db.insert('ads_rule_log', { id: id(), location_id: locationId, rule_id: rule.id, rule_name: rule.name, platform: c.platform, campaign_id: c.campaign_id, campaign_name: c.name, value: res.value, action: rule.action, result: hit.result, created_at: now() });
             db.run('UPDATE ads_rules SET last_triggered_at = ?, times_triggered = times_triggered + 1 WHERE id = ?', now(), rule.id);
             const local = localOf(app, locationId, c.platform, c.campaign_id);
-            const summary = `Regel „${rule.name}“ hat bei „${c.name}“ ausgelöst: ${hit.result}`;
-            audit(app, undefined, 'ads.rule.trigger', summary, { locationId, entityId: rule.id, actor: `Regel „${rule.name}“` });
-            activity(app, locationId, { campaignId: local?.id, platform: c.platform, remoteId: c.campaign_id, kind: 'rule', summary, actor: `Regel „${rule.name}“`, via: 'system' });
+            const summary = `Rule “${rule.name}” triggered for “${c.name}”: ${hit.result}`;
+            audit(app, undefined, 'ads.rule.trigger', summary, { locationId, entityId: rule.id, actor: `Rule "${rule.name}"` });
+            activity(app, locationId, { campaignId: local?.id, platform: c.platform, remoteId: c.campaign_id, kind: 'rule', summary, actor: `Rule "${rule.name}"`, via: 'system' });
             app.events.emit(locationId, 'ads.rule_triggered', { ruleId: rule.id, rule: rule.name, platform: c.platform, campaignId: c.campaign_id, campaign: c.name, value: res.value, action: rule.action, result: hit.result });
           }
           hits.push(hit);
@@ -129,7 +129,7 @@ export const adsRulesModule: Module = {
 
     router.post('/api/ads/rules', 'location', (ctx) => {
       const r = cleanRule(ctx.body, bad);
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM ads_rules WHERE location_id = ?', ctx.locationId)!.n >= 50) throw bad('Höchstens 50 Regeln je Sub-Account');
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM ads_rules WHERE location_id = ?', ctx.locationId)!.n >= 50) throw bad("At most 50 rules per sub-account");
       const row = { id: id(), location_id: ctx.locationId, ...r, enabled: ctx.body?.enabled === false ? 0 : 1, created_by: ctx.user?.id ?? null, created_at: now(), updated_at: now() };
       db.insert('ads_rules', row);
       audit(app, ctx, 'ads.rule.create', `Regel „${row.name}“: ${describeRule(row)}`, { locationId: ctx.locationId, entityId: row.id });
@@ -138,14 +138,14 @@ export const adsRulesModule: Module = {
 
     router.patch('/api/ads/rules/:id', 'location', (ctx) => {
       const cur = db.get('SELECT * FROM ads_rules WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!cur) throw notFound('Regel nicht gefunden');
+      if (!cur) throw notFound("Rule not found");
       const r = cleanRule({ ...cur, ...ctx.body }, bad);
       db.run('UPDATE ads_rules SET name = ?, platform = ?, campaign_ref = ?, metric = ?, op = ?, value = ?, window_days = ?, min_spend_cents = ?, action = ?, enabled = ?, updated_at = ? WHERE id = ?', r.name, r.platform, r.campaign_ref, r.metric, r.op, r.value, r.window_days, r.min_spend_cents, r.action, ctx.body?.enabled === undefined ? cur.enabled : ctx.body.enabled ? 1 : 0, now(), cur.id);
       return outRule(db.get('SELECT * FROM ads_rules WHERE id = ?', cur.id));
     });
 
     router.delete('/api/ads/rules/:id', 'location', (ctx) => {
-      if (!db.run('DELETE FROM ads_rules WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound('Regel nicht gefunden');
+      if (!db.run('DELETE FROM ads_rules WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound("Rule not found");
       return { ok: true };
     });
 

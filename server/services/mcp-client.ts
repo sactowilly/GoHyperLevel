@@ -72,11 +72,11 @@ export interface McpSession {
 
 const netError = (e: unknown): McpError => {
   const m = (e as Error)?.message ?? '';
-  if (/internen Netz/.test(m)) return new McpError('Die Adresse liegt in einem internen Netz und ist gesperrt (nur die Agentur kann „internes Netz“ erlauben).', 'private', 400);
-  if (/zu groß/.test(m)) return new McpError(`Die Antwort des MCP-Servers ist zu groß (Limit ${Math.round(LIMITS.maxBytes / 1024 / 1024)} MB).`, 'too_large', 502);
-  if (/Zeitüberschreitung|timeout/i.test(m)) return new McpError('Der MCP-Server hat nicht rechtzeitig geantwortet.', 'timeout', 504);
-  if (/Ungültige URL|Nur http/.test(m)) return new McpError(m, 'protocol', 400);
-  return new McpError(`Der MCP-Server ist nicht erreichbar${m ? ` (${m.slice(0, 120)})` : ''}.`, 'network', 504);
+  if (/internal network/i.test(m)) return new McpError('This address is on an internal network and is blocked. Only the agency can allow internal network access.', 'private', 400);
+  if (/too large/i.test(m)) return new McpError(`The MCP server response is too large (limit ${Math.round(LIMITS.maxBytes / 1024 / 1024)} MB).`, 'too_large', 502);
+  if (/Zeitüberschreitung|timeout/i.test(m)) return new McpError('The MCP server did not respond in time.', 'timeout', 504);
+  if (/Invalid URL|Only http/i.test(m)) return new McpError(m, 'protocol', 400);
+  return new McpError(`The MCP server is unreachable${m ? ` (${m.slice(0, 120)})` : ''}.`, 'network', 504);
 };
 
 const header = (h: Record<string, unknown>, name: string) => {
@@ -135,15 +135,15 @@ const parseMessages = (raw: string, type: string): any[] => {
   try {
     m = JSON.parse(raw);
   } catch {
-    throw new McpError('Der MCP-Server hat keine gültige JSON-RPC-Antwort geschickt.', 'protocol', 502);
+    throw new McpError('The MCP server returned an invalid JSON-RPC response.', 'protocol', 502);
   }
   return Array.isArray(m) ? m : [m];
 };
 
 const rpcResult = (msgs: any[], id: number, method: string) => {
   const m = msgs.find((x) => x && x.jsonrpc === '2.0' && x.id === id && ('result' in x || 'error' in x));
-  if (!m) throw new McpError(`Der MCP-Server hat auf ${method} nicht geantwortet.`, 'protocol', 502);
-  if (m.error) throw new McpError(`MCP-Server: ${stripControl(String(m.error.message ?? 'Fehler')).slice(0, 300)}`, 'rpc', 502, { rpcCode: Number(m.error.code) || 0 });
+  if (!m) throw new McpError(`The MCP server did not respond to ${method}.`, 'protocol', 502);
+  if (m.error) throw new McpError(`MCP-Server: ${stripControl(String(m.error.message ?? "Error")).slice(0, 300)}`, 'rpc', 502, { rpcCode: Number(m.error.code) || 0 });
   return m.result;
 };
 
@@ -187,10 +187,10 @@ async function httpSession(t: McpTarget): Promise<McpSession> {
     }
     const raw = await r.text();
     if (r.status === 401 || r.status === 403) {
-      throw new McpError(r.status === 401 ? 'Der MCP-Server verlangt eine Anmeldung (Token fehlt, ist ungültig oder abgelaufen).' : 'Der MCP-Server verweigert den Zugriff (403).', 'unauthorized', 401, { httpStatus: r.status, wwwAuthenticate: header(r.headers, 'www-authenticate') });
+      throw new McpError(r.status === 401 ? 'The MCP server requires authentication (the token is missing, invalid, or expired).' : 'The MCP server denied access (403).', 'unauthorized', 401, { httpStatus: r.status, wwwAuthenticate: header(r.headers, 'www-authenticate') });
     }
     if (r.status === 202) return [];
-    if (!r.ok) throw new McpError(`Der MCP-Server antwortet ${r.status}${raw && raw.length < 300 ? `: ${stripControl(raw).slice(0, 200)}` : ''}.`, 'http', 502, { httpStatus: r.status });
+    if (!r.ok) throw new McpError(`The MCP server returned HTTP ${r.status}${raw && raw.length < 300 ? `: ${stripControl(raw).slice(0, 200)}` : ''}.`, 'http', 502, { httpStatus: r.status });
     const sid = header(r.headers, 'mcp-session-id');
     if (sid && /^[\x21-\x7e]{1,200}$/.test(sid)) sessionId = sid;
     return parseMessages(raw, header(r.headers, 'content-type'));
@@ -239,10 +239,10 @@ function openStream(url: string, headers: Record<string, string>, o: { allowPriv
   try {
     u = new URL(url);
   } catch {
-    throw new McpError('Ungültige URL', 'protocol', 400);
+    throw new McpError("Invalid URL", 'protocol', 400);
   }
-  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new McpError('Nur http(s)-Adressen', 'protocol', 400);
-  if (!o.allowPrivate && process.env.PGHL_ALLOW_PRIVATE_FETCH !== '1' && isPrivateIp(u.hostname)) throw netError(new Error('Ziel liegt in einem internen Netz und ist gesperrt'));
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new McpError("Only http(s) addresses", 'protocol', 400);
+  if (!o.allowPrivate && process.env.PGHL_ALLOW_PRIVATE_FETCH !== '1' && isPrivateIp(u.hostname)) throw netError(new Error("The target is on an internal network and is blocked"));
   let size = 0;
   let buf = '';
   let ended = false;
@@ -261,7 +261,7 @@ function openStream(url: string, headers: Record<string, string>, o: { allowPriv
         size += chunk.length;
         if (size > o.maxBytes) {
           req.destroy();
-          return end(new McpError('Der SSE-Stream des MCP-Servers ist zu groß geworden.', 'too_large'));
+          return end(new McpError('The MCP server SSE stream exceeded the size limit.', 'too_large'));
         }
         const parsed = parseSse(buf + chunk);
         buf = parsed.rest;
@@ -271,7 +271,7 @@ function openStream(url: string, headers: Record<string, string>, o: { allowPriv
       res.on('error', (e) => end(netError(e)));
     },
   );
-  req.on('timeout', () => req.destroy(new Error('Zeitüberschreitung')));
+  req.on('timeout', () => req.destroy(new Error('Request timed out')));
   req.on('error', (e) => end(netError(e)));
   req.end();
   return {
@@ -300,10 +300,10 @@ async function sseSession(t: McpTarget): Promise<McpSession> {
         try {
           next = new URL(e.data.trim(), t.url);
         } catch {
-          return onFail?.(new McpError('Der MCP-Server hat eine ungültige Endpoint-Adresse geschickt.', 'protocol'));
+          return onFail?.(new McpError('The MCP server sent an invalid endpoint address.', 'protocol'));
         }
         // The message endpoint must stay on the server's origin (no redirect of tool calls elsewhere).
-        if (next.origin !== new URL(t.url).origin) return onFail?.(new McpError('Der MCP-Server nennt einen Endpoint auf einem anderen Host – abgelehnt.', 'protocol'));
+        if (next.origin !== new URL(t.url).origin) return onFail?.(new McpError('The MCP server provided an endpoint on a different host; the request was rejected.', 'protocol'));
         endpoint = next.toString();
         onEndpoint?.(endpoint);
       } else if (e.event === 'message') {
@@ -317,19 +317,19 @@ async function sseSession(t: McpTarget): Promise<McpSession> {
       }
     },
     (err) => {
-      closed = err ?? new McpError('Der MCP-Server hat den SSE-Stream beendet.', 'network');
+      closed = err ?? new McpError('The MCP server closed the SSE stream.', 'network');
       onFail?.(closed);
       for (const w of waiters.values()) w({ jsonrpc: '2.0', error: { message: closed.message } });
     },
     (res) => {
-      if (res.statusCode === 401 || res.statusCode === 403) onFail?.(new McpError('Der MCP-Server verlangt eine Anmeldung (Token fehlt, ist ungültig oder abgelaufen).', 'unauthorized', 401, { httpStatus: res.statusCode, wwwAuthenticate: header(res.headers, 'www-authenticate') }));
-      else if ((res.statusCode ?? 0) >= 300) onFail?.(new McpError(`Der MCP-Server antwortet ${res.statusCode} auf den SSE-Aufbau.`, 'http', 502, { httpStatus: res.statusCode }));
-      else if (!String(res.headers['content-type'] ?? '').includes('text/event-stream')) onFail?.(new McpError('Der MCP-Server liefert keinen SSE-Stream.', 'protocol'));
+      if (res.statusCode === 401 || res.statusCode === 403) onFail?.(new McpError('The MCP server requires authentication (the token is missing, invalid, or expired).', 'unauthorized', 401, { httpStatus: res.statusCode, wwwAuthenticate: header(res.headers, 'www-authenticate') }));
+      else if ((res.statusCode ?? 0) >= 300) onFail?.(new McpError(`The MCP server returned HTTP ${res.statusCode} while opening the SSE stream.`, 'http', 502, { httpStatus: res.statusCode }));
+      else if (!String(res.headers['content-type'] ?? '').includes('text/event-stream')) onFail?.(new McpError('The MCP server did not provide an SSE stream.', 'protocol'));
     },
   );
   try {
     await new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new McpError('Der MCP-Server hat keinen SSE-Endpoint geschickt.', 'timeout', 504)), timeoutMs);
+      const timer = setTimeout(() => reject(new McpError('The MCP server did not provide an SSE endpoint.', 'timeout', 504)), timeoutMs);
       onEndpoint = (v) => (clearTimeout(timer), resolve(v));
       onFail = (e) => (clearTimeout(timer), reject(e));
       if (endpoint) onEndpoint(endpoint);
@@ -349,14 +349,14 @@ async function sseSession(t: McpTarget): Promise<McpSession> {
       throw netError(e);
     }
     const raw = await r.text();
-    if (r.status === 401 || r.status === 403) throw new McpError('Der MCP-Server verlangt eine Anmeldung.', 'unauthorized', 401, { httpStatus: r.status, wwwAuthenticate: header(r.headers, 'www-authenticate') });
-    if (!r.ok) throw new McpError(`Der MCP-Server antwortet ${r.status}.`, 'http', 502, { httpStatus: r.status });
+    if (r.status === 401 || r.status === 403) throw new McpError('The MCP server requires authentication.', 'unauthorized', 401, { httpStatus: r.status, wwwAuthenticate: header(r.headers, 'www-authenticate') });
+    if (!r.ok) throw new McpError(`The MCP server returned HTTP ${r.status}.`, 'http', 502, { httpStatus: r.status });
     return raw;
   };
   const request = async (method: string, params?: Record<string, unknown>) => {
     const id = nextId++;
     const answer = new Promise<any>((resolve, reject) => {
-      const timer = setTimeout(() => (waiters.delete(id), reject(new McpError(`Der MCP-Server hat auf ${method} nicht rechtzeitig geantwortet.`, 'timeout', 504))), timeoutMs);
+      const timer = setTimeout(() => (waiters.delete(id), reject(new McpError(`The MCP server did not respond to ${method} in time.`, 'timeout', 504))), timeoutMs);
       waiters.set(id, (m) => (clearTimeout(timer), waiters.delete(id), resolve(m)));
     });
     try {
@@ -428,7 +428,7 @@ export function cleanToolDefs(raw: unknown): ToolDef[] {
     if (!TOOL_NAME_RE.test(name) || seen.has(name)) continue;
     seen.add(name);
     let schema: Record<string, unknown> = t?.inputSchema && typeof t.inputSchema === 'object' && !Array.isArray(t.inputSchema) ? t.inputSchema : { type: 'object', properties: {} };
-    if (JSON.stringify(schema).length > LIMITS.schemaBytes) schema = { type: 'object', properties: {}, additionalProperties: true, description: 'Schema zu groß – Eingaben als JSON' };
+    if (JSON.stringify(schema).length > LIMITS.schemaBytes) schema = { type: 'object', properties: {}, additionalProperties: true, description: 'Schema too large; provide input as JSON' };
     if (schema.type !== 'object') schema = { ...schema, type: 'object' };
     const description = stripControl(String(t?.description ?? '')).slice(0, LIMITS.description);
     const title = stripControl(String(t?.title ?? t?.annotations?.title ?? '')).slice(0, 120);
@@ -469,7 +469,7 @@ export function cleanCallResult(r: any, max = LIMITS.resultChars): CallResult {
   const content = Array.isArray(r?.content) ? r.content.slice(0, 100) : [];
   for (const c of content) {
     if (c?.type === 'text') parts.push(String(c.text ?? ''));
-    else if (c?.type === 'image' || c?.type === 'audio') parts.push(`[${c.type === 'image' ? 'Bild' : 'Audio'} ${String(c.mimeType ?? '').slice(0, 40)} – nicht übernommen]`);
+    else if (c?.type === 'image' || c?.type === 'audio') parts.push(`[${c.type === 'image' ? "Image" : 'Audio'} ${String(c.mimeType ?? '').slice(0, 40)} – not transferred]`);
     else if (c?.type === 'resource') parts.push(typeof c.resource?.text === 'string' ? c.resource.text : `[Ressource ${String(c.resource?.uri ?? '').slice(0, 200)}]`);
     else if (c?.type === 'resource_link') parts.push(`[Link ${String(c.uri ?? '').slice(0, 300)}]`);
   }
@@ -612,14 +612,14 @@ export async function discoverOAuth(serverUrl: string, wwwAuthenticate: string |
     } catch {
       ok = false;
     }
-    if (!ok) throw new McpError('Die OAuth-Metadaten des MCP-Servers gehören zu einer anderen Adresse – abgelehnt.', 'oauth', 400);
+    if (!ok) throw new McpError('The MCP server OAuth metadata belongs to a different address; the request was rejected.', 'oauth', 400);
   }
   const issuer = String(prm?.authorization_servers?.[0] ?? su.origin).replace(/\/+$/, '');
   let iu: URL;
   try {
     iu = new URL(issuer);
   } catch {
-    throw new McpError('Ungültige Adresse des Autorisierungs-Servers.', 'oauth', 400);
+    throw new McpError('The authorization server address is invalid.', 'oauth', 400);
   }
   const ipath = iu.pathname.replace(/\/+$/, '');
   const asCandidates = ipath
@@ -634,13 +634,13 @@ export async function discoverOAuth(serverUrl: string, wwwAuthenticate: string |
     }
   }
   if (!meta) {
-    if (prm) throw new McpError('Der Autorisierungs-Server veröffentlicht keine Metadaten (/.well-known/oauth-authorization-server).', 'oauth', 502);
+  if (prm) throw new McpError('The authorization server does not publish metadata (/.well-known/oauth-authorization-server).', 'oauth', 502);
     meta = { issuer: iu.origin, authorization_endpoint: `${iu.origin}/authorize`, token_endpoint: `${iu.origin}/token`, registration_endpoint: `${iu.origin}/register` };
   }
-  if (!endpointOk(meta.authorization_endpoint, allowPrivate) || !endpointOk(meta.token_endpoint, allowPrivate)) throw new McpError('Die OAuth-Endpunkte des Servers sind keine https-Adressen.', 'oauth', 400);
+  if (!endpointOk(meta.authorization_endpoint, allowPrivate) || !endpointOk(meta.token_endpoint, allowPrivate)) throw new McpError('The server OAuth endpoints must use HTTPS.', 'oauth', 400);
   if (meta.registration_endpoint && !endpointOk(meta.registration_endpoint, allowPrivate)) delete meta.registration_endpoint;
   const methods = Array.isArray(meta.code_challenge_methods_supported) ? meta.code_challenge_methods_supported.map(String) : undefined;
-  if (methods && !methods.includes('S256')) throw new McpError('Der Autorisierungs-Server unterstützt kein PKCE mit S256 – abgelehnt.', 'oauth', 400);
+  if (methods && !methods.includes('S256')) throw new McpError('The authorization server does not support PKCE with S256; the request was rejected.', 'oauth', 400);
   const scopes = params.scope ? params.scope.split(/\s+/).filter(Boolean) : Array.isArray(prm?.scopes_supported) ? prm.scopes_supported.map(String) : [];
   return {
     resource,
@@ -666,7 +666,7 @@ export interface OAuthClient {
 
 /** RFC 7591 dynamic client registration (public client with PKCE unless the server hands out a secret). */
 export async function registerClient(as: AuthServerMeta, o: { redirectUri: string; clientName: string; scope?: string }, fetcher: HttpFetch, allowPrivate: boolean): Promise<OAuthClient> {
-  if (!as.registration_endpoint) throw new McpError('Der Server erlaubt keine automatische Registrierung – Client-ID und Secret von Hand eintragen.', 'oauth', 409);
+  if (!as.registration_endpoint) throw new McpError('The server does not allow automatic registration. Enter the client ID and secret manually.', 'oauth', 409);
   let r: SafeResponse;
   try {
     r = await fetcher(as.registration_endpoint, {
@@ -694,7 +694,7 @@ export async function registerClient(as: AuthServerMeta, o: { redirectUri: strin
   } catch {
     d = null;
   }
-  if (!r.ok || !d?.client_id) throw new McpError(`Registrierung beim Autorisierungs-Server fehlgeschlagen (${r.status})${d?.error_description ? `: ${stripControl(String(d.error_description)).slice(0, 200)}` : ''}.`, 'oauth', 502);
+  if (!r.ok || !d?.client_id) throw new McpError(`Authorization server registration failed (${r.status})${d?.error_description ? `: ${stripControl(String(d.error_description)).slice(0, 200)}` : ''}.`, 'oauth', 502);
   const secret = typeof d.client_secret === 'string' && d.client_secret ? d.client_secret : undefined;
   const method = String(d.token_endpoint_auth_method ?? (secret ? 'client_secret_basic' : 'none'));
   return { client_id: String(d.client_id), ...(secret ? { client_secret: secret } : {}), auth_method: method === 'client_secret_post' ? 'client_secret_post' : secret ? 'client_secret_basic' : 'none' };
@@ -751,7 +751,7 @@ export async function tokenRequest(as: AuthServerMeta, client: OAuthClient, para
   }
   if (!r.ok || !d?.access_token) {
     const why = String(d?.error ?? '');
-    throw new McpError(`Token-Abruf fehlgeschlagen (${r.status}${why ? ` ${stripControl(why).slice(0, 60)}` : ''})${d?.error_description ? `: ${stripControl(String(d.error_description)).slice(0, 200)}` : ''}.`, 'oauth', why === 'invalid_grant' ? 401 : 502);
+    throw new McpError(`Token request failed (${r.status}${why ? ` ${stripControl(why).slice(0, 60)}` : ''})${d?.error_description ? `: ${stripControl(String(d.error_description)).slice(0, 200)}` : ''}.`, 'oauth', why === 'invalid_grant' ? 401 : 502);
   }
   const exp = Number(d.expires_in);
   return {
@@ -768,17 +768,17 @@ export async function tokenRequest(as: AuthServerMeta, client: OAuthClient, para
 /** MCP server URL: http(s), no credentials or fragment, max 2000 characters. */
 export function cleanServerUrl(v: unknown): string {
   const s = String(v ?? '').trim();
-  if (!s || s.length > 2000) throw new Error('Adresse fehlt oder ist zu lang');
-  if (/[<>]/.test(s)) throw new Error('Die Adresse enthält noch Platzhalter wie <zone> – bitte ersetzen.');
+  if (!s || s.length > 2000) throw new Error("Address missing or too long");
+  if (/[<>]/.test(s)) throw new Error("The address still contains placeholders such as <zone>; please replace them.");
   let u: URL;
   try {
     u = new URL(s);
   } catch {
-    throw new Error('Adresse ungültig (z. B. https://mcp.example.com/mcp)');
+    throw new Error("Invalid address (e.g. https://mcp.example.com/mcp)");
   }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('Nur http(s)-Adressen');
-  if (u.username || u.password) throw new Error('Zugangsdaten gehören nicht in die Adresse – als Token eintragen');
-  if (u.hash) throw new Error('Adresse ohne #');
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error("Only http(s) addresses");
+  if (u.username || u.password) throw new Error("Credentials do not belong in the address; enter them as a token");
+  if (u.hash) throw new Error("Address without #");
   return u.toString();
 }
 

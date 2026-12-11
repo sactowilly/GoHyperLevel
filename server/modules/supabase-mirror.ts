@@ -140,7 +140,7 @@ function client(app: App, cfg: MirrorConfig) {
 /** Sends changed (or, with full=true, all) rows; a full run also deletes rows that no longer exist here. */
 export async function runMirror(app: App, opts: { full?: boolean } = {}) {
   const cfg = getConfig(app);
-  if (!cfg?.enabled || !cfg.url || !cfg.key_sealed) throw bad('Supabase-Spiegel ist nicht eingerichtet');
+  if (!cfg?.enabled || !cfg.url || !cfg.key_sealed) throw bad("The Supabase mirror is not set up");
   const sb = client(app, cfg);
   const state = getState(app);
   const started = now();
@@ -176,8 +176,8 @@ export const supabaseMirrorModule: Module = {
       const cur = getConfig(app) ?? { url: '', enabled: false };
       const next: MirrorConfig = { ...cur };
       if (ctx.body.url !== undefined) {
-        const url = str(ctx.body.url, 'Adresse', { max: 300 }).replace(/\/+$/, '');
-        if (url && !/^https:\/\/[^\s/]+/i.test(url)) throw bad('Adresse: bitte mit https:// angeben');
+        const url = str(ctx.body.url, "Address", { max: 300 }).replace(/\/+$/, '');
+        if (url && !/^https:\/\/[^\s/]+/i.test(url)) throw bad("Address: please start with https://");
         next.url = url;
       }
       if (ctx.body.service_key) next.key_sealed = sealSecret(app, str(ctx.body.service_key, 'Service-Key', { max: 2000 }));
@@ -188,7 +188,7 @@ export const supabaseMirrorModule: Module = {
         try {
           await client(app, next).call('GET', 'ghl_projects?select=id&limit=1');
         } catch (e) {
-          throw bad(`Gespeichert, aber Supabase antwortet nicht wie erwartet: ${(e as Error).message}. Wurden die Tabellen angelegt (SQL unten)?`);
+          throw bad(`Saved, but Supabase does not answer as expected: ${(e as Error).message}. Were the tables created (SQL below)?`);
         }
       }
       return view();

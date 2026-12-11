@@ -1,5 +1,5 @@
 /**
- * AI media generation (KI-Studio) – shared types for the job engine and the provider adapters.
+ * AI media generation (AI Studio) – shared types for the job engine and the provider adapters.
  * Provider keys never live here: they come from the BYOK registry (`app.services.aiConnections`,
  * owned by the agent module) at the moment a call is made and are never stored in a job.
  */
@@ -7,11 +7,11 @@
 export type Capability = 'image' | 'video' | 'audio_tts' | 'audio_music' | 'stt';
 export const CAPABILITIES: Capability[] = ['image', 'video', 'audio_tts', 'audio_music', 'stt'];
 export const CAPABILITY_LABEL: Record<Capability, string> = {
-  image: 'Bild',
+  image: "Image",
   video: 'Video',
-  audio_tts: 'Text in Sprache',
-  audio_music: 'Musik & Sound',
-  stt: 'Sprache in Text',
+  audio_tts: "Text to speech",
+  audio_music: 'Music and sound',
+  stt: 'Speech to text',
 };
 
 /** What `app.services.aiConnections.resolve()` hands out (contract with feat/agent). */
@@ -46,7 +46,7 @@ export interface AiConnectionsService {
   list(locationId: string, capability?: Capability): unknown[] | Promise<unknown[]>;
 }
 
-export const BYOK_MISSING = 'Bitte zuerst unter Einstellungen → KI-Anbieter (BYOK) einen Anbieter verbinden';
+export const BYOK_MISSING = "Please connect a provider under Settings → AI providers (BYOK) first";
 
 /** A reference file handed to a provider: a public URL plus, when we hold the bytes, where they are. */
 export interface Ref {

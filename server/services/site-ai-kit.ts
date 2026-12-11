@@ -70,7 +70,7 @@ export function estimate(app: App, locationId: string, purpose: string, userId: 
     model: { label: info.label, model: info.model, byok: info.byok },
     budget: { used_usd: b.used_usd, limit_usd: b.limit_usd, remaining_usd: b.remaining_usd },
     fits: !b.problem && usd <= b.remaining_usd,
-    problem: b.problem ?? (usd > b.remaining_usd ? `Das Monatslimit des KI-Assistenten reicht dafür voraussichtlich nicht (geschätzt ${usd.toFixed(2)} $, frei ${b.remaining_usd.toFixed(2)} $). Das Limit lässt sich unter Einstellungen → KI-Assistent erhöhen.` : null),
+    problem: b.problem ?? (usd > b.remaining_usd ? `The AI assistant's monthly limit may not be enough (estimated $${usd.toFixed(2)}, $${b.remaining_usd.toFixed(2)} remaining). You can raise the limit under Settings → AI assistant.` : null),
   };
 }
 
@@ -93,7 +93,7 @@ export async function askChecked<T>(
   o: { purpose: string; system: SystemBlock[]; user: string; maxTokens: number; timeoutMs: number; check: (raw: any) => { value?: T; errors: string[]; warnings: string[] }; what: string },
 ): Promise<Asked<T>> {
   const run = app.services.aiRun as ((i: any) => Promise<{ text: string; model: string; usage?: Usage; costMicros?: number }>) | undefined;
-  if (!run) throw new HttpError(409, 'Der KI-Assistent ist nicht verfügbar.');
+  if (!run) throw new HttpError(409, "The AI assistant is not available.");
   const info = modelInfo(app, ctx.locationId, o.purpose, ctx.user?.id);
   let user = o.user;
   let errors: string[] = [];
@@ -107,10 +107,10 @@ export async function askChecked<T>(
     cost += r.costMicros ?? info.price(u);
     model = r.model || model;
     const raw = parseAnswer(r.text ?? '');
-    const checked = raw ? o.check(raw) : { errors: ['Die Antwort war kein einzelnes JSON-Objekt. Antworte ausschließlich mit dem JSON-Objekt.'], warnings: [] };
+    const checked = raw ? o.check(raw) : { errors: ['The response was not a single JSON object. Return only the JSON object.'], warnings: [] };
     errors = checked.errors;
     if (!errors.length && checked.value !== undefined) return { value: checked.value, warnings: checked.warnings, attempts: attempt, tokens, cost_micros: Math.round(cost), model };
     user = retryText(o.user, r.text ?? '', errors);
   }
-  throw new HttpError(422, `Die KI hat nach ${ATTEMPTS} Versuchen keinen gültigen ${o.what} geliefert: ${errors.slice(0, 4).join(' · ')}`);
+  throw new HttpError(422, `After ${ATTEMPTS} attempts the AI did not return a valid ${o.what}: ${errors.slice(0, 4).join(' · ')}`);
 }

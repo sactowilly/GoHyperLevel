@@ -96,10 +96,10 @@ describe('blocking a sender', () => {
   it('workflow steps block and unblock the run\'s contact', async () => {
     const run = { id: 'r1', workflow_id: 'w1', location_id: loc, contact_id: friend.id, event: {} } as any;
     const res = await t.app.services.workflowActions.block_contact(run, { reason: 'other', note: 'für {{contact.first_name}}' }, { contact: { first_name: 'Freund' } }, {});
-    expect(res.result).toMatch(/Blockiert/);
+    expect(res.result).toMatch(/Blocked/);
     expect(t.app.db.get('SELECT reason, note, source FROM blocked_contacts WHERE contact_id = ?', friend.id)).toEqual({ reason: 'other', note: 'für Freund', source: 'workflow' });
-    expect((await t.app.services.workflowActions.unblock_contact(run, {}, {}, {})).result).toBe('Blockierung aufgehoben');
-    expect((await t.app.services.workflowActions.unblock_contact(run, {}, {}, {})).result).toBe('War nicht blockiert');
+    expect((await t.app.services.workflowActions.unblock_contact(run, {}, {}, {})).result).toBe('Unblocked');
+    expect((await t.app.services.workflowActions.unblock_contact(run, {}, {}, {})).result).toBe('Was not blocked');
     const catalog = (await t.api.get('/api/workflow-catalog')).data;
     expect(JSON.stringify(catalog)).toContain('block_contact');
   });

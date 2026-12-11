@@ -15,7 +15,7 @@ const wrap = (e: unknown) => (e instanceof StripeError ? new PayError(e.status, 
 export const stripeProvider: PayProvider = {
   id: 'stripe',
   label: 'Stripe',
-  methods: () => ['Karte', 'SEPA-Lastschrift', 'Apple Pay', 'Google Pay'],
+  methods: () => ["Card", 'SEPA-Lastschrift', 'Apple Pay', 'Google Pay'],
   ready: (app, locationId) => !!keyOf(app, locationId),
   async create(app: App, s: PaySession) {
     const base = app.baseUrl();
@@ -27,7 +27,7 @@ export const stripeProvider: PayProvider = {
         '/v1/checkout/sessions',
         {
           mode: 'payment',
-          line_items: lineItemParams([{ name: s.description.slice(0, 250) || 'Zahlung', unit_amount: s.amount_cents, quantity: 1 }], s.currency),
+          line_items: lineItemParams([{ name: s.description.slice(0, 250) || "Payment", unit_amount: s.amount_cents, quantity: 1 }], s.currency),
           ...(s.meta.email ? { customer_email: s.meta.email } : {}),
           client_reference_id: s.id,
           success_url: `${base}/pay/${s.id}/return?session_id={CHECKOUT_SESSION_ID}`,
@@ -51,7 +51,7 @@ export const stripeProvider: PayProvider = {
     }
   },
   async refund(app: App, s: PaySession, amountCents: number) {
-    if (!s.capture_ref) throw new PayError(409, 'Zu dieser Stripe-Zahlung fehlt die Zahlungsreferenz – bitte im Stripe-Dashboard erstatten');
+    if (!s.capture_ref) throw new PayError(409, 'This Stripe payment has no capture reference. Issue the refund in the Stripe dashboard.');
     try {
       const r = await stripeRequest(keyOf(app, s.location_id), 'POST', '/v1/refunds', { payment_intent: s.capture_ref, amount: amountCents, metadata: { location_id: s.location_id, pay_session: s.id } }, { idempotencyKey: `pay-refund-${s.id}-${s.refunded_cents}-${amountCents}` });
       return { id: String(r?.id ?? '') };

@@ -125,7 +125,7 @@ class WidgetShotsTest {
     @Test fun states() {
         shot(InboxWidget(), 4, 2, "20-state-signed-out", auth = AuthStatus.SIGNED_OUT)
         shot(CockpitWidget(), 2, 2, "20-state-expired", auth = AuthStatus.EXPIRED)
-        shot(TasksWidget(), 4, 2, "20-state-error", state = { Loaded(null, null, "Keine Verbindung zum Server") })
+        shot(TasksWidget(), 4, 2, "20-state-error", state = { Loaded(null, null, "No connection to the server") })
         shot(CallsWidget(), 3, 2, "20-state-loading", state = { Loaded(null, null, null) })
     }
 }

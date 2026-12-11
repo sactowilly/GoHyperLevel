@@ -41,18 +41,18 @@ const inLoc = async <T>(loc: string, fn: () => Promise<T>): Promise<T> => {
 const lastUser = () => calls.at(-1)!.body.messages.at(-1).content as string;
 const systemText = (i = -1) => (calls.at(i)!.body.system as any[]).map((s) => s.text).join('\n');
 
-const PLAN = { site_name: 'Malerbetrieb Meier', style: 'handwerk', summary: 'Landingpage für Angebotsanfragen', pages: [{ slug: 'start', name: 'Start', purpose: 'Anfragen einsammeln', sections: ['hero', 'benefits', 'faq', 'form'] }, { slug: 'danke', name: 'Danke', purpose: 'Bestätigung', sections: ['thanks'] }] };
+const PLAN = { site_name: 'Meier Painting Co', style: 'handwerk', summary: 'Landing page for quote requests', pages: [{ slug: 'start', name: 'Home', purpose: 'Collect quote requests', sections: ['hero', 'benefits', 'faq', 'form'] }, { slug: 'danke', name: 'Thank you', purpose: 'Confirm the request', sections: ['thanks'] }] };
 const START = {
   slug: 'start',
-  seo: { title: 'Malerbetrieb Meier – Innenanstrich in Köln', description: 'Kostenloses Angebot anfordern.' },
+  seo: { title: 'Meier Painting Co – Interior painting in Cologne', description: 'Request a free quote.' },
   sections: [
-    { name: 'Hero', style: 'soft', layout: '7-5', columns: [[{ type: 'hero', heading: 'Frische Wände in Köln', subheading: 'Innenanstrich vom Meisterbetrieb.', button_text: 'Angebot anfordern', button_url: '#formular', align: 'left' }], [{ type: 'features', items: [{ icon: '🖌️', title: 'Sauber', text: 'Wir decken alles ab.' }, { icon: '⏱️', title: 'Pünktlich', text: 'Fester Termin.' }] }]] },
-    { name: 'FAQ', style: 'plain', layout: '1', columns: [[{ type: 'faq', heading: 'Häufige Fragen', items: [{ q: 'Was kostet es?', a: '[Preis] je m² – wir machen dir ein Angebot.' }, { q: 'Wie lange dauert es?', a: 'Meist ein bis zwei Tage.' }] }]] },
-    { name: 'Kontakt', anchor: 'formular', layout: '1', columns: [[{ type: 'heading', text: 'Jetzt Angebot anfordern', level: 2 }, { type: 'form', heading: 'Deine Anfrage' }]] },
+    { name: 'Hero', style: 'soft', layout: '7-5', columns: [[{ type: 'hero', heading: 'Freshly painted walls in Cologne', subheading: 'Interior painting by a trusted local team.', button_text: 'Request a quote', button_url: '#formular', align: 'left' }], [{ type: 'features', items: [{ icon: '🖌️', title: 'Clean work', text: 'We protect your home.' }, { icon: '⏱️', title: 'On time', text: 'We agree on a clear schedule.' }] }]] },
+    { name: 'FAQ', style: 'plain', layout: '1', columns: [[{ type: 'faq', heading: 'Frequently asked questions', items: [{ q: 'How much does it cost?', a: 'Pricing depends on scope. Request a quote.' }, { q: 'How long does it take?', a: 'Most projects take one to two days.' }] }]] },
+    { name: 'Contact', anchor: 'formular', layout: '1', columns: [[{ type: 'heading', text: 'Request a quote', level: 2 }, { type: 'form', heading: 'Your request' }]] },
   ],
 };
-const DANKE = { slug: 'danke', seo: { title: 'Danke' }, sections: [{ name: 'Danke', layout: '1', columns: [[{ type: 'heading', text: 'Danke für deine Anfrage!', level: 1 }, { type: 'button', text: 'Zur Startseite', url: 'page:start' }]] }] };
-const PAGES = { pages: [START, DANKE], notes: ['Formularfelder prüfen'] };
+const DANKE = { slug: 'danke', seo: { title: 'Thank you' }, sections: [{ name: 'Thank you', layout: '1', columns: [[{ type: 'heading', text: 'Thank you for your request!', level: 1 }, { type: 'button', text: 'Back to home', url: 'page:start' }]] }] };
+const PAGES = { pages: [START, DANKE], notes: ['Check the form fields'] };
 
 beforeAll(async () => {
   retry.ms = 1;
@@ -90,34 +90,34 @@ describe('block schema', () => {
     const less = new Set([...registry].filter((x) => x !== 'pricing'));
     expect(blockCatalogText(less)).not.toContain('- pricing');
     expect(blockCatalogText(registry)).toMatch(/- hero · Hero – .*heading\*:text≤110/);
-    expect(checkBlock({ type: 'pricing', items: [{ name: 'A', price: '1 €' }] }, env({ registry: less }), 'X').errors[0]).toContain('unbekannter Block-Typ „pricing“');
+    expect(checkBlock({ type: 'pricing', items: [{ name: 'A', price: '1 €' }] }, env({ registry: less }), 'X').errors[0]).toContain('unknown block type “pricing”');
   });
 
   it('checks fields, lengths, links and account ids – and names every problem', () => {
     const ok = checkBlock({ type: 'hero', heading: 'Hallo', button_text: 'Los', button_url: 'page:danke', foo: 1 }, env(), 'B1');
     expect(ok.errors).toEqual([]);
-    expect(ok.warnings[0]).toContain('unbekannte Felder entfernt: foo');
+    expect(ok.warnings[0]).toContain('unknown fields removed: foo');
     expect(ok.block).toMatchObject({ type: 'hero', heading: 'Hallo', button_url: 'page:danke' });
     expect(ok.block).not.toHaveProperty('foo');
     const bad = checkBlock({ type: 'hero', subheading: 'x'.repeat(400), button_url: 'javascript:alert(1)' }, env(), 'B2').errors;
-    expect(bad.join('\n')).toMatch(/„heading“ fehlt/);
-    expect(bad.join('\n')).toMatch(/400 Zeichen lang, höchstens 320/);
-    expect(bad.join('\n')).toMatch(/kein erlaubter Link/);
-    expect(checkBlock({ type: 'button', text: 'x', url: 'page:preise' }, env(), 'B3').errors[0]).toContain('die es im Plan nicht gibt');
-    expect(checkBlock({ type: 'form', form_id: 'erfunden' }, env(), 'B4').errors[0]).toContain('gibt es in diesem Sub-Account nicht');
+    expect(bad.join('\n')).toMatch(/“heading” is required/);
+    expect(bad.join('\n')).toMatch(/400 characters long; maximum is 320/);
+    expect(bad.join('\n')).toMatch(/is not an allowed link/);
+    expect(checkBlock({ type: 'button', text: 'x', url: 'page:preise' }, env(), 'B3').errors[0]).toContain('which is not in the plan');
+    expect(checkBlock({ type: 'form', form_id: 'erfunden' }, env(), 'B4').errors[0]).toContain('does not exist in this sub-account');
     expect(checkBlock({ type: 'form', form_id: 'form1' }, env(), 'B5').errors).toEqual([]);
     expect(checkBlock({ type: 'calendar', calendar_slug: 'beratung' }, env(), 'B6').errors).toEqual([]);
-    expect(checkBlock({ type: 'text', text: '<script>x</script>' }, env(), 'B7').errors[0]).toContain('enthält HTML');
-    expect(checkBlock({ type: 'faq', items: [{ q: 'nur eine', a: 'x' }] }, env(), 'B8').errors[0]).toContain('erlaubt 2–10');
-    expect(checkBlock({ type: 'heading', text: 'x', level: 4 }, env(), 'B9').errors[0]).toContain('1 oder 2 oder 3');
-    expect(checkBlock({ type: 'image', src: 'https://x.de/a.png' }, env(), 'B10').errors[0]).toContain('unbekannter Block-Typ');
+    expect(checkBlock({ type: 'text', text: '<script>x</script>' }, env(), 'B7').errors[0]).toContain('contains HTML');
+    expect(checkBlock({ type: 'faq', items: [{ q: 'just one', a: 'x' }] }, env(), 'B8').errors[0]).toContain('allowed 2–10');
+    expect(checkBlock({ type: 'heading', text: 'x', level: 4 }, env(), 'B9').errors[0]).toContain('must be 1 or 2 or 3');
+    expect(checkBlock({ type: 'image', src: 'https://x.de/a.png' }, env(), 'B10').errors[0]).toContain('unknown block type');
   });
 
   it('compiles the simple section format into the real layout and back; a rewrite keeps the styling', () => {
     const r = checkSection({ name: 'Hero', style: 'brand', layout: '7-5', columns: [[{ type: 'hero', heading: 'H' }], [{ type: 'text', text: 'T' }]] }, env(), 'S');
     expect(r.errors).toEqual([]);
-    expect(checkSection({ layout: '2', columns: [[{ type: 'text', text: 'x' }]] }, env(), 'S').errors[0]).toContain('hat 2 Spalte(n), geliefert wurden 1');
-    expect(checkSection({ layout: '9', columns: [[{ type: 'text', text: 'x' }]] }, env(), 'S').errors[0]).toContain('unbekannt');
+    expect(checkSection({ layout: '2', columns: [[{ type: 'text', text: 'x' }]] }, env(), 'S').errors[0]).toContain('requires 2 column(s), received 1');
+    expect(checkSection({ layout: '9', columns: [[{ type: 'text', text: 'x' }]] }, env(), 'S').errors[0]).toContain('unknown layout');
     const sec = compileSection(r.section!);
     expect(sec).toMatchObject({ type: 'section', name: 'Hero', bg: 'token:brand', pad_y: 88 });
     expect(sec.rows[0].cols.map((c: any) => c.span)).toEqual([7, 5]);
@@ -142,9 +142,9 @@ describe('plan and pages', () => {
   const brief = cleanBrief({ business: 'Malerbetrieb Meier', offer: 'Innenanstrich', page_type: 'landing' });
   it('checks the plan: page counts per type, slugs, no legal pages', () => {
     expect(checkPlan(PLAN, brief).errors).toEqual([]);
-    expect(checkPlan({ ...PLAN, pages: [...PLAN.pages, { slug: 'x', name: 'X', sections: ['hero'] }] }, brief).errors[0]).toContain('3 Seiten');
-    expect(checkPlan({ ...PLAN, pages: [PLAN.pages[0], { slug: 'impressum', name: 'Impressum', sections: ['text'] }] }, brief).errors[0]).toContain('Rechtsseite');
-    expect(checkPlan({ ...PLAN, pages: [{ slug: 'Start Seite', name: 'S', sections: ['hero'] }] }, brief).errors[0]).toContain('nur Kleinbuchstaben');
+    expect(checkPlan({ ...PLAN, pages: [...PLAN.pages, { slug: 'x', name: 'X', sections: ['hero'] }] }, brief).errors[0]).toContain('3 pages');
+    expect(checkPlan({ ...PLAN, pages: [PLAN.pages[0], { slug: 'impressum', name: 'Imprint', sections: ['text'] }] }, brief).errors[0]).toContain('legal page');
+    expect(checkPlan({ ...PLAN, pages: [{ slug: 'Start Seite', name: 'S', sections: ['hero'] }] }, brief).errors[0]).toContain('use lowercase letters');
     const unknownStyle = checkPlan({ ...PLAN, style: 'barock' }, brief);
     expect(unknownStyle.plan!.style).toBe('leadmagnet');
     expect(unknownStyle.warnings[0]).toContain('barock');
@@ -156,9 +156,9 @@ describe('plan and pages', () => {
     expect(ok.errors).toEqual([]);
     expect(ok.pages!.map((p) => p.slug)).toEqual(['start', 'danke']);
     expect(ok.pages![0].blocks.find((b) => b.anchor === 'formular')).toBeTruthy();
-    expect(checkPages({ pages: [START] }, PLAN as Plan, e).errors).toContain('Seite „danke“ fehlt');
+    expect(checkPages({ pages: [START] }, PLAN as Plan, e).errors).toContain('Page “danke” is missing');
     const twoH1 = { pages: [START, { ...DANKE, sections: [{ layout: '1', columns: [[{ type: 'heading', text: 'A', level: 1 }, { type: 'heading', text: 'B', level: 1 }]] }] }] };
-    expect(checkPages(twoH1, PLAN as Plan, e).errors[0]).toContain('2 H1-Überschriften');
+    expect(checkPages(twoH1, PLAN as Plan, e).errors[0]).toContain('found 2 H1 headings');
   });
 
   it('diffs a page section by section', () => {
@@ -167,7 +167,7 @@ describe('plan and pages', () => {
     const after = [{ ...before[0], name: 'Hero neu', rows: [{ ...before[0].rows[0], cols: [{ ...before[0].rows[0].cols[0], blocks: [{ ...before[0].rows[0].cols[0].blocks[0], heading: 'Anders' }] }, before[0].rows[0].cols[1]] }] }, before[1]];
     const d = diffPage(before, after);
     expect(d.counts).toEqual({ new: 0, changed: 1, removed: 1, same: 1 });
-    expect(d.sections.find((s) => s.change === 'removed')!.name).toBe('Kontakt');
+    expect(d.sections.find((s) => s.change === 'removed')!.name).toBe('Contact');
   });
 
   it('estimates more for more pages', () => {
@@ -184,7 +184,7 @@ describe('generating a site', () => {
   it('says what is missing while the AI is off, and changes nothing', async () => {
     const s = (await t.api.get('/api/site-ai/status')).data;
     expect(s.ready).toBe(false);
-    expect(s.reason).toContain('aus');
+    expect(s.reason).toContain('off');
     expect(s.options.page_types).toEqual(['landing', 'funnel', 'website']);
     expect(s.commands.map((c: any) => c.id)).toEqual(expect.arrayContaining(['shorter', 'faq', 'du']));
     const r = await t.api.post('/api/site-ai/generate', { brief: { business: 'Malerbetrieb Meier', offer: 'Innenanstrich in Köln' } });
@@ -207,33 +207,37 @@ describe('generating a site', () => {
 
   it('plans, writes the pages, retries with the errors and stores the run', async () => {
     const broken = { pages: [{ ...START, sections: [{ name: 'Hero', layout: '1', columns: [[{ type: 'hero', heading: 'X', button_url: 'page:preise' }, { type: 'image', src: 'https://x.de/a.png' }]] }] }, DANKE] };
-    queue = [JSON.stringify(PLAN), `Hier ist die Seite:\n${JSON.stringify(broken)}`, '```json\n' + JSON.stringify(PAGES) + '\n```'];
+    queue = [JSON.stringify(PLAN), `Here is the page:\n${JSON.stringify(broken)}`, '```json\n' + JSON.stringify(PAGES) + '\n```'];
     const r = await t.api.post('/api/site-ai/generate', { brief: { business: 'Malerbetrieb Meier, Köln', offer: 'Innenanstrich', audience: 'Eigentümer', tone: 'freundlich', language: 'de', page_type: 'landing', goal: 'leads' } });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
-    expect(r.data).toMatchObject({ mode: 'site', attempts: 3, plan: { site_name: 'Malerbetrieb Meier', style: 'handwerk' } });
+    expect(r.data).toMatchObject({ mode: 'site', attempts: 3, plan: { site_name: 'Meier Painting Co', style: 'handwerk' } });
     expect(r.data.pages.map((p: any) => p.slug)).toEqual(['start', 'danke']);
-    expect(r.data.pages[0].sections).toEqual(['Hero', 'FAQ', 'Kontakt']);
-    expect(r.data.notes.join(' ')).toContain('Formular');
+    expect(r.data.pages[0].sections).toEqual(['Hero', 'FAQ', 'Contact']);
+    expect(r.data.notes.join(' ')).toContain('form fields');
     expect(r.data.cost_usd).toBeGreaterThan(0);
     expect(calls).toHaveLength(3);
     // stage 1 gets the brief and the designs, stage 2 the catalogue (only registry blocks), the plan and the account
-    expect(systemText(0)).toContain('SEITENPLAN');
-    expect(systemText(0)).toContain('handwerk = Handwerksbetrieb');
+    expect(systemText(0)).toContain('TASK: Create only the page plan first.');
+    expect(systemText(0)).toContain('Write all generated content in English');
+    expect(systemText(0)).toContain('regardless of the brief language');
+    expect(systemText(0)).toContain('handwerk = Trades business');
     expect(systemText(1)).toContain('- faq · FAQ');
     expect(systemText(1)).not.toContain('- image');
-    expect(systemText(1)).toContain('Formulare (form_id): keine vorhanden');
-    expect(calls[1].body.messages[0].content).toContain('1. start „Start“');
-    expect(calls[1].body.messages[0].content).toContain('Sprich Besucher mit „du“ an');
+    expect(systemText(1)).toContain('Forms (form_id): none configured');
+    expect(systemText(1)).toContain('ACCOUNT (these are the only valid IDs)');
+    expect(systemText(1)).not.toContain('KONTO (nur diese IDs gibt es)');
+    expect(calls[1].body.messages[0].content).toContain('1. start “Home”');
+    expect(calls[1].body.messages[0].content).toContain('Use a warm, informal tone');
     // the retry names the problems
-    expect(lastUser()).toContain('DEINE LETZTE ANTWORT WAR NICHT GÜLTIG');
-    expect(lastUser()).toContain('die es im Plan nicht gibt');
-    expect(lastUser()).toContain('unbekannter Block-Typ „image“');
+    expect(lastUser()).toContain('YOUR PREVIOUS RESPONSE WAS INVALID');
+    expect(lastUser()).toContain('which is not in the plan');
+    expect(lastUser()).toContain('unknown block type “image”');
     // logged under its own purpose
     const usage = (await t.api.get('/api/ai/usage')).data;
     expect(usage.purposes.site_builder).toBe('Funnel & Website AI');
     expect(usage.recent.filter((x: any) => x.purpose === 'site_builder')).toHaveLength(3);
     const runs = (await t.api.get('/api/site-ai/runs')).data;
-    expect(runs[0]).toMatchObject({ id: r.data.run_id, mode: 'site', status: 'ok', name: 'Malerbetrieb Meier' });
+    expect(runs[0]).toMatchObject({ id: r.data.run_id, mode: 'site', status: 'ok', name: 'Meier Painting Co' });
   });
 
   it('gives up after three failed attempts without storing anything', async () => {
@@ -241,7 +245,7 @@ describe('generating a site', () => {
     queue = [JSON.stringify(PLAN), '{"pages": []}', 'kein json', '{"pages": [{"slug": "start"}]}'];
     const r = await t.api.post('/api/site-ai/generate', { brief: { business: 'Malerbetrieb Meier', offer: 'Innenanstrich', page_type: 'landing' } });
     expect(r.status).toBe(422);
-    expect(r.data.error).toContain('nach 3 Versuchen');
+    expect(r.data.error).toContain('After 3 attempts');
     expect((await t.api.get('/api/site-ai/runs')).data.length).toBe(before);
   });
 
@@ -251,8 +255,8 @@ describe('generating a site', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-security-policy')).toContain('sandbox');
     const h = await res.text();
-    expect(h).toContain('Frische Wände in Köln');
-    expect(h).toContain('Vorschau – hier erscheint dein Formular.');
+    expect(h).toContain('Freshly painted walls in Cologne');
+    expect(h).toContain('Preview — your form will appear here.');
     expect(h).toContain('id="formular"');
   });
 
@@ -262,7 +266,7 @@ describe('generating a site', () => {
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data).toMatchObject({ draft: true, wiring: { form_created: true } });
     expect(r.data.pages.map((p: any) => p.slug)).toEqual(['start', 'danke', 'impressum', 'datenschutz']);
-    expect(r.data.notes.join(' ')).toContain('Firmendaten');
+    expect(r.data.notes.join(' ')).toContain('business details');
     expect((await t.api.post(`/api/site-ai/runs/${run.id}/apply`, {})).status).toBe(409);
     const f = (await t.api.get(`/api/funnels/${r.data.funnel_id}`)).data;
     expect(f.kind).toBe('funnel');
@@ -287,14 +291,14 @@ describe('generating a site', () => {
     expect((await t.api.post(`/api/site-ai/drafts/${f.id}/publish`, {})).status).toBe(409);
     const live = await t.api.raw(`/p/${f.slug}`);
     expect(live.status).toBe(200);
-    expect(await live.text()).toContain('Frische Wände in Köln');
+    expect(await live.text()).toContain('Freshly painted walls in Cologne');
   });
 
   it('respects the monthly limit before asking', async () => {
     await t.api.put('/api/ai/settings', { monthly_limit_usd: 0.01 });
     const r = await t.api.post('/api/site-ai/generate', { brief: { business: 'Malerbetrieb Meier', offer: 'Innenanstrich', page_type: 'website' } });
     expect(r.status).toBe(409);
-    expect(r.data.error).toMatch(/Monatslimit/);
+    expect(r.data.error).toMatch(/Monthly limit/);
     expect(calls).toHaveLength(0);
     await t.api.put('/api/ai/settings', { monthly_limit_usd: 20 });
   });
@@ -311,11 +315,11 @@ describe('the builder panel: page and section commands with restore points', () 
   });
 
   it('writes an empty page from a prompt, proposes it with a diff and applies it into the editor after a restore point', async () => {
-    queue = [JSON.stringify({ sections: START.sections, summary: 'Landingpage geschrieben' })];
+    queue = [JSON.stringify({ sections: START.sections, summary: 'Landing page written' })];
     const r = await t.api.post('/api/site-ai/page', { page_id: pageId, prompt: 'Landingpage für Innenanstrich in Köln', brief: { address: 'du', language: 'de' }, current_blocks: [] });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data.diff.counts).toMatchObject({ new: 3 });
-    expect(lastUser()).toContain('SEITE: start');
+    expect(lastUser()).toContain('PAGE: start');
     // nothing saved yet
     expect((await t.api.get(`/api/funnels/${funnelId}`)).data.pages[0].blocks[0].type).toBe('hero');
     const editorState = [{ id: 'old1', type: 'hero', heading: 'Überschrift' }];
@@ -325,9 +329,9 @@ describe('the builder panel: page and section commands with restore points', () 
     expect(ap.data.restore_point_id).toBeTruthy();
     blocks = ap.data.blocks;
     // still not saved: the editor shows it as unsaved changes
-    expect((await t.api.get(`/api/funnels/${funnelId}`)).data.pages[0].blocks[0].heading).toBe('Überschrift');
+    expect((await t.api.get(`/api/funnels/${funnelId}`)).data.pages[0].blocks[0].heading).toBe("Heading");
     const points = (await t.api.get(`/api/site-ai/restore-points?page_id=${pageId}`)).data;
-    expect(points[0]).toMatchObject({ id: ap.data.restore_point_id, blocks_count: 1, label: 'Vor KI-Seitenentwurf' });
+    expect(points[0]).toMatchObject({ id: ap.data.restore_point_id, blocks_count: 1, label: 'Before AI page draft' });
     const back = (await t.api.post(`/api/site-ai/restore-points/${ap.data.restore_point_id}/restore`, {})).data;
     expect(back.blocks[0]).toMatchObject({ id: 'old1', heading: 'Überschrift' });
     await t.api.patch(`/api/funnel-pages/${pageId}`, { blocks });
@@ -358,7 +362,7 @@ describe('the builder panel: page and section commands with restore points', () 
     const back = (await t.api.post(`/api/site-ai/restore-points/${ap.restore_point_id}/restore`, { save: true })).data;
     expect(back.saved).toBe(true);
     const saved = (await t.api.get(`/api/funnels/${funnelId}`)).data.pages[0].blocks;
-    expect(JSON.stringify(saved)).toContain('Häufige Fragen');
+    expect(JSON.stringify(saved)).toContain('Frequently asked questions');
     blocks = saved;
   });
 
@@ -369,7 +373,7 @@ describe('the builder panel: page and section commands with restore points', () 
     const r = await t.api.post('/api/site-ai/section', { page_id: pageId, section_id: hero.id, command: 'faq', current_blocks: blocks });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data.attempts).toBe(2);
-    expect(lastUser()).toContain('Abschnitt „erfunden“ gibt es auf der Seite nicht');
+    expect(lastUser()).toContain('section “erfunden” does not exist on the page');
     expect(r.data.blocks[0]).toEqual(hero);
     expect(r.data.blocks[1]).toMatchObject({ type: 'section', name: 'FAQ', bg: 'token:surface' });
     expect(r.data.diff.counts).toMatchObject({ new: 1 });
@@ -377,7 +381,7 @@ describe('the builder panel: page and section commands with restore points', () 
     queue = [JSON.stringify({ sections: [{ id: hero.id, keep: true }, { name: 'Hero 2', layout: '1', columns: [[{ type: 'hero', heading: 'Noch ein Hero' }]] }] }), JSON.stringify({ sections: [{ id: hero.id, keep: true }] })];
     const r2 = await t.api.post('/api/site-ai/section', { page_id: pageId, section_id: hero.id, prompt: 'Füge einen zweiten Hero hinzu', current_blocks: blocks });
     expect(r2.status).toBe(200);
-    expect(lastUser()).toContain('mehr als eine H1');
+    expect(lastUser()).toContain('more than one H1');
     // a section that is gone by the time of applying
     const ap = await t.api.post(`/api/site-ai/runs/${r.data.run_id}/apply`, { current_blocks: blocks.slice(1) });
     expect(ap.status).toBe(409);
@@ -443,7 +447,7 @@ describe('MCP tool ghl_site_generate and the HyperLevel Agent', () => {
     queue = [JSON.stringify(PLAN), JSON.stringify(PAGES)];
     const prev = await rpc('tools/call', { name: 'ghl_site_generate', arguments: { location_id: A, prompt: 'Landingpage für meinen Malerbetrieb in Köln', page_type: 'landing', goal: 'leads' } });
     const p = JSON.parse(prev.result.content[0].text);
-    expect(p).toMatchObject({ site_name: 'Malerbetrieb Meier', applied: null });
+    expect(p).toMatchObject({ site_name: 'Meier Painting Co', applied: null });
     expect(p.pages.map((x: any) => x.slug)).toEqual(['start', 'danke']);
     expect((await t.api.get('/api/funnels')).data.length).toBe(funnels0);
     queue = [JSON.stringify(PLAN), JSON.stringify(PAGES)];
@@ -458,16 +462,18 @@ describe('MCP tool ghl_site_generate and the HyperLevel Agent', () => {
 
 describe('AI writer for blog posts and e-mail text blocks', () => {
   it('writes a blog post and an e-mail text through the same service', async () => {
-    queue = [JSON.stringify({ title: 'Wände streichen im Herbst', excerpt: 'Worauf du achten solltest.', markdown: '## Warum jetzt?\n\nIm Herbst trocknet Farbe langsamer – plane [Zeitraum] ein.\n\n- Lüften\n- Abdecken' })];
+    queue = [JSON.stringify({ title: 'Painting walls in autumn', excerpt: 'What to plan before you start.', markdown: '## Why paint in autumn?\n\nPaint may dry more slowly in cool weather, so allow extra time.\n\n- Ventilate the room\n- Cover floors and furniture' })];
     const blog = await t.api.post('/api/site-ai/write', { kind: 'blog', topic: 'Wände streichen im Herbst', length: 'kurz' });
     expect(blog.status, JSON.stringify(blog.data)).toBe(200);
-    expect(blog.data).toMatchObject({ kind: 'blog', title: 'Wände streichen im Herbst' });
-    expect(blog.data.text).toContain('## Warum jetzt?');
-    expect(systemText()).toContain('Blog-Beitrag');
-    queue = [JSON.stringify({ text: 'Hallo {{contact.first_name|du}},\n\ndanke für deine Anfrage. Wir melden uns innerhalb von [Zeitraum].' })];
+    expect(blog.data).toMatchObject({ kind: 'blog', title: 'Painting walls in autumn' });
+    expect(blog.data.text).toContain('## Why paint in autumn?');
+    expect(systemText()).toContain('Write a blog post');
+    expect(systemText()).toContain('Write all page content in English');
+    queue = [JSON.stringify({ text: 'Hello {{contact.first_name|there}},\n\nThank you for your request. We will reply within [time frame].' })];
     const mail = await t.api.post('/api/site-ai/write', { kind: 'email', topic: 'Danke für die Anfrage', address: 'du' });
-    expect(mail.data.text).toContain('{{contact.first_name|du}}');
-    expect(systemText()).toContain('Textblocks einer E-Mail');
+    expect(mail.data.text).toContain('{{contact.first_name|there}}');
+    expect(systemText()).toContain('Write the text for an email text block');
+    expect(systemText()).toContain('Always write in English');
     const usage = (await t.api.get('/api/ai/usage')).data;
     expect(usage.recent[0].purpose).toBe('site_writer');
     queue = ['{"text": "<p>zu kurz</p>"}', '{"text": "<div>x</div>"}', '{}'];

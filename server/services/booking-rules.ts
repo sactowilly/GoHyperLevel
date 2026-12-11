@@ -23,28 +23,28 @@ const validDay = (s: string) => YMD.test(s) && new Date(`${s}T00:00:00Z`).toISOS
 // --- date-specific hours -------------------------------------------------------------------------
 
 function cleanWindows(input: unknown, day: string): Windows {
-  if (!Array.isArray(input)) throw bad(`Zeiten für ${day}: Liste von Zeitfenstern erwartet`);
+  if (!Array.isArray(input)) throw bad(`Times for ${day}: a list of time slots expected`);
   const out: Windows = [];
   for (const w of input) {
-    if (!Array.isArray(w) || !HM.test(String(w[0])) || !HM.test(String(w[1])) || String(w[0]) >= String(w[1])) throw bad(`Zeitfenster am ${day}: „von“ muss vor „bis“ liegen (HH:MM)`);
+    if (!Array.isArray(w) || !HM.test(String(w[0])) || !HM.test(String(w[1])) || String(w[0]) >= String(w[1])) throw bad(`Time slot on ${day}: “from” must be before “to” (HH:MM)`);
     out.push([String(w[0]), String(w[1])]);
   }
   out.sort((a, b) => a[0].localeCompare(b[0]));
-  for (let i = 1; i < out.length; i++) if (out[i][0] < out[i - 1][1]) throw bad(`Zeitfenster am ${day} überschneiden sich`);
+  for (let i = 1; i < out.length; i++) if (out[i][0] < out[i - 1][1]) throw bad(`Time slots on ${day} overlap`);
   return out;
 }
 
 /** Day → windows. An empty list closes the day (holiday); windows replace the weekly hours of that day (extra hours). Past days are dropped. */
 export function cleanOverrides(input: unknown, today: string): DateOverrides {
   if (input === null || input === undefined || input === '') return {};
-  if (typeof input !== 'object' || Array.isArray(input)) throw bad('Abweichende Tage: Objekt {Datum: Zeitfenster} erwartet');
+  if (typeof input !== 'object' || Array.isArray(input)) throw bad("Exception days: an object {date: time slots} expected");
   const out: DateOverrides = {};
   for (const [day, windows] of Object.entries(input as Record<string, unknown>)) {
-    if (!validDay(day)) throw bad(`Abweichender Tag „${day}“: Datum als JJJJ-MM-TT angeben`);
+    if (!validDay(day)) throw bad(`Exception day “${day}”: give the date as YYYY-MM-DD`);
     if (day < today) continue;
     out[day] = cleanWindows(windows, day);
   }
-  if (Object.keys(out).length > MAX_OVERRIDES) throw bad(`Höchstens ${MAX_OVERRIDES} abweichende Tage`);
+  if (Object.keys(out).length > MAX_OVERRIDES) throw bad(`At most ${MAX_OVERRIDES} exception days`);
   return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
 }
 
@@ -60,7 +60,7 @@ export function windowsFor(cal: { availability: Partial<Record<string, Windows>>
 export function cleanLimit(v: unknown, what: string): number {
   if (v === null || v === undefined || v === '') return 0;
   const n = Number(v);
-  if (!Number.isFinite(n) || n < 0) throw bad(`${what}: Zahl ab 0 angeben (0 = unbegrenzt)`);
+  if (!Number.isFinite(n) || n < 0) throw bad(`${what}: give a number from 0 (0 = unlimited)`);
   return Math.min(MAX_LIMIT, Math.round(n));
 }
 
@@ -118,58 +118,58 @@ export interface AfterMessage {
   enabled_at: string | null;
 }
 
-export const DEFAULT_SMS_REMINDER = 'Erinnerung: {{calendar.name}} am {{appointment.start_text}}. Absagen/verschieben: {{appointment.manage_url}} – {{location.name}}';
+export const DEFAULT_SMS_REMINDER = 'Reminder: {{calendar.name}} on {{appointment.start_text}}. Cancel or reschedule: {{appointment.manage_url}} – {{location.name}}';
 export const DEFAULT_FOLLOWUP = {
-  subject: 'Danke für den Termin: {{calendar.name}}',
-  body: 'Hallo {{contact.first_name|du}},\n\nvielen Dank für unseren Termin „{{calendar.name}}“ am {{appointment.start_text}}. Wenn du Fragen hast, antworte einfach auf diese Nachricht.\n\n{{location.name}}',
-  sms_body: 'Danke für den Termin „{{calendar.name}}“ am {{appointment.start_text}}. Bei Fragen melde dich gern. {{location.name}}',
+  subject: 'Thank you for meeting with us: {{calendar.name}}',
+  body: 'Hello {{contact.first_name|}},\n\nThank you for meeting with us about “{{calendar.name}}” on {{appointment.start_text}}. If you have any questions, just reply to this message.\n\n{{location.name}}',
+  sms_body: 'Thank you for meeting with us about “{{calendar.name}}” on {{appointment.start_text}}. Get in touch if you have questions. {{location.name}}',
 };
 export const DEFAULT_NOSHOW = {
-  subject: 'Schade, wir haben dich vermisst',
-  body: 'Hallo {{contact.first_name|du}},\n\nbei deinem Termin „{{calendar.name}}“ am {{appointment.start_text}} haben wir dich leider nicht erreicht. Hier kannst du einen neuen Termin buchen: {{appointment.booking_url}}\n\n{{location.name}}',
-  sms_body: 'Wir haben dich beim Termin am {{appointment.start_text}} vermisst. Neuen Termin buchen: {{appointment.booking_url}} – {{location.name}}',
+  subject: 'Sorry we missed you',
+  body: 'Hello {{contact.first_name|}},\n\nWe were unable to reach you for your “{{calendar.name}}” appointment on {{appointment.start_text}}. You can book a new time here: {{appointment.booking_url}}\n\n{{location.name}}',
+  sms_body: 'We missed you at your appointment on {{appointment.start_text}}. Book a new time: {{appointment.booking_url}} – {{location.name}}',
 };
 
 const bool = (v: unknown) => v === true || v === 'true' || v === 1;
 const text = (v: unknown, what: string, max: number) => {
   const s = String(v ?? '').trim();
-  if (s.length > max) throw bad(`${what} ist zu lang`);
+  if (s.length > max) throw bad(`${what} is too long`);
   return s;
 };
 const hoursOf = (v: unknown, min: number, max: number, what: string) => {
   const n = Number(v);
-  if (!Number.isFinite(n) || n < min || n > max) throw bad(`${what}: zwischen ${min} und ${max} Stunden`);
+  if (!Number.isFinite(n) || n < min || n > max) throw bad(`${what}: between ${min} and ${max} hours`);
   return Math.round(n * 100) / 100;
 };
 
 export function cleanReminders(input: unknown): Reminder[] {
-  if (!Array.isArray(input)) throw bad('Erinnerungen: Liste erwartet');
-  if (input.length > MAX_REMINDERS) throw bad(`Höchstens ${MAX_REMINDERS} Erinnerungen`);
+  if (!Array.isArray(input)) throw bad("Reminders: a list expected");
+  if (input.length > MAX_REMINDERS) throw bad(`At most ${MAX_REMINDERS} reminders`);
   const out: Reminder[] = [];
   for (const r of input) {
-    const hours = hoursOf(r?.hours, 0.25, 720, 'Erinnerung');
+    const hours = hoursOf(r?.hours, 0.25, 720, "Reminder");
     const email = bool(r?.email);
     const sms = bool(r?.sms);
-    if (!email && !sms) throw bad(`Erinnerung ${hours} Std. vorher braucht E-Mail oder SMS`);
-    if (out.some((x) => x.hours === hours)) throw bad(`Zwei Erinnerungen ${hours} Std. vorher – bitte nur eine`);
-    out.push({ id: `h${String(hours).replace('.', '_')}`, hours, email, sms, subject: text(r?.subject, 'Betreff', 300), body: text(r?.body, 'Text', 5000), sms_body: text(r?.sms_body, 'SMS-Text', 480) });
+    if (!email && !sms) throw bad(`Reminder ${hours} hrs before needs email or SMS`);
+    if (out.some((x) => x.hours === hours)) throw bad(`Two reminders ${hours} hrs before; please only one`);
+    out.push({ id: `h${String(hours).replace('.', '_')}`, hours, email, sms, subject: text(r?.subject, "Subject", 300), body: text(r?.body, 'Text', 5000), sms_body: text(r?.sms_body, 'SMS-Text', 480) });
   }
   return out.sort((a, b) => b.hours - a.hours);
 }
 
 export function cleanAfter(input: unknown, prev: Partial<AfterMessage> | undefined, kind: 'followup' | 'noshow', at: string): AfterMessage {
   const b = (input ?? {}) as Record<string, unknown>;
-  const label = kind === 'followup' ? 'Nachfassen' : 'Nicht erschienen';
+  const label = kind === 'followup' ? "Follow-up" : "No-show";
   const enabled = bool(b.enabled);
   const email = b.email === undefined ? true : bool(b.email);
   const sms = bool(b.sms);
-  if (enabled && !email && !sms) throw bad(`${label}: E-Mail oder SMS wählen`);
+  if (enabled && !email && !sms) throw bad(`${label}: choose email or SMS`);
   return {
     enabled,
     hours: kind === 'followup' ? hoursOf(b.hours ?? 2, 0, 720, label) : 0,
     email,
     sms,
-    subject: text(b.subject, 'Betreff', 300),
+    subject: text(b.subject, "Subject", 300),
     body: text(b.body, 'Text', 5000),
     sms_body: text(b.sms_body, 'SMS-Text', 480),
     // Switching on starts the clock; switching off and on again restarts it.
@@ -183,8 +183,8 @@ export function cleanAfter(input: unknown, prev: Partial<AfterMessage> | undefin
  */
 export function normalizeBookingSettings(next: Record<string, any>, prev: Record<string, any>, today: string, at = new Date().toISOString()): Record<string, any> {
   const out = { ...next };
-  if ('limit_day' in next) out.limit_day = cleanLimit(next.limit_day, 'Limit pro Tag');
-  if ('limit_week' in next) out.limit_week = cleanLimit(next.limit_week, 'Limit pro Woche');
+  if ('limit_day' in next) out.limit_day = cleanLimit(next.limit_day, 'Daily limit');
+  if ('limit_week' in next) out.limit_week = cleanLimit(next.limit_week, 'Weekly limit');
   if ('date_overrides' in next) out.date_overrides = cleanOverrides(next.date_overrides, today);
   if ('reminder_sms_body' in next) out.reminder_sms_body = text(next.reminder_sms_body, 'SMS-Text', 480);
   if ('reminders' in next) {

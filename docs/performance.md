@@ -78,7 +78,7 @@ Reading it:
 - **Exports** (`.csv`) are streamed in pages of 1 000 rows with a pause between pages, so they no longer stall
   other requests; their own latency is what it is.
 - Event loop: the p99 of the lag during these runs, 50 parallel clients included, is 70–130 ms (shown under
-  *Agentur → System*); before, two background jobs alone blocked the loop for about 200 ms every tick (company
+  *Agency → System*); before, two background jobs alone blocked the loop for about 200 ms every tick (company
   catch-up 130 ms, health scores 60–90 ms).
 
 Cost of the speed: the 26 new indexes add about 28 % to the file size (168 → 216 MB for this data set) and about
@@ -120,7 +120,7 @@ per table (`server/services/location-stats.ts`).
 (company catch-up, health scores) work in slices of about 40 ms (`sliceTimer`) and no longer scan the whole
 contact table every tick; the daily backup (`VACUUM INTO`, 0.6 s for 170 MB) runs in a worker thread.
 
-**Visibility.** *Agentur → System* and `GET /api/admin/metrics` (admin only): event-loop lag, memory, slowest
+**Visibility.** *Agency → System* and `GET /api/admin/metrics` (admin only): event-loop lag, memory, slowest
 routes, slow requests, job times, SQLite settings, row counts. Slow requests (over 300 ms) are logged with the
 route pattern – never with ids, query strings or bodies; slow queries (over 50 ms, opt-in) as a normalised
 fingerprint with all literals replaced by `?`.
@@ -136,7 +136,7 @@ fingerprint with all literals replaced by `?`.
 | `PGHL_RESULT_CACHE` | on | `0` turns the read cache off |
 | `PGHL_BACKUPS`, `PGHL_BACKUP_KEEP` | on, `14` | Daily backup; each copy is as big as the database |
 
-Reading *Agentur → System*: an event-loop lag p99 above 50 ms means something blocks the process (look at the job
+Reading *Agency → System*: an event-loop lag p99 above 50 ms means something blocks the process (look at the job
 table and the slowest routes); sustained utilisation near 100 % means the machine is the limit; "Langsam" counts
 requests over the threshold per route.
 

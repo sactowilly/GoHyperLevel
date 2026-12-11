@@ -71,11 +71,11 @@ export function subtreeHeight(parentOf: ParentMap, id: string): number {
  */
 export function assertParent(parentOf: ParentMap, task: string, parent: string | null | undefined, maxDepth = MAX_DEPTH): void {
   if (!parent) return;
-  if (parent === task) throw new TreeError('self', 'Eine Aufgabe kann nicht ihre eigene Unteraufgabe sein');
-  if (!parentOf.has(parent)) throw new TreeError('unknown', 'Übergeordnete Aufgabe nicht gefunden');
-  if (ancestors(parentOf, parent).includes(task)) throw new TreeError('cycle', 'Die Aufgabe wäre ihre eigene Unteraufgabe (Zirkelbezug)');
+  if (parent === task) throw new TreeError('self', 'A task cannot be its own subtask');
+  if (!parentOf.has(parent)) throw new TreeError('unknown', "Parent task not found");
+  if (ancestors(parentOf, parent).includes(task)) throw new TreeError('cycle', 'This would make the task its own subtask (a hierarchy cycle)');
   const depth = depthOf(parentOf, parent) + 1 + subtreeHeight(parentOf, task);
-  if (depth > maxDepth) throw new TreeError('depth', `Unteraufgaben lassen sich höchstens ${maxDepth - 1} Ebenen tief verschachteln`);
+  if (depth > maxDepth) throw new TreeError('depth', `Subtasks can be nested at most ${maxDepth - 1} levels deep`);
 }
 
 /** Is `a` an ancestor or descendant of `b`? (Such tasks may not depend on each other.) */

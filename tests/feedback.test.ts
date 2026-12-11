@@ -105,21 +105,21 @@ describe('diagnostics, fingerprints and limits (pure)', () => {
 
   it('accepts only small PNG/JPEG/WebP screenshots whose bytes match', () => {
     expect(parseScreenshot(PNG).mime).toBe('image/png');
-    expect(() => parseScreenshot('data:image/svg+xml;base64,PHN2Zz4=')).toThrow(/PNG, JPG oder WebP/);
-    expect(() => parseScreenshot(`data:image/png;base64,${Buffer.from('<html><script>alert(1)</script></html>').toString('base64')}`)).toThrow(/passt nicht/);
+    expect(() => parseScreenshot('data:image/svg+xml;base64,PHN2Zz4=')).toThrow(/PNG, JPG or WebP/i);
+    expect(() => parseScreenshot(`data:image/png;base64,${Buffer.from('<html><script>alert(1)</script></html>').toString('base64')}`)).toThrow(/does not match/);
     const big = `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(3 * 1024 * 1024 + 10)]).toString('base64')}`;
-    expect(() => parseScreenshot(big)).toThrow(/größer als 3 MB/);
+    expect(() => parseScreenshot(big)).toThrow(/larger than 3 MB/);
     expect(() => parseScreenshot('kein bild')).toThrow();
   });
 
   it('maps stages to public status names and back', () => {
-    expect(publicStatus('bug', 'in_arbeit', 'open').label).toBe('In Arbeit');
-    expect(publicStatus('wish', 'bestaetigt', 'open')).toMatchObject({ board: 'planned', label: 'Geplant' });
-    expect(publicStatus('wish', 'ausgeliefert', 'closed')).toMatchObject({ board: 'done', label: 'Fertig', done: true });
+    expect(publicStatus('bug', 'in_arbeit', 'open').label).toBe('In progress');
+    expect(publicStatus('wish', 'bestaetigt', 'open')).toMatchObject({ board: 'planned', label: 'Planned' });
+    expect(publicStatus('wish', 'ausgeliefert', 'closed')).toMatchObject({ board: 'done', label: 'Done', done: true });
     expect(publicStatus('bug', 'whatever', 'resolved').key).toBe('behoben');
-    expect(stageFromInput('Geplant')).toBe('bestaetigt');
+    expect(stageFromInput('Planned')).toBe('bestaetigt');
     expect(stageFromInput('declined')).toBe('abgelehnt');
-    expect(stageFromInput('Ausgeliefert')).toBe('ausgeliefert');
+    expect(stageFromInput('Released')).toBe('ausgeliefert');
     expect(stageFromInput('quatsch')).toBeUndefined();
   });
 
@@ -158,33 +158,34 @@ describe('reporting a bug', () => {
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     adminReport = r.data;
     expect(r.data.number).toBeGreaterThan(0);
-    expect(r.data.status).toMatchObject({ key: 'neu', label: 'Neu' });
+    expect(r.data.status).toMatchObject({ key: 'neu', label: 'New' });
     const s = (await t.api.get('/api/feedback/settings')).data;
     supportLoc = s.support_location_id;
     expect(s.support_location_name).toBe('HyperLevel Support');
     expect(s.pipeline_id).toBeTruthy();
     expect(s.view_id).toBeTruthy();
-    // The ticket lives in the support sub-account, pipeline „Fehler & Wünsche“, with SLA and contact.
+    // The ticket lives in the support sub-account, in the Bugs & requests pipeline, with SLA and contact.
     const tickets = (await t.api.get(`/api/tickets?pipeline_id=${s.pipeline_id}`, { 'x-location-id': supportLoc })).data;
     expect(tickets.total).toBe(1);
     const tk = tickets.tickets[0];
-    expect(tk).toMatchObject({ category: 'Fehler', priority: 'hoch', source: 'App', status: 'Neu', contact_email: 'chef@example.com' });
+    expect(tk).toMatchObject({ category: 'Error', priority: 'hoch', source: 'App', status: 'New', contact_email: 'chef@example.com' });
     expect(tk.tags).toContain('fehlermeldung');
     expect(tk.first_response_due_at).toBeTruthy();
-    expect(tk.description).toContain('Erwartet:');
-    expect(tk.description).toContain('Agentur-Admin');
+    expect(tk.description).toContain('Expected:');
+    expect(tk.description).toContain('Reported by');
+    expect(tk.description).toContain('Agency admin');
     const meta = (await t.api.get('/api/tickets/meta', { 'x-location-id': supportLoc })).data;
-    expect(meta.pipelines.map((p: any) => p.name)).toEqual(['Support', 'Fehler & Wünsche']);
-    expect(meta.pipelines[1].stages.map((x: any) => x.name)).toEqual(['Neu', 'Bestätigt', 'In Arbeit', 'Behoben', 'Ausgeliefert', 'Abgelehnt', 'Duplikat']);
-    expect(meta.categories).toEqual(expect.arrayContaining(['Fehler', 'Verbesserungswunsch', 'Frage']));
+    expect(meta.pipelines.map((p: any) => p.name)).toEqual(['Support', 'Bugs & requests']);
+    expect(meta.pipelines[1].stages.map((x: any) => x.name)).toEqual(['New', 'Confirmed', 'In progress', 'Resolved', 'Released', 'Declined', 'Duplicate']);
+    expect(meta.categories).toEqual(expect.arrayContaining(['Error', 'Feature request', 'Question']));
     const views = (await t.api.get('/api/helpdesk/views', { 'x-location-id': supportLoc })).data;
-    expect(views.map((v: any) => v.name)).toContain('Fehler & Wünsche');
+    expect(views.map((v: any) => v.name)).toContain('Bugs & requests');
   });
 
   it('keeps sanitised diagnostics and the screenshot for the triage panel', async () => {
     const d = (await t.api.get(`/api/feedback/admin/items/${adminReport.id}`)).data;
     expect(d.diagnostics.url).toBe('https://crm.example.com/app/contacts/1?token=…');
-    expect(d.diagnostics.role).toBe('Agentur-Admin');
+    expect(d.diagnostics.role).toBe('Agency admin');
     expect(d.diagnostics.location_name).toBe('Testfirma');
     expect(d.diagnostics.server_version).toBeTruthy();
     expect(d.diagnostics.api_errors[0]).toMatchObject({ status: 500, path: '/api/contacts/1' });
@@ -192,7 +193,7 @@ describe('reporting a bug', () => {
     const img = await t.api.raw(d.files[0].url, { headers: { cookie: t.api.cookie } });
     expect(img.status).toBe(200);
     expect(img.headers.get('content-type')).toBe('image/png');
-    expect(d.reporter).toMatchObject({ name: 'Chef', role: 'Agentur-Admin' });
+    expect(d.reporter).toMatchObject({ name: 'Chef', role: 'Agency admin' });
     // By ticket id (the panel in Tickets).
     expect((await t.api.get(`/api/feedback/admin/by-ticket/${d.ticket.id}`)).data.item.id).toBe(adminReport.id);
   });
@@ -213,7 +214,7 @@ describe('reporting a bug', () => {
     const d = (await t.api.get(`/api/feedback/admin/items/${sneaky.data.id}`)).data;
     expect(d.diagnostics.location_id).toBeUndefined();
     const p = (await t.api.get(`/api/feedback/admin/items/${miaReport.id}`)).data;
-    expect(p.diagnostics).toMatchObject({ role: 'Kunden-Login (eingeschränkt)', location_name: 'Bäckerei Mia' });
+    expect(p.diagnostics).toMatchObject({ role: 'Limited customer login', location_name: 'Bäckerei Mia' });
     expect(p.ticket.priority).toBe('dringend');
   });
 
@@ -236,7 +237,7 @@ describe('reporting a bug', () => {
     expect((await t.api.post('/api/feedback/reports', { category: 'bug', what: '' })).status).toBe(400);
     const svg = await t.api.post('/api/feedback/reports', { category: 'bug', what: 'Bild', screenshot: 'data:image/svg+xml;base64,PHN2Zz4=' });
     expect(svg.status).toBe(400);
-    expect(svg.data.error).toContain('PNG, JPG oder WebP');
+    expect(svg.data.error).toContain("PNG, JPG or WebP");
   });
 });
 
@@ -251,14 +252,14 @@ describe('status changes and replies', () => {
     await t.api.post(`/api/tickets/${ticketId}/notes`, { body: 'Intern: liegt am Index' });
     t.api.setLocation(homeLoc);
     await settle();
-    expect(mails.some((m) => m.to === 'mia@kunde.de' && m.subject.includes('Bestätigt'))).toBe(true);
+    expect(mails.some((m) => m.to === 'mia@kunde.de' && m.subject.includes('Confirmed'))).toBe(true);
     const miaId = t.app.db.get('SELECT id FROM users WHERE email = ?', 'mia@kunde.de')!.id;
-    expect(t.app.db.get('SELECT title FROM push_log WHERE user_id = ? AND kind = ? ORDER BY created_at DESC', miaId, 'feedback')?.title).toContain('Bestätigt');
+    expect(t.app.db.get('SELECT title FROM push_log WHERE user_id = ? AND kind = ? ORDER BY created_at DESC', miaId, 'feedback')?.title).toContain('Confirmed');
     await asMia();
     const me = (await t.api.get('/api/feedback/me')).data;
     expect(me.unread).toBeGreaterThan(0);
     const list = (await t.api.get('/api/feedback/reports')).data;
-    expect(list.find((r: any) => r.id === miaReport.id)).toMatchObject({ unread: true, status: { label: 'Bestätigt' } });
+    expect(list.find((r: any) => r.id === miaReport.id)).toMatchObject({ unread: true, status: { label: 'Confirmed' } });
     const d = (await t.api.get(`/api/feedback/reports/${miaReport.id}`)).data;
     expect(d.thread.map((e: any) => e.type)).toContain('status');
     expect(JSON.stringify(d)).not.toContain('Intern: liegt am Index');
@@ -277,14 +278,14 @@ describe('status changes and replies', () => {
     await asMia();
     const d = (await t.api.get(`/api/feedback/reports/${miaReport.id}`)).data;
     expect(d.thread.find((e: any) => e.type === 'team')).toMatchObject({ body: 'Danke, wir schauen es uns an.', author: 'Team' });
-    expect((await t.api.get('/api/feedback/notifications')).data.notifications[0].title).toContain('Antwort auf deine Meldung');
+    expect((await t.api.get('/api/feedback/notifications')).data.notifications[0].title).toContain('Reply to your report');
   });
 
   it('the reporter adds information; it lands on the ticket timeline', async () => {
     await asMia();
     const r = await t.api.post(`/api/feedback/reports/${miaReport.id}/messages`, { body: 'Passiert nur bei über 500 Kontakten', screenshot: PNG });
     expect(r.status).toBe(200);
-    expect(r.data.thread.at(-1)).toMatchObject({ type: 'user', author: 'Du' });
+    expect(r.data.thread.at(-1)).toMatchObject({ type: 'user', author: 'You' });
     expect(r.data.files).toHaveLength(1);
     await asAdmin();
     const ticketId = (await t.api.get(`/api/feedback/admin/items/${miaReport.id}`)).data.ticket.id;
@@ -299,7 +300,7 @@ describe('status changes and replies', () => {
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data.status.key).toBe('ausgeliefert');
     await settle();
-    expect(mails.some((m) => m.to === 'mia@kunde.de' && m.subject.includes('Behoben in Version 2.4.1'))).toBe(true);
+    expect(mails.some((m) => m.to === 'mia@kunde.de' && m.subject.includes('fixed in version 2.4.1'))).toBe(true);
     await asMia();
     const log = (await t.api.get('/api/feedback/changelog')).data;
     expect(log.entries[0]).toMatchObject({ version: '2.4.1', title: 'Große Kontaktlisten laden wieder schnell.' });
@@ -330,7 +331,7 @@ describe('status changes and replies', () => {
     const d = (await t.api.get(`/api/feedback/reports/${dup.id}`)).data;
     expect(d.report.status.key).toBe('duplikat');
     expect(d.report.duplicate_of.id).toBe(miaReport.id);
-    expect((await t.api.get('/api/feedback/notifications')).data.notifications[0].title).toContain('zusammengeführt');
+    expect((await t.api.get('/api/feedback/notifications')).data.notifications[0].title).toContain('merged into');
     // Fixing the original now tells Lisa as well.
     await asAdmin();
     mails.length = 0;
@@ -348,7 +349,7 @@ describe('wish list', () => {
     const r = await t.api.post('/api/feedback/wishes', { title: 'Dunkelmodus für Rechnungen', body: 'Rechnungs-PDF auch dunkel', area: 'Umsatz', location_id: kundeLoc });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     wish = r.data.wish;
-    expect(wish).toMatchObject({ votes: 1, my_vote: true, mine: true, author: 'Du', status: { board: 'idea', label: 'Idee' } });
+    expect(wish).toMatchObject({ votes: 1, my_vote: true, mine: true, author: 'You', status: { board: 'idea', label: 'Idea' } });
     await asLisa();
     wish2 = (await t.api.post('/api/feedback/wishes', { title: 'WhatsApp-Vorlagen', body: 'Vorlagen direkt im Chat', area: 'Marketing' })).data.wish;
     const list = (await t.api.get('/api/feedback/wishes')).data;
@@ -366,16 +367,16 @@ describe('wish list', () => {
     expect((await t.api.get('/api/feedback/wishes?area=Marketing')).data.map((w: any) => w.id)).toEqual([wish2.id]);
     expect((await t.api.get('/api/feedback/wishes?q=dunkel')).data.map((w: any) => w.id)).toEqual([wish.id]);
     const c = await t.api.post(`/api/feedback/wishes/${wish.id}/comments`, { body: 'Ja bitte, auch für Angebote!' });
-    expect(c.data.thread.at(-1)).toMatchObject({ author: 'Du', body: 'Ja bitte, auch für Angebote!' });
+    expect(c.data.thread.at(-1)).toMatchObject({ author: 'You', body: 'Ja bitte, auch für Angebote!' });
     await asAdmin();
     const asAgency = (await t.api.get('/api/feedback/wishes')).data.find((w: any) => w.id === wish.id);
     expect(asAgency).toMatchObject({ author: 'Mia Kunde', origin: 'Bäckerei Mia' });
     const detail = (await t.api.get(`/api/feedback/wishes/${wish.id}`)).data;
     expect(detail.thread.at(-1).author).toBe('Lisa Andere');
     await asMia();
-    expect((await t.api.get(`/api/feedback/wishes/${wish.id}`)).data.thread.at(-1).author).toBe('Nutzer');
+    expect((await t.api.get(`/api/feedback/wishes/${wish.id}`)).data.thread.at(-1).author).toBe('User');
     await settle();
-    expect((await t.api.get('/api/feedback/notifications')).data.notifications.some((n: any) => n.title.includes('Neuer Kommentar'))).toBe(true);
+    expect((await t.api.get('/api/feedback/notifications')).data.notifications.some((n: any) => n.title.includes('New comment'))).toBe(true);
   });
 
   it('a wish ticket has no resolution deadline and the board follows the stage', async () => {
@@ -383,7 +384,7 @@ describe('wish list', () => {
     const d = (await t.api.get(`/api/feedback/admin/items/${wish.id}`)).data;
     const tk = (await t.api.get(`/api/tickets/${d.ticket.id}`, { 'x-location-id': supportLoc })).data.ticket;
     expect(tk.resolution_due_at).toBeNull();
-    expect(tk.category).toBe('Verbesserungswunsch');
+    expect(tk.category).toBe('Feature request');
     expect(d.votes).toBe(2);
     expect(d.voters).toEqual(['Mia Kunde', 'Lisa Andere']);
   });
@@ -394,7 +395,7 @@ describe('wish list', () => {
     await t.api.patch(`/api/feedback/admin/items/${wish.id}`, { status: 'planned' });
     await settle();
     expect(mails.map((m) => m.to).sort()).toEqual(['lisa@andere.de', 'mia@kunde.de']);
-    expect(mails[0].subject).toContain('Geplant');
+    expect(mails[0].subject).toContain('Planned');
     // Duplicate: Lisa's wish (her vote) moves into Mia's; Lisa already voted there – no double vote.
     const d = await t.api.post(`/api/feedback/admin/items/${wish2.id}/duplicate`, { of: wish.id });
     expect(d.data.votes).toBe(2);
@@ -404,7 +405,7 @@ describe('wish list', () => {
     await asAdmin();
     mails.length = 0;
     const shipped = await t.api.patch(`/api/feedback/admin/items/${wish.id}`, { shipped_in: '2.5.0', changelog: 'Rechnungen gibt es jetzt auch dunkel.' });
-    expect(shipped.data.status).toMatchObject({ board: 'done', label: 'Fertig' });
+    expect(shipped.data.status).toMatchObject({ board: 'done', label: 'Done' });
     await settle();
     expect(mails.map((m) => m.to).sort()).toEqual(['lisa@andere.de', 'mia@kunde.de']);
     await asLisa();
@@ -513,7 +514,7 @@ describe('automatic error capture', () => {
     await t.api.post('/api/test-boom', { password: 'x' });
     const d = (await t.api.get(`/api/feedback/admin/items/${item.id}`)).data;
     expect(d.status.key).toBe('bestaetigt');
-    expect(d.notes.some((n: any) => n.body.includes('wieder auf'))).toBe(true);
+    expect(d.notes.some((n: any) => n.body.includes('The error has recurred'))).toBe(true);
   });
 });
 
@@ -529,18 +530,18 @@ describe('MCP tools', () => {
     await asMia();
     const bug = (await t.api.post('/api/feedback/reports', { category: 'bug', what: 'Kalender zeigt falsche Zeitzone', severity: 'mittel' })).data;
     const list = await call('ghl_list_bug_reports', { kind: 'bug' });
-    expect(list.find((x: any) => x.id === bug.id)).toMatchObject({ kind: 'bug', status: 'Neu', number: bug.number });
+    expect(list.find((x: any) => x.id === bug.id)).toMatchObject({ kind: 'bug', status: 'New', number: bug.number });
     const got = await call('ghl_get_bug_report', { report: `#${bug.number}` });
     expect(got).toMatchObject({ id: bug.id, title: 'Kalender zeigt falsche Zeitzone' });
-    expect(got.diagnostics.role).toBe('Kunden-Login (eingeschränkt)');
+    expect(got.diagnostics.role).toBe('Limited customer login');
     mails.length = 0;
     const upd = await call('ghl_update_bug_report', { report: bug.id, status: 'in_arbeit', reply: 'Wir haben die Ursache gefunden.' });
-    expect(upd).toMatchObject({ status: 'In Arbeit' });
+    expect(upd).toMatchObject({ status: 'In progress' });
     await settle();
-    expect(mails.some((m) => m.to === 'mia@kunde.de' && m.subject.includes('Antwort auf deine Meldung'))).toBe(true);
+    expect(mails.some((m) => m.to === 'mia@kunde.de' && m.subject.includes('Reply to your report'))).toBe(true);
     const fixed = await call('ghl_update_bug_report', { report: bug.id, fixed_in: '2.7.0', changelog: 'Kalender rechnet mit der richtigen Zeitzone.' });
-    expect(fixed).toMatchObject({ status: 'Ausgeliefert', version: '2.7.0' });
-    expect((await call('ghl_update_bug_report', { report: bug.id, status: 'quatsch' })).error).toContain('Unbekannter Status');
+    expect(fixed).toMatchObject({ status: 'Released', version: '2.7.0' });
+    expect((await call('ghl_update_bug_report', { report: bug.id, status: 'quatsch' })).error).toContain('Unknown status');
     const wishes = await call('ghl_list_wishes', { state: 'all' });
     expect(wishes.length).toBeGreaterThan(0);
     for (let i = 1; i < wishes.length; i++) expect(wishes[i - 1].votes).toBeGreaterThanOrEqual(wishes[i].votes);
@@ -613,7 +614,7 @@ describe('settings', () => {
     expect(d.ticket.location_id).toBe(homeLoc);
     expect(d.ticket.location_name).toBe('Testfirma');
     const meta = (await t.api.get('/api/tickets/meta')).data;
-    expect(meta.pipelines.map((p: any) => p.name)).toContain('Fehler & Wünsche');
+    expect(meta.pipelines.map((p: any) => p.name)).toContain('Bugs & requests');
     // Older reports stay where they are and keep working.
     await asMia();
     expect((await t.api.get(`/api/feedback/reports/${miaReport.id}`)).status).toBe(200);

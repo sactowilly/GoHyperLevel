@@ -1,7 +1,7 @@
 {
   "name": "sendMessage",
-  "label": "Nachricht senden",
-  "description": "Schickt eine E-Mail, SMS, Chat- oder WhatsApp-Nachricht.",
+  "label": "Send a message",
+  "description": "Sends an email, SMS, chat, or WhatsApp message.",
   "type": "action",
   "typeId": 4,
   "connection": "gohigh",
@@ -17,31 +17,31 @@
   "expect": [
     {
       "name": "contact_id",
-      "label": "Kontakt-ID",
+      "label": "Contact ID",
       "required": false,
-      "help": "Oder E-Mail/Telefon angeben",
+      "help": "Or provide an email or phone",
       "type": "text"
     },
     {
       "name": "email",
-      "label": "E-Mail",
+      "label": "Email",
       "required": false,
       "type": "text"
     },
     {
       "name": "phone",
-      "label": "Telefon",
+      "label": "Phone",
       "required": false,
       "type": "text"
     },
     {
       "name": "channel",
-      "label": "Kanal",
+      "label": "Channel",
       "required": false,
       "type": "select",
       "options": [
         {
-          "label": "E-Mail",
+          "label": "Email",
           "value": "email"
         },
         {
@@ -69,7 +69,7 @@
     },
     {
       "name": "subject",
-      "label": "Betreff (E-Mail)",
+      "label": "Subject (email)",
       "required": false,
       "type": "text"
     },

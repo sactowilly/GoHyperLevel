@@ -73,8 +73,8 @@ export class PushToTalk {
     try {
       this.rec = await startRecording({ maxMs: 60_000, onLimit: () => void this.finish() });
       this.set('recording');
-    } catch (e) {
-      this.onError(micError(e));
+    } catch {
+      this.onError('Voice input could not start. Check microphone access and try again.');
     } finally {
       this.starting = false;
     }
@@ -90,13 +90,13 @@ export class PushToTalk {
       if (!blob) return this.set('idle');
       const said = (await transcribe(blob)).text.trim();
       if (!said) {
-        this.onError('Ich habe nichts verstanden – bitte noch einmal sprechen.');
+        this.onError("I didn’t catch that. Please try again.");
         return this.set('idle');
       }
       this.set('idle');
       await this.onWords(said);
-    } catch (e) {
-      this.onError((e as Error).message);
+    } catch {
+      this.onError('Voice recognition failed. Please try again.');
       this.set('idle');
     }
   }

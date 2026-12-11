@@ -2,13 +2,13 @@
  {
   "id": "xLcPDdnsoqMwZSPS",
   "number": 2,
-  "title": "Widget für Tickets",
-  "body": "Offene Tickets auf dem Homescreen",
+  "title": "Widget for tickets",
+  "body": "Show open tickets on the home screen",
   "area": "App",
   "status": {
    "key": "bestaetigt",
    "board": "planned",
-   "label": "Geplant",
+   "label": "Planned",
    "tone": "purple",
    "done": false
   },
@@ -16,7 +16,7 @@
   "my_vote": true,
   "comments": 0,
   "mine": true,
-  "author": "Du",
+  "author": "You",
   "origin": "",
   "version": "",
   "reason": "",

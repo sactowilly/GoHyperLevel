@@ -178,13 +178,13 @@ export function blockDefaults(type: BlockType): { props: Record<string, any>; st
   const style: BlockStyle = { paddingY: 10, paddingX: 24, align: 'left', color: '', background: '' };
   switch (type) {
     case 'heading':
-      return { props: { text: 'Überschrift', level: 1 }, style };
+      return { props: { text: "Heading", level: 1 }, style };
     case 'text':
-      return { props: { text: 'Hallo {{contact.first_name|du}},\n\nhier steht dein Text. **Fett**, *kursiv* und [Links](https://example.com) gehen über die Werkzeugleiste.' }, style };
+      return { props: { text: "Hi {{contact.first_name|there}},\n\nyour text goes here. **Bold**, *italic* and [links](https://example.com) work through the toolbar." }, style };
     case 'image':
       return { props: { src: '', alt: '', href: '', width: 0 }, style: { ...style, align: 'center' } };
     case 'button':
-      return { props: { label: 'Jetzt ansehen', href: 'https://', background: '#2563eb', textColor: '#ffffff', radius: 6, fullWidth: false }, style: { ...style, align: 'center', paddingY: 14 } };
+      return { props: { label: "Take a look", href: 'https://', background: '#2563eb', textColor: '#ffffff', radius: 6, fullWidth: false }, style: { ...style, align: 'center', paddingY: 14 } };
     case 'divider':
       return { props: { color: '#e5e7eb', thickness: 1, width: 100 }, style: { ...style, paddingY: 14 } };
     case 'spacer':
@@ -192,12 +192,12 @@ export function blockDefaults(type: BlockType): { props: Record<string, any>; st
     case 'social':
       return { props: { variant: 'icons', items: [{ network: 'facebook', url: 'https://facebook.com/' }, { network: 'instagram', url: 'https://instagram.com/' }, { network: 'linkedin', url: 'https://linkedin.com/' }] }, style: { ...style, align: 'center' } };
     case 'video':
-      return { props: { url: '', thumbnail: '', alt: 'Video ansehen', caption: '▶ Video ansehen' }, style: { ...style, align: 'center' } };
+      return { props: { url: '', thumbnail: '', alt: "Watch the video", caption: "▶ Watch the video" }, style: { ...style, align: 'center' } };
     case 'html':
-      return { props: { html: '<p style="margin:0">Eigenes HTML</p>' }, style };
+      return { props: { html: "<p style=\"margin:0\">Your own HTML</p>" }, style };
     case 'footer':
       return {
-        props: { company: '{{location.name}}', address: '{{location.address}}', text: 'Du erhältst diese E-Mail, weil du dich bei uns angemeldet hast.', unsubscribeLabel: 'Abmelden' },
+        props: { company: '{{location.name}}', address: '{{location.address}}', text: "You are receiving this email because you signed up with us.", unsubscribeLabel: 'Unsubscribe', preferencesLabel: 'Preferences' },
         style: { ...style, align: 'center', color: '#6b7280', fontSize: 12, paddingY: 20 },
       };
   }
@@ -277,7 +277,7 @@ function cleanProps(type: BlockType, p: any): Record<string, any> {
     case 'html':
       return { html: text(p.html, 50_000) };
     case 'footer':
-      return { company: text(p.company, 300), address: text(p.address, 500), text: text(p.text, 1000), unsubscribeLabel: text(p.unsubscribeLabel, 80) || 'Abmelden', ...(text(p.preferencesLabel, 80).trim() ? { preferencesLabel: text(p.preferencesLabel, 80).trim() } : {}) };
+      return { company: text(p.company, 300), address: text(p.address, 500), text: text(p.text, 1000), unsubscribeLabel: text(p.unsubscribeLabel, 80) || 'Unsubscribe', ...(text(p.preferencesLabel, 80).trim() ? { preferencesLabel: text(p.preferencesLabel, 80).trim() } : {}) };
   }
 }
 
@@ -291,10 +291,10 @@ export function normalizeDesign(input: unknown): EmailDesign {
     try {
       d = JSON.parse(d);
     } catch {
-      throw new Error('Design ist kein gültiges JSON');
+      throw new Error("The design is not valid JSON");
     }
   }
-  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('Design fehlt oder ist ungültig');
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error("Design missing or invalid");
   const s = d.settings && typeof d.settings === 'object' ? d.settings : {};
   const settings: EmailSettings = {
     width: clamp(s.width, 320, 900, DEFAULT_SETTINGS.width),
@@ -307,16 +307,16 @@ export function normalizeDesign(input: unknown): EmailDesign {
     preheader: text(s.preheader, 250),
   };
   const rawSections = Array.isArray(d.sections) ? d.sections : [];
-  if (rawSections.length > 100) throw new Error('Höchstens 100 Abschnitte');
+  if (rawSections.length > 100) throw new Error("At most 100 sections");
   let blockCount = 0;
   const sections: Section[] = rawSections.map((sec: any) => {
     const cols = Array.isArray(sec?.columns) ? sec.columns : [];
-    if (cols.length < 1 || cols.length > 3) throw new Error('Ein Abschnitt hat 1 bis 3 Spalten');
+    if (cols.length < 1 || cols.length > 3) throw new Error("A section has 1 to 3 columns");
     const columns: Column[] = cols.map((col: any) => ({
       id: cleanId(col?.id),
       blocks: (Array.isArray(col?.blocks) ? col.blocks : []).map((b: any) => {
-        if (!BLOCK_TYPES.includes(b?.type)) throw new Error(`Unbekannter Block: ${String(b?.type).slice(0, 40)}`);
-        if (++blockCount > 400) throw new Error('Höchstens 400 Blöcke');
+        if (!BLOCK_TYPES.includes(b?.type)) throw new Error(`Unknown block: ${String(b?.type).slice(0, 40)}`);
+        if (++blockCount > 400) throw new Error("At most 400 blocks");
         const type = b.type as BlockType;
         return { id: cleanId(b.id), type, props: cleanProps(type, b.props), style: cleanStyle(b.style, blockDefaults(type).style) };
       }),
@@ -345,22 +345,22 @@ export function designIssues(d: EmailDesign, opts: { campaign?: boolean } = {}):
   const err = (text: string) => out.push({ level: 'error', text });
   const warn = (text: string) => out.push({ level: 'warning', text });
   const blocks = d.sections.flatMap((s) => s.columns.flatMap((c) => c.blocks));
-  if (!blocks.length) err('Die E-Mail ist leer');
+  if (!blocks.length) err("The email is empty");
   const footer = blocks.find((b) => b.type === 'footer');
   if (opts.campaign) {
-    if (!footer) err('Kampagnen brauchen einen Footer-Block mit Abmeldelink und Firmenadresse');
-    else if (!String(footer.props.address ?? '').trim()) err('Im Footer fehlt die Firmenadresse');
-  } else if (!footer && blocks.length) warn('Ohne Footer-Block hängen wir automatisch Firmenname, Adresse und Abmeldelink an');
+    if (!footer) err("Campaigns need a footer block with an unsubscribe link and the company address");
+    else if (!String(footer.props.address ?? '').trim()) err("The footer has no company address");
+  } else if (!footer && blocks.length) warn("Without a footer block, the company name, address and an unsubscribe link are added automatically");
   for (const b of blocks) {
-    if (b.type === 'button' && !safeUrl(b.props.href)) err(`Button „${b.props.label}“: Link fehlt oder ist ungültig (https://, mailto: oder tel:)`);
-    if (b.type === 'image' && b.props.src && !safeUrl(b.props.src, 'image')) err('Bild: Adresse muss mit https:// beginnen');
-    if (b.type === 'image' && b.props.href && !safeUrl(b.props.href)) err('Bild-Link muss mit https://, mailto: oder tel: beginnen');
-    if (b.type === 'image' && !b.props.src) warn('Ein Bild-Block hat noch kein Bild (wird nicht mitgesendet)');
-    if (b.type === 'image' && b.props.src && !String(b.props.alt ?? '').trim()) warn('Bild ohne Alternativtext (wichtig, wenn Bilder blockiert sind)');
-    if (b.type === 'video' && !safeUrl(b.props.url)) err('Video: Link fehlt oder ist ungültig');
-    if (b.type === 'social' && (b.props.items as { url: string }[]).some((i) => !safeUrl(i.url))) warn('Social-Links ohne gültige Adresse werden weggelassen');
+    if (b.type === 'button' && !safeUrl(b.props.href)) err(`Button “${b.props.label}”: Link is missing or invalid (https://, mailto: or tel:)`);
+    if (b.type === 'image' && b.props.src && !safeUrl(b.props.src, 'image')) err("Image: the URL must start with https://");
+    if (b.type === 'image' && b.props.href && !safeUrl(b.props.href)) err("Image link must start with https://, mailto: or tel:");
+    if (b.type === 'image' && !b.props.src) warn("An image block has no image yet (it is left out)");
+    if (b.type === 'image' && b.props.src && !String(b.props.alt ?? '').trim()) warn("Image without alt text (important when images are blocked)");
+    if (b.type === 'video' && !safeUrl(b.props.url)) err("Video: link missing or invalid");
+    if (b.type === 'social' && (b.props.items as { url: string }[]).some((i) => !safeUrl(i.url))) warn("Social links without a valid URL are left out");
   }
-  if (d.settings.preheader.length === 0) warn('Tipp: Ein Vorschautext (Preheader) erscheint im Posteingang neben dem Betreff');
+  if (d.settings.preheader.length === 0) warn("Tip: a preview text (preheader) appears in the inbox next to the subject");
   return out;
 }
 
@@ -547,7 +547,7 @@ function renderBlock(b: Block, ctx: Ctx, inner: number): string {
       return td(richTextHtml(p.text, s.linkColor), `${font}font-size:${fontSize}px;line-height:1.6;color:${color};`);
     case 'image': {
       const src = safeUrl(p.src, 'image');
-      if (!src) return ctx.placeholders ? td(placeholderBox('Bild wählen'), '', '') : '';
+      if (!src) return ctx.placeholders ? td(placeholderBox("Choose image"), '', '') : '';
       const w = p.width ? Math.min(p.width, width) : width;
       const img = imgTag(src, p.alt, w, align);
       const href = safeUrl(p.href);
@@ -592,7 +592,7 @@ function renderBlock(b: Block, ctx: Ctx, inner: number): string {
       const href = safeUrl(p.url);
       const thumb = videoThumbnail(p.url, p.thumbnail);
       if (!thumb) return ctx.placeholders ? td(placeholderBox('▶ Video-Link eintragen'), '', '') : href ? td(`<a href="${escapeHtml(href)}" target="_blank" style="color:${s.linkColor};${font}">${escapeHtml(p.caption || p.alt || href)}</a>`) : '';
-      const img = imgTag(thumb, p.alt || 'Video ansehen', width, align, 'border-radius:6px;');
+      const img = imgTag(thumb, p.alt || "Watch the video", width, align, 'border-radius:6px;');
       const caption = p.caption ? `<p style="margin:8px 0 0;${font}font-size:14px;font-weight:700;"><a href="${escapeHtml(href)}" target="_blank" style="color:${s.linkColor};text-decoration:none;">${escapeHtml(p.caption)}</a></p>` : '';
       return td(href ? `<a href="${escapeHtml(href)}" target="_blank" style="text-decoration:none;">${img}</a>${caption}` : img, '', '');
     }
@@ -603,7 +603,7 @@ function renderBlock(b: Block, ctx: Ctx, inner: number): string {
       const cls = ctx.dark && !st.background ? ' class="pg-muted"' : '';
       const lines = [p.company && `<strong>${escapeHtml(p.company)}</strong>`, p.address && escapeHtml(p.address).replace(/\n/g, '<br>'), p.text && inline(p.text, fc)].filter(Boolean);
       const prefs = p.preferencesLabel ? `<a href="${PREFERENCES_TOKEN}" target="_blank" style="color:${fc};text-decoration:underline;">${escapeHtml(p.preferencesLabel)}</a> · ` : '';
-      const unsub = `${prefs}<a href="${UNSUBSCRIBE_TOKEN}" target="_blank" style="color:${fc};text-decoration:underline;">${escapeHtml(p.unsubscribeLabel || 'Abmelden')}</a>`;
+      const unsub = `${prefs}<a href="${UNSUBSCRIBE_TOKEN}" target="_blank" style="color:${fc};text-decoration:underline;">${escapeHtml(p.unsubscribeLabel || 'Unsubscribe')}</a>`;
       return td(
         [...lines, unsub].map((l, i, all) => `<p style="margin:0 0 ${i === all.length - 1 ? 0 : 6}px;">${l}</p>`).join(''),
         `${font}font-size:${st.fontSize ?? 12}px;line-height:1.5;color:${fc};`,
@@ -626,7 +626,7 @@ function renderSection(sec: Section, ctx: Ctx): string {
       const w = sec.widths[i] ?? Math.round(100 / sec.columns.length);
       const inner = Math.round((sectionInner * w) / 100);
       const rows = c.blocks.map((b) => renderBlock(b, bctx, inner)).join('');
-      const body = rows || (ctx.placeholders ? `<tr><td style="padding:10px;">${placeholderBox('Block hierher ziehen', 60)}</td></tr>` : '<tr><td style="font-size:0;line-height:0;">&nbsp;</td></tr>');
+      const body = rows || (ctx.placeholders ? `<tr><td style="padding:10px;">${placeholderBox("Drag a block here", 60)}</td></tr>` : '<tr><td style="font-size:0;line-height:0;">&nbsp;</td></tr>');
       return `<td${multi ? ' class="pg-col"' : ''} width="${w}%" valign="top" style="width:${w}%;vertical-align:top;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${body}</table></td>`;
     })
     .join('');
@@ -682,7 +682,7 @@ export function renderEmailHtml(input: EmailDesign, opts: RenderOptions = {}): s
     ? `<div style="display:none;max-height:0;max-width:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:${s.background};opacity:0;">${escapeHtml(s.preheader)}${'&#847;&zwnj;&nbsp;'.repeat(60)}</div>`
     : '';
   const html = `<!doctype html>
-<html lang="de" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -732,7 +732,7 @@ function blockText(b: Block): string {
     case 'image': {
       // Unlinked images carry no information in plain text; linked ones keep their target.
       const href = safeUrl(p.href);
-      return href && safeUrl(p.src, 'image') ? `${p.alt || 'Bild'}: ${href}` : '';
+      return href && safeUrl(p.src, 'image') ? `${p.alt || "Image"}: ${href}` : '';
     }
     case 'button': {
       const href = safeUrl(p.href);
@@ -754,7 +754,7 @@ function blockText(b: Block): string {
     case 'html':
       return htmlToText(cleanHtmlBlock(p.html));
     case 'footer':
-      return ['--', p.company, p.address, p.text && inlinePlain(p.text), p.preferencesLabel && `${p.preferencesLabel}: ${PREFERENCES_TOKEN}`, `${p.unsubscribeLabel || 'Abmelden'}: ${UNSUBSCRIBE_TOKEN}`].filter(Boolean).join('\n');
+      return ['--', p.company, p.address, p.text && inlinePlain(p.text), p.preferencesLabel && `${p.preferencesLabel}: ${PREFERENCES_TOKEN}`, `${p.unsubscribeLabel || 'Unsubscribe'}: ${UNSUBSCRIBE_TOKEN}`].filter(Boolean).join('\n');
   }
 }
 

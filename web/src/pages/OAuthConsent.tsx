@@ -41,10 +41,10 @@ export function OAuthConsent() {
         {!d ? (
           r.error ? (
             <>
-              <h1>Anfrage nicht gefunden</h1>
+              <h1>Request not found</h1>
               <p className="muted">{r.error}</p>
               <a className="btn secondary" href={BASE}>
-                Zur App
+                Get the app
               </a>
             </>
           ) : (
@@ -52,33 +52,33 @@ export function OAuthConsent() {
           )
         ) : leaving ? (
           <>
-            <h1>Weiterleitung …</h1>
-            <p className="muted">Zurück zu {d.client.name} ({d.redirect.host}). Du kannst dieses Fenster gleich schließen.</p>
+            <h1>Redirecting…</h1>
+            <p className="muted">Returning to {d.client.name} ({d.redirect.host}). You can close this window.</p>
           </>
         ) : (
           <>
             <h1>
-              <Icon name="consent" size={22} /> {d.client.name} verbinden?
+              <Icon name="consent" size={22} /> Connect {d.client.name}?
             </h1>
             <p className="muted">
-              <strong>{d.client.name}</strong> möchte über den MCP-Server auf {brand} zugreifen – z. B. Kontakte, Deals, Aufgaben und den Posteingang lesen
-              {access === 'write' ? ' und ändern' : ''}. Jede Änderung steht im Protokoll.
+              <strong>{d.client.name}</strong> is requesting access to {brand} through the MCP server. It can read contacts, deals, tasks, and the inbox
+              {access === 'write' ? ' and make changes' : ''}. Changes are recorded in the audit log.
             </p>
             <div className={`consent-target${d.redirect.known ? '' : ' warn'}`}>
-              <span className="muted small">Antwort geht an</span>
+              <span className="muted small">Authorization response will be sent to</span>
               <strong>{d.redirect.host}</strong>
-              <span className="small consent-note">{d.redirect.known ?? 'Unbekannte Adresse – nur zulassen, wenn du diese Verbindung gerade selbst gestartet hast.'}</span>
+              <span className="small consent-note">{d.redirect.known ?? 'Unknown address. Allow only if you started this connection yourself.'}</span>
             </div>
             {d.locations.length || d.can_agency ? (
               <>
-                <div className="consent-label">Zugriff auf</div>
-                <div className="consent-choices" role="radiogroup" aria-label="Zugriff auf">
+                <div className="consent-label">Access to</div>
+                <div className="consent-choices" role="radiogroup" aria-label="Access to">
                   {d.can_agency && (
                     <label className={`consent-choice${target === 'agency' ? ' on' : ''}`}>
                       <input type="radio" name="target" checked={target === 'agency'} onChange={() => setTarget('agency')} />
                       <span>
-                        <strong>Ganze Agentur</strong>
-                        <small className="muted">alle Sub-Accounts, Projekte anlegen, Protokoll</small>
+                        <strong>Entire agency</strong>
+                        <small className="muted">All sub-accounts, create projects, view audit log</small>
                       </span>
                     </label>
                   )}
@@ -87,40 +87,40 @@ export function OAuthConsent() {
                       <input type="radio" name="target" checked={target === l.id} onChange={() => setTarget(l.id)} />
                       <span>
                         <strong>{l.name}</strong>
-                        <small className="muted">nur dieser Sub-Account</small>
+                      <small className="muted">This sub-account only</small>
                       </span>
                     </label>
                   ))}
                 </div>
-                <div className="consent-label">Rechte</div>
-                <div className="consent-choices row2" role="radiogroup" aria-label="Rechte">
+                <div className="consent-label">Permissions</div>
+                <div className="consent-choices row2" role="radiogroup" aria-label="Permissions">
                   <label className={`consent-choice${access === 'write' ? ' on' : ''}${d.access_requested === 'read' ? ' disabled' : ''}`}>
                     <input type="radio" name="access" disabled={d.access_requested === 'read'} checked={access === 'write'} onChange={() => setAccess('write')} />
                     <span>
-                      <strong>Lesen & schreiben</strong>
+                      <strong>Read and write</strong>
                     </span>
                   </label>
                   <label className={`consent-choice${access === 'read' ? ' on' : ''}`}>
                     <input type="radio" name="access" checked={access === 'read'} onChange={() => setAccess('read')} />
                     <span>
-                      <strong>Nur lesen</strong>
+                      <strong>Read only</strong>
                     </span>
                   </label>
                 </div>
               </>
             ) : (
-              <p className="consent-none">Mit deinem Login kannst du keine KI-Apps verbinden – dafür braucht es das Recht „Einstellungen“ im Sub-Account. Bitte wende dich an deine Agentur.</p>
+              <p className="consent-none">Your login cannot connect AI apps. The sub-account requires the Settings permission. Contact your agency administrator.</p>
             )}
             <div className="consent-actions">
               <button className="btn secondary" onClick={() => go(`/api/mcp-oauth/requests/${encodeURIComponent(reqId)}/deny`, {})}>
-                Ablehnen
+                Deny
               </button>
               <button className="btn" data-tour="oauth-allow" disabled={!target} onClick={() => go(`/api/mcp-oauth/requests/${encodeURIComponent(reqId)}/approve`, { target, access })}>
-                Zulassen
+                Allow
               </button>
             </div>
             <p className="muted small consent-foot">
-              Angemeldet als {d.user.name} ({d.user.email}). Trennen kannst du die App jederzeit unter Einstellungen → KI-Werkzeuge.
+              Signed in as {d.user.name} ({d.user.email}). You can disconnect this app at any time under Settings → AI tools.
             </p>
           </>
         )}

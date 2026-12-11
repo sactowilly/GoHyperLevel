@@ -2,9 +2,9 @@ import { Resolver } from 'node:dns/promises';
 import { domainToASCII } from 'node:url';
 
 /**
- * E-Mail-Zustellung prüfen: DNS checks for a sending domain – SPF (one record, ends in an "all", at most 10
+ * Check email delivery: DNS checks for a sending domain – SPF (one record, ends in an "all", at most 10
  * lookups, contains the provider), DKIM (selector per provider, key present and strong enough), DMARC (record,
- * policy, reports), MX (and a provider's return-path record) – with German fix steps and the records to copy.
+ * policy, reports), MX (and a provider's return-path record) – with English fix steps and copyable records.
  * Pure: the resolver and the provider facts come in as arguments, so tests run without a network.
  */
 
@@ -54,7 +54,7 @@ export interface Check {
   summary: string;
   found: string[];
   problems: string[];
-  /** What to do, in plain German, in order. */
+  /** What to do, in plain English, in order. */
   steps: string[];
   /** Records to create or change – copyable. */
   records: DnsRecord[];
@@ -77,7 +77,7 @@ export interface DomainResult {
 export const MAIL_PROVIDER_KEYS = ['ses', 'postmark', 'resend', 'brevo', 'mailgun', 'smtp'] as const;
 export type MailProviderKey = (typeof MAIL_PROVIDER_KEYS)[number];
 
-export const PROVIDER_LABELS: Record<MailProviderKey, string> = { ses: 'Amazon SES', postmark: 'Postmark', resend: 'Resend', brevo: 'Brevo', mailgun: 'Mailgun', smtp: 'SMTP (eigener Server)' };
+export const PROVIDER_LABELS: Record<MailProviderKey, string> = { ses: 'Amazon SES', postmark: 'Postmark', resend: 'Resend', brevo: 'Brevo', mailgun: 'Mailgun', smtp: 'SMTP (custom server)' };
 export const isMailProviderKey = (v: unknown): v is MailProviderKey => typeof v === 'string' && (MAIL_PROVIDER_KEYS as readonly string[]).includes(v);
 
 /** Facts the provider's API gave us about this domain (expected records), if the account is connected. */
@@ -201,9 +201,9 @@ export function mergeSpf(record: string | undefined, include: string): string {
 }
 
 const GENERIC_STEPS = (what: string, host: string, type: string) => [
-  'Öffne die DNS-Verwaltung deiner Domain – dort, wo die Domain registriert ist oder ihre Nameserver liegen (z. B. beim Domain-Anbieter oder bei Cloudflare).',
-  `Lege ${what} an: Typ ${type}, Host/Name „${host}“, Wert wie unten kopiert (falls dein Anbieter die Domain automatisch anhängt, nur den kurzen Host eintragen).`,
-  'Speichern und kurz warten (meist wenige Minuten, höchstens ein paar Stunden), dann hier auf „Erneut prüfen“ klicken.',
+  'Open your domain’s DNS settings where it is registered or where its nameservers are managed, such as your domain provider or Cloudflare.',
+  `Add ${what}: type ${type}, host/name “${host}”, and the value shown below. If your provider appends the domain automatically, enter only the short host.`,
+  'Save, wait a few minutes (up to a few hours), then click **Check again**.',
 ];
 
 async function checkSpf(r: DnsResolver, domain: string, provider: MailProviderKey, facts: ProviderFacts | undefined, smtpHost: string | undefined): Promise<Check> {
@@ -215,20 +215,20 @@ async function checkSpf(r: DnsResolver, domain: string, provider: MailProviderKe
   const subdomainOnly = provider === 'ses' || provider === 'resend';
   if (!all.length) {
     c.status = 'fail';
-    c.summary = 'Kein SPF-Eintrag gefunden';
-    c.problems.push('Ohne SPF können Empfänger nicht prüfen, ob dein Anbieter für diese Domain senden darf – Gmail und Yahoo sortieren solche Mails aus.');
-    const value = subdomainOnly ? 'v=spf1 ~all' : mergeSpf(undefined, include ?? 'DEIN-ANBIETER.example');
-    c.records.push(rec(domain, 'TXT', domain, value, include ? undefined : { note: 'Ersetze DEIN-ANBIETER.example durch den Include deines Mail-Anbieters (steht in dessen Hilfe unter „SPF“).' }));
-    c.steps = GENERIC_STEPS('einen TXT-Eintrag', '@', 'TXT');
+    c.summary = 'No SPF record found';
+    c.problems.push('Without SPF, recipients cannot verify that your provider is allowed to send for this domain. Gmail and Yahoo may filter these messages.');
+    const value = subdomainOnly ? 'v=spf1 ~all' : mergeSpf(undefined, include ?? 'YOUR-PROVIDER.example');
+    c.records.push(rec(domain, 'TXT', domain, value, include ? undefined : { note: 'Replace YOUR-PROVIDER.example with the include value from your email provider’s SPF documentation.' }));
+    c.steps = GENERIC_STEPS('a TXT record', '@', 'TXT');
     return c;
   }
   if (all.length > 1) {
     c.status = 'fail';
-    c.summary = `${all.length} SPF-Einträge – erlaubt ist genau einer`;
-    c.problems.push('Mehrere SPF-Einträge machen SPF ungültig („permerror“). Fasse sie zu einem zusammen.');
+    c.summary = `${all.length} SPF records found; only one is allowed`;
+    c.problems.push('Multiple SPF records make SPF invalid (permerror). Combine them into a single record.');
     const merged = all.flatMap((x) => x.split(/\s+/).slice(1).filter((p) => /^[+]?(include|a|mx|ip4|ip6)/i.test(p))).filter((p, i, l) => l.indexOf(p) === i);
     c.records.push(rec(domain, 'TXT', domain, `v=spf1 ${merged.join(' ')} ${include && !merged.includes(`include:${include}`) ? `include:${include} ` : ''}~all`.replace(/\s+/g, ' ').trim()));
-    c.steps = ['Lösche alle SPF-Einträge (TXT-Einträge, die mit „v=spf1“ beginnen) der Domain bis auf einen.', 'Ersetze den verbleibenden durch den zusammengeführten Wert unten.', 'Speichern, kurz warten und erneut prüfen.'];
+    c.steps = ['Delete all but one SPF record (TXT records that start with “v=spf1”).', 'Replace the remaining record with the combined value below.', 'Save, wait briefly, then check again.'];
     return c;
   }
   const record = all[0];
@@ -242,39 +242,39 @@ async function checkSpf(r: DnsResolver, domain: string, provider: MailProviderKe
   };
   if (lookups > 10) {
     lift('fail');
-    problems.push(`Der Eintrag löst ${lookups} DNS-Abfragen aus – erlaubt sind 10. Darüber bricht SPF ab. Entferne nicht mehr genutzte Anbieter (include:).`);
+    problems.push(`This record triggers ${lookups} DNS lookups; the limit is 10. SPF fails above that limit. Remove providers you no longer use (include:).`);
   } else if (lookups >= 9) {
     lift('warn');
-    problems.push(`Der Eintrag löst ${lookups} von höchstens 10 DNS-Abfragen aus – jeder weitere Anbieter würde ihn kaputt machen.`);
+    problems.push(`This record triggers ${lookups} of the maximum 10 DNS lookups. Adding another provider could exceed the limit.`);
   }
   if (!allTerm) {
     lift('warn');
-    problems.push('Der Eintrag endet nicht mit „~all“ oder „-all“ – ohne Abschluss ist unklar, was mit fremden Absendern passieren soll.');
+    problems.push('The record does not end with “~all” or “-all”, so it is unclear what to do with other senders.');
   } else if (/^\+?all$/i.test(allTerm)) {
     lift('fail');
-    problems.push('„+all“ erlaubt jedem, in deinem Namen zu senden. Ändere es auf „~all“ oder „-all“.');
+    problems.push('“+all” lets anyone send as your domain. Change it to “~all” or “-all”.');
   } else if (/^\?all$/i.test(allTerm)) {
     lift('warn');
-    problems.push('„?all“ ist neutral – besser „~all“ (Verdacht) oder „-all“ (ablehnen).');
+    problems.push('“?all” is neutral. Use “~all” (soft fail) or “-all” (fail) instead.');
   }
   if (parts.some((p) => /^[+\-~?]?ptr/i.test(p))) {
     lift('warn');
-    problems.push('Der Mechanismus „ptr“ ist veraltet und langsam – entferne ihn.');
+    problems.push('The “ptr” mechanism is deprecated and slow; remove it.');
   }
   let fixed = record;
   if (include && !subdomainOnly && !(await hasInclude(r, record, include))) {
     lift('warn');
-    problems.push(`„include:${include}“ fehlt – Mails über ${PROVIDER_LABELS[provider] ?? 'deinen Anbieter'} könnten SPF nicht bestehen.`);
+    problems.push(`“include:${include}” is missing; messages sent through ${PROVIDER_LABELS[provider] ?? 'your provider'} may fail SPF.`);
     fixed = mergeSpf(record, include);
   }
   if (!allTerm && fixed === record) fixed = `${record.trim()} ~all`;
   c.status = status;
   c.problems = problems;
-  c.summary = status === 'ok' ? `SPF in Ordnung (${lookups} von 10 Abfragen)` : problems[0];
-  if (subdomainOnly && status === 'ok') c.summary += ` – der Versand-SPF von ${PROVIDER_LABELS[provider]} liegt auf einer Unterdomain (siehe Rückweg-Domain)`;
+  c.summary = status === 'ok' ? `SPF is valid (${lookups} of 10 lookups)` : problems[0];
+  if (subdomainOnly && status === 'ok') c.summary += ` — the sending SPF record for ${PROVIDER_LABELS[provider]} is on a subdomain (see Return path)`;
   if (fixed !== record) {
-    c.records.push(rec(domain, 'TXT', domain, fixed, { note: 'Ersetzt den bisherigen SPF-Eintrag (nicht zusätzlich anlegen).' }));
-    c.steps = ['Öffne die DNS-Verwaltung deiner Domain und suche den TXT-Eintrag, der mit „v=spf1“ beginnt.', 'Ersetze seinen Wert durch den unten kopierten (nicht einen zweiten Eintrag anlegen).', 'Speichern, kurz warten und erneut prüfen.'];
+    c.records.push(rec(domain, 'TXT', domain, fixed, { note: 'Replace the existing SPF record; do not add another one.' }));
+    c.steps = ['Open your domain’s DNS settings and find the TXT record that starts with “v=spf1”.', 'Replace its value with the one shown below; do not add a second record.', 'Save, wait briefly, then check again.'];
   }
   void facts;
   return c;
@@ -321,7 +321,7 @@ async function checkDkim(r: DnsResolver, domain: string, provider: MailProviderK
     hosts.push(`${sel}._domainkey.${domain}`);
   } else if (provider === 'resend') {
     hosts.push(`resend._domainkey.${domain}`);
-    c.records.push(rec(domain, 'TXT', `resend._domainkey.${domain}`, 'p=… (Wert aus deinem Resend-Konto: Domains → deine Domain → DKIM)', { note: 'Den langen Wert zeigt Resend an – 1:1 kopieren.' }));
+    c.records.push(rec(domain, 'TXT', `resend._domainkey.${domain}`, 'p=… (value from your Resend account: Domains → your domain → DKIM)', { note: 'Resend displays the long value; copy it exactly.' }));
   } else if (provider === 'brevo') {
     required = 2;
     hosts.push(`brevo1._domainkey.${domain}`, `brevo2._domainkey.${domain}`);
@@ -331,9 +331,9 @@ async function checkDkim(r: DnsResolver, domain: string, provider: MailProviderK
     probing = true;
   } else if (provider === 'ses') {
     required = 3;
-    c.records.push(rec(domain, 'CNAME', `TOKEN1._domainkey.${domain}`, 'TOKEN1.dkim.amazonses.com', { note: 'Drei Einträge (TOKEN1–3): die Werte stehen in SES unter „Verified identities → deine Domain → DKIM“ – oder verbinde SES hier, dann zeige ich sie dir direkt.' }));
+    c.records.push(rec(domain, 'CNAME', `TOKEN1._domainkey.${domain}`, 'TOKEN1.dkim.amazonses.com', { note: 'Three records (TOKEN1–3): find the values in SES under “Verified identities → your domain → DKIM”, or connect SES here to display them.' }));
   } else if (provider === 'postmark') {
-    c.records.push(rec(domain, 'TXT', `SELEKTOR._domainkey.${domain}`, 'k=rsa; p=… (Wert aus Postmark: Sender Signatures → DNS Settings)', { note: 'Der Selektor sieht aus wie 20240101120000pm und steht in Postmark – trage ihn oben im Feld „DKIM-Selektor“ ein, dann prüfe ich ihn.' }));
+    c.records.push(rec(domain, 'TXT', `SELECTOR._domainkey.${domain}`, 'k=rsa; p=… (value from Postmark: Sender Signatures → DNS Settings)', { note: 'The selector looks like 20240101120000pm and is shown in Postmark. Enter it in the DKIM selector field above so it can be checked.' }));
   } else {
     const hint = smtpHint(smtpHost);
     for (const s of hint?.selectors ?? PROBE_SELECTORS) hosts.push(`${s}._domainkey.${domain}`);
@@ -341,43 +341,43 @@ async function checkDkim(r: DnsResolver, domain: string, provider: MailProviderK
   }
   if (!hosts.length) {
     c.status = 'unknown';
-    c.summary = provider === 'postmark' ? 'Selektor fehlt – bitte aus Postmark eintragen' : 'Selektor unbekannt';
-    c.problems.push('Ohne den Selektor des Anbieters kann ich den DKIM-Schlüssel nicht abfragen.');
-    c.steps = ['Öffne bei deinem Anbieter die Seite zu DKIM/Domain-Verifizierung und kopiere den Selektor (der Teil vor „._domainkey“).', 'Trage ihn hier im Feld „DKIM-Selektor“ ein und prüfe erneut.'];
+    c.summary = provider === 'postmark' ? 'Selector missing; enter the value from Postmark' : 'Selector unknown';
+    c.problems.push('The DKIM key cannot be checked without your provider’s selector.');
+    c.steps = ['Open your provider’s DKIM or domain verification page and copy the selector (the part before “._domainkey”).', 'Enter it in the DKIM selector field here, then check again.'];
     return c;
   }
   const probes: Probe[] = [];
   for (const h of hosts.slice(0, 14)) probes.push(await probeDkim(r, h));
   const good = probes.filter((p) => p.found === 'key');
-  c.found = probes.filter((p) => p.found !== 'none').map((p) => `${p.fqdn}: ${p.found === 'key' ? `Schlüssel gefunden (≈ ${p.bits} Bit)` : p.found === 'revoked' ? 'Schlüssel zurückgezogen (p= leer)' : (p.record ?? 'CNAME ohne Schlüssel')}`);
+  c.found = probes.filter((p) => p.found !== 'none').map((p) => `${p.fqdn}: ${p.found === 'key' ? `Key found (≈ ${p.bits} bits)` : p.found === 'revoked' ? 'Key revoked (p is empty)' : (p.record ?? 'CNAME without a key')}`);
   if (probing) {
     if (good.length) {
       c.status = 'ok';
-      c.summary = `DKIM-Schlüssel gefunden (${good.map((g) => g.fqdn.split('._domainkey')[0]).join(', ')})`;
+      c.summary = `DKIM key found (${good.map((g) => g.fqdn.split('._domainkey')[0]).join(', ')})`;
     } else {
       c.status = 'warn';
-      c.summary = `Kein DKIM-Schlüssel unter den üblichen Selektoren gefunden (${hosts.map((h) => h.split('._domainkey')[0]).join(', ')})`;
-      c.problems.push('Dein Anbieter nutzt vermutlich einen anderen Selektor – oder DKIM ist nicht eingerichtet. Ohne DKIM landen Mails häufiger im Spam.');
-      c.steps = ['Öffne bei deinem Anbieter die Einstellungen zu DKIM und kopiere den Selektor und den Eintrag.', 'Trage den Selektor hier im Feld „DKIM-Selektor“ ein, damit ich genau ihn prüfe.', 'Fehlt der Eintrag noch in deinem DNS: dort als TXT-Eintrag anlegen (Host: SELEKTOR._domainkey).'];
+      c.summary = `No DKIM key found for the common selectors (${hosts.map((h) => h.split('._domainkey')[0]).join(', ')})`;
+      c.problems.push('Your provider may use a different selector, or DKIM may not be configured. Without DKIM, messages are more likely to land in spam.');
+      c.steps = ['Open your provider’s DKIM settings and copy the selector and record.', 'Enter the selector in the DKIM selector field here so it can be checked.', 'If the record is missing from DNS, add it as a TXT record (host: SELECTOR._domainkey).'];
     }
-  } else if (good.length >= required) c.summary = required > 1 ? `Alle ${required} DKIM-Einträge vorhanden` : `DKIM-Schlüssel vorhanden (≈ ${good[0].bits} Bit)`;
+  } else if (good.length >= required) c.summary = required > 1 ? `All ${required} DKIM records are present` : `DKIM key present (≈ ${good[0].bits} bits)`;
   else if (good.length) {
     c.status = 'warn';
-    c.summary = `${good.length} von ${required} DKIM-Einträgen vorhanden`;
+    c.summary = `${good.length} of ${required} DKIM records are present`;
   } else {
     c.status = 'fail';
-    c.summary = probes.some((p) => p.found === 'revoked') ? 'DKIM-Schlüssel wurde zurückgezogen' : 'Kein DKIM-Schlüssel gefunden';
+    c.summary = probes.some((p) => p.found === 'revoked') ? 'DKIM key has been revoked' : 'No DKIM key found';
   }
   if (!probing && c.status !== 'ok') {
-    c.problems.push(...probes.filter((p) => p.found !== 'key').map((p) => `${p.fqdn}: ${p.found === 'revoked' ? 'Schlüssel leer (zurückgezogen)' : p.found === 'cname-nokey' ? 'zeigt auf ein Ziel ohne Schlüssel' : 'nicht gefunden'}`));
-    c.steps = GENERIC_STEPS(required > 1 ? `die ${required} Einträge` : 'den Eintrag', hosts[0] ? rel(hosts[0], domain) : '…', facts?.dkim?.[0]?.type ?? 'TXT/CNAME');
+    c.problems.push(...probes.filter((p) => p.found !== 'key').map((p) => `${p.fqdn}: ${p.found === 'revoked' ? 'key is empty (revoked)' : p.found === 'cname-nokey' ? 'points to a target without a key' : 'not found'}`));
+    c.steps = GENERIC_STEPS(required > 1 ? `the ${required} records` : 'the record', hosts[0] ? rel(hosts[0], domain) : '…', facts?.dkim?.[0]?.type ?? 'TXT/CNAME');
   }
   const weak = good.filter((g) => (g.bits ?? 0) > 0 && (g.bits ?? 0) < 1024);
   if (weak.length) {
     c.status = c.status === 'ok' ? 'warn' : c.status;
-    c.problems.push(`Der Schlüssel ist nur ≈ ${weak[0].bits} Bit lang – erzeuge bei deinem Anbieter einen mit 2048 Bit.`);
+    c.problems.push(`The key is only ≈ ${weak[0].bits} bits long. Generate a 2048-bit key with your provider.`);
   } else if (good.some((g) => (g.bits ?? 0) === 1024) && c.status === 'ok') {
-    c.problems.push('Der Schlüssel hat ≈ 1024 Bit – gültig, aber 2048 Bit sind heute üblich.');
+    c.problems.push('The key is ≈ 1024 bits. It is valid, but 2048 bits is standard today.');
   }
   if (c.status === 'ok' && !c.records.length) c.records = [];
   return c;
@@ -411,73 +411,73 @@ async function checkDmarc(r: DnsResolver, domain: string): Promise<Check> {
   c.found = recs;
   if (!recs.length) {
     c.status = 'fail';
-    c.summary = 'Kein DMARC-Eintrag gefunden';
-    c.problems.push('Gmail und Yahoo verlangen von Absendern mit größeren Mengen einen DMARC-Eintrag – ohne ihn werden Mails schlechter zugestellt.');
-    c.records.push(rec(domain, 'TXT', `_dmarc.${domain}`, `v=DMARC1; p=none; rua=mailto:dmarc@${domain}; fo=1`, { note: 'Startet im Beobachtungsmodus (p=none). Lege das Postfach dmarc@… an oder tausche die Adresse gegen eine eigene.' }));
-    c.steps = GENERIC_STEPS('einen TXT-Eintrag', '_dmarc', 'TXT');
+    c.summary = 'No DMARC record found';
+    c.problems.push('Gmail and Yahoo require a DMARC record for high-volume senders. Without one, messages may be delivered less reliably.');
+    c.records.push(rec(domain, 'TXT', `_dmarc.${domain}`, `v=DMARC1; p=none; rua=mailto:dmarc@${domain}; fo=1`, { note: 'Starts in monitoring mode (p=none). Create a dmarc@… mailbox or replace the address with one you use.' }));
+    c.steps = GENERIC_STEPS('a TXT record', '_dmarc', 'TXT');
     return c;
   }
   if (recs.length > 1) {
     c.status = 'fail';
-    c.summary = 'Mehrere DMARC-Einträge – erlaubt ist einer';
-    c.problems.push('Bei mehr als einem DMARC-Eintrag ignorieren Empfänger alle. Lösche bis auf einen.');
-    c.steps = ['Öffne die DNS-Verwaltung und lösche die überzähligen TXT-Einträge unter „_dmarc“ (Hosts, die mit v=DMARC1 beginnen) – einer bleibt.', 'Speichern, kurz warten und erneut prüfen.'];
+    c.summary = 'Multiple DMARC records found; only one is allowed';
+    c.problems.push('Recipients ignore DMARC when multiple records exist. Delete all but one.');
+    c.steps = ['Open your DNS settings and delete the extra TXT records under “_dmarc” (hosts whose values start with v=DMARC1). Keep one record.', 'Save, wait briefly, then check again.'];
     return c;
   }
   const t = parseDmarc(recs[0]);
   const p = (t.p ?? '').toLowerCase();
-  const where = inherited ? ` (geerbt von ${inherited})` : '';
+  const where = inherited ? ` (inherited from ${inherited})` : '';
   if (!['none', 'quarantine', 'reject'].includes(p)) {
     c.status = 'fail';
-    c.summary = `DMARC-Richtlinie fehlt oder ist ungültig${where}`;
-    c.problems.push('Der Eintrag braucht p=none, p=quarantine oder p=reject.');
+    c.summary = `DMARC policy is missing or invalid${where}`;
+    c.problems.push('The record needs p=none, p=quarantine, or p=reject.');
     c.records.push(rec(domain, 'TXT', name, `v=DMARC1; p=none; rua=mailto:dmarc@${domain}; fo=1`));
-    c.steps = ['Ersetze den Wert des DMARC-Eintrags durch den unten kopierten.', 'Speichern, kurz warten und erneut prüfen.'];
+    c.steps = ['Replace the DMARC record value with the one shown below.', 'Save, wait briefly, then check again.'];
     return c;
   }
   if (p === 'none') {
     c.status = 'warn';
-    c.summary = `DMARC im Beobachtungsmodus (p=none)${where}`;
-    c.problems.push('p=none genügt für Gmail/Yahoo, schützt deine Domain aber nicht vor Missbrauch. Wenn die Berichte sauber sind, stelle auf p=quarantine, später p=reject.');
-    c.records.push(rec(domain, 'TXT', name, `v=DMARC1; p=quarantine; pct=25; rua=${t.rua || `mailto:dmarc@${domain}`}; fo=1`, { note: 'Optional, wenn SPF und DKIM sauber sind: schrittweise verschärfen.' }));
-  } else c.summary = `DMARC aktiv: p=${p}${where}`;
+    c.summary = `DMARC is in monitoring mode (p=none)${where}`;
+    c.problems.push('p=none meets Gmail/Yahoo requirements but does not protect your domain from abuse. Once reports look good, move to p=quarantine and later p=reject.');
+    c.records.push(rec(domain, 'TXT', name, `v=DMARC1; p=quarantine; pct=25; rua=${t.rua || `mailto:dmarc@${domain}`}; fo=1`, { note: 'Optional: once SPF and DKIM are working, tighten the policy gradually.' }));
+  } else c.summary = `DMARC is active: p=${p}${where}`;
   if (!t.rua) {
-    c.problems.push('Keine Berichts-Adresse (rua=): du erfährst nicht, wer in deinem Namen sendet oder woran Zustellung scheitert.');
+    c.problems.push('No reporting address (rua=): you will not see who sends as your domain or why delivery fails.');
     if (c.status === 'ok') c.status = 'warn';
     if (!c.records.length) c.records.push(rec(domain, 'TXT', name, `${recs[0].replace(/;\s*$/, '')}; rua=mailto:dmarc@${domain}`));
   }
-  if (t.pct && Number(t.pct) < 100 && p !== 'none') c.problems.push(`Die Richtlinie gilt nur für ${t.pct} % der Mails (pct=${t.pct}).`);
-  if (c.records.length && !c.steps.length) c.steps = ['Öffne die DNS-Verwaltung und ändere den bestehenden TXT-Eintrag unter „_dmarc“ auf den Wert unten.', 'Speichern, kurz warten und erneut prüfen.'];
+  if (t.pct && Number(t.pct) < 100 && p !== 'none') c.problems.push(`The policy applies to only ${t.pct}% of messages (pct=${t.pct}).`);
+  if (c.records.length && !c.steps.length) c.steps = ['Open your DNS settings and change the existing TXT record under “_dmarc” to the value below.', 'Save, wait briefly, then check again.'];
   return c;
 }
 
 // --- MX and return path ----------------------------------------------------------------------------------------------------------
 
 async function checkMx(r: DnsResolver, domain: string): Promise<Check> {
-  const c: Check = { key: 'mx', label: 'MX (Empfang)', status: 'ok', summary: '', found: [], problems: [], steps: [], records: [] };
+  const c: Check = { key: 'mx', label: 'MX (inbound mail)', status: 'ok', summary: '', found: [], problems: [], steps: [], records: [] };
   const mx = await r.resolveMx(domain);
   c.found = mx.sort((a, b) => a.priority - b.priority).map((m) => `${m.priority} ${m.exchange}`);
   if (mx.length) {
-    c.summary = `${mx.length} Mailserver eingetragen`;
+    c.summary = `${mx.length} mail server${mx.length === 1 ? '' : 's'} configured`;
     if (mx.some((m) => !m.exchange || m.exchange === '.')) {
       c.status = 'fail';
-      c.summary = 'Ein MX-Eintrag zeigt auf „.“ – die Domain nimmt keine Mails an';
-      c.problems.push('„Null-MX“ sagt, dass die Domain keine Mails empfängt. Antworten und Rückläufer können nicht ankommen.');
+      c.summary = 'An MX record points to “.”; the domain does not accept email';
+      c.problems.push('A “Null MX” record means the domain does not receive email. Replies and bounced messages cannot arrive.');
     }
     return c;
   }
   const a = await r.resolve4(domain);
   if (a.length) {
     c.status = 'warn';
-    c.summary = 'Kein MX-Eintrag – nur ein A-Eintrag';
-    c.problems.push('Ohne MX versuchen andere Server, Mails an den Webserver zu schicken. Antworten und Rückläufer kommen meist nicht an.');
+    c.summary = 'No MX record; only an A record is present';
+    c.problems.push('Without an MX record, other servers may send email to your web server. Replies and bounced messages usually will not arrive.');
   } else {
     c.status = 'fail';
-    c.summary = 'Kein MX-Eintrag gefunden';
-    c.problems.push('Die Domain kann keine Mails empfangen: Antworten, Rückläufer und Abmeldungen per Mail gehen verloren – manche Empfänger lehnen Mails von solchen Domains ab.');
+    c.summary = 'No MX record found';
+    c.problems.push('The domain cannot receive email. Replies, bounces, and email unsubscribe requests will be lost, and some recipients may reject messages from domains like this.');
   }
-  c.records.push(rec(domain, 'MX', domain, 'MAILSERVER.DEINES-ANBIETERS.example', { priority: 10, note: 'Den Mailserver nennt dein Postfach-Anbieter (z. B. Google Workspace, Microsoft 365, IONOS) – Wert dort nachsehen.' }));
-  c.steps = GENERIC_STEPS('einen MX-Eintrag', '@', 'MX');
+  c.records.push(rec(domain, 'MX', domain, 'YOUR-PROVIDER-MAILSERVER.example', { priority: 10, note: 'Your mailbox provider (such as Google Workspace, Microsoft 365, or IONOS) supplies this mail server value.' }));
+  c.steps = GENERIC_STEPS('an MX record', '@', 'MX');
   return c;
 }
 
@@ -490,7 +490,7 @@ async function checkReturnPath(r: DnsResolver, domain: string, provider: MailPro
   }
   const wanted = items.length ? items.filter((o) => o.type === 'CNAME' || o.type === 'MX') : defaults;
   if (!wanted.length) return undefined;
-  const c: Check = { key: 'return_path', label: 'Rückweg-Domain (Bounces)', status: 'ok', summary: '', found: [], problems: [], steps: [], records: [], optional: true };
+  const c: Check = { key: 'return_path', label: 'Return path (bounces)', status: 'ok', summary: '', found: [], problems: [], steps: [], records: [], optional: true };
   let present = 0;
   for (const w of wanted) {
     let ok = false;
@@ -507,14 +507,14 @@ async function checkReturnPath(r: DnsResolver, domain: string, provider: MailPro
     else c.records.push(rec(domain, w.type, w.fqdn, w.value, { priority: (w as any).priority }));
   }
   if (present === wanted.length) {
-    c.summary = 'Rückweg-Domain eingerichtet';
+    c.summary = 'Return path is configured';
     c.records = [];
     return c;
   }
   c.status = 'warn';
-  c.summary = `${wanted.length - present} von ${wanted.length} Einträgen für die Rückweg-Domain fehlen`;
-  c.problems.push('Optional, aber empfohlen: Mit eigener Rückweg-Domain stimmt die Absender-Domain in SPF und DMARC überein (bessere Zustellung).');
-  c.steps = GENERIC_STEPS('die Einträge', rel(c.records[0].fqdn, domain), c.records[0].type);
+  c.summary = `${wanted.length - present} of ${wanted.length} return path records are missing`;
+  c.problems.push('Optional but recommended: a custom return path aligns the sending domain in SPF and DMARC for better delivery.');
+  c.steps = GENERIC_STEPS('the records', rel(c.records[0].fqdn, domain), c.records[0].type);
   return c;
 }
 
@@ -535,7 +535,7 @@ async function safe(key: CheckKey, label: string, fn: () => Promise<Check | unde
   try {
     return await fn();
   } catch (e) {
-    return { key, label, status: 'unknown', summary: 'DNS-Abfrage fehlgeschlagen', found: [], problems: [`Die Abfrage kam nicht durch (${(e as Error).message}). Versuche es in einer Minute noch einmal.`], steps: ['Klicke auf „Erneut prüfen“. Klappt es mehrfach nicht, antworten die Nameserver der Domain gerade nicht – prüfe die Nameserver beim Domain-Anbieter.'], records: [] };
+    return { key, label, status: 'unknown', summary: 'DNS lookup failed', found: [], problems: [`The lookup failed (${(e as Error).message}). Try again in a minute.`], steps: ['Click “Check again”. If it keeps failing, the domain’s name servers may not be responding; check the name server settings with your domain provider.'], records: [] };
   }
 }
 
@@ -546,8 +546,8 @@ export async function checkDomain(r: DnsResolver, input: CheckInput, at = new Da
       safe('spf', 'SPF', () => checkSpf(r, domain, provider, input.facts, input.smtpHost)),
       safe('dkim', 'DKIM', () => checkDkim(r, domain, provider, input.selector ?? '', input.facts, input.smtpHost)),
       safe('dmarc', 'DMARC', () => checkDmarc(r, domain)),
-      safe('mx', 'MX (Empfang)', () => checkMx(r, domain)),
-      safe('return_path', 'Rückweg-Domain (Bounces)', () => checkReturnPath(r, domain, provider, input.facts)),
+      safe('mx', 'MX (inbound mail)', () => checkMx(r, domain)),
+      safe('return_path', 'Return path (bounces)', () => checkReturnPath(r, domain, provider, input.facts)),
     ])
   ).filter((c): c is Check => !!c);
   const status = worst(checks.filter((c) => !c.optional || c.status === 'unknown').map((c) => c.status));
@@ -555,13 +555,13 @@ export async function checkDomain(r: DnsResolver, input: CheckInput, at = new Da
   const warn = checks.filter((c) => c.status === 'warn' && !c.optional);
   const notes: string[] = [];
   if (input.facts?.note) notes.push(input.facts.note);
-  if (input.facts?.verified === false) notes.push(`${PROVIDER_LABELS[provider]} meldet die Domain noch nicht als bestätigt.`);
+  if (input.facts?.verified === false) notes.push(`${PROVIDER_LABELS[provider]} has not confirmed this domain yet.`);
   return {
     domain,
     provider,
     checked_at: at.toISOString(),
     status,
-    summary: status === 'ok' ? 'Alles in Ordnung – SPF, DKIM, DMARC und MX sind eingerichtet.' : bad.length ? `${bad.map((c) => c.label).join(', ')} ${bad.length > 1 ? 'müssen' : 'muss'} repariert werden.` : warn.length ? `${warn.map((c) => c.label).join(', ')} ${warn.length > 1 ? 'sollten' : 'sollte'} nachgebessert werden.` : 'Einige Abfragen sind fehlgeschlagen – bitte erneut prüfen.',
+    summary: status === 'ok' ? 'Everything looks good — SPF, DKIM, DMARC, and MX are configured.' : bad.length ? `${bad.map((c) => c.label).join(', ')} ${bad.length > 1 ? 'need' : 'needs'} attention.` : warn.length ? `${warn.map((c) => c.label).join(', ')} ${warn.length > 1 ? 'should' : 'should'} be improved.` : 'Some lookups failed. Please check again.',
     checks,
     notes,
   };

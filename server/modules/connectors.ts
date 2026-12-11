@@ -32,7 +32,7 @@ export const connectorsModule: Module = {
     const defs = (): ConnectorDef[] => app.services.connectors ?? [];
     const defOf = (key: string) => {
       const d = defs().find((x) => x.key === key && !x.custom);
-      if (!d) throw notFound('Unbekannte Verbindung');
+      if (!d) throw notFound("Unknown connection");
       return d;
     };
     const row = (loc: string, key: string) => db.get('SELECT * FROM connector_settings WHERE location_id = ? AND key = ?', loc, key);
@@ -61,9 +61,9 @@ export const connectorsModule: Module = {
     app.services.connectorConfig = config;
     app.services.connectorStatus = (loc: string, key: string) => {
       const r = row(loc, key);
-      if (!config(loc, key)) return { status: 'missing', detail: r ? 'Unvollständig' : 'Nicht eingerichtet' };
-      if (r?.last_ok === 0) return { status: 'partial', detail: `Test fehlgeschlagen: ${String(r.last_result).slice(0, 80)}` };
-      return { status: 'ok', detail: r?.last_ok === 1 ? String(r.last_result || 'Verbunden').slice(0, 100) : 'Gespeichert' };
+      if (!config(loc, key)) return { status: 'missing', detail: r ? 'Incomplete' : 'Not configured' };
+      if (r?.last_ok === 0) return { status: 'partial', detail: `Test failed: ${String(r.last_result).slice(0, 80)}` };
+      return { status: 'ok', detail: r?.last_ok === 1 ? String(r.last_result || "Connected").slice(0, 100) : "Saved" };
     };
 
     const view = (loc: string) =>
@@ -103,12 +103,12 @@ export const connectorsModule: Module = {
           continue;
         }
         const s = String(v).trim();
-        if (s.length > (f.max ?? 500)) throw bad(`${f.label} ist zu lang`);
-        if (f.pattern && !f.pattern.test(s)) throw bad(f.patternHint ?? `${f.label} sieht nicht richtig aus`);
+        if (s.length > (f.max ?? 500)) throw bad(`${f.label} is too long`);
+        if (f.pattern && !f.pattern.test(s)) throw bad(f.patternHint ?? `${f.label} does not look valid`);
         data[f.key] = f.secret ? sealSecret(app, s) : s;
       }
       const missing = d.fields.filter((f) => f.required && !data[f.key]).map((f) => f.label);
-      if (missing.length) throw bad(`Fehlt: ${missing.join(', ')}`);
+      if (missing.length) throw bad(`Missing: ${missing.join(', ')}`);
       db.run(
         `INSERT INTO connector_settings (location_id, key, data, updated_at) VALUES (?, ?, ?, ?)
          ON CONFLICT(location_id, key) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at, last_ok = NULL, last_result = ''`,
@@ -127,8 +127,8 @@ export const connectorsModule: Module = {
     router.post('/api/connectors/:key/test', 'location', async (ctx) => {
       const d = defOf(ctx.params.key);
       const cfg = config(ctx.locationId, d.key);
-      if (!cfg) throw new HttpError(409, 'Erst die Zugangsdaten speichern.');
-      if (!d.test) return { ok: true, detail: 'Gespeichert' };
+      if (!cfg) throw new HttpError(409, "Save the credentials first.");
+      if (!d.test) return { ok: true, detail: "Saved" };
       let ok = true;
       let detail: string;
       try {

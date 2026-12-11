@@ -16,17 +16,17 @@ export interface SmsProviderInfo {
   signed: string;
 }
 
-const SENDER: FieldSpec = { key: 'from', label: 'Absender (Nummer oder Name, max. 11 Zeichen)', pattern: /^(\+?\d{3,15}|[A-Za-z0-9 ]{1,11})$/, hint: '+4930… oder Firma' };
+const SENDER: FieldSpec = { key: 'from', label: 'Sender (number or name, max. 11 characters)', pattern: /^(\+?\d{3,15}|[A-Za-z0-9 ]{1,11})$/, hint: '+4930… or company name' };
 
 export const SMS_PROVIDERS: Record<SmsProvider, SmsProviderInfo> = {
   seven: {
     label: 'seven.io',
     secrets: [
-      { key: 'api_key', label: 'API-Schlüssel', pattern: /^[A-Za-z0-9]{20,100}$/ },
-      { key: 'signing_secret', label: 'Signatur-Geheimnis (Webhooks)', pattern: /^[\w-]{8,200}$/, optional: true },
+      { key: 'api_key', label: 'API key', pattern: /^[A-Za-z0-9]{20,100}$/ },
+      { key: 'signing_secret', label: 'Signing secret (webhooks)', pattern: /^[\w-]{8,200}$/, optional: true },
     ],
     config: [{ ...SENDER, optional: true }],
-    signed: 'HMAC-Signatur (X-Signature, X-Timestamp, X-Nonce), wenn ein Signatur-Geheimnis eingetragen ist; sonst Schlüssel in der Adresse',
+    signed: 'HMAC signature (X-Signature, X-Timestamp, X-Nonce) when a signing secret is set; otherwise, the key is in the URL',
   },
   bird: {
     label: 'Bird (MessageBird)',
@@ -35,10 +35,10 @@ export const SMS_PROVIDERS: Record<SmsProvider, SmsProviderInfo> = {
       { key: 'signing_key', label: 'Webhook Signing Key', pattern: /^[\w-]{8,200}$/, optional: true },
     ],
     config: [
-      { key: 'workspace_id', label: 'Workspace-ID', pattern: /^[0-9a-f-]{36}$/i },
-      { key: 'channel_id', label: 'SMS-Kanal-ID', pattern: /^[0-9a-f-]{36}$/i },
+      { key: 'workspace_id', label: 'Workspace ID', pattern: /^[0-9a-f-]{36}$/i },
+      { key: 'channel_id', label: 'SMS channel ID', pattern: /^[0-9a-f-]{36}$/i },
     ],
-    signed: 'HMAC-Signatur (messagebird-signature, messagebird-request-timestamp), wenn ein Signing Key eingetragen ist',
+    signed: 'HMAC signature (messagebird-signature, messagebird-request-timestamp) when a signing key is set',
   },
   vonage: {
     label: 'Vonage',
@@ -48,16 +48,16 @@ export const SMS_PROVIDERS: Record<SmsProvider, SmsProviderInfo> = {
       { key: 'signature_secret', label: 'Signature Secret (signierte Webhooks)', pattern: /^[A-Za-z0-9]{16,128}$/, optional: true },
     ],
     config: [SENDER],
-    signed: 'Signiertes JWT (HS256 mit dem Signature Secret, payload_hash), wenn eingetragen',
+    signed: 'Signed JWT (HS256 with the Signature Secret and payload_hash) when configured',
   },
   plivo: {
     label: 'Plivo',
     secrets: [
       { key: 'auth_id', label: 'Auth ID', pattern: /^[MS]A[A-Z0-9]{16,24}$/ },
-      { key: 'auth_token', label: 'Auth Token', pattern: /^[A-Za-z0-9]{20,64}$/ },
+      { key: 'auth_token', label: "Auth token", pattern: /^[A-Za-z0-9]{20,64}$/ },
     ],
     config: [SENDER],
-    signed: 'X-Plivo-Signature-V2 (HMAC mit dem Auth Token) – immer geprüft',
+    signed: 'X-Plivo-Signature-V2 (HMAC with the auth token) — always verified',
   },
 };
 export const isSmsProvider = (p: unknown): p is SmsProvider => typeof p === 'string' && Object.hasOwn(SMS_PROVIDERS, p);
@@ -75,7 +75,7 @@ const basic = (u: string, p: string) => `Basic ${Buffer.from(`${u}:${p}`).toStri
 
 export async function sendSms(p: SmsProvider, c: SmsCreds, to: string, text: string, fetcher: FetchLike, statusUrl?: string): Promise<{ providerId: string }> {
   const json = { 'content-type': 'application/json', accept: 'application/json' };
-  if (digits(to).length < 6) throw new Error('Telefonnummer ungültig');
+  if (digits(to).length < 6) throw new Error("Invalid phone number");
   switch (p) {
     case 'seven': {
       const r = await fetcher('https://gateway.seven.io/api/sms', {
@@ -87,7 +87,7 @@ export async function sendSms(p: SmsProvider, c: SmsCreds, to: string, text: str
       const j = await readJson(r, 'seven.io');
       const code = String(j.success ?? j);
       const m = Array.isArray(j.messages) ? j.messages[0] : null;
-      if (code !== '100' || (m && m.success === false)) throw new Error(`seven.io: ${m?.error_text || m?.error || `Fehlercode ${code}`}`);
+      if (code !== '100' || (m && m.success === false)) throw new Error(`seven.io: ${m?.error_text || m?.error || `Error code ${code}`}`);
       return { providerId: String(m?.id ?? '') };
     }
     case 'bird': {
@@ -128,15 +128,15 @@ export async function testSms(p: SmsProvider, c: SmsCreds, fetcher: FetchLike): 
     case 'seven': {
       const j = await readJson(await fetcher('https://gateway.seven.io/api/balance', { headers: { 'x-api-key': c.secrets.api_key, accept: 'application/json' }, signal: T() }), 'seven.io');
       const amount = typeof j === 'number' ? j : Number(j.amount ?? j.balance);
-      return Number.isFinite(amount) ? `Guthaben ${amount.toFixed(2)} ${j.currency ?? 'EUR'}` : 'Verbunden';
+      return Number.isFinite(amount) ? `Guthaben ${amount.toFixed(2)} ${j.currency ?? 'EUR'}` : "Connected";
     }
     case 'bird': {
       const j = await readJson(await fetcher(`https://api.bird.com/workspaces/${encodeURIComponent(c.config.workspace_id)}/channels/${encodeURIComponent(c.config.channel_id)}`, { headers: { authorization: `AccessKey ${c.secrets.access_key}` }, signal: T() }), 'Bird');
-      return `Kanal „${j.name ?? j.id ?? '?'}“${j.status ? ` (${j.status})` : ''}`;
+      return `Channel “${j.name ?? j.id ?? '?'}”${j.status ? ` (${j.status})` : ''}`;
     }
     case 'vonage': {
       const j = await readJson(await fetcher('https://rest.nexmo.com/account/get-balance', { headers: { authorization: basic(c.secrets.api_key, c.secrets.api_secret) }, signal: T() }), 'Vonage', (x) => x?.['error-code-label']);
-      return j.value !== undefined ? `Guthaben ${Number(j.value).toFixed(2)} EUR` : 'Verbunden';
+      return j.value !== undefined ? `Guthaben ${Number(j.value).toFixed(2)} EUR` : "Connected";
     }
     case 'plivo': {
       const j = await readJson(await fetcher(`https://api.plivo.com/v1/Account/${encodeURIComponent(c.secrets.auth_id)}/`, { headers: { authorization: basic(c.secrets.auth_id, c.secrets.auth_token) }, signal: T() }), 'Plivo', (x) => x?.error);
@@ -271,7 +271,7 @@ export function parsePlivo(b: any): SmsWebhook {
   if (b.Status) {
     const s = String(b.Status).toLowerCase();
     const status: DeliveryEvent['status'] | undefined = s === 'delivered' ? 'delivered' : ['failed', 'undelivered', 'rejected'].includes(s) ? 'failed' : s === 'sent' ? 'sent' : undefined;
-    return status ? { events: [{ providerId: id, status, reason: b.ErrorCode && b.ErrorCode !== '0' ? `Fehlercode ${b.ErrorCode}` : undefined, eventId: `${id}:${s}` }], inbound: [] } : none();
+    return status ? { events: [{ providerId: id, status, reason: b.ErrorCode && b.ErrorCode !== '0' ? `Error code ${b.ErrorCode}` : undefined, eventId: `${id}:${s}` }], inbound: [] } : none();
   }
   const from = phone(b.From);
   return from && b.Text !== undefined ? { events: [], inbound: [{ from, to: String(b.To ?? ''), text: String(b.Text).slice(0, 5000), id }] } : none();

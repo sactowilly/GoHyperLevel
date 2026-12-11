@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp } from './helpers.js';
 import { sha256, token } from '../server/core/util.js';
 import { iconPng, ICON_KINDS } from '../server/services/community-icons.js';
-import { manifestOf, swJs } from '../server/services/community-pwa.js';
+import { manifestOf, PWA_JS, swJs } from '../server/services/community-pwa.js';
 import { encodePng } from '../server/services/canvas-png.js';
 import { setPushFetch } from '../server/services/webpush.js';
 
@@ -14,6 +14,16 @@ let ch = '';
 let anna: any, ben: any;
 let annaC = '', benC = '';
 const sent: { cid: string; title: string; body: string; url?: string; tag?: string }[] = [];
+
+describe('community PWA language', () => {
+  it('uses English installation and notification prompts', () => {
+    expect(PWA_JS).toContain('Install this app');
+    expect(PWA_JS).toContain('Add to Home Screen');
+    expect(PWA_JS).toContain('Turn on on this device');
+    expect(PWA_JS).toContain('This device does not support notifications.');
+    expect(PWA_JS).not.toMatch(/Benachrichtigungen|Zum Home-Bildschirm|Auf diesem Gerät/);
+  });
+});
 
 beforeAll(async () => {
   t = await startTestApp();
@@ -120,7 +130,7 @@ describe('app files', () => {
     expect(swJs({ base: '/portal/a"b', name: 'x', color: '#000000' })).toContain('"/portal/a\\"b"');
     const off = await page(`${base()}/offline`);
     expect(off.status).toBe(200);
-    expect(off.html).toContain('Du bist gerade offline');
+    expect(off.html).toContain('You are offline');
     expect(off.html).toContain('Kaffeeschule Müller');
     expect(off.headers.get('content-security-policy')).toContain("default-src 'none'");
     const script = await get('/portal-pwa.js');

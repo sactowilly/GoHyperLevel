@@ -7,8 +7,8 @@ import { deliverEmail } from '../services/messaging.js';
 
 /**
  * Save progress and continue later (HighLevel parity, docs/forms.md#save-progress): a form with `settings.save_progress` offers
- * "Später weitermachen": the answers are stored for 30 days and a link `/f/<id>?resume=<token>` goes to the visitor's e-mail address,
- * or – only when the visitor chooses "Auf diesem Gerät merken" – they are kept in this browser (nothing is stored on the device while
+ * "Continue later": the answers are stored for 30 days and a link `/f/<id>?resume=<token>` goes to the visitor's email address,
+ * or – only when the visitor chooses "Remember on this device" – they are kept in this browser (nothing is stored on the device while
  * somebody merely types, so the next person on a shared device does not get them). The script is added to the form's own page
  * (`/f/:id`) through a router wrapper, so the forms runtime stays untouched; a submitted form removes its draft. Files, signatures,
  * payment, consent and hidden fields are never kept in drafts nor filled in again. No contact is made from a draft.
@@ -31,7 +31,7 @@ function throttled(ip: string, max = 10, windowMs = 10 * 60_000): boolean {
 }
 
 /**
- * The browser part: the "Später weitermachen" box (link by e-mail, or "Auf diesem Gerät merken"), restore from a link or – only after
+ * The browser part: the "Continue later" box (link by email, or "Remember on this device"), restore from a link or – only after
  * the visitor chose to – from this browser, forget after sending. Only the fields in `names` are collected and filled in.
  */
 const script = (formId: string, names: string[]) => `<script>(function(){
@@ -43,14 +43,14 @@ function fill(o){each(function(e){if(!(e.name in o))return;var v=o[e.name];if(e.
 function save(){try{localStorage.setItem(K,JSON.stringify({at:Date.now(),keep:1,v:collect()}))}catch(x){}}
 var t;function later(){if(!keep)return;clearTimeout(t);t=setTimeout(save,600)}F.addEventListener('input',later);F.addEventListener('change',later);
 var box=document.createElement('div');box.className='pf-resume';box.style.cssText='margin:0 0 14px;font-size:14px';F.parentNode.insertBefore(box,F);
-function note(msg,reset){box.innerHTML='';var p=document.createElement('p');p.setAttribute('role','status');p.textContent=msg+' ';if(reset){var a=document.createElement('a');a.href='#';a.textContent='Neu beginnen';a.onclick=function(e){e.preventDefault();try{localStorage.removeItem(K)}catch(x){}location.replace(location.pathname+(q.get('embed')?'?embed=1':''))};p.appendChild(a)}box.appendChild(p)}
-if(tok){fetch('/api/public/forms/'+ID+'/draft/'+encodeURIComponent(tok)).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.data){fill(j.data);note('Deine gespeicherten Antworten sind wieder da.',false)}else note('Dieser Link ist abgelaufen – bitte neu ausfüllen.',false)}).catch(function(){})}
-else{try{var s=JSON.parse(localStorage.getItem(K)||'null');if(s&&!s.keep){localStorage.removeItem(K);s=null}if(s&&s.v&&Date.now()-s.at<${DAYS}*864e5&&Object.keys(s.v).some(function(k){return [].concat(s.v[k]).length})){keep=true;fill(s.v);note('Deine auf diesem Gerät gemerkten Antworten sind wieder da.',true)}}catch(x){}}
-var d=document.createElement('details');d.className='pf-later';d.style.cssText='margin:14px 0 0;font-size:14px';d.innerHTML='<summary style="cursor:pointer">Später weitermachen</summary><p style="margin:8px 0">Wir schicken dir einen Link, mit dem du hier weitermachst (${DAYS} Tage gültig).</p><label for="pf-later-'+ID+'">E-Mail</label><input id="pf-later-'+ID+'" type="email" autocomplete="email" style="max-width:320px"> <button type="button" data-act="link">Link schicken</button><p style="margin:8px 0 0">Oder ohne E-Mail: <button type="button" data-act="device">Auf diesem Gerät merken</button> (nur auf deinem eigenen Gerät)</p><p role="status" style="margin:6px 0 0"></p>';
+function note(msg,reset){box.innerHTML='';var p=document.createElement('p');p.setAttribute('role','status');p.textContent=msg+' ';if(reset){var a=document.createElement('a');a.href='#';a.textContent='Start over';a.onclick=function(e){e.preventDefault();try{localStorage.removeItem(K)}catch(x){}location.replace(location.pathname+(q.get('embed')?'?embed=1':''))};p.appendChild(a)}box.appendChild(p)}
+if(tok){fetch('/api/public/forms/'+ID+'/draft/'+encodeURIComponent(tok)).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.data){fill(j.data);note('Your saved answers have been restored.',false)}else note('This link has expired. Please fill out the form again.',false)}).catch(function(){})}
+else{try{var s=JSON.parse(localStorage.getItem(K)||'null');if(s&&!s.keep){localStorage.removeItem(K);s=null}if(s&&s.v&&Date.now()-s.at<${DAYS}*864e5&&Object.keys(s.v).some(function(k){return [].concat(s.v[k]).length})){keep=true;fill(s.v);note('Your answers saved on this device have been restored.',true)}}catch(x){}}
+var d=document.createElement('details');d.className='pf-later';d.style.cssText='margin:14px 0 0;font-size:14px';d.innerHTML='<summary style="cursor:pointer">Continue later</summary><p style="margin:8px 0">We will send you a link to continue here (valid for ${DAYS} days).</p><label for="pf-later-'+ID+'">Email</label><input id="pf-later-'+ID+'" type="email" autocomplete="email" style="max-width:320px"> <button type="button" data-act="link">Send link</button><p style="margin:8px 0 0">Or without email: <button type="button" data-act="device">Remember on this device</button> (only on your own device)</p><p role="status" style="margin:6px 0 0"></p>';
 F.parentNode.insertBefore(d,F.nextSibling);
 var em=d.querySelector('input'),st=d.querySelector('p[role=status]'),em0=F.querySelector('input[type=email]');if(em0&&em0.value)em.value=em0.value;
-d.querySelector('button[data-act=link]').onclick=function(){st.textContent='';fetch('/api/public/forms/'+ID+'/draft',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:em.value,data:collect()})}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Fehler');st.textContent='Gesendet – schau in dein Postfach.'})}).catch(function(e){st.textContent=e.message})};
-d.querySelector('button[data-act=device]').onclick=function(){keep=true;save();st.textContent='Gemerkt – auf diesem Gerät sind deine Antworten beim nächsten Besuch wieder da (${DAYS} Tage).'};
+d.querySelector('button[data-act=link]').onclick=function(){st.textContent='';fetch('/api/public/forms/'+ID+'/draft',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:em.value,data:collect()})}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Something went wrong');st.textContent='Sent. Check your inbox.'})}).catch(function(e){st.textContent=e.message})};
+d.querySelector('button[data-act=device]').onclick=function(){keep=true;save();st.textContent='Saved. Your answers will be available when you return on this device for ${DAYS} days.'};
 var done=document.getElementById('pf_'+ID+'_done');if(done&&window.MutationObserver)new MutationObserver(function(){if(!done.hidden){try{localStorage.removeItem(K)}catch(x){}keep=false;d.hidden=true;box.hidden=true;if(tok)fetch('/api/public/forms/'+ID+'/draft/'+encodeURIComponent(tok),{method:'DELETE'}).catch(function(){})}}).observe(done,{attributes:true});
 })();</script>`;
 
@@ -98,11 +98,11 @@ export const formDraftsModule: Module = {
     });
 
     router.post('/api/public/forms/:id/draft', 'public', async (ctx) => {
-      if (throttled(ctx.ip)) throw new HttpError(429, 'Zu viele Anfragen – bitte in ein paar Minuten noch einmal');
+      if (throttled(ctx.ip)) throw new HttpError(429, "Too many requests; please try again in a few minutes");
       const f = formOf(ctx.params.id);
       if (!enabled(f)) throw notFound();
       const email = normalizeEmail(ctx.body?.email);
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw bad('Bitte eine gültige E-Mail-Adresse angeben');
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw bad("Please enter a valid email address");
       const names = new Set(keptNames(f!.fields));
       const raw = ctx.body?.data && typeof ctx.body.data === 'object' && !Array.isArray(ctx.body.data) ? ctx.body.data : {};
       const data: Record<string, string | string[]> = {};
@@ -112,19 +112,19 @@ export const formDraftsModule: Module = {
         else if (Array.isArray(v)) data[k] = v.slice(0, 50).map((x) => String(x).slice(0, 500));
       }
       const json = JSON.stringify(data);
-      if (json.length > MAX_BYTES) throw bad('Zu viele Angaben für einen Entwurf');
+      if (json.length > MAX_BYTES) throw bad("Too many details for one draft");
       const tok = token(24);
       db.insert('form_drafts', { id: sha256(tok), location_id: f!.location_id, form_id: f!.id, email, data: json, created_at: now(), expires_at: new Date(Date.now() + DAYS * 86_400_000).toISOString() });
       const loc = app.location(f!.location_id)!;
       const title = f!.settings?.title || f!.name;
-      const text = `Hallo,\n\nhier ist dein Link, um „${title}“ weiter auszufüllen – deine bisherigen Antworten sind gespeichert:\n${app.baseUrl()}/f/${f!.id}?resume=${tok}\n\nDer Link gilt ${DAYS} Tage. Wenn du das nicht angefordert hast, ignoriere diese E-Mail einfach.\n\nViele Grüße\n${loc.name}`;
-      const r = await deliverEmail(loc, { to: email, subject: `Später weitermachen: ${title}`, text, html: textToHtml(text) });
+      const text = `Hello,\n\nUse this link to continue filling out “${title}”. Your answers so far have been saved:\n${app.baseUrl()}/f/${f!.id}?resume=${tok}\n\nThis link is valid for ${DAYS} days. If you did not request it, you can ignore this email.\n\nBest regards,\n${loc.name}`;
+      const r = await deliverEmail(loc, { to: email, subject: `Continue later: ${title}`, text, html: textToHtml(text) });
       return { ok: true, status: r.status, expires_in_days: DAYS };
     });
     const draftOf = (fid: string, tok: string) => db.get<any>('SELECT * FROM form_drafts WHERE id = ? AND form_id = ? AND expires_at > ?', sha256(tok), fid, now());
     router.get('/api/public/forms/:id/draft/:token', 'public', (ctx) => {
       const d = draftOf(ctx.params.id, ctx.params.token);
-      if (!d) throw notFound('Dieser Link ist abgelaufen');
+      if (!d) throw notFound("This link has expired");
       return { data: JSON.parse(d.data), expires_at: d.expires_at };
     });
     router.delete('/api/public/forms/:id/draft/:token', 'public', (ctx) => {

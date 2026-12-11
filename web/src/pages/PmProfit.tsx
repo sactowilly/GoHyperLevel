@@ -6,8 +6,7 @@ import { Check, Empty, Field, Input, Link, Modal, PageHead, Spinner, act, confir
 import { BudgetMeters, CostsPanel, STATE_TEXT, hoursText, type BudgetStatus } from './PmBudget';
 import { centsToEuros, eurosToCents, fmtMonth } from './pm-format';
 import './costing.css';
-import { getLocale, intlLocale, useT } from '../i18n';
-import { SOURCE_LOCALE } from '../i18n/registry';
+import { intlLocale, useT } from '../i18n';
 import { SortableGrid } from '../sortable/Sortable';
 
 /**
@@ -73,7 +72,7 @@ interface Row {
 const pct = (p: number | null) => {
   if (p === null) return '–';
   const text = p.toLocaleString(intlLocale(), { maximumFractionDigits: 1 });
-  return getLocale() === SOURCE_LOCALE ? `${text} %` : `${text}%`;
+  return `${text}%`;
 };
 const firstOfYear = () => `${new Date().getFullYear()}-01-01`;
 
@@ -162,29 +161,29 @@ function Overview() {
                       onClick={() => x.project_id && navigate(`pm/${x.project_id}`)}
                       onKeyDown={(e) => e.key === 'Enter' && x.project_id && navigate(`pm/${x.project_id}`)}
                     >
-                      <td data-label={f.group === 'client' ? 'Kunde' : 'Projekt'}>
+                      <td data-label={f.group === 'client' ? "Customer" : "Project"}>
                         <b>{x.label}</b>
                         {x.budget_state && x.budget_state !== 'none' && x.budget_state !== 'ok' && <span className={`jc-state ${x.budget_state}`} style={{ marginLeft: 8 }}>{t('Budget:')} {t(STATE_TEXT[x.budget_state] ?? '')}</span>}
                         {x.revenue_retainer_open_hours > 0 && <div className="jc-hint">{hoursText(x.revenue_retainer_open_hours)} {t('im laufenden Retainer')}</div>}
                         {x.missing_cost_rate && <div className="jc-hint">{t('Kostensatz fehlt')}</div>}
                       </td>
-                      <td className="r" data-label="Stunden">
+                      <td className="r" data-label="Hours">
                         {hoursText(x.hours)}
                       </td>
-                      <td className="r" data-label="Umsatz abgerechnet">
+                      <td className="r" data-label="Invoiced revenue">
                         {money(x.revenue_invoiced_cents)}
                       </td>
-                      <td className="r" data-label="Umsatz offen">
+                      <td className="r" data-label="Unbilled revenue">
                         {money(x.revenue_unbilled_cents)}
                       </td>
-                      <td className="r" data-label="Kosten">
+                      <td className="r" data-label="Costs">
                         {money(x.cost_cents)}
                         {x.external_cost_cents > 0 && <div className="jc-hint">{t('davon Fremdkosten')} {money(x.external_cost_cents)}</div>}
                       </td>
-                      <td className={`r${x.margin_cents < 0 ? ' jc-neg' : ''}`} data-label="Marge">
+                      <td className={`r${x.margin_cents < 0 ? ' jc-neg' : ''}`} data-label="Margin">
                         {money(x.margin_cents)}
                       </td>
-                      <td className={`r${(x.margin_percent ?? 0) < 0 ? ' jc-neg' : ''}`} data-label="Marge %">
+                      <td className={`r${(x.margin_percent ?? 0) < 0 ? ' jc-neg' : ''}`} data-label="Margin %">
                         {pct(x.margin_percent)}
                       </td>
                     </tr>
@@ -270,13 +269,11 @@ interface Retainer {
 
 // German labels (message ids of the pm catalog), shown through t()
 const ROLLOVER: Record<string, string> = {
-  none: 'Reststunden verfallen',
-  capped: 'Übertrag bis zu N Stunden',
-  unlimited: 'Unbegrenzter Übertrag',
+  none: "Remaining hours expire",
+  capped: "Carry over up to N hours",
+  unlimited: "Unlimited carry-over",
 };
-// i18n-ignore – German month names; other languages use Intl (monthText)
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const monthText = (ym: string | null) => (ym ? (getLocale() === SOURCE_LOCALE ? `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}` : fmtMonth(`${ym.slice(0, 7)}-01`)) : '–');
+const monthText = (ym: string | null) => (ym ? fmtMonth(`${ym.slice(0, 7)}-01`) : '–');
 
 function Retainers() {
   const t = useT('pm');
@@ -446,20 +443,20 @@ function RetainerModal({ id, manager, onClose, onEdit, onChanged }: { id: string
                 <tbody>
                   {x.periods.map((p: any) => (
                     <tr key={p.id}>
-                      <td data-label="Monat">{p.label}</td>
-                      <td className="r" data-label="Verfügbar">
+                      <td data-label="Month">{p.label}</td>
+                      <td className="r" data-label="Available">
                         {hoursText(p.available_hours)}
                       </td>
-                      <td className="r" data-label="Genutzt">
+                      <td className="r" data-label="Used">
                         {hoursText(p.used_hours)}
                       </td>
-                      <td className="r" data-label="Mehrstunden">
+                      <td className="r" data-label="Overage hours">
                         {hoursText(p.overage_hours)}
                       </td>
-                      <td className="r" data-label="Übertrag">
+                      <td className="r" data-label="Carried over">
                         {hoursText(p.carry_out_hours)}
                       </td>
-                      <td data-label="Rechnung">
+                      <td data-label="Invoice">
                         {p.void ? (
                           <span className="jc-state over">{t('storniert – erneut abschließbar')}</span>
                         ) : p.invoice ? (

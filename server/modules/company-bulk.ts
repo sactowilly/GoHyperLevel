@@ -18,9 +18,9 @@ const bodyIds = (body: any): string[] => (Array.isArray(body?.ids) ? [...new Set
 const TOOLS: Tool[] = [
   {
     name: 'ghl_companies_bulk',
-    title: 'Mehrere Firmen bearbeiten',
+    title: 'Bulk edit companies',
     description:
-      'Massenaktion für Firmen (IDs aus ghl_list_companies): owner (owner_id = Nutzer-ID oder leer), delete, enroll (die mit den Firmen verknüpften Kontakte in workflow_id aufnehmen). Jede Firma läuft über die normale Route; Fehler stehen je Firma in failed.',
+      'Bulk action for companies (IDs from ghl_list_companies): set an owner (owner_id = user ID or empty), delete, or enroll the contacts linked to the companies in workflow_id. Each company uses its standard route; any failures are returned per company in failed.',
     inputSchema: {
       type: 'object',
       properties: { location_id: { type: 'string' }, action: { type: 'string', enum: [...ACTIONS] }, ids: { type: 'array', items: { type: 'string' } }, owner_id: { type: 'string' }, workflow_id: { type: 'string' } },
@@ -41,17 +41,17 @@ export const companyBulkModule: Module = {
 
     router.post('/api/companies/bulk', 'location', async (ctx) => {
       const action = String(ctx.body?.action ?? '') as Action;
-      if (!ACTIONS.includes(action)) throw bad(`Unbekannte Aktion (${ACTIONS.join(', ')})`);
+      if (!ACTIONS.includes(action)) throw bad(`Unknown action (${ACTIONS.join(', ')})`);
       const ids = bodyIds(ctx.body);
-      if (!ids.length) throw bad('ids: die gewählten Firmen angeben');
+      if (!ids.length) throw bad("ids: give the chosen companies");
       const own = db.all<{ id: string; name: string }>(`SELECT id, name FROM companies WHERE location_id = ? AND id IN (${ids.map(() => '?').join(',')})`, ctx.locationId, ...ids);
-      if (own.length !== ids.length) throw bad('Unbekannte Firma');
+      if (own.length !== ids.length) throw bad("Unknown company");
       const failed: { id: string; name: string; error: string }[] = [];
       const msg = (e: unknown) => (e instanceof HttpError || e instanceof Error ? e.message : String(e));
 
       if (action === 'enroll') {
         const wf = String(ctx.body?.workflow_id ?? '');
-        if (!wf) throw bad('workflow_id: den Workflow angeben');
+        if (!wf) throw bad("workflow_id: give the workflow");
         const contacts = db.all<{ cid: string }>(
           `SELECT DISTINCT CASE WHEN a.a_type = 'contact' THEN a.a_id ELSE a.b_id END AS cid FROM associations a
            WHERE a.location_id = ? AND ((a.a_type = 'contact' AND a.b_type = 'company' AND a.b_id IN (${ids.map(() => '?').join(',')}))

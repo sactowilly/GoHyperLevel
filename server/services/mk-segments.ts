@@ -43,41 +43,41 @@ const str = (v: unknown, max = 200) => String(v ?? '').trim().slice(0, max);
 const days = (v: unknown, def: number | null): number | null => {
   if (v === undefined || v === null || v === '') return def;
   const n = Math.round(Number(v));
-  if (!Number.isFinite(n) || n < 1) throw bad('Tage: eine ganze Zahl ab 1 angeben');
+  if (!Number.isFinite(n) || n < 1) throw bad("Days: give a whole number from 1");
   return Math.min(MAX_DAYS, n);
 };
 
-/** Normalises a definition from the browser or API (unknown keys are dropped). Throws German errors. */
+/** Normalizes a definition from the browser or API (unknown keys are dropped). */
 export function cleanDefinition(input: unknown): Group {
   let count = 0;
   const walk = (raw: any, depth: number): Node => {
-    if (++count > MAX_NODES) throw bad(`Höchstens ${MAX_NODES} Bedingungen je Segment`);
-    if (!raw || typeof raw !== 'object') throw bad('Segment: ungültige Bedingung');
+    if (++count > MAX_NODES) throw bad(`At most ${MAX_NODES} conditions per segment`);
+    if (!raw || typeof raw !== 'object') throw bad("Segment: invalid condition");
     if (raw.type === 'group' || Array.isArray(raw.items)) {
-      if (depth >= MAX_DEPTH) throw bad(`Segment: höchstens ${MAX_DEPTH} Ebenen verschachteln`);
+      if (depth >= MAX_DEPTH) throw bad(`Segment: nest at most ${MAX_DEPTH} levels`);
       const items = (Array.isArray(raw.items) ? raw.items : []).map((x: any) => walk(x, depth + 1));
       return { type: 'group', op: raw.op === 'or' ? 'or' : 'and', ...(raw.negate ? { negate: true } : {}), items };
     }
     const type = raw.type as ConditionType;
-    if (!CONDITION_TYPES.includes(type)) throw bad(`Segment: unbekannte Bedingung „${str(raw.type, 40)}“`);
+    if (!CONDITION_TYPES.includes(type)) throw bad(`Segment: unknown condition “${str(raw.type, 40)}”`);
     const out: Condition = { type };
     if (raw.negate) out.negate = true;
     switch (type) {
       case 'tag':
         out.tag = str(raw.tag, 120);
-        if (!out.tag) throw bad('Segment: Tag fehlt');
+        if (!out.tag) throw bad("Segment: tag is missing");
         out.has = raw.has !== false;
         break;
       case 'field': {
         const field = str(raw.field, 80);
-        if (!(FIELD_COLUMNS.includes(field) || /^custom\.[A-Za-z0-9_]{1,60}$/.test(field))) throw bad(`Segment: unbekanntes Feld „${field}“`);
+        if (!(FIELD_COLUMNS.includes(field) || /^custom\.[A-Za-z0-9_]{1,60}$/.test(field))) throw bad(`Segment: unknown field “${field}”`);
         const op = FIELD_OPS.includes(raw.op) ? raw.op : 'eq';
         out.field = field;
         out.op = op;
         out.value = str(raw.value, 300);
-        if (NUMERIC_OPS.has(op) && !Number.isFinite(Number(out.value))) throw bad(`Segment: für „${field}“ ist eine Zahl nötig`);
-        if ((op === 'before' || op === 'after') && !/^\d{4}-\d{2}-\d{2}$/.test(out.value)) throw bad(`Segment: für „${field}“ ein Datum (JJJJ-MM-TT) angeben`);
-        if (!['empty', 'not_empty'].includes(op) && !NUMERIC_OPS.has(op) && op !== 'before' && op !== 'after' && out.value === '') throw bad(`Segment: Wert für „${field}“ fehlt`);
+        if (NUMERIC_OPS.has(op) && !Number.isFinite(Number(out.value))) throw bad(`Segment: “${field}” needs a number`);
+        if ((op === 'before' || op === 'after') && !/^\d{4}-\d{2}-\d{2}$/.test(out.value)) throw bad(`Segment: give a date (YYYY-MM-DD) for “${field}”`);
+        if (!['empty', 'not_empty'].includes(op) && !NUMERIC_OPS.has(op) && op !== 'before' && op !== 'after' && out.value === '') throw bad(`Segment: value for “${field}” is missing`);
         break;
       }
       case 'email': {
@@ -89,7 +89,7 @@ export function cleanDefinition(input: unknown): Group {
       }
       case 'page': {
         out.url_contains = str(raw.url_contains, 300);
-        if (!out.url_contains) throw bad('Segment: der Teil der Seitenadresse fehlt');
+        if (!out.url_contains) throw bad("Segment: the part of the page address is missing");
         const d = days(raw.days, null);
         if (d !== null) out.days = d;
         break;
@@ -133,14 +133,14 @@ export function cleanDefinition(input: unknown): Group {
         break;
       case 'segment':
         out.segment_id = str(raw.segment_id, 64);
-        if (!out.segment_id) throw bad('Segment: das verknüpfte Segment fehlt');
+        if (!out.segment_id) throw bad("Segment: the linked segment is missing");
         break;
     }
     return out;
   };
   // A bare condition or list becomes the root group.
   const raw: any = Array.isArray(input) ? { type: 'group', op: 'and', items: input } : input && typeof input === 'object' && (input as any).type && (input as any).type !== 'group' ? { type: 'group', op: 'and', items: [input] } : input;
-  if (!raw || typeof raw !== 'object') throw bad('Segment: Definition fehlt');
+  if (!raw || typeof raw !== 'object') throw bad("Segment: definition is missing");
   return walk({ ...raw, type: 'group' }, 0) as Group;
 }
 
@@ -276,9 +276,9 @@ function leaf(c: Condition, ctx: Ctx): Frag {
     case 'dnd':
       return { sql: c.value === false ? 'c.dnd = 0' : 'c.dnd = 1', params: [] };
     case 'segment': {
-      if (ctx.depth >= 3 || ctx.seen.includes(c.segment_id)) throw bad('Segment: verschachtelte Segmente verweisen im Kreis oder sind zu tief');
+      if (ctx.depth >= 3 || ctx.seen.includes(c.segment_id)) throw bad("Segment: nested segments refer to each other in a loop or are too deep");
       const row = ctx.app.db.get<{ definition: string }>('SELECT definition FROM mk_segments WHERE id = ? AND location_id = ?', c.segment_id, ctx.locationId);
-      if (!row) throw bad('Segment: das verknüpfte Segment gibt es nicht mehr');
+      if (!row) throw bad("Segment: the linked segment no longer exists");
       return node(cleanDefinition(JSON.parse(row.definition)), { ...ctx, depth: ctx.depth + 1, seen: [...ctx.seen, c.segment_id] });
     }
   }
@@ -348,36 +348,36 @@ export function segmentMemberIds(app: App, locationId: string, segmentId: string
 
 // --- reading a definition aloud ----------------------------------------------------------------------------------
 
-const FIELD_LABEL: Record<string, string> = { first_name: 'Vorname', last_name: 'Nachname', email: 'E-Mail', phone: 'Telefon', company: 'Firma', address: 'Adresse', city: 'Ort', postal_code: 'PLZ', country: 'Land', website: 'Website', source: 'Quelle', assigned_to: 'Zuständig', date_of_birth: 'Geburtstag' };
-const OP_LABEL: Record<string, string> = { eq: 'ist', neq: 'ist nicht', contains: 'enthält', not_contains: 'enthält nicht', starts: 'beginnt mit', empty: 'ist leer', not_empty: 'ist nicht leer', gt: '>', lt: '<', gte: '≥', lte: '≤', before: 'vor', after: 'nach' };
+const FIELD_LABEL: Record<string, string> = { first_name: "First name", last_name: "Last name", email: 'Email', phone: "Phone", company: "Company", address: "Address", city: 'City', postal_code: "Postal code", country: "Country", website: 'Website', source: 'Source', assigned_to: 'Assigned to', date_of_birth: "Birthday" };
+const OP_LABEL: Record<string, string> = { eq: 'is', neq: "is not", contains: 'contains', not_contains: "does not contain", starts: "starts with", empty: "is empty", not_empty: "is not empty", gt: '>', lt: '<', gte: '≥', lte: '≤', before: 'before', after: 'after' };
 
-/** A German one-liner for a definition ("hat Tag „lead“ UND hat Kampagne „Herbst“ nicht geöffnet"). Names come from `names`. */
+/** An English one-line summary of a definition. Names come from `names`. */
 export function describe(n: Node, names: { campaign?: (id: string) => string; form?: (id: string) => string; product?: (id: string) => string; segment?: (id: string) => string } = {}): string {
-  const wrap = (s: string, neg?: boolean) => (neg ? `NICHT (${s})` : s);
+  const wrap = (s: string, neg?: boolean) => (neg ? `NOT (${s})` : s);
   if (n.type === 'group') {
     const g = n as Group;
-    if (!g.items.length) return 'alle Kontakte';
+    if (!g.items.length) return 'all contacts';
     const parts = g.items.map((x) => describe(x, names));
-    return wrap(parts.length > 1 ? `(${parts.join(g.op === 'or' ? ' ODER ' : ' UND ')})` : parts[0], g.negate);
+    return wrap(parts.length > 1 ? `(${parts.join(g.op === 'or' ? ' OR ' : ' AND ')})` : parts[0], g.negate);
   }
   const c = n as Condition;
-  const dz = c.days ? ` in den letzten ${c.days} Tagen` : '';
-  const camp = c.campaign_id ? `Kampagne „${names.campaign?.(c.campaign_id) ?? c.campaign_id}“` : 'eine E-Mail';
+  const dz = c.days ? ` in the last ${c.days} days` : '';
+  const camp = c.campaign_id ? `campaign “${names.campaign?.(c.campaign_id) ?? c.campaign_id}”` : 'an email';
   let s = '';
   switch (c.type) {
-    case 'tag': s = c.has === false ? `hat Tag „${c.tag}“ nicht` : `hat Tag „${c.tag}“`; break;
+    case 'tag': s = c.has === false ? `does not have tag “${c.tag}”` : `has tag “${c.tag}”`; break;
     case 'field': s = `${FIELD_LABEL[c.field] ?? String(c.field).replace(/^custom\./, '')} ${OP_LABEL[c.op] ?? c.op}${['empty', 'not_empty'].includes(c.op) ? '' : ` „${c.value}“`}`; break;
-    case 'email': s = c.event === 'opened' ? `hat ${camp} geöffnet${dz}` : c.event === 'clicked' ? `hat ${camp} angeklickt${dz}` : c.event === 'not_opened' ? `hat ${camp} nicht geöffnet${dz}` : `hat ${camp} erhalten${dz}`; break;
-    case 'page': s = `hat eine Seite mit „${c.url_contains}“ besucht${dz}`; break;
-    case 'purchase': s = `${c.bought === false ? 'hat nicht gekauft' : 'hat gekauft'}${c.product_id ? `: ${names.product?.(c.product_id) ?? c.product_id}` : ''}${dz}`; break;
-    case 'form': s = `${c.submitted === false ? 'hat kein Formular abgeschickt' : 'hat ein Formular abgeschickt'}${c.form_id ? `: ${names.form?.(c.form_id) ?? c.form_id}` : ''}${dz}`; break;
-    case 'consent': s = `${c.state === 'missing' ? 'ohne' : 'mit'} Einwilligung (${c.channel === 'email' ? 'E-Mail' : c.channel === 'sms' ? 'SMS' : 'WhatsApp'})`; break;
-    case 'activity': s = c.op === 'never' ? 'noch nie aktiv' : c.op === 'within' ? `aktiv in den letzten ${c.days} Tagen` : `seit ${c.days} Tagen inaktiv`; break;
-    case 'created': s = c.op === 'within' ? `angelegt in den letzten ${c.days} Tagen` : `angelegt vor mehr als ${c.days} Tagen`; break;
-    case 'engagement': s = c.state === 'active' ? `hat in den letzten ${c.days} Tagen geöffnet oder geklickt` : `hat in ${c.days} Tagen ${c.min_received ?? 3}+ Mails bekommen, aber nie geöffnet oder geklickt`; break;
-    case 'email_check': s = c.verdict === 'unchecked' ? 'E-Mail-Adresse noch nicht geprüft' : `E-Mail-Adresse ${c.verdict === 'ok' ? 'in Ordnung' : c.verdict === 'risky' ? 'riskant' : 'ungültig'}`; break;
-    case 'dnd': s = c.value === false ? 'ohne „Nicht stören“' : 'mit „Nicht stören“'; break;
-    case 'segment': s = `ist in Segment „${names.segment?.(c.segment_id) ?? c.segment_id}“`; break;
+    case 'email': s = c.event === 'opened' ? `opened ${camp}${dz}` : c.event === 'clicked' ? `clicked ${camp}${dz}` : c.event === 'not_opened' ? `did not open ${camp}${dz}` : `received ${camp}${dz}`; break;
+    case 'page': s = `visited a page containing “${c.url_contains}”${dz}`; break;
+    case 'purchase': s = `${c.bought === false ? "did not buy" : "bought"}${c.product_id ? `: ${names.product?.(c.product_id) ?? c.product_id}` : ''}${dz}`; break;
+    case 'form': s = `${c.submitted === false ? 'did not submit a form' : 'submitted a form'}${c.form_id ? `: ${names.form?.(c.form_id) ?? c.form_id}` : ''}${dz}`; break;
+    case 'consent': s = `${c.state === 'missing' ? 'without' : 'with'} consent (${c.channel === 'email' ? 'email' : c.channel === 'sms' ? 'SMS' : 'WhatsApp'})`; break;
+    case 'activity': s = c.op === 'never' ? 'never active' : c.op === 'within' ? `active in the last ${c.days} days` : `inactive for ${c.days} days`; break;
+    case 'created': s = c.op === 'within' ? `created in the last ${c.days} days` : `created more than ${c.days} days ago`; break;
+    case 'engagement': s = c.state === 'active' ? `opened or clicked in the last ${c.days} days` : `received ${c.min_received ?? 3}+ emails in ${c.days} days, but never opened or clicked`; break;
+    case 'email_check': s = c.verdict === 'unchecked' ? 'Email address not checked yet' : `Email address ${c.verdict === 'ok' ? 'OK' : c.verdict === 'risky' ? 'risky' : 'invalid'}`; break;
+    case 'dnd': s = c.value === false ? 'does not have “Do not disturb” enabled' : 'has “Do not disturb” enabled'; break;
+    case 'segment': s = `is in segment “${names.segment?.(c.segment_id) ?? c.segment_id}”`; break;
   }
   return wrap(s, c.negate);
 }

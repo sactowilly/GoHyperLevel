@@ -55,9 +55,9 @@ describe('text formatting', () => {
     expect(() => textOp('regex_replace', 'aaaa', '(a+)+$', 'x')).toThrow();
     expect(() => textOp('extract', 'aaaa', '(a*)*b')).toThrow();
     expect(() => textOp('regex_replace', 'x', '(', 'y')).toThrow();
-    expect(() => textOp('repeat', 'abcdefghij', 50_000)).toThrow(/zu lang/);
+    expect(() => textOp('repeat', 'abcdefghij', 50_000)).toThrow(/too long/i);
     expect(textOp('repeat', 'ab', 3)).toBe('ababab');
-    expect(() => textOp('gibtsnicht', 'x')).toThrow(/Unbekannte Text-Aktion/);
+    expect(() => textOp('gibtsnicht', 'x')).toThrow(/Unknown text operation/);
   });
 
   it('strips html to readable text', () => {
@@ -96,20 +96,21 @@ describe('number formatting', () => {
     expect(numberOp('clamp', -5, { min: 0 })).toBe(0);
   });
 
-  it('formats numbers, currencies and percentages the German way', () => {
+  it('formats numbers and currencies in English by default and supports explicit locales', () => {
     const plain = (s: string | number) => String(s).replace(/ | /g, ' ');
-    expect(plain(numberOp('format', '1234.5'))).toBe('1.234,50');
+    expect(plain(numberOp('format', '1234.5'))).toBe('1,234.50');
     expect(plain(numberOp('format', '1234.5', { locale: 'en-US' }))).toBe('1,234.50');
-    expect(plain(numberOp('format', '1234.5678', { digits: 1 }))).toBe('1.234,6');
-    expect(plain(numberOp('currency', '1234.5'))).toBe('1.234,50 €');
+    expect(plain(numberOp('format', '1234.5', { locale: 'de-DE' }))).toBe('1.234,50');
+    expect(plain(numberOp('format', '1234.5678', { digits: 1 }))).toBe('1,234.6');
+    expect(plain(numberOp('currency', '1234.5'))).toBe('€1,234.50');
     expect(plain(numberOp('currency', '99', { currency: 'usd', locale: 'en-US' }))).toBe('$99.00');
-    expect(plain(numberOp('percent', '0.256'))).toBe('25,6 %');
+    expect(plain(numberOp('percent', '0.256'))).toBe('25.6%');
     expect(numberOp('pad', 7, { width: 4 })).toBe('0007');
     expect(numberOp('fixed', '3.14159', { digits: 3 })).toBe('3.142');
     expect(numberOp('ordinal_de', '3.7')).toBe('3.');
     expect(numberOp('to_number', '1.234,5')).toBe(1234.5);
-    expect(() => numberOp('round', 'viel')).toThrow(/keine Zahl/);
-    expect(() => numberOp('gibtsnicht', 1)).toThrow(/Unbekannte Zahl-Aktion/);
+    expect(() => numberOp('round', 'viel')).toThrow(/not a number/i);
+    expect(() => numberOp('gibtsnicht', 1)).toThrow(/Unknown number operation/);
   });
 });
 
@@ -133,10 +134,11 @@ describe('dates: parsing and formatting', () => {
 
   it('formats in a zone with names, shortcuts and literal text', () => {
     const at = new Date('2026-12-31T13:30:00Z');
-    expect(formatDate(at, 'datetime', BER)).toBe('31.12.2026 14:30');
-    expect(formatDate(at, 'date', BER)).toBe('31.12.2026');
-    expect(formatDate(at, 'long', BER)).toBe('Donnerstag, 31. Dezember 2026');
+    expect(formatDate(at, 'datetime', BER)).toBe('2026-12-31 14:30');
+    expect(formatDate(at, 'date', BER)).toBe('2026-12-31');
+    expect(formatDate(at, 'long', BER)).toBe('Thursday, December 31, 2026');
     expect(formatDate(at, 'long', BER, 'en')).toBe('Thursday, December 31, 2026');
+    expect(formatDate(at, 'long', BER, 'de')).toBe('Thursday, December 31, 2026');
     expect(formatDate(at, 'DD.MM.YY [um] HH:mm [Uhr]', BER)).toBe('31.12.26 um 14:30 Uhr');
     expect(formatDate(at, 'YYYY-MM-DD HH:mm Z', 'America/New_York')).toBe('2026-12-31 08:30 -05:00');
     expect(formatDate(new Date('2026-07-01T12:00:00Z'), 'HH:mm Z', BER)).toBe('14:00 +02:00');
@@ -146,7 +148,7 @@ describe('dates: parsing and formatting', () => {
     expect(dateOp('convert_tz', '2026-07-01T12:00:00Z', { to_tz: 'Kein/Ort' })).toBe('2026-07-01T14:00:00+02:00'); // unknown zone → default zone
     expect(dateOp('weekday', '2026-10-05', { tz: BER, lang: 'en' })).toBe('Monday');
     expect(dateOp('weekday', '2026-10-04', { tz: BER, pattern: 'number' })).toBe(7);
-    expect(() => dateOp('format', 'nope')).toThrow(/kein Datum/);
+    expect(() => dateOp('format', 'nope')).toThrow(/is not a date/);
   });
 });
 
@@ -171,22 +173,22 @@ describe('dates: arithmetic across daylight saving time', () => {
     expect(iso(parseDate('2026-10-25 01:30', BER))).toBe('2026-10-24T23:30:00.000Z');
     // a daily 02:30 job planned over the gap day lands at 03:30 local, the next day it is 02:30 again
     const gapDay = parseDate('2026-03-28 02:30', BER)!;
-    expect(formatDate(addToDate(gapDay, 1, 'days', BER), 'datetime', BER)).toBe('29.03.2026 03:30');
-    expect(formatDate(addToDate(gapDay, 2, 'days', BER), 'datetime', BER)).toBe('30.03.2026 02:30');
+    expect(formatDate(addToDate(gapDay, 1, 'days', BER), 'datetime', BER)).toBe('2026-03-29 03:30');
+    expect(formatDate(addToDate(gapDay, 2, 'days', BER), 'datetime', BER)).toBe('2026-03-30 02:30');
     // and in a zone without daylight saving nothing moves
     expect(iso(addToDate(parseDate('2026-03-28 12:00', 'Asia/Tokyo')!, 1, 'days', 'Asia/Tokyo'))).toBe('2026-03-29T03:00:00.000Z');
   });
 
   it('months and years clamp the day and keep the time', () => {
-    expect(formatDate(addToDate(parseDate('2026-01-31 10:15', BER)!, 1, 'months', BER), 'datetime', BER)).toBe('28.02.2026 10:15');
-    expect(formatDate(addToDate(parseDate('2028-01-31 10:15', BER)!, 1, 'months', BER), 'datetime', BER)).toBe('29.02.2028 10:15');
-    expect(formatDate(addToDate(parseDate('2028-02-29 10:15', BER)!, 1, 'years', BER), 'datetime', BER)).toBe('28.02.2029 10:15');
-    expect(formatDate(addToDate(parseDate('2026-11-30 10:15', BER)!, 3, 'months', BER), 'datetime', BER)).toBe('28.02.2027 10:15');
-    expect(formatDate(addToDate(parseDate('2026-03-15 10:15', BER)!, -4, 'months', BER), 'datetime', BER)).toBe('15.11.2025 10:15');
+    expect(formatDate(addToDate(parseDate('2026-01-31 10:15', BER)!, 1, 'months', BER), 'datetime', BER)).toBe('2026-02-28 10:15');
+    expect(formatDate(addToDate(parseDate('2028-01-31 10:15', BER)!, 1, 'months', BER), 'datetime', BER)).toBe('2028-02-29 10:15');
+    expect(formatDate(addToDate(parseDate('2028-02-29 10:15', BER)!, 1, 'years', BER), 'datetime', BER)).toBe('2029-02-28 10:15');
+    expect(formatDate(addToDate(parseDate('2026-11-30 10:15', BER)!, 3, 'months', BER), 'datetime', BER)).toBe('2027-02-28 10:15');
+    expect(formatDate(addToDate(parseDate('2026-03-15 10:15', BER)!, -4, 'months', BER), 'datetime', BER)).toBe('2025-11-15 10:15');
     // a summer time, a month later in winter: the wall clock stays
     expect(iso(addToDate(parseDate('2026-09-30 12:00', BER)!, 1, 'months', BER))).toBe('2026-10-30T11:00:00.000Z');
-    expect(() => addToDate(new Date(), 1, 'fortnights', BER)).toThrow(/Unbekannte Einheit/);
-    expect(() => addToDate(new Date(), 1_000_000, 'days', BER)).toThrow(/zu groß/);
+    expect(() => addToDate(new Date(), 1, 'fortnights', BER)).toThrow(/Unknown unit/);
+    expect(() => addToDate(new Date(), 1_000_000, 'days', BER)).toThrow(/too large/i);
   });
 
   it('start and end of a day follow the real length of the day', () => {
@@ -225,7 +227,7 @@ describe('dates: arithmetic across daylight saving time', () => {
 });
 
 describe('business days', () => {
-  // 2 Oct 2026 is a Friday, 3 Oct a Saturday (Tag der Deutschen Einheit), 5 Oct a Monday
+  // 2 Oct 2026 is a Friday, 3 Oct a Saturday (German Unity Day), 5 Oct a Monday
   it('skips weekends and holidays in both directions', () => {
     expect(isBusinessDay('2026-10-02')).toBe(true);
     expect(isBusinessDay('2026-10-03')).toBe(false);
@@ -245,8 +247,8 @@ describe('business days', () => {
     expect(dateOp('add', '2026-10-02 10:00', { amount: 1, unit: 'business_days', tz: BER, holidays: ['2026-10-05'] })).toBe('2026-10-06T08:00:00.000Z');
     expect(dateOp('subtract', '2026-10-05 10:00', { amount: 1, unit: 'business_days', tz: BER })).toBe('2026-10-02T08:00:00.000Z');
     expect(dateOp('next_business_day', '2026-10-02 10:00', { tz: BER })).toBe('2026-10-05T08:00:00.000Z');
-    expect(dateOp('is_business_day', '2026-10-03', { tz: BER })).toBe('nein');
-    expect(dateOp('is_business_day', '2026-10-05', { tz: BER })).toBe('ja');
+    expect(dateOp('is_business_day', '2026-10-03', { tz: BER })).toBe('No');
+    expect(dateOp('is_business_day', '2026-10-05', { tz: BER })).toBe('Yes');
     expect(diffDates(parseDate('2026-10-05 08:00', BER)!, parseDate('2026-10-12 08:00', BER)!, 'business_days', BER)).toBe(5);
     expect(diffDates(parseDate('2026-10-12 08:00', BER)!, parseDate('2026-10-05 08:00', BER)!, 'business_days', BER)).toBe(-5);
     expect(dateOp('set_time', '2026-10-05 08:00', { time: '17:45', tz: BER })).toBe('2026-10-05T15:45:00.000Z');
@@ -281,7 +283,7 @@ describe('time windows (business hours)', () => {
   });
 
   it('refuses nonsense windows and reports a window that can never open', () => {
-    expect(() => nextInWindow(new Date(), { from: '17:00', to: '09:00' }, BER)).toThrow(/vor „bis“/);
+    expect(() => nextInWindow(new Date(), { from: '17:00', to: '09:00' }, BER)).toThrow(/“from” before “to”/);
     expect(nextInWindow(new Date('2026-10-07T10:00:00Z'), { days: ['nope'] }, BER)).toBeNull();
     expect(iso(nextInWindow(new Date('2026-10-07T21:00:00Z'), { from: '00:00', to: '24:00', days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] }, BER))).toBe('2026-10-07T21:00:00.000Z');
   });

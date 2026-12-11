@@ -8,7 +8,7 @@ import { needsReconnect, type MailboxRow } from './mailbox-sync.js';
 export function mailboxOut(app: App, mb: MailboxRow, who?: Pick<Ctx, 'locationId' | 'user' | 'via'>) {
   const conn = app.db.get<{ account_email: string; scopes: string; status: string; last_error: string | null }>('SELECT account_email, scopes, status, last_error FROM oauth_connections WHERE id = ?', mb.connection_id);
   const messages = Number(app.db.get('SELECT COUNT(*) AS n FROM mailbox_messages WHERE mailbox_id = ?', mb.id)?.n ?? 0);
-  const reconnect = needsReconnect(mb) || (conn?.status === 'error' && /neu verbinden/.test(conn.last_error ?? ''));
+  const reconnect = needsReconnect(mb) || (conn?.status === 'error' && /reconnect|neu verbinden/i.test(conn.last_error ?? ''));
   const manage = !who || mailboxManageable(who, mb);
   return {
     id: mb.id,

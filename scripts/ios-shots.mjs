@@ -112,11 +112,11 @@ try {
   let conv = '';
   {
     // which sub-account and conversation to show
-    const boot = await browser.newContext({ locale: 'de-DE' });
+    const boot = await browser.newContext({ locale: 'en-US' });
     const r = await boot.request.post(`${base}/api/auth/login`, { data: { email: 'demo@example.com', password: 'demo1234' }, headers: { 'x-pghl': '1' } });
     if (!r.ok()) throw new Error(`login failed: ${r.status()}`);
     const me = await (await boot.request.get(`${base}/api/me`)).json();
-    loc = me.locations.find((l) => l.name === 'Nordlicht Digital')?.id ?? me.locations[0].id;
+    loc = me.locations.find((l) => l.name === 'Northern Lights Digital')?.id ?? me.locations[0].id;
     const convs = await (await boot.request.get(`${base}/api/conversations`, { headers: { 'x-location-id': loc } })).json();
     conv = (Array.isArray(convs) ? convs : convs.conversations ?? []).find((c) => c.unread)?.id ?? (Array.isArray(convs) ? convs : convs.conversations ?? [])[0]?.id;
     await boot.close();
@@ -124,7 +124,7 @@ try {
 
   const open = async (device, scheme, { standalone = true, keyboard = false } = {}) => {
     const { id: _id, ...options } = device;
-    const context = await browser.newContext({ ...options, colorScheme: scheme, locale: 'de-DE', timezoneId: 'Europe/Berlin', serviceWorkers: 'block' });
+    const context = await browser.newContext({ ...options, colorScheme: scheme, locale: 'en-US', timezoneId: 'Europe/Berlin', serviceWorkers: 'block' });
     const r = await context.request.post(`${base}/api/auth/login`, { data: { email: 'demo@example.com', password: 'demo1234' }, headers: { 'x-pghl': '1' } });
     if (!r.ok()) throw new Error(`login failed: ${r.status()}`);
     await context.addInitScript(
@@ -168,7 +168,7 @@ try {
           await go(page, 'dashboard');
           await shot(page, `${tag}-1-dashboard`);
           if (width < 600) {
-            await page.getByRole('button', { name: 'Mehr: ganzes Menü' }).click();
+            await page.getByRole('button', { name: 'More: full menu' }).click();
             await page.waitForTimeout(350);
             await shot(page, `${tag}-2-menu`);
             await page.keyboard.press('Escape');
@@ -241,8 +241,8 @@ try {
       await go(page, 'dashboard', 8500);
       await check('install sheet shows in Safari on an iPhone, with the steps and a ✕', async () => {
         assert.ok(await page.locator('.modal.ios-sheet').isVisible(), 'sheet visible');
-        assert.match(await page.locator('.modal.ios-sheet').innerText(), /Zum Home-Bildschirm/);
-        assert.ok(await page.locator('.modal.ios-sheet .modal-head [aria-label="Schließen"]').isVisible(), '✕ visible');
+        assert.match(await page.locator('.modal.ios-sheet').innerText(), /Add to Home Screen/);
+        assert.ok(await page.locator('.modal.ios-sheet .modal-head [aria-label="Close"]').isVisible(), '✕ visible');
       });
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
@@ -259,7 +259,7 @@ try {
       await check('install sheet never shows inside the installed app', async () => assert.equal(await page.locator('.modal.ios-sheet').count(), 0));
       await check('the settings card says the app is installed and offers the explicit push step', async () => {
         await go(page, 'settings/account', 1500);
-        assert.match(await page.locator('[data-tour="ios-app"]').innerText(), /als App geöffnet/);
+        assert.match(await page.locator('[data-tour="ios-app"]').innerText(), /opened as an app/);
         assert.ok(await page.locator('[data-tour="push-step"]').count(), 'push step shown');
       });
       await context.close();
@@ -334,8 +334,8 @@ try {
       await check('⌘/ shows the shortcut overview (with ✕), Esc closes it', async () => {
         await page.keyboard.press('Control+/');
         await page.waitForTimeout(400);
-        assert.match(await page.locator('.modal').innerText(), /Tastaturkürzel/);
-        assert.ok(await page.locator('.modal .modal-head [aria-label="Schließen"]').isVisible(), '✕');
+        assert.match(await page.locator('.modal').innerText(), /Keyboard shortcuts/);
+        assert.ok(await page.locator('.modal .modal-head [aria-label="Close"]').isVisible(), '✕');
         await page.keyboard.press('Escape');
         await page.waitForTimeout(300);
         assert.equal(await page.locator('.modal').count(), 0);
@@ -399,7 +399,7 @@ try {
     // the conversation with the most messages (something to scroll in both layouts)
     let longest = conv;
     {
-      const probe = await browser.newContext({ locale: 'de-DE' });
+      const probe = await browser.newContext({ locale: 'en-US' });
       await probe.request.post(`${base}/api/auth/login`, { data: { email: 'demo@example.com', password: 'demo1234' }, headers: { 'x-pghl': '1' } });
       const list = await (await probe.request.get(`${base}/api/conversations`, { headers: { 'x-location-id': loc } })).json();
       let best = -1;
@@ -425,7 +425,7 @@ try {
       const session = await page.evaluate(() => window.__session);
       const composer = page.locator('.inbox .thread textarea').last();
       await composer.click();
-      await composer.fill('Hallo Anna, danke für deine Nachricht – ich melde mich heute noch.');
+      await composer.fill("Hi Anna, thanks for your message — I'll get back to you today.");
       await composer.evaluate((el) => el.setSelectionRange(6, 10));
       // read the conversation half way up: the scroller is the whole thread in the phone layout
       const ratio = () =>
@@ -525,7 +525,7 @@ try {
       });
       await page.keyboard.press('Escape');
       await page.waitForTimeout(200);
-      await page.getByRole('button', { name: 'Mehr: ganzes Menü' }).click();
+      await page.getByRole('button', { name: 'More: full menu' }).click();
       await page.waitForTimeout(300);
       await switchTo(page, OPEN);
       await switchTo(page, FOLDED);

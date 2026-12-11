@@ -1,5 +1,3 @@
-**English** · [Deutsch](sites.de.md)
-
 # Website builder: editor, templates, content, accessibility & analytics
 
 Funnels and websites (*Funnels & websites* in the menu) consist of pages assembled from **sections, columns and blocks**. This chapter describes the editor, the design settings, the 23 templates, collections (CMS), redirects, search and languages, image optimization, the accessibility check (BFSG) and the analytics per funnel step. Domains, blog, A/B tests, order bumps and purchase links are covered in the [README](../README.md) and in [docs/stripe.md](stripe.md); the legal texts in [docs/consent.md](consent.md).
@@ -38,9 +36,9 @@ In addition, the server reads the **size of every uploaded image from the file h
 - **Colors** (Brand, Accent, Text, Muted, Background, Surface, Line, Success, Error) with a **contrast check** (WCAG ratios for text on background, gray text, brand, white text on brand).
 - **Fonts & sizes:** nine **system fonts** (nothing is loaded from elsewhere – that keeps the page fast and GDPR-clean), base size, scale of the headings (the phone scale is tighter), spacing unit. Your own font files: see [Own fonts](#own-fonts).
 - **Corners & shadows** (small/medium/large).
-- **Header:** name or logo, menu, button, **sticky**, search field, language switcher; with a skip link “Zum Inhalt springen” (skip to content) and a menu that becomes a hamburger on phones.
+- **Header:** name or logo, menu, button, **sticky**, search field, language switcher; with a skip link “Skip to content” and a menu that becomes a hamburger on phones.
 - **Menus:** any number of named menus (`main`, `footer` …) with entries, one level of submenu and order; an entry points to a page (follows renames) or an address.
-- **Footer:** up to four columns (menu or your own links), text; links to **Impressum, Datenschutz, Widerruf, AGB and Barrierefreiheit** (imprint, privacy, withdrawal, terms and accessibility) appear automatically as soon as those pages exist, plus *Cookie settings* if the cookie banner is on.
+- **Footer:** up to four columns (menu or your own links), text; links to **Legal notice, Privacy policy, Withdrawal policy, Terms and conditions, and Accessibility statement** appear automatically as soon as those pages exist, plus *Cookie settings* if the cookie banner is on.
 - **Languages, search, 404 page, analytics:** see below.
 
 The older settings (*Settings & domain*: brand color, font, code in the `<head>`, footer text) keep working. Code in the `<head>` is, as before, only loaded after consent in the cookie banner.
@@ -51,13 +49,13 @@ The older settings (*Settings & domain*: brand color, font, code in the `<head>`
 
 ## Templates
 
-*Funnels & websites → Browse templates* shows **23 German templates** with a preview per page, desktop and phone:
+*Funnels & websites → Browse templates* shows **23 English templates** with a preview per page, desktop and phone:
 
 | Websites | Funnels |
 | --- | --- |
 | Coach & consulting, Craft business, Agency, SaaS & software, Restaurant & café, Practice & therapy, Real estate agent, Law firm & tax advisor, Fitness & studio, Photographer, Hairdresser & beauty, Club & initiative, Careers & jobs | Lead magnet, Webinar funnel, Course sale, Event, Link in bio, Newsletter, Podcast, Product launch, Video sales letter, Appointment funnel (application) |
 
-Creating one produces the whole website: pages with sample texts (placeholders – please replace), design (colors, font, header and footer, menu), the required **collections with sample entries**, a **form** (newly created with a consent field, or an existing one you choose; after submitting it goes to the thank-you page), your **calendar** and your **product** in the right places and – where there is something to sell – the **legal pages Impressum, Datenschutz and Widerruf (imprint, privacy and withdrawal) generated from the company data** (*Consent & legal*, the same generator as there; if company data is missing, placeholders remain and the result says so). If a step fails, everything is rolled back. Afterwards the response lists **what is still missing** (create a calendar, choose a product, connect Stripe, enter company data).
+Creating one produces the whole website: pages with sample texts (placeholders – please replace), design (colors, font, header and footer, menu), the required **collections with sample entries**, a **form** (newly created with a consent field, or an existing one you choose; after submitting it goes to the thank-you page), your **calendar** and your **product** in the right places and – where there is something to sell – **legal notice, privacy, and withdrawal pages generated from the company data** (*Consent & legal*, using the same generator; if company data is missing, placeholders remain and the result says so). If a step fails, everything is rolled back. Afterwards the response lists **what is still missing** (create a calendar, choose a product, connect Stripe, enter company data).
 
 All templates are built so that the automatic accessibility check finds no errors (contrasts, heading order, alt texts, form labels).
 
@@ -83,13 +81,13 @@ All templates are built so that the automatic accessibility check finds no error
 
 For the online store's cart there are two more blocks: **Store: product list** (published products, optionally a collection, with variants and “Add to cart”) and **Store: product detail** (one product with images, variants and quantity – without a chosen product, the one the product list links to with `?product=…`). Their buttons lead to the store's checkout – details in [store.md](store.md#on-your-website-the-blocks).
 
-The block *Product / checkout* shows a product of the sub-account (name, text, **price incl. VAT**, interval for subscriptions, note on VAT or **§ 19 UStG**, order bump and discount code hint) with a button to the **purchase page** `/buy/<shortname>` (Stripe Checkout). Ordering happens there – with the **“order with obligation to pay”** button (“zahlungspflichtig bestellen”), terms checkbox and waiver of withdrawal for digital content from [Consent & legal](consent.md#checkout-rules-germany). The block itself orders nothing: its button says “Order now”, and below it is what the order button on the next page is called; the links to withdrawal information and terms come from the legal texts. Visitors see nothing as long as Stripe isn't connected or the product can't be bought; the editor says what is missing. The page the click came from runs along as `fp` into the Stripe metadata, so the purchase is attributed to the step in the analytics.
+The block *Product / checkout* shows a product of the sub-account (name, text, **price incl. VAT**, interval for subscriptions, note on VAT or **§ 19 UStG**, order bump and discount code hint) with a button to the **purchase page** `/buy/<shortname>` (Stripe Checkout). Ordering happens there – with the **“Order with obligation to pay”** button, terms checkbox and waiver of withdrawal for digital content from [Consent & legal](consent.md#checkout-rules-germany). The block itself orders nothing: its button says “Order now”, and below it is what the order button on the next page is called; the links to withdrawal information and terms come from the legal texts. Visitors see nothing as long as Stripe isn't connected or the product can't be bought; the editor says what is missing. The page the click came from runs along as `fp` into the Stripe metadata, so the purchase is attributed to the step in the analytics.
 
 ## Accessibility (BFSG)
 
 *Funnels & websites → Accessibility* checks all pages of the website (and in the editor the unsaved draft) against the standard **BFSG · EN 301 549 · WCAG 2.1 AA** for: missing or empty **alt texts**, **contrasts** (color pairs of the design colors, texts on colored sections), **heading order** (one H1, no jumps), **form labels**, meaningless or missing **link texts**, buttons without a name, **page language** and page title, zoom lock, main area and skip link, embedded content without a title, videos (caption hint), focus, tab order, motion, table headers and duplicate IDs. Each finding has a severity (error, warning, hint), the WCAG criterion, a **hint on how to fix it**, and jumps to the block in the editor. The score 0–100 subtracts 10 per error and 3 per warning. Below it is the list **Check by hand** (keyboard operation, 200% zoom, screen reader, captions …) – automatic tests find only part of the problems.
 
-**Accessibility statement:** *View draft* creates a draft from the company data (*Consent & legal → company data*) and the check results (date, conformity, known deficiencies, contact, note on the conciliation body) and, if you want, creates it as a page **“Barrierefreiheit”** (accessibility), which is linked automatically in the footer. This is a draft and not legal advice.
+**Accessibility statement:** *View draft* creates a draft from the company data (*Consent & legal → company data*) and the check results (date, conformity, known deficiencies, contact, note on the conciliation body) and, if you want, creates it as an **Accessibility** page, which is linked automatically in the footer. This is a draft and not legal advice.
 
 **Who is affected?** The BFSG has applied since June 28, 2025 to consumer services in electronic commerce (online shops, booking and payment flows), not to purely informational pages. **Micro-enterprises** (fewer than 10 employees and at most €2 million annual turnover or balance sheet total) are exempt for **services**. Whether that applies to you is for you or your legal counsel to decide; the check helps in any case, because the same things help people with disabilities and Google.
 

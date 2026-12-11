@@ -155,7 +155,7 @@ export function createApp(config: Config, modules: Module[]) {
           }),
         ]);
         clearTimeout(late);
-        if (overBudget) console.warn(`[tick] Job „${label}“ läuft schon über ${Math.round(jobBudgetMs / 1000)} s – die anderen Jobs laufen weiter, er wird erst wieder gestartet, wenn er fertig ist`);
+        if (overBudget) console.warn(`[tick] Job "${label}" is still running after ${Math.round(jobBudgetMs / 1000)} s; other jobs will continue, and this job will run again when it finishes`);
         perf.job(label, performance.now() - t);
         // Jobs run one after the other; let requests through between two of them.
         await new Promise<void>((r) => setImmediate(r));
@@ -178,6 +178,9 @@ export function createApp(config: Config, modules: Module[]) {
       const sealed = sealSettings(app, row.settings ? JSON.parse(row.settings) : {});
       if (sealed.changed) db.run('UPDATE locations SET settings = ? WHERE id = ?', JSON.stringify(sealed.value), id);
       row.settings = openSettings(app, sealed.value);
+      if (typeof row.address_data === 'string') {
+        try { row.address_data = JSON.parse(row.address_data); } catch { row.address_data = {}; }
+      }
       // Senders other modules register (app.services.emailTransports/smsTransports) reach the app through
       // the row; not enumerable, so it never ends up in JSON.
       Object.defineProperty(row, 'app', { value: app, enumerable: false });
@@ -201,7 +204,7 @@ export function createApp(config: Config, modules: Module[]) {
   const server = createServer((req, res) => {
     handle(app, req, res).catch((e) => {
       console.error(e);
-      if (!res.headersSent) send(res, 500, { error: 'Interner Fehler' });
+      if (!res.headersSent) send(res, 500, { error: "Internal error" });
     });
   });
   // HTTP upgrades (WebSockets, e.g. Twilio Media Streams): modules add `(req, socket, head) => boolean` handlers to
@@ -266,8 +269,8 @@ export function createApp(config: Config, modules: Module[]) {
 const bodylessMethod = (m: string) => m === 'GET' || m === 'HEAD' || m === 'OPTIONS';
 
 function send(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
-  // Error texts in English when the web app is in English (header x-pghl-lang, server/i18n/errors-en.ts). Other clients keep German.
-  if (body && typeof body === 'object' && typeof (body as { error?: unknown }).error === 'string' && String((res.req as IncomingMessage | undefined)?.headers['x-pghl-lang'] ?? '') === 'en') {
+  // Legacy message IDs are translated for every client, including API keys and MCP callers.
+  if (body && typeof body === 'object' && typeof (body as { error?: unknown }).error === 'string') {
     body = { ...(body as object), error: errorText((body as { error: string }).error) };
   }
   const json = JSON.stringify(body ?? null);
@@ -397,7 +400,7 @@ async function handleRequest(app: App, req: IncomingMessage, res: ServerResponse
   if (app.config.baseUrl.startsWith('https://')) res.setHeader('strict-transport-security', 'max-age=31536000');
   const ip = clientIp(req, app.config.behindProxy, app.config.proxyHops);
   if (path.startsWith('/api/') || path === '/mcp' || path.startsWith('/hooks/')) {
-    if (overLimit(ip, 900)) return send(res, 429, { error: 'Zu viele Anfragen – bitte kurz warten' });
+    if (overLimit(ip, 900)) return send(res, 429, { error: 'Too many requests; please wait a moment' });
   }
 
   if (isPublicApi) {
@@ -412,14 +415,14 @@ async function handleRequest(app: App, req: IncomingMessage, res: ServerResponse
     if ((method === 'GET' || method === 'HEAD') && !path.startsWith('/api/')) {
       return serveStatic(req, res, { root: app.config.webDir, path, htmlHeaders: () => ({ 'content-security-policy': contentSecurityPolicy(app) }) });
     }
-    return send(res, 404, { error: 'Nicht gefunden' });
+    return send(res, 404, { error: "Not found" });
   }
   seen.route = found.route.pattern;
   // Public writes by people (forms, booking, chat, sign-ups, portal posts): 120 a minute per address is plenty;
   // provider webhooks (/hooks/…), the domain agent and MCP keep the API limit above.
   // One-click unsubscribes (/u/…) come from the mail providers' servers, many people from one address: the signed link is the protection.
   if (found.route.auth === 'public' && !bodylessMethod(method) && !path.startsWith('/hooks/') && !path.startsWith('/u/') && !path.startsWith('/api/agent/') && path !== '/mcp' && overLimit(ip, 120, 'public-write')) {
-    return send(res, 429, { error: 'Zu viele Anfragen – bitte kurz warten' }, { 'retry-after': '60' });
+    return send(res, 429, { error: 'Too many requests; please wait a moment' }, { 'retry-after': '60' });
   }
 
   const cookies = parseCookies(req.headers.cookie);
@@ -537,7 +540,7 @@ async function handleRequest(app: App, req: IncomingMessage, res: ServerResponse
       return send(res, upstream.status, { error: upstream.message });
     }
     // A date or time the client sent that nobody checked (`new Date('zzz').toISOString()`) is the client's mistake, not ours.
-    if (e instanceof RangeError && /Invalid time value/.test(e.message)) return send(res, 400, { error: 'Ungültiges Datum oder ungültige Uhrzeit' });
+    if (e instanceof RangeError && /Invalid time value/.test(e.message)) return send(res, 400, { error: "Invalid date or time" });
     // Unexpected error: a module may record it (app.services.serverError → request id for the answer).
     let requestId: string | undefined;
     try {
@@ -547,7 +550,7 @@ async function handleRequest(app: App, req: IncomingMessage, res: ServerResponse
     }
     if (requestId) {
       console.error(`[request ${requestId}]`, e);
-      return send(res, 500, { error: `Interner Fehler (Request-ID ${requestId})`, request_id: requestId }, { 'x-request-id': requestId });
+      return send(res, 500, { error: `Internal error (request ID ${requestId})`, request_id: requestId }, { 'x-request-id': requestId });
     }
     throw e;
   }
@@ -559,17 +562,17 @@ function authenticate(app: App, ctx: Ctx, auth: string) {
 
   if (bearer) {
     for (const fn of app.bearerAuth) if (fn(ctx, bearer, auth as Auth)) return;
-    if (auth !== 'location') throw new HttpError(403, 'API-Schlüssel gelten nur für Sub-Account-Endpunkte');
+    if (auth !== 'location') throw new HttpError(403, "API keys only work for sub-account endpoints");
     const key = app.db.get('SELECT * FROM api_keys WHERE key_hash = ?', sha256(bearer));
-    if (!key) throw new HttpError(401, 'Ungültiger API-Schlüssel');
+    if (!key) throw new HttpError(401, "Invalid API key");
     // A key bound to a team user (one per agent) acts with that user's sub-accounts and areas; a deleted user or
     // one without access to the sub-account any more makes the key unusable, never unrestricted.
     let keyUser: User | undefined;
     if (key.user_id) {
       const u = app.db.get('SELECT * FROM users WHERE id = ?', key.user_id);
-      if (!u) throw new HttpError(401, 'Der Nutzer dieses API-Schlüssels existiert nicht mehr');
+      if (!u) throw new HttpError(401, "The user of this API key no longer exists");
       keyUser = { id: u.id, email: u.email, name: u.name, role: u.role, locations: JSON.parse(u.locations || '[]'), permissions: u.permissions ? JSON.parse(u.permissions) : null };
-      if (keyUser.role !== 'admin' && !keyUser.locations.includes(key.location_id)) throw new HttpError(403, 'Der Nutzer dieses API-Schlüssels hat keinen Zugriff mehr auf den Sub-Account');
+      if (keyUser.role !== 'admin' && !keyUser.locations.includes(key.location_id)) throw new HttpError(403, "The user of this API key no longer has access to the sub-account");
     }
     app.db.run('UPDATE api_keys SET last_used_at = ? WHERE id = ?', new Date().toISOString(), key.id);
     ctx.locationId = key.location_id;
@@ -589,9 +592,9 @@ function authenticate(app: App, ctx: Ctx, auth: string) {
         new Date().toISOString(),
       )
     : undefined;
-  if (!row) throw new HttpError(401, 'Nicht angemeldet');
+  if (!row) throw new HttpError(401, "Not signed in");
   // Cookie-authenticated writes must come from our own app (blocks cross-site form posts).
-  if (ctx.method !== 'GET' && ctx.req.headers[CSRF_HEADER] !== '1') throw new HttpError(403, 'CSRF-Schutz: Header fehlt');
+  if (ctx.method !== 'GET' && ctx.req.headers[CSRF_HEADER] !== '1') throw new HttpError(403, "CSRF protection: header missing");
   const user: User = {
     id: row.id,
     email: row.email,
@@ -602,12 +605,12 @@ function authenticate(app: App, ctx: Ctx, auth: string) {
   };
   ctx.user = user;
   ctx.via = 'session';
-  if (auth === 'admin' && user.role !== 'admin') throw new HttpError(403, 'Nur für Admins');
+  if (auth === 'admin' && user.role !== 'admin') throw new HttpError(403, "Admins only");
   if (auth === 'location') {
     const loc = String(ctx.req.headers['x-location-id'] ?? ctx.query.get('locationId') ?? '');
-    if (!loc) throw new HttpError(400, 'Kein Sub-Account gewählt (x-location-id)');
-    if (user.role !== 'admin' && !user.locations.includes(loc)) throw new HttpError(403, 'Kein Zugriff auf diesen Sub-Account');
-    if (!app.db.get('SELECT id FROM locations WHERE id = ?', loc)) throw new HttpError(404, 'Sub-Account nicht gefunden');
+    if (!loc) throw new HttpError(400, "No sub-account selected (x-location-id)");
+    if (user.role !== 'admin' && !user.locations.includes(loc)) throw new HttpError(403, "No access to this sub-account");
+    if (!app.db.get('SELECT id FROM locations WHERE id = ?', loc)) throw new HttpError(404, "Sub-account not found");
     ctx.locationId = loc;
   }
 }

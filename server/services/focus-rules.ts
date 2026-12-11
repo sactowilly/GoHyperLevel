@@ -77,7 +77,7 @@ const RANGE_LABEL: Record<string, [de: string, en: string]> = {
   last_12_months: ['in den letzten 12 Monaten', 'in the last 12 months'],
   this_year: ['dieses Jahr', 'this year'],
 };
-export const rangeWords = (range: string, lang: Lang) => RANGE_LABEL[range]?.[lang === 'en' ? 1 : 0] ?? '';
+export const rangeWords = (range: string, _lang: Lang) => RANGE_LABEL[range]?.[1] ?? '';
 
 interface Mods {
   /** true = only mine, false = everybody's, null = the widget's default */
@@ -103,24 +103,24 @@ function tilesFor(intent: Intent, m: Mods, L: (de: string, en: string) => string
   switch (intent) {
     case 'deals':
       return [
-        tile('kpi', L('Offener Pipeline-Wert', 'Open pipeline value'), { preset: 'open_pipeline_value' }),
-        tile('kpi', L('Offene Deals', 'Open deals'), { preset: 'open_deals' }),
+        tile('kpi', L("Open pipeline value", 'Open pipeline value'), { preset: 'open_pipeline_value' }),
+        tile('kpi', L("Open deals", 'Open deals'), { preset: 'open_deals' }),
         tile('list', mine ? L('Meine offenen Deals nach Wert', 'My open deals by value') : L('Offene Deals nach Wert', 'Open deals by value'), { entity: 'deals', status: 'open', sort: 'value', limit: 8, mine }),
         tile('pipeline', L('Pipeline', 'Pipeline'), { status: 'open' }),
       ];
     case 'revenue': {
       const range = m.range ?? 'this_month';
       return [
-        tile('kpi', L('Bezahlter Umsatz', 'Paid revenue'), { preset: 'paid_revenue', range }),
-        tile('kpi', L('Gewonnener Umsatz', 'Won revenue'), { preset: 'won_revenue', range }),
-        tile('kpi', L('Offene Rechnungen', 'Open invoices'), { preset: 'open_invoices' }),
-        tile('chart', L('Umsatz je Monat', 'Revenue by month'), { preset: 'revenue_by_month' }),
+        tile('kpi', L("Paid revenue", 'Paid revenue'), { preset: 'paid_revenue', range }),
+        tile('kpi', L("Won revenue", 'Won revenue'), { preset: 'won_revenue', range }),
+        tile('kpi', L("Open invoices", 'Open invoices'), { preset: 'open_invoices' }),
+        tile('chart', L("Revenue per month", 'Revenue by month'), { preset: 'revenue_by_month' }),
       ];
     }
     case 'overdue':
       return [
         tile('kpi', L('Überfällige Aufgaben', 'Overdue tasks'), { preset: 'overdue_tasks' }),
-        tile('kpi', L('Überfällige Rechnungen', 'Overdue invoices'), { preset: 'overdue_invoices' }),
+        tile('kpi', L("Overdue invoices", 'Overdue invoices'), { preset: 'overdue_invoices' }),
         tile('tasks', mine ? L('Meine überfälligen Aufgaben', 'My overdue tasks') : L('Überfällige Aufgaben', 'Overdue tasks'), { due: 'overdue', mine, limit: 10 }),
         tile('list', L('Deals seit 14 Tagen unberührt', 'Deals untouched for 14 days'), { entity: 'deals', status: 'open', stale_days: 14, sort: 'oldest', limit: 8, mine }),
       ];
@@ -128,7 +128,7 @@ function tilesFor(intent: Intent, m: Mods, L: (de: string, en: string) => string
       const due = m.range === 'today' ? 'today' : m.range === 'this_week' || m.range === 'last_7_days' ? 'week' : 'today_overdue';
       const own = m.mine !== false;
       return [
-        tile('kpi', L('Offene Aufgaben', 'Open tasks'), { preset: 'open_tasks' }),
+        tile('kpi', L("Open tasks", 'Open tasks'), { preset: 'open_tasks' }),
         tile('kpi', L('Überfällige Aufgaben', 'Overdue tasks'), { preset: 'overdue_tasks' }),
         tile('tasks', own ? (due === 'week' ? L('Meine Aufgaben dieser Woche', 'My tasks this week') : L('Meine Aufgaben für heute', 'My tasks for today')) : L('Aufgaben des Teams', "The team's tasks"), { due, mine: own, limit: 10 }),
       ];
@@ -136,31 +136,31 @@ function tilesFor(intent: Intent, m: Mods, L: (de: string, en: string) => string
     case 'appointments': {
       const days = m.tomorrow ? 2 : m.range === 'today' ? 1 : 7;
       return [
-        tile('kpi', m.range === 'today' ? L('Termine heute', 'Appointments today') : L('Termine diese Woche', 'Appointments this week'), { preset: 'appointments', range: m.range === 'today' ? 'today' : 'this_week' }),
-        tile('agenda', days === 1 ? L('Heute', 'Today') : days === 2 ? L('Heute und morgen', 'Today and tomorrow') : L('Die nächsten 7 Tage', 'The next 7 days'), { days }),
+        tile('kpi', m.range === 'today' ? L("Appointments today", 'Appointments today') : L('Termine diese Woche', 'Appointments this week'), { preset: 'appointments', range: m.range === 'today' ? 'today' : 'this_week' }),
+        tile('agenda', days === 1 ? L("Today", 'Today') : days === 2 ? L('Heute und morgen', 'Today and tomorrow') : L('Die nächsten 7 Tage', 'The next 7 days'), { days }),
       ];
     }
     case 'contacts': {
       const range = m.range ?? 'last_7_days';
       return [
-        tile('kpi', L('Neue Kontakte', 'New contacts'), { preset: 'new_contacts', range }),
+        tile('kpi', L("New contacts", 'New contacts'), { preset: 'new_contacts', range }),
         tile('list', L('Neueste Kontakte', 'Newest contacts'), { entity: 'contacts', limit: 8 }),
         tile('chart', L('Kontakte je Quelle', 'Contacts by source'), { preset: 'leads_by_source', range }),
       ];
     }
     case 'inbox':
-      return [tile('kpi', L('Ungelesene Gespräche', 'Unread conversations'), { preset: 'unread_conversations' }), tile('inbox', L('Ungelesene Nachrichten', 'Unread messages'), { only_unread: true, limit: 8 })];
+      return [tile('kpi', L('Ungelesene Gespräche', 'Unread conversations'), { preset: 'unread_conversations' }), tile('inbox', L("Unread messages", 'Unread messages'), { only_unread: true, limit: 8 })];
     case 'tickets':
-      return [tile('kpi', L('Offene Tickets', 'Open tickets'), { preset: 'tickets_open' }), tile('list', mine ? L('Meine offenen Tickets', 'My open tickets') : L('Offene Tickets nach Priorität', 'Open tickets by priority'), { entity: 'tickets', ticket_state: 'open', sort: 'priority', limit: 8, mine })];
+      return [tile('kpi', L("Open tickets", 'Open tickets'), { preset: 'tickets_open' }), tile('list', mine ? L('Meine offenen Tickets', 'My open tickets') : L('Offene Tickets nach Priorität', 'Open tickets by priority'), { entity: 'tickets', ticket_state: 'open', sort: 'priority', limit: 8, mine })];
     case 'overview':
       return [
-        tile('kpi', L('Offener Pipeline-Wert', 'Open pipeline value'), { preset: 'open_pipeline_value' }, true),
+        tile('kpi', L("Open pipeline value", 'Open pipeline value'), { preset: 'open_pipeline_value' }, true),
         tile('kpi', L('Bezahlter Umsatz diesen Monat', 'Paid revenue this month'), { preset: 'paid_revenue', range: 'this_month' }, true),
         tile('kpi', L('Neue Kontakte (7 Tage)', 'New contacts (7 days)'), { preset: 'new_contacts', range: 'last_7_days' }, true),
         tile('kpi', L('Ungelesene Gespräche', 'Unread conversations'), { preset: 'unread_conversations' }, true),
         tile('tasks', L('Meine Aufgaben für heute', 'My tasks for today'), { due: 'today_overdue', mine: true, limit: 8 }, true),
         tile('agenda', L('Heute und morgen', 'Today and tomorrow'), { days: 2 }, true),
-        tile('inbox', L('Ungelesene Nachrichten', 'Unread messages'), { only_unread: true, limit: 6 }, true),
+        tile('inbox', L("Unread messages", 'Unread messages'), { only_unread: true, limit: 6 }, true),
       ];
   }
 }
@@ -191,8 +191,9 @@ function sayFor(intent: Intent, m: Mods, L: (de: string, en: string) => string, 
 }
 
 /** The plan for a question. `history` = the person's previous questions (newest last) for follow-ups like "und nur meine?". */
-export function planRules(text: string, lang: Lang = 'de', history: string[] = []): RulePlan {
-  const L = (de: string, en: string) => (lang === 'en' ? en : de);
+export function planRules(text: string, lang: Lang = 'en', history: string[] = []): RulePlan {
+  void lang;
+  const L = (_de: string, en: string) => en;
   const t = fold(text);
   const wantsAction = ACTION.test(t) && !VIEW.test(t);
   let intents = intentsOf(t);

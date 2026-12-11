@@ -8,6 +8,7 @@ interface Meta {
   id: string;
   name: string;
   category: string;
+  category_label: string;
   kind: 'website' | 'funnel';
   description: string;
   tags: string[];
@@ -20,7 +21,7 @@ interface Meta {
 }
 
 /** German phrases (message ids of the sites catalog), shown through t(). */
-const NEEDS: Record<string, string> = { form: 'ein Formular', calendar: 'einen Kalender', product: 'ein Produkt' };
+const NEEDS: Record<string, string> = { form: "a form", calendar: "a calendar", product: "a product" };
 
 /** A scaled-down look of the template, rendered only when the card comes into view. */
 function Thumb({ id, page }: { id: string; page?: string }) {
@@ -64,7 +65,7 @@ function Thumb({ id, page }: { id: string; page?: string }) {
 /** The 23 templates: categories, search, a large preview per page and device, and the step that builds the site. */
 export function TemplateGallery({ onClose, onApplied }: { onClose: () => void; onApplied: (site: { id: string }) => void }) {
   const t = useT('sites');
-  const list = useLoad(() => api.get<{ categories: string[]; templates: Meta[] }>('/api/site-templates'), []);
+  const list = useLoad(() => api.get<{ categories: string[]; category_labels: Record<string, string>; templates: Meta[] }>('/api/site-templates'), []);
   const [cat, setCat] = useState('');
   const [kind, setKind] = useState('');
   const [q, setQ] = useState('');
@@ -73,7 +74,7 @@ export function TemplateGallery({ onClose, onApplied }: { onClose: () => void; o
 
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return (list.data?.templates ?? []).filter((x) => (!cat || x.category === cat) && (!kind || x.kind === kind) && (!s || `${x.name} ${x.description} ${x.tags.join(' ')} ${x.category}`.toLowerCase().includes(s)));
+    return (list.data?.templates ?? []).filter((x) => (!cat || x.category === cat) && (!kind || x.kind === kind) && (!s || `${x.name} ${x.description} ${x.tags.join(' ')} ${x.category_label}`.toLowerCase().includes(s)));
   }, [list.data, cat, kind, q]);
 
   if (done)
@@ -124,7 +125,7 @@ export function TemplateGallery({ onClose, onApplied }: { onClose: () => void; o
             </button>
             {(list.data?.categories ?? []).map((c) => (
               <button key={c} className={`btn small ${cat === c ? '' : 'secondary'}`} onClick={() => setCat(c === cat ? '' : c)}>
-                {c}
+                {list.data?.category_labels[c] ?? c}
               </button>
             ))}
           </div>
@@ -228,7 +229,7 @@ function Detail({ tpl, onBack, onDone }: { tpl: Meta; onBack: () => void; onDone
         <h3>{tpl.name}</h3>
         <p className="muted small">{tpl.description}</p>
         <p>
-          <Badge tone={tpl.kind === 'website' ? 'blue' : 'purple'}>{tpl.kind === 'website' ? t('Website') : t('Funnel')}</Badge> <span className="muted small">{tpl.category}</span>
+          <Badge tone={tpl.kind === 'website' ? 'blue' : 'purple'}>{tpl.kind === 'website' ? t('Website') : t('Funnel')}</Badge> <span className="muted small">{tpl.category_label}</span>
         </p>
         <Field label={t('Name deiner Website')}>
           <Input value={name} onChange={setName} placeholder={t('z. B. Müller Coaching')} autoFocus />

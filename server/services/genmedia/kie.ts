@@ -189,15 +189,15 @@ export function kieRecord(ctx: AdapterCtx, d: any): Step {
   if (!d || typeof d !== 'object') return { status: 'pending', state: {}, pollAfterMs: 5000 };
   const credits = Number(d.creditsConsumed);
   const cost = Number.isFinite(credits) && credits > 0 ? { amount: credits, unit: 'Credits' } : undefined;
-  const fail = (msg: unknown) => ({ status: 'failed' as const, error: `kie.ai: ${String(msg || 'Erzeugung fehlgeschlagen').slice(0, 300)}` });
+  const fail = (msg: unknown) => ({ status: 'failed' as const, error: `kie.ai: ${String(msg || 'Generation failed').slice(0, 300)}` });
   const done = (): Step => {
     if (ctx.capability === 'stt') {
       const rj = parseJson(d.resultJson);
       const text = rj?.resultObject?.text ?? rj?.text ?? rj?.resultObject?.transcript;
-      return typeof text === 'string' ? { status: 'done', outputs: [], text, cost } : fail('kein Text im Ergebnis');
+      return typeof text === 'string' ? { status: 'done', outputs: [], text, cost } : fail('No text in the result');
     }
     const outputs: Output[] = kieUrls(d).map((url) => ({ url }));
-    return outputs.length ? { status: 'done', outputs, cost } : fail('keine Datei im Ergebnis');
+    return outputs.length ? { status: 'done', outputs, cost } : fail('No file in the result');
   };
   if (typeof d.state === 'string') {
     const st = d.state.toLowerCase();
@@ -223,7 +223,7 @@ export function kieRecord(ctx: AdapterCtx, d: any): Step {
 /** kie wraps everything in {code, msg, data}; code 200 = ok. */
 function unwrap(r: any, what: string): any {
   const code = Number(r?.code ?? 200);
-  if (code !== 200) throw new ProviderError(`kie.ai (${what}): ${String(r?.msg ?? 'Fehler').slice(0, 300)} (Code ${code})${code === 402 ? ' – Guthaben aufladen' : code === 401 ? ' – Schlüssel prüfen' : ''}`, code === 429 || code >= 500, code);
+  if (code !== 200) throw new ProviderError(`kie.ai (${what}): ${String(r?.msg ?? "Error").slice(0, 300)} (Code ${code})${code === 402 ? ' – add credits' : code === 401 ? ' – check the API key' : ''}`, code === 429 || code >= 500, code);
   return r?.data;
 }
 
@@ -235,7 +235,7 @@ function recordPath(create: string, poll?: string): string {
 
 const safePath = (p: unknown, what: string) => {
   const s = String(p ?? '').trim();
-  if (!/^\/api\/[\w./-]{1,200}$/.test(s) || s.includes('..')) throw new ProviderError(`${what}: bitte einen Pfad wie /api/v1/… angeben`);
+  if (!/^\/api\/[\w./-]{1,200}$/.test(s) || s.includes('..')) throw new ProviderError(`${what}: enter a path such as /api/v1/…`);
   return s;
 };
 
@@ -253,27 +253,27 @@ export const kieAdapter: Adapter = {
       { id: 'grok-imagine/text-to-image', label: 'Grok Imagine' },
       { id: 'flux1-kontext', label: 'Flux Kontext' },
       { id: '4o-image-api', label: 'GPT-4o Image' },
-      { id: 'flux-kontext-pro', label: 'Flux Kontext Pro (eigener Endpunkt)' },
-      { id: 'gpt4o-image', label: 'GPT-4o Image (eigener Endpunkt)' },
-      { id: 'midjourney', label: 'Midjourney (eigener Endpunkt)' },
+      { id: 'flux-kontext-pro', label: 'Flux Kontext Pro (custom endpoint)' },
+      { id: 'gpt4o-image', label: 'GPT-4o Image (custom endpoint)' },
+      { id: 'midjourney', label: 'Midjourney (custom endpoint)' },
     ],
     video: [
       { id: 'veo-3-1', label: 'Veo 3.1' },
       { id: 'runway', label: 'Runway' },
       { id: 'kling-2.6/text-to-video', label: 'Kling 2.6' },
-      { id: 'kling-2.6/image-to-video', label: 'Kling 2.6 – Bild zu Video', ref: true },
+      { id: 'kling-2.6/image-to-video', label: 'Kling 2.6 – image to video', ref: true },
       { id: 'grok-imagine/text-to-video', label: 'Grok Imagine Video' },
       { id: 'bytedance/v1-pro-text-to-video', label: 'Seedance V1 Pro' },
-      { id: 'veo3_fast', label: 'Veo 3 Fast (eigener Endpunkt)' },
-      { id: 'runway-gen3', label: 'Runway (eigener Endpunkt)' },
+      { id: 'veo3_fast', label: 'Veo 3 Fast (custom endpoint)' },
+      { id: 'runway-gen3', label: 'Runway (custom endpoint)' },
     ],
     audio_tts: [
       { id: 'elevenlabs/text-to-speech-multilingual-v2', label: 'ElevenLabs Multilingual v2' },
       { id: 'elevenlabs/text-to-speech-turbo-2-5', label: 'ElevenLabs Turbo 2.5' },
     ],
     audio_music: [
-      { id: 'ai-music-api/generate', label: 'Suno (Musik)' },
-      { id: 'suno-V4_5', label: 'Suno V4.5 (eigener Endpunkt)' },
+      { id: 'ai-music-api/generate', label: 'Suno (music)' },
+      { id: 'suno-V4_5', label: 'Suno V4.5 (custom endpoint)' },
     ],
     stt: [{ id: 'elevenlabs/speech-to-text', label: 'ElevenLabs Speech-to-Text' }],
   },
@@ -286,7 +286,7 @@ export const kieAdapter: Adapter = {
     if (ctx.input.kie_task) {
       create = safePath(ctx.input.kie_task.endpoint, 'Kie-Task-Endpunkt');
       body = { ...(ctx.input.kie_task.body ?? {}) };
-      poll = ctx.input.kie_task.poll_path ? safePath(ctx.input.kie_task.poll_path, 'Abfrage-Pfad') : undefined;
+      poll = ctx.input.kie_task.poll_path ? safePath(ctx.input.kie_task.poll_path, 'poll path') : undefined;
     } else if (KIE_LEGACY[ctx.model]) {
       const l = KIE_LEGACY[ctx.model];
       create = l.create;
@@ -294,22 +294,22 @@ export const kieAdapter: Adapter = {
       body = { ...l.body(ctx), ...(ctx.input.params ?? {}) };
     } else {
       const model = ctx.model || (ctx.capability === 'audio_tts' ? KIE_TTS_DEFAULT : '');
-      if (!model) throw new ProviderError('Bitte ein kie.ai-Modell angeben, z. B. google/nano-banana');
+      if (!model) throw new ProviderError('Enter a kie.ai model, e.g. google/nano-banana');
       create = MARKET_CREATE;
       body = { model, input: kieMarketInput({ ...ctx, model }) };
     }
     if (ctx.callbackUrl && !body.callBackUrl) body.callBackUrl = ctx.callbackUrl;
-    const data = unwrap(await jsonCall(ctx.fetch, 'POST', `${base}${create}`, headers, body, 60_000, 'kie.ai'), 'Auftrag');
+    const data = unwrap(await jsonCall(ctx.fetch, 'POST', `${base}${create}`, headers, body, 60_000, 'kie.ai'), "Job");
     const taskId = data?.taskId ?? data?.task_id ?? data?.id;
-    if (!taskId) throw new ProviderError('kie.ai hat keine Task-ID geliefert');
+    if (!taskId) throw new ProviderError('kie.ai did not return a task ID');
     // speech is short and someone is waiting for it (Jarvis, "Stimme testen") – ask again quickly
     return { status: 'pending', state: { task_id: String(taskId), record: recordPath(create, poll) }, pollAfterMs: ctx.capability === 'video' ? 10_000 : ctx.capability === 'audio_tts' ? KIE_TTS_POLL_MS : 4000 };
   },
   async poll(ctx, state) {
     const { headers } = authFor(ctx.conn, 'bearer');
     const base = baseOf(ctx.conn, BASE);
-    const url = `${base}${safePath(state.record || MARKET_RECORD, 'Abfrage-Pfad')}?taskId=${encodeURIComponent(state.task_id)}`;
-    const data = unwrap(await jsonCall(ctx.fetch, 'GET', url, headers, undefined, 30_000, 'kie.ai'), 'Abfrage');
+    const url = `${base}${safePath(state.record || MARKET_RECORD, 'poll path')}?taskId=${encodeURIComponent(state.task_id)}`;
+    const data = unwrap(await jsonCall(ctx.fetch, 'GET', url, headers, undefined, 30_000, 'kie.ai'), 'poll');
     const step = kieRecord(ctx, data);
     if (step.status === 'pending') return { ...step, state, pollAfterMs: ctx.capability === 'video' ? 12_000 : ctx.capability === 'audio_tts' ? KIE_TTS_POLL_MS : 5000 };
     return step;
@@ -325,10 +325,10 @@ export const kieAdapter: Adapter = {
     const sig = String(req.headers['x-webhook-signature'] ?? '');
     if (!secret || !ts || !sig) return null;
     const taskId = String(req.body?.data?.task_id ?? req.body?.data?.taskId ?? '');
-    if (!taskId || taskId !== state.task_id) throw new ProviderError('Falscher Auftrag', false, 401);
-    if (Math.abs(Date.now() / 1000 - Number(ts)) > 600) throw new ProviderError('Signatur abgelaufen', false, 401);
+    if (!taskId || taskId !== state.task_id) throw new ProviderError('Invalid request', false, 401);
+    if (Math.abs(Date.now() / 1000 - Number(ts)) > 600) throw new ProviderError('Signature expired', false, 401);
     const expected = createHmac('sha256', secret).update(`${taskId}.${ts}`).digest('base64');
-    if (expected.length !== sig.length || !timingSafeEqual(Buffer.from(expected), Buffer.from(sig))) throw new ProviderError('Signatur ungültig', false, 401);
+    if (expected.length !== sig.length || !timingSafeEqual(Buffer.from(expected), Buffer.from(sig))) throw new ProviderError("Invalid signature", false, 401);
     // Signed – still fetch the record: callback bodies differ per model, the record does not.
     return null;
   },

@@ -88,7 +88,7 @@ describe('A2UI messages', () => {
     expectValid(ui);
     expect(surfaceOf(ui)).toMatchObject({ surfaceId: 'booking_x', catalogId: BASIC_CATALOG, dataModel: { slot: [] } });
     const picker: any = componentsOf(ui).find((c: any) => c.component === 'ChoicePicker');
-    expect(picker.options[0]).toEqual({ label: 'Mi. 25.11. · 10:00', value: '2026-11-25T10:00' });
+    expect(picker.options[0]).toEqual({ label: 'Wed, 11/25 · 10:00', value: '2026-11-25T10:00' });
     expect(picker.value).toEqual({ '@path': '/slot' });
     expect(componentsOf(ui).map((c: any) => c.id)).toEqual(expect.arrayContaining(['name', 'email', 'book', 'status']));
     const btn: any = componentsOf(ui).find((c: any) => c.component === 'Button');
@@ -134,12 +134,12 @@ describe('appointment picker in the website chat', () => {
 
   it('puts the picker under the bot answer after it looked up free times', async () => {
     respond = (prompt) =>
-      prompt.includes('<werkzeug_ergebnis>') ? answer('Diese Zeiten sind frei – tipp einfach eine an.', { booking: none }) : answer('Ich schaue nach.', { booking: { action: 'check_slots', calendar_id: calId, date: day, time: '' } });
+      prompt.includes('<tool_result>') ? answer('These times are available — just pick one.', { booking: none }) : answer('I am checking.', { booking: { action: 'check_slots', calendar_id: calId, date: day, time: '' } });
     visitor = (await chat({ body: 'Habt ihr übermorgen Zeit?' })).visitor;
     await t.app.events.flush();
     const log = await chatLog(visitor);
     const bot = log.at(-1);
-    expect(bot.body).toContain('tipp einfach eine an');
+    expect(bot.body).toContain('just pick one');
     expect(bot.id).toBeUndefined();
     ui = bot.ui;
     expectValid(ui);
@@ -162,23 +162,23 @@ describe('appointment picker in the website chat', () => {
 
   it('asks for what is missing, then books with one click and turns into the confirmation', async () => {
     const noSlot = await a2(visitor, action(surfaceId, { calendar_id: calId, slot: [], name: '', email: '' }));
-    expect(noSlot.j.messages[0].updateDataModel).toMatchObject({ surfaceId, path: '/status', value: 'Bitte zuerst eine Zeit wählen.' });
+    expect(noSlot.j.messages[0].updateDataModel).toMatchObject({ surfaceId, path: '/status', value: 'Please pick a time first.' });
     const noName = await a2(visitor, action(surfaceId, { calendar_id: calId, slot: [`${day}T08:00`], name: '', email: 'x@example.com' }));
-    expect(noName.j.messages[0].updateDataModel.value).toMatch(/Namen/);
+    expect(noName.j.messages[0].updateDataModel.value).toMatch(/name/);
     const ok = await a2(visitor, action(surfaceId, { calendar_id: calId, slot: [`${day}T08:00`], name: 'Karla Klick', email: 'karla@example.com' }));
     expect(ok.status).toBe(200);
-    expect(ok.j.messages[0].updateComponents.components.find((c: any) => c.id === 'done').text).toContain('Gebucht: Erstbefund');
+    expect(ok.j.messages[0].updateComponents.components.find((c: any) => c.id === 'done').text).toContain('Booked: Erstbefund');
     const appt = t.app.db.get<any>('SELECT * FROM appointments WHERE id = ?', ok.j.appointment_id);
     expect(appt).toMatchObject({ calendar_id: calId, source: 'KI-Assistent' });
     expect(t.app.db.get<any>('SELECT * FROM contacts WHERE id = ?', appt.contact_id)).toMatchObject({ first_name: 'Karla', last_name: 'Klick', email: 'karla@example.com' });
     const log = await chatLog(visitor);
-    expect(log.some((m) => m.direction === 'in' && m.body.startsWith('Termin gewählt: Erstbefund'))).toBe(true);
-    expect(log.at(-1).body).toContain(`Verschieben: http://localhost/book/move/${appt.manage_token}`);
+    expect(log.some((m) => m.direction === 'in' && m.body.startsWith('Appointment selected: Erstbefund'))).toBe(true);
+    expect(log.at(-1).body).toContain(`Reschedule: http://localhost/book/move/${appt.manage_token}`);
     // a reload shows the booked state; a second click books nothing
     const again = (await chatLog(visitor)).find((m) => m.ui)!.ui as A2uiMessage[];
     expect(componentsOf(again).some((c: any) => c.id === 'done')).toBe(true);
     const twice = await a2(visitor, action(surfaceId, { calendar_id: calId, slot: [`${day}T08:30`], name: 'Karla Klick', email: 'karla@example.com' }));
-    expect(twice.j.messages[0].updateDataModel.value).toMatch(/schon gebucht/);
+    expect(twice.j.messages[0].updateDataModel.value).toMatch(/already been booked/);
     expect(t.app.db.get<any>(`SELECT COUNT(*) n FROM appointments WHERE contact_id = ?`, appt.contact_id).n).toBe(1);
   });
 

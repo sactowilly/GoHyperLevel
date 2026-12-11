@@ -45,8 +45,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /**
- * „Fehler & Wünsche“ in the app: report a bug (with a screenshot of the screen it was started from,
- * device info and the last failed API calls – all visible and removable), „Meine Meldungen“ and a simple
+ * "Bug reports and feature requests" in the app: report a bug (with a screenshot of the screen it was started from,
+ * device info and the last failed API calls – all visible and removable), "My reports" and a simple
  * wish list (vote, submit). Details open in the web app (/app/feedback/<id>, /app/wishes/<id>).
  */
 class ReportActivity : ComponentActivity() {
@@ -155,7 +155,7 @@ class ReportActivity : ComponentActivity() {
                 screenshotFile = null
                 sent = r
             } catch (e: Exception) {
-                form = f.copy(sending = false, error = e.message ?: "Senden fehlgeschlagen")
+                form = f.copy(sending = false, error = e.message ?: "Could not send")
             }
         }
     }
@@ -163,15 +163,15 @@ class ReportActivity : ComponentActivity() {
     private fun vote(w: Wish) = lifecycleScope.launch {
         runCatching { g.api.vote(w.id, !w.myVote) }
             .onSuccess { r -> wishes = wishes?.map { if (it.id == w.id) it.copy(votes = r.votes, myVote = r.myVote) else it } }
-            .onFailure { Toast.makeText(this@ReportActivity, it.message ?: "Fehler", Toast.LENGTH_SHORT).show() }
+            .onFailure { Toast.makeText(this@ReportActivity, it.message ?: "Error", Toast.LENGTH_SHORT).show() }
     }
 
     private fun submitWish(title: String, what: String, area: String) {
         newWish = false
         lifecycleScope.launch {
             runCatching { g.api.createWish(WishRequest(title.trim(), what.trim(), area, locationId = g.settings.defaultLocation)) }
-                .onSuccess { Toast.makeText(this@ReportActivity, "Wunsch eingereicht", Toast.LENGTH_SHORT).show(); loadWishes() }
-                .onFailure { Toast.makeText(this@ReportActivity, it.message ?: "Fehler", Toast.LENGTH_LONG).show() }
+                .onSuccess { Toast.makeText(this@ReportActivity, "Feature request submitted", Toast.LENGTH_SHORT).show(); loadWishes() }
+                .onFailure { Toast.makeText(this@ReportActivity, it.message ?: "Error", Toast.LENGTH_LONG).show() }
         }
     }
 
@@ -186,9 +186,9 @@ class ReportActivity : ComponentActivity() {
     @androidx.compose.runtime.Composable
     private fun SignInHint() {
         Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text("Bitte zuerst in HyperLevel anmelden – dann kannst du Fehler melden und abstimmen.", textAlign = TextAlign.Center)
+            Text("Sign in to HyperLevel to report bugs and vote on feature requests.", textAlign = TextAlign.Center)
             Spacer(Modifier.height(12.dp))
-            Button(onClick = { startActivity(Intent(this@ReportActivity, MainActivity::class.java).setAction(MainActivity.ACTION_SIGN_IN)); finish() }) { Text("Anmelden") }
+            Button(onClick = { startActivity(Intent(this@ReportActivity, MainActivity::class.java).setAction(MainActivity.ACTION_SIGN_IN)); finish() }) { Text("Sign in") }
         }
     }
 

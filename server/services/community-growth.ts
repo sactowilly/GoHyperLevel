@@ -34,17 +34,17 @@ export function cleanSegment(app: App, g: { id: string; location_id: string }, i
   if (Array.isArray(s.tier_ids) && s.tier_ids.length) {
     const ok = new Set(tiersOf(app, g.id).map((t) => t.id));
     out.tier_ids = [...new Set<string>(s.tier_ids.map(String))];
-    if (out.tier_ids.some((t) => !ok.has(t))) throw bad('Eine der Stufen gehört nicht zu dieser Gruppe');
+    if (out.tier_ids.some((t) => !ok.has(t))) throw bad("One of the levels does not belong to this group");
   }
   const n = (v: unknown, what: string, max: number) => {
     if (v === undefined || v === null || v === '') return undefined;
     const x = Math.round(Number(v));
-    if (!Number.isFinite(x) || x < 1 || x > max) throw bad(`${what}: 1 bis ${max}`);
+    if (!Number.isFinite(x) || x < 1 || x > max) throw bad(`${what}: 1 to ${max}`);
     return x;
   };
-  out.min_level = n(s.min_level, 'Mindest-Level', 50);
-  out.active_days = n(s.active_days, 'Aktiv in den letzten Tagen', 365);
-  out.inactive_days = n(s.inactive_days, 'Nicht aktiv seit Tagen', 365);
+  out.min_level = n(s.min_level, 'Minimum level', 50);
+  out.active_days = n(s.active_days, 'Active within the last number of days', 365);
+  out.inactive_days = n(s.inactive_days, 'Inactive for this number of days', 365);
   if (Array.isArray(s.tags) && s.tags.length) out.tags = [...new Set<string>(s.tags.map((t: unknown) => String(t).trim().slice(0, 60)).filter(Boolean))].slice(0, 10);
   for (const k of Object.keys(out) as (keyof Segment)[]) if (out[k] === undefined) delete out[k];
   return out;
@@ -234,7 +234,7 @@ export function welcomeMember(app: App, g: any, contactId: string): { dm: boolea
   const c = getContact(app, g.location_id, contactId);
   if (!c) return out;
   const pr = app.db.get<{ display_name: string; handle: string }>('SELECT display_name, handle FROM community_profiles WHERE location_id = ? AND contact_id = ?', g.location_id, contactId);
-  const vars = { name: pr?.display_name || c.first_name || 'neues Mitglied', first_name: c.first_name || pr?.display_name || '', group: g.name, mention: pr?.handle ? `@${pr.handle}` : '' };
+  const vars = { name: pr?.display_name || c.first_name || 'new member', first_name: c.first_name || pr?.display_name || '', group: g.name, mention: pr?.handle ? `@${pr.handle}` : '' };
   const sender = ext.dm.sender.trim() || 'Team';
   if (ext.dm.enabled && ext.dm.text.trim()) {
     try {
@@ -256,7 +256,7 @@ export function welcomeMember(app: App, g: any, contactId: string): { dm: boolea
       }
     }
   }
-  if (out.dm || out.post) logActivity(app, g.location_id, contactId, 'community.welcomed', `Willkommen in „${g.name}“ (${[out.dm && 'Nachricht', out.post && 'Beitrag'].filter(Boolean).join(' und ')})`);
+  if (out.dm || out.post) logActivity(app, g.location_id, contactId, 'community.welcomed', `Welcome to "${g.name}" (${[out.dm && 'message', out.post && 'post'].filter(Boolean).join(' and ')})`);
   return out;
 }
 
@@ -300,19 +300,19 @@ export function markChecklist(app: App, g: { id: string }, contactId: string, it
 
 // --- broadcasts --------------------------------------------------------------------------------------------------------------------
 
-export const BROADCAST_CHANNELS = { email: 'E-Mail', push: 'Push aufs Gerät', bell: 'Glocke in der Community' } as const;
+export const BROADCAST_CHANNELS = { email: 'Email', push: 'Device push', bell: 'Community notification' } as const;
 export type BroadcastChannel = keyof typeof BROADCAST_CHANNELS;
 
 export function cleanBroadcast(app: App, g: { id: string; location_id: string }, input: any) {
   const b = input ?? {};
   const channels = [...new Set<string>(Array.isArray(b.channels) && b.channels.length ? b.channels.map(String) : ['email', 'bell'])] as BroadcastChannel[];
-  if (channels.some((c) => !(c in BROADCAST_CHANNELS))) throw bad(`Kanäle: ${Object.keys(BROADCAST_CHANNELS).join(', ')}`);
-  const subject = str(b.subject, 'Betreff', { required: true, max: 140 });
+  if (channels.some((c) => !(c in BROADCAST_CHANNELS))) throw bad(`Channels: ${Object.keys(BROADCAST_CHANNELS).join(', ')}`);
+  const subject = str(b.subject, "Subject", { required: true, max: 140 });
   const body = str(b.body, 'Text', { required: true, max: 20_000 });
   let scheduled_at: string | null = null;
   if (b.scheduled_at) {
     const t = Date.parse(String(b.scheduled_at));
-    if (Number.isNaN(t)) throw bad('Zeitpunkt: ungültig');
+    if (Number.isNaN(t)) throw bad("Time: invalid");
     if (t > Date.now() + 60_000) scheduled_at = new Date(t).toISOString();
   }
   return { channels, subject, body, segment: cleanSegment(app, g, b.segment), scheduled_at };
@@ -344,11 +344,11 @@ export async function sendBroadcast(app: App, g: any, input: ReturnType<typeof c
   const bid = id();
   const url = `${app.baseUrl()}/portal/${encodeURIComponent(g.location_id)}/community/g/${encodeURIComponent(g.slug)}`;
   const res: BroadcastResult = { id: bid, recipients: ids.length, email: null, push: null, bell: 0, scheduled: !!input.scheduled_at };
-  if (!ids.length) throw bad('Dieses Segment enthält niemanden');
+  if (!ids.length) throw bad("This segment contains nobody");
   let campaignId = '';
   if (input.channels.includes('email')) {
     campaignId = id();
-    const html = `${renderMarkdown(input.body)}<hr><p style="color:#6b7280;font-size:13px">Du bekommst diese Nachricht, weil du Mitglied von „${g.name.replace(/[<>&"]/g, '')}“ bist. <a href="${url}">Zur Community</a></p>`;
+    const html = `${renderMarkdown(input.body)}<hr><p style="color:#6b7280;font-size:13px">You received this message because you are a member of “${g.name.replace(/[<>&"]/g, '')}”. <a href="${url}">Visit the community</a></p>`;
     db.insert('campaigns', { id: campaignId, location_id: g.location_id, name: `Community: ${input.subject}`.slice(0, 200), channel: 'email', subject: input.subject, body: html, is_html: 1, filter: { community_group: g.id, community_segment: input.segment }, status: 'scheduled', scheduled_at: input.scheduled_at ?? now(), created_at: now(), updated_at: now() });
     res.email = { campaign_id: campaignId, reachable: people.filter((p) => p.email && !p.dnd).length };
   }

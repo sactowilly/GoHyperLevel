@@ -30,24 +30,15 @@ export default {
   'vor {n} T.': '{n} d ago',
   wartet: 'queued',
   gesendet: 'sent',
-  zugestellt: 'delivered',
-  gelesen: 'read',
-  'gespeichert (kein Versand)': 'saved (not sent)',
+
   fehlgeschlagen: 'failed',
-  unzustellbar: 'bounced',
-  'als Spam gemeldet': 'marked as spam',
-  empfangen: 'received',
-  'Spam (blockiert)': 'spam (blocked)',
+
+
   Entwurf: 'Draft',
-  'wird aufgebaut': 'connecting',
-  klingelt: 'ringing',
+
   läuft: 'in progress',
-  angenommen: 'answered',
-  verpasst: 'missed',
   Voicemail: 'Voicemail',
-  besetzt: 'busy',
-  'nicht erreicht': 'no answer',
-  abgebrochen: 'cancelled',
+
   // boot.tsx, lazy.tsx
   'Das dauert länger als gewöhnlich – vielleicht ist die Verbindung schlecht.': 'This is taking longer than usual – the connection may be poor.',
   'Neu laden': 'Reload',
@@ -55,9 +46,7 @@ export default {
   'Die App konnte nicht starten': 'The app could not start',
   'Dieser Bereich konnte nicht geladen werden – vielleicht gibt es gerade eine neue Version.': 'This area could not be loaded – maybe a new version was just released.',
   // the language switch
-  'Sprache: {name}': 'Language: {name}',
   Sprache: 'Language',
-  'Gilt für dich auf allen Geräten. Bereiche, die noch nicht übersetzt sind, bleiben vorerst Deutsch.': 'Applies to you on every device. Areas that are not translated yet stay German for now.',
   // canvas/pin.tsx – "Aufs Canvas" on record pages and editors
   'Aufs Canvas': 'To canvas',
   'Diesen Ablauf als Diagramm auf ein Canvas-Board zeichnen': 'Draw this flow as a diagram on a canvas board',
@@ -79,17 +68,15 @@ export default {
   geöffnet: 'opened',
   geklickt: 'clicked',
   '+{n} maschinell': '+{n} automated',
-  'Automatische Aufrufe, keine Person: Apple Mail lädt Bilder vorab, der Gmail-Bildproxy lädt sie beim Zustellen, Sicherheits-Scanner prüfen Links Sekunden nach dem Versand. Sie zählen nicht als Öffnung oder Klick und starten keine Automationen.':
-    'Automated requests, not a person: Apple Mail preloads images, the Gmail image proxy loads them on delivery, security scanners check links seconds after sending. They do not count as an open or click and start no automations.',
+
   // QrCode.tsx, qr.ts – the QR code button and dialog on share links
   'QR-Code': 'QR code',
   'QR-Code: {title}': 'QR code: {title}',
   'QR-Code für {title}': 'QR code for {title}',
   'Mit der Handykamera scannen': 'Scan with your phone camera',
   'Größe der Datei': 'File size',
-  'Klein (256 px)': 'Small (256 px)',
-  'Mittel (512 px)': 'Medium (512 px)',
-  'Groß (1024 px)': 'Large (1024 px)',
+
+
   'Poster (2048 px)': 'Poster (2048 px)',
   Farbe: 'Colour',
   'Dunkle Farben lassen sich am besten scannen.': 'Dark colours scan best.',
@@ -105,8 +92,8 @@ export default {
   'Text unter dem Code': 'Text below the code',
   'Druckblatt drucken': 'Print the sheet',
   // referrals.tsx – "Konto anlegen ↗" next to provider key fields
-  'Über diesen Link unterstützt du die Entwicklung von HyperLevel – für dich ändert sich nichts.': 'Using this link supports the development of HyperLevel – nothing changes for you.',
-  'Partner-Link des Betreibers dieser Installation – für dich ändert sich nichts.': 'Partner link of the operator of this installation – nothing changes for you.',
+
+
   'Partner-Link: {hint}': 'Partner link: {hint}',
   'Partner-Link': 'Partner link',
   'Konto bei {name} anlegen': 'Create an account with {name}',

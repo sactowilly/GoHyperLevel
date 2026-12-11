@@ -215,14 +215,14 @@ export function inbox(app: App, ctx: Ctx) {
 }
 
 export async function conversation(app: App, ctx: Ctx, conversationId: string) {
-  const loc = ownLocation(app, ctx, 'conversations', conversationId, 'Konversation nicht gefunden');
+  const loc = ownLocation(app, ctx, 'conversations', conversationId, "Conversation not found");
   checkArea(app, ctx, loc.id, 'conversations');
   // Record-access rules: a conversation of somebody else's is "not found" for a person with a limited view.
   const rules = rulesIn(app, ctx, loc.id);
-  if (!permits(app, rules, 'conversations', conversationId)) throw notFound('Konversation nicht gefunden');
+  if (!permits(app, rules, 'conversations', conversationId)) throw notFound("Conversation not found");
   const v = app.db.get('SELECT * FROM conversations WHERE id = ?', conversationId)!;
   const c = maskContactFields(rules, app.db.get('SELECT id, first_name, last_name, email, phone FROM contacts WHERE id = ?', v.contact_id)!);
-  if (!c) throw notFound('Konversation nicht gefunden');
+  if (!c) throw notFound("Conversation not found");
   const limit = limitOf(ctx, 20, 100);
   const messages = app.db
     .all('SELECT id, direction, channel, subject, body, status, error, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT ?', v.id, limit)
@@ -521,7 +521,7 @@ export function reviews(app: App, ctx: Ctx) {
         ...ids(locs),
         limit,
       )
-      .map((r) => ({ id: r.id, author: r.contact_id ? contactName(r) : 'Kunde', rating: Number(r.rating), text: r.comment ?? '', at: r.responded_at ?? r.created_at, source: 'intern', replied: false, location_id: r.location_id, location_name: n.get(r.location_id) ?? '', link: null })),
+      .map((r) => ({ id: r.id, author: r.contact_id ? contactName(r) : "Customer", rating: Number(r.rating), text: r.comment ?? '', at: r.responded_at ?? r.created_at, source: 'intern', replied: false, location_id: r.location_id, location_name: n.get(r.location_id) ?? '', link: null })),
   ]
     .sort((a, b) => String(b.at).localeCompare(String(a.at)))
     .slice(0, limit);
@@ -576,7 +576,7 @@ export function payments(app: App, ctx: Ctx) {
       id: i.id,
       kind: i.kind,
       number: i.number,
-      title: i.title || `${i.kind === 'estimate' ? 'Angebot' : 'Rechnung'} ${i.number}`,
+      title: i.title || `${i.kind === 'estimate' ? "Quote" : "Invoice"} ${i.number}`,
       contact_name: i.contact_id ? i.company || contactName(i) : null,
       total_cents: Number(i.total_cents ?? 0),
       currency: i.currency || 'EUR',

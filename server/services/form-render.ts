@@ -37,7 +37,7 @@ function control(f: FormField, rt: FormRuntime, tf: boolean): string {
     case 'textarea':
       return `<textarea id="${id}" name="${nm}"${req}${ph}></textarea>`;
     case 'select':
-      return `<select id="${id}" name="${nm}"${req}><option value="">Bitte wählen…</option>${opts.map((o) => `<option>${escapeHtml(o)}</option>`).join('')}</select>`;
+      return `<select id="${id}" name="${nm}"${req}><option value="">Please select…</option>${opts.map((o) => `<option>${escapeHtml(o)}</option>`).join('')}</select>`;
     case 'radio':
       return `<div class="pf-opts" role="radiogroup" aria-labelledby="L_${id}">${opts.map((o, i) => `<label class="pf-opt"><input type="radio" name="${nm}" value="${escapeHtml(o)}">${KEY(i, tf)}<span>${escapeHtml(o)}</span></label>`).join('')}</div>`;
     case 'checkbox':
@@ -47,16 +47,16 @@ function control(f: FormField, rt: FormRuntime, tf: boolean): string {
     case 'consent':
       return `<label class="pf-opt"><input type="checkbox" name="${nm}" value="ja"><span>${escapeHtml(f.label)}</span></label>`;
     case 'file':
-      return `<input id="${id}" type="file" name="${nm}" accept="${escapeHtml(f.placeholder || 'image/*,application/pdf,.doc,.docx,.xls,.xlsx,.zip,.txt,.csv')}"><small class="pf-muted">max. 5 MB</small>`;
+      return `<input id="${id}" type="file" name="${nm}" accept="${escapeHtml(f.placeholder || 'image/*,application/pdf,.doc,.docx,.xls,.xlsx,.zip,.txt,.csv')}"><small class="pf-muted">Max. 5 MB</small>`;
     case 'rating': {
       const max = f.max ?? 5;
-      return `<div class="pf-stars" role="radiogroup" aria-labelledby="L_${id}">${Array.from({ length: max }, (_v, i) => `<button type="button" role="radio" aria-checked="false" data-v="${i + 1}" aria-label="${i + 1} von ${max} Sternen">★</button>`).join('')}</div><input type="hidden" name="${nm}" value="">`;
+      return `<div class="pf-stars" role="radiogroup" aria-labelledby="L_${id}">${Array.from({ length: max }, (_v, i) => `<button type="button" role="radio" aria-checked="false" data-v="${i + 1}" aria-label="${i + 1} of ${max} stars">★</button>`).join('')}</div><input type="hidden" name="${nm}" value="">`;
     }
     case 'nps':
     case 'scale': {
       const lo = f.min ?? (f.type === 'nps' ? 0 : 1);
       const hi = f.max ?? 10;
-      const ends = f.labels ? `<div class="pf-ends"><span>${escapeHtml(f.labels[0])}</span><span>${escapeHtml(f.labels[1])}</span></div>` : f.type === 'nps' ? '<div class="pf-ends"><span>Sehr unwahrscheinlich</span><span>Sehr wahrscheinlich</span></div>' : '';
+      const ends = f.labels ? `<div class="pf-ends"><span>${escapeHtml(f.labels[0])}</span><span>${escapeHtml(f.labels[1])}</span></div>` : f.type === 'nps' ? '<div class="pf-ends"><span>Very unlikely</span><span>Very likely</span></div>' : '';
       if (f.type === 'scale' && f.style === 'slider')
         return `<div class="pf-slider"><input type="range" min="${lo}" max="${hi}" step="${f.step ?? 1}" value="${Math.round((lo + hi) / 2)}" aria-labelledby="L_${id}" data-slider><output class="pf-out" aria-hidden="true">–</output></div>${ends}<input type="hidden" name="${nm}" value="">`;
       const step = f.type === 'scale' ? f.step ?? 1 : 1;
@@ -65,11 +65,11 @@ function control(f: FormField, rt: FormRuntime, tf: boolean): string {
       return `<div class="pf-scale" role="radiogroup" aria-labelledby="L_${id}">${vals.map((v) => `<button type="button" role="radio" aria-checked="false" data-v="${v}">${v}</button>`).join('')}</div>${ends}<input type="hidden" name="${nm}" value="">`;
     }
     case 'signature':
-      return `<div class="pf-sig"><canvas aria-label="Unterschrift – mit Finger oder Maus zeichnen" role="img"></canvas><button type="button" class="pf-clear">Löschen</button></div><input type="hidden" name="${nm}" value="">`;
+      return `<div class="pf-sig"><canvas aria-label="Signature – draw with your finger or mouse" role="img"></canvas><button type="button" class="pf-clear">Clear</button></div><input type="hidden" name="${nm}" value="">`;
     case 'date_range':
-      return `<div class="pf-range"><label>Von<input type="date" data-from aria-label="Von"></label><label>Bis<input type="date" data-to aria-label="Bis"></label></div><input type="hidden" name="${nm}" value="">`;
+      return `<div class="pf-range"><label>From<input type="date" data-from aria-label="Start date"></label><label>To<input type="date" data-to aria-label="End date"></label></div><input type="hidden" name="${nm}" value="">`;
     case 'ranking':
-      return `<p class="pf-muted pf-small">Bringe die Punkte mit den Pfeilen in deine Reihenfolge (oben = am wichtigsten).</p><ol class="pf-rank" aria-labelledby="L_${id}">${opts.map((o) => `<li data-v="${escapeHtml(o)}"><span class="pf-rk">${escapeHtml(o)}</span><button type="button" data-up aria-label="${escapeHtml(o)} nach oben">↑</button><button type="button" data-down aria-label="${escapeHtml(o)} nach unten">↓</button></li>`).join('')}</ol><div class="pf-rank-in"></div>`;
+      return `<p class="pf-muted pf-small">Use the arrows to rank these items (top = most important).</p><ol class="pf-rank" aria-labelledby="L_${id}">${opts.map((o) => `<li data-v="${escapeHtml(o)}"><span class="pf-rk">${escapeHtml(o)}</span><button type="button" data-up aria-label="Move ${escapeHtml(o)} up">↑</button><button type="button" data-down aria-label="Move ${escapeHtml(o)} down">↓</button></li>`).join('')}</ol><div class="pf-rank-in"></div>`;
     case 'picture_choice':
       return `<div class="pf-pics" role="${f.multiple ? 'group' : 'radiogroup'}" aria-labelledby="L_${id}">${opts
         .map((o, i) => {
@@ -80,8 +80,8 @@ function control(f: FormField, rt: FormRuntime, tf: boolean): string {
     case 'payment': {
       const p = f.product_id ? rt.products?.[f.product_id] : undefined;
       return p
-        ? `<div class="pf-pay"><strong>${escapeHtml(p.name)}</strong><span class="pf-price">${escapeHtml(p.price)}</span><small class="pf-muted">Nach dem Absenden geht es weiter zur sicheren Zahlung über Stripe.</small></div>`
-        : '<div class="pf-pay"><small class="pf-muted">Die Zahlung ist gerade nicht eingerichtet.</small></div>';
+        ? `<div class="pf-pay"><strong>${escapeHtml(p.name)}</strong><span class="pf-price">${escapeHtml(p.price)}</span><small class="pf-muted">After you submit, you'll continue to secure payment through Stripe.</small></div>`
+        : '<div class="pf-pay"><small class="pf-muted">Payments are not set up yet.</small></div>';
     }
     case 'calculator':
       return `<output class="pf-calc" aria-live="polite"><span class="pf-calc-v">0</span></output><input type="hidden" name="${nm}" value="">`;
@@ -126,7 +126,7 @@ export function renderForm(form: any, opts: RenderOptions = {}): string {
   const fid = `pf_${form.id}`;
   const showProgress = s.show_progress !== false && (tf || screens.length > 1);
   const danger = luminance(theme.card) < 0.4 ? '#fca5a5' : '#b91c1c';
-  const submitText = String(s.submit_text || 'Absenden');
+  const submitText = String(s.submit_text || 'Submit');
   const welcome = s.welcome && (s.welcome.title || s.welcome.text) ? s.welcome : null;
   const plan = planRuntime({ fields, settings: s, mode, screens: screens.length, welcome: !!welcome, progress: showProgress, standalone: !!opts.standalone, captcha: !!rt.captcha?.site_key, partial: !!rt.partial });
   const multi = plan.js.includes('nav');
@@ -135,27 +135,27 @@ export function renderForm(form: any, opts: RenderOptions = {}): string {
     id: form.id,
     ...(tf ? { tf: true, ...(s.auto_advance !== false ? { auto: true } : {}), ...(opts.standalone ? { standalone: true } : {}) } : {}),
     ...(s.redirect_url ? { redirect: s.redirect_url } : {}),
-    ...(multi && submitText !== 'Absenden' ? { submit: submitText } : {}),
+    ...(multi && submitText !== 'Submit' ? { submit: submitText } : {}),
     ...(rt.captcha?.site_key ? { ts: rt.captcha.site_key } : {}),
   };
   const spec = plan.rules ? leanSpec(clientSpec(fields, s, mode), plan.formulas) : null;
   // a form with one screen needs no "back" and says what the button does from the start
-  const next = multi ? (tf ? 'OK' : 'Weiter') : submitText;
+  const next = multi ? (tf ? 'OK' : "Next") : submitText;
   return `
 <div id="${rid}" class="pf pf-${tf ? 'tf' : 'classic'}${opts.standalone ? ' pf-standalone' : ''}" style="${escapeHtml(themeVars(theme))};--pf-danger:${danger}">
 <style>${formStyle(plan)}</style>
 <div class="pf-inner">
-${showProgress ? '<div class="pf-progress" role="progressbar" aria-label="Fortschritt"><div class="pf-bar"><i></i></div><span class="pf-count"></span></div>' : ''}
-${welcome ? `<section class="pf-welcome"><h1>${escapeHtml(welcome.title)}</h1>${welcome.text ? `<p>${escapeHtml(welcome.text)}</p>` : ''}<button type="button" class="pf-start">${escapeHtml(welcome.button || 'Los geht’s')}</button></section>` : ''}
+  ${showProgress ? '<div class="pf-progress" role="progressbar" aria-label="Progress"><div class="pf-bar"><i></i></div><span class="pf-count"></span></div>' : ''}
+${welcome ? `<section class="pf-welcome"><h1>${escapeHtml(welcome.title)}</h1>${welcome.text ? `<p>${escapeHtml(welcome.text)}</p>` : ''}<button type="button" class="pf-start">${escapeHtml(welcome.button || "Let’s go")}</button></section>` : ''}
 <form id="${fid}" class="pghl-form" novalidate>
   <div class="pf-stack">${screens.map((sc, i) => `<section class="pghl-step" data-step="${i}" data-state="${i ? 'after' : 'active'}">${sc.fields.map((f) => question(f, rt, tf)).join('\n')}</section>`).join('\n')}</div>
   <input type="text" name="_hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
   ${rt.captcha?.site_key ? '<div class="pf-captcha" hidden></div>' : ''}
-  <div class="pf-nav">${multi ? '<button type="button" class="pf-back" hidden>Zurück</button>' : ''}<button type="button" class="pf-next">${escapeHtml(next)}</button>${tf ? '<span class="pf-hintkey">Drücke <kbd>Enter ↵</kbd></span>' : ''}</div>
+  <div class="pf-nav">${multi ? '<button type="button" class="pf-back" hidden>Back</button>' : ''}<button type="button" class="pf-next">${escapeHtml(next)}</button>${tf ? '<span class="pf-hintkey">Press <kbd>Enter ↵</kbd></span>' : ''}</div>
   <div class="error" data-err role="alert"></div>
 </form>
-<div id="${fid}_done" class="pf-done" hidden>${escapeHtml(s.thank_you || 'Danke! Wir melden uns in Kürze.')}</div>
-<noscript><p class="error">Bitte JavaScript einschalten, um das Formular abzusenden.</p></noscript>
+<div id="${fid}_done" class="pf-done" hidden>${escapeHtml(s.thank_you || "Thank you! We'll be in touch soon.")}</div>
+<noscript><p class="error">Please enable JavaScript to submit this form.</p></noscript>
 </div>
 </div>
 ${rt.captcha?.site_key ? `<script src="${TURNSTILE_SRC}" async defer data-category="necessary"></script>` : ''}

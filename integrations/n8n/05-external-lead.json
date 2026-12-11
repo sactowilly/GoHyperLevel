@@ -1,0 +1,110 @@
+{
+  "name": "HyperLevel: Create an external lead",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "neuer-lead",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "c429a7a5-131d-45ed-a130-2af843a8ae99",
+      "name": "Lead from website/tool",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "3f0a8af2-83b5-462c-a812-56ddbd5416af",
+      "notes": "Send JSON with email, first_name, last_name, phone, and an optional message field. The legacy nachricht field is also accepted. The webhook creates or merges the contact and adds the message as a note.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-DOMAIN/api/hooks/actions/create_contact",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ email: $json.body.email, first_name: $json.body.first_name, last_name: $json.body.last_name, phone: $json.body.phone, tags: [\"n8n\", \"website\"], source: \"n8n\" }) }}",
+        "options": {}
+      },
+      "id": "99638522-4487-49c3-ab79-3fb883fbcd76",
+      "name": "Create contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "HyperLevel API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-DOMAIN/api/hooks/actions/add_note",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contact_id: $json.id, body: $(\"Lead from website/tool\").item.json.body.message || $(\"Lead from website/tool\").item.json.body.nachricht || \"New lead via n8n\" }) }}",
+        "options": {}
+      },
+      "id": "cb1e0551-af98-4668-a25d-cc07accbf696",
+      "name": "Add message as a note",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "HyperLevel API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Lead from website/tool": {
+      "main": [
+        [
+          {
+            "node": "Create contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create contact": {
+      "main": [
+        [
+          {
+            "node": "Add message as a note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Accepts leads from any source, creates or merges the contact, and adds the message as a note."
+  },
+  "tags": []
+}

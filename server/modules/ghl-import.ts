@@ -21,17 +21,17 @@ export const ghlImportModule: Module = {
     const { router } = app;
 
     router.post('/api/import/ghl/probe', 'location', async (ctx) => {
-      if (ctx.viaApiKey) throw new HttpError(403, 'Nur in der Oberfläche');
+      if (ctx.viaApiKey) throw new HttpError(403, "Only in the interface");
       const tokenStr = str(ctx.body.token, 'GHL-Token', { required: true });
       return probeGhl(new GhlClient(tokenStr), str(ctx.body.ghl_location_id, 'GHL-Location'));
     });
 
     router.post('/api/import/ghl', 'location', async (ctx) => {
-      if (ctx.viaApiKey) throw new HttpError(403, 'Nur in der Oberfläche');
+      if (ctx.viaApiKey) throw new HttpError(403, "Only in the interface");
       let tokenStr = str(ctx.body.token, 'GHL-Token', { required: true });
       const ghlLoc = str(ctx.body.ghl_location_id, 'GHL-Location', { required: true });
       const parts = (Array.isArray(ctx.body.parts) && ctx.body.parts.length ? ctx.body.parts : IMPORT_PARTS).filter((p: string) => (IMPORT_PARTS as readonly string[]).includes(p)) as ImportPart[];
-      if ([...jobs.values()].some((j) => j.locationId === ctx.locationId && j.status === 'running')) throw bad('Es läuft schon ein Import');
+      if ([...jobs.values()].some((j) => j.locationId === ctx.locationId && j.status === 'running')) throw bad("An import is already running");
       if (ctx.body.company_id) {
         const minted = await locationTokenFromAgency(new GhlClient(tokenStr), ctx.body.company_id, ghlLoc);
         if (minted) tokenStr = minted;

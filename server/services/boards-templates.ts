@@ -34,12 +34,12 @@ export interface Starter {
 }
 
 export const TEMPLATE_CATEGORIES: [string, string][] = [
-  ['vertrieb', 'Vertrieb'],
+  ['vertrieb', "Sales"],
   ['service', 'Service'],
-  ['projekte', 'Projekte'],
+  ['projekte', "Projects"],
   ['marketing', 'Marketing'],
-  ['agentur', 'Agentur'],
-  ['sonstiges', 'Sonstiges'],
+  ['agentur', "Agency"],
+  ['sonstiges', "Other"],
 ];
 
 const w = (type: string, x: number, y: number, ww: number, h: number, config: Record<string, unknown> = {}, title = ''): TemplateWidget => ({ type, x, y, w: ww, h, config, ...(title ? { title } : {}) });
@@ -48,8 +48,8 @@ const kpi = (preset: string, x: number, extra: Record<string, unknown> = {}) => 
 export const STARTERS: Starter[] = [
   {
     key: 'solo-cockpit',
-    name: 'Solo-Cockpit',
-    description: 'Alles für den Tag auf einen Blick: Kennzahlen, deine Aufgaben, Termine, Posteingang und Schnellaktionen.',
+    name: 'Solo dashboard',
+    description: 'Everything you need for the day at a glance: metrics, your tasks, appointments, inbox, and quick actions.',
     icon: 'house',
     accent: 'blau',
     widgets: [
@@ -57,55 +57,55 @@ export const STARTERS: Starter[] = [
       kpi('new_contacts', 3),
       kpi('open_tasks', 6),
       kpi('paid_revenue', 9),
-      w('tasks', 0, 2, 4, 4, { due: 'today_overdue', mine: true }, 'Meine Aufgaben heute'),
+      w('tasks', 0, 2, 4, 4, { due: 'today_overdue', mine: true }, 'My tasks today'),
       w('agenda', 4, 2, 4, 4, { days: 7 }),
       w('inbox', 8, 2, 4, 4, { limit: 6 }),
       w('chart', 0, 6, 6, 4, { preset: 'revenue_by_month' }),
-      w('actions', 6, 6, 6, 2, { actions: [{ label: 'Neue Aufgabe', kind: 'task' }, { label: 'Neuer Kontakt', kind: 'contact' }, { label: 'Kalender', kind: 'page', page: 'calendars' }, { label: 'Rechnungen', kind: 'page', page: 'invoices' }] }, 'Schnellaktionen'),
-      w('notes', 6, 8, 6, 2, { text: '**Heute im Fokus**\n\n- Wichtigstes Gespräch führen\n- Offene Angebote nachfassen\n- Eine Sache abschließen, die seit Tagen liegt' }, 'Heute im Fokus'),
+      w('actions', 6, 6, 6, 2, { actions: [{ label: "New task", kind: 'task' }, { label: "New contact", kind: 'contact' }, { label: "Calendars", kind: 'page', page: 'calendars' }, { label: "Invoices", kind: 'page', page: 'invoices' }] }, 'Quick actions'),
+      w('notes', 6, 8, 6, 2, { text: '**Focus for today**\n\n- Have the most important conversation\n- Follow up on open proposals\n- Finish one thing that has been waiting for days' }, 'Focus for today'),
     ],
   },
   {
     key: 'vertrieb',
-    name: 'Vertrieb',
-    description: 'Pipeline, Prognose, Win-Rate und die Deals, die Aufmerksamkeit brauchen.',
+    name: "Sales",
+    description: 'Pipeline, forecast, win rate, and the deals that need attention.',
     icon: 'deal',
-    accent: 'grün',
+      accent: 'grün',
     widgets: [
       kpi('open_pipeline_value', 0),
       kpi('pipeline_forecast', 3),
       kpi('win_rate', 6),
       kpi('won_revenue', 9),
       w('pipeline', 0, 2, 12, 5, { status: 'open', cards: 3 }),
-      w('list', 0, 7, 6, 4, { entity: 'deals', status: 'open', stale_days: 14, sort: 'oldest', limit: 8 }, 'Deals, die liegen bleiben'),
+      w('list', 0, 7, 6, 4, { entity: 'deals', status: 'open', stale_days: 14, sort: 'oldest', limit: 8 }, 'Deals that need attention'),
       w('chart', 6, 7, 6, 4, { preset: 'won_by_month' }),
-      w('tasks', 0, 11, 6, 4, { due: 'today_overdue', mine: true }, 'Meine Aufgaben'),
-      w('list', 6, 11, 6, 4, { entity: 'deals', status: 'open', min_value: 5000, sort: 'value', limit: 8 }, 'Große offene Deals'),
+      w('tasks', 0, 11, 6, 4, { due: 'today_overdue', mine: true }, "My tasks"),
+      w('list', 6, 11, 6, 4, { entity: 'deals', status: 'open', min_value: 5000, sort: 'value', limit: 8 }, 'Large open deals'),
     ],
   },
   {
     key: 'agentur',
-    name: 'Agentur-Übersicht',
-    description: 'Kunden, Umsatz und Auslastung im Blick: Kontakte, Rechnungen, Abos, Tickets und die neuesten Gespräche.',
+    name: 'Agency overview',
+    description: 'Keep an eye on customers, revenue, and workload: contacts, invoices, subscriptions, tickets, and recent conversations.',
     icon: 'company',
     accent: 'violett',
-    widgets: [kpi('new_contacts', 0), kpi('open_invoices', 3), kpi('mrr', 6), kpi('tickets_open', 9), w('chart', 0, 2, 6, 4, { preset: 'revenue_by_month' }), w('chart', 6, 2, 6, 4, { preset: 'leads_by_source', viz: 'donut' }), w('list', 0, 6, 6, 4, { entity: 'deals', status: 'open', sort: 'recent', limit: 8 }, 'Aktuelle Deals'), w('inbox', 6, 6, 6, 4, { limit: 7 }), w('tasks', 0, 10, 6, 4, { due: 'overdue', mine: false }, 'Überfällige Aufgaben im Team'), w('list', 6, 10, 6, 4, { entity: 'tickets', ticket_state: 'open', sort: 'priority', limit: 8 })],
+    widgets: [kpi('new_contacts', 0), kpi('open_invoices', 3), kpi('mrr', 6), kpi('tickets_open', 9), w('chart', 0, 2, 6, 4, { preset: 'revenue_by_month' }), w('chart', 6, 2, 6, 4, { preset: 'leads_by_source', viz: 'donut' }), w('list', 0, 6, 6, 4, { entity: 'deals', status: 'open', sort: 'recent', limit: 8 }, 'Recent deals'), w('inbox', 6, 6, 6, 4, { limit: 7 }), w('tasks', 0, 10, 6, 4, { due: 'overdue', mine: false }, 'Overdue team tasks'), w('list', 6, 10, 6, 4, { entity: 'tickets', ticket_state: 'open', sort: 'priority', limit: 8 })],
   },
   {
     key: 'service',
     name: 'Service',
-    description: 'Tickets, Fristen und Zufriedenheit: was offen ist, was brennt und wie es läuft.',
+    description: 'Tickets, deadlines, and customer satisfaction: what is open, what needs attention, and how things are going.',
     icon: 'ticket',
     accent: 'orange',
-    widgets: [kpi('tickets_open', 0), kpi('ticket_sla', 3), kpi('csat', 6), kpi('unread_conversations', 9), w('list', 0, 2, 6, 5, { entity: 'tickets', ticket_state: 'open', sort: 'priority', limit: 10 }, 'Offene Tickets'), w('chart', 6, 2, 6, 5, { preset: 'tickets_by_week' }), w('inbox', 0, 7, 6, 4, { limit: 6, only_unread: true }), w('chart', 6, 7, 3, 4, { preset: 'tickets_by_kind' }), w('notes', 9, 7, 3, 4, { text: '**Regeln für dringende Tickets**\n\n1. Innerhalb einer Stunde antworten\n2. Bei Ausfall: Team informieren\n3. Nach der Lösung nachfragen' }, 'Eskalation')],
+    widgets: [kpi('tickets_open', 0), kpi('ticket_sla', 3), kpi('csat', 6), kpi('unread_conversations', 9), w('list', 0, 2, 6, 5, { entity: 'tickets', ticket_state: 'open', sort: 'priority', limit: 10 }, "Open tickets"), w('chart', 6, 2, 6, 5, { preset: 'tickets_by_week' }), w('inbox', 0, 7, 6, 4, { limit: 6, only_unread: true }), w('chart', 6, 7, 3, 4, { preset: 'tickets_by_kind' }), w('notes', 9, 7, 3, 4, { text: '**Urgent ticket guidelines**\n\n1. Reply within one hour\n2. Notify the team about outages\n3. Follow up after resolving the issue' }, 'Escalation')],
   },
   {
     key: 'projekte',
-    name: 'Projekte',
-    description: 'Aufgaben, Termine und Fristen der Projektplanung – wer hat was, was ist überfällig.',
+    name: "Projects",
+    description: 'Project tasks, appointments, and deadlines: who owns what and what is overdue.',
     icon: 'project',
     accent: 'türkis',
-    widgets: [kpi('open_tasks', 0), kpi('overdue_tasks', 3), kpi('tasks_done', 6), kpi('appointments', 9), w('tasks', 0, 2, 6, 5, { due: 'week', mine: false, limit: 10 }, 'Fällig in den nächsten 7 Tagen'), w('chart', 6, 2, 6, 5, { preset: 'tasks_by_user' }), w('agenda', 0, 7, 6, 4, { days: 10 }), w('tasks', 6, 7, 6, 4, { due: 'today_overdue', mine: true }, 'Meine Aufgaben')],
+    widgets: [kpi('open_tasks', 0), kpi('overdue_tasks', 3), kpi('tasks_done', 6), kpi('appointments', 9), w('tasks', 0, 2, 6, 5, { due: 'week', mine: false, limit: 10 }, 'Due in the next 7 days'), w('chart', 6, 2, 6, 5, { preset: 'tasks_by_user' }), w('agenda', 0, 7, 6, 4, { days: 10 }), w('tasks', 6, 7, 6, 4, { due: 'today_overdue', mine: true }, "My tasks")],
   },
 ];
 
@@ -113,7 +113,7 @@ export const starterByKey = (key: string) => STARTERS.find((s) => s.key === key)
 
 /** The state a new board gets from template widgets, through the patch engine (up to 25 widgets per round). */
 export function stateFromTemplate(t: { name: string; icon: string; accent: string; widgets: TemplateWidget[] }, p: PatchEnv): { state: BoardState; errors: string[] } {
-  let state: BoardState = { name: cleanLine(t.name, LIMITS.name) || 'Neues Board', icon: cleanIcon(t.icon), accent: cleanAccent(t.accent) ?? '', spec: emptySpec() };
+  let state: BoardState = { name: cleanLine(t.name, LIMITS.name) || "New board", icon: cleanIcon(t.icon), accent: cleanAccent(t.accent) ?? '', spec: emptySpec() };
   const errors: string[] = [];
   const ops: Op[] = t.widgets.slice(0, LIMITS.widgets).map((x) => ({ op: 'add', type: x.type, ...(x.title ? { title: x.title } : {}), config: x.config ?? {}, x: x.x, y: x.y, w: x.w, h: x.h }));
   for (let i = 0; i < ops.length; i += LIMITS.ops) {
@@ -153,21 +153,21 @@ export const integrityOf = (t: { name: string; icon: string; accent: string; wid
 
 /** What the report sources of kpi and chart presets belong to, in the person's words. */
 const SOURCE_AREA: Record<string, string> = {
-  contacts: 'Kontakte & Aufgaben',
-  tasks: 'Kontakte & Aufgaben',
+  contacts: 'Contacts & tasks',
+  tasks: 'Contacts & tasks',
   opportunities: 'Opportunities',
-  appointments: 'Kalender',
-  messages: 'Konversationen',
-  conversations: 'Konversationen',
-  calls: 'Konversationen',
-  invoices: 'Rechnungen & Produkte',
-  invoice_items: 'Rechnungen & Produkte',
-  subscriptions: 'Rechnungen & Produkte',
-  form_submissions: 'Formulare',
+  appointments: "Calendars",
+  messages: "Conversations",
+  conversations: "Conversations",
+  calls: "Conversations",
+  invoices: "Invoices & products",
+  invoice_items: "Invoices & products",
+  subscriptions: "Invoices & products",
+  form_submissions: "Forms",
   tickets: 'Service',
   csat_responses: 'Service',
 };
-const ENTITY_AREA: Record<string, string> = { deals: 'Opportunities', contacts: 'Kontakte & Aufgaben', tasks: 'Kontakte & Aufgaben', tickets: 'Service' };
+const ENTITY_AREA: Record<string, string> = { deals: 'Opportunities', contacts: 'Contacts & tasks', tasks: 'Contacts & tasks', tickets: 'Service' };
 
 export interface TemplateReview {
   verdict: 'ok' | 'warn' | 'fail';
@@ -187,15 +187,15 @@ export function reviewTemplate(t: { widgets: TemplateWidget[] }, p: { reg: Widge
   const hosts = new Set<string>();
   let actions = false;
   let notes = 0;
-  if (!t.widgets.length) checks.push({ level: 'fail', text: 'Das Board hat keine Widgets.' });
-  if (t.widgets.length > LIMITS.widgets) checks.push({ level: 'fail', text: `Höchstens ${LIMITS.widgets} Widgets.` });
+  if (!t.widgets.length) checks.push({ level: 'fail', text: 'This board has no widgets.' });
+  if (t.widgets.length > LIMITS.widgets) checks.push({ level: 'fail', text: `Maximum ${LIMITS.widgets} widgets.` });
   for (const x of t.widgets) {
     const def = p.reg.get(x.type);
     if (!def) {
-      checks.push({ level: 'fail', text: `Das Widget „${x.type}“ gibt es nicht.` });
+      checks.push({ level: 'fail', text: `Widget “${x.type}” does not exist.` });
       continue;
     }
-    const cfg = cleanConfig(def, x.config ?? {}, { strict: true, where: `„${def.label}“` });
+    const cfg = cleanConfig(def, x.config ?? {}, { strict: true, where: `“${def.label}”` });
     for (const e of cfg.errors) checks.push({ level: 'fail', text: e });
     if (!cfg.errors.length) for (const e of def.validate?.(cfg.config, p.env) ?? []) checks.push({ level: 'fail', text: e });
     if (def.accessLabel) areas.add(def.accessLabel);
@@ -211,17 +211,17 @@ export function reviewTemplate(t: { widgets: TemplateWidget[] }, p: { reg: Widge
     }
     if (def.type === 'actions' && Array.isArray(cfg.config.actions) && cfg.config.actions.length) actions = true;
     if (def.type === 'notes' && String(cfg.config.text ?? '').trim()) notes++;
-    if (def.type === 'plugin' && cfg.config.ref) checks.push({ level: 'ok', text: `Nutzt das Plugin-Widget „${String(cfg.config.ref)}“ – es muss beim Installieren schon vorhanden sein.` });
+    if (def.type === 'plugin' && cfg.config.ref) checks.push({ level: 'ok', text: `Uses the plugin widget “${String(cfg.config.ref)}”; it must already be installed.` });
   }
-  if (notes) checks.push({ level: 'warn', text: `${notes} Notiz${notes === 1 ? '' : 'en'} mit Text werden mitveröffentlicht – bitte prüfe, dass keine Namen, Kontaktdaten oder internen Informationen darin stehen.` });
-  if (hosts.size) checks.push({ level: 'warn', text: `Bettet Seiten von ${[...hosts].join(', ')} ein. Wer das Board installiert, sieht sie nur, wenn der Admin die Adresse freigegeben hat.` });
-  if (actions) checks.push({ level: 'warn', text: 'Enthält Schnellaktions-Knöpfe. Automationen und Formulare des Sub-Accounts, in dem das Board installiert wird, müssen neu zugeordnet werden.' });
+  if (notes) checks.push({ level: 'warn', text: `${notes} note${notes === 1 ? '' : 's'} with text will be published. Check that they do not contain names, contact details, or internal information.` });
+  if (hosts.size) checks.push({ level: 'warn', text: `Embeds pages from ${[...hosts].join(', ')}. People who install this board can see them only if an admin allows the host.` });
+  if (actions) checks.push({ level: 'warn', text: 'Contains quick-action buttons. Automations and forms must be reassigned in the sub-account where the board is installed.' });
   const verdict = checks.some((c) => c.level === 'fail') ? 'fail' : checks.some((c) => c.level === 'warn') ? 'warn' : 'ok';
-  if (verdict === 'ok') checks.push({ level: 'ok', text: 'Nur Konfiguration, kein Code. Die Zahlen und Listen holt sich jede Person mit ihren eigenen Rechten.' });
+  if (verdict === 'ok') checks.push({ level: 'ok', text: 'Configuration only, no code. Each person loads numbers and lists using their own permissions.' });
   const needs = [
-    ...[...areas].sort().map((a) => ({ key: `area:${a}`, label: `Liest Daten aus „${a}“ (nur, was die Person selbst sehen darf)` })),
-    ...[...hosts].sort().map((h) => ({ key: `host:${h}`, label: `Zeigt Seiten von ${h}` })),
-    ...(actions ? [{ key: 'actions', label: 'Hat Schnellaktions-Knöpfe' }] : []),
+    ...[...areas].sort().map((a) => ({ key: `area:${a}`, label: `Reads data from “${a}” (only what the person is allowed to see)` })),
+    ...[...hosts].sort().map((h) => ({ key: `host:${h}`, label: `Displays pages from ${h}` })),
+    ...(actions ? [{ key: 'actions', label: 'Has quick-action buttons' }] : []),
   ];
   return { verdict, checks, needs, areas: [...areas].sort(), hosts: [...hosts].sort(), actions, widgets: t.widgets.length };
 }
@@ -229,14 +229,14 @@ export function reviewTemplate(t: { widgets: TemplateWidget[] }, p: { reg: Widge
 /** Cleans what comes in as a template (import, API): shapes and bounds only; the patch engine checks the rest at install. */
 export function cleanTemplateInput(v: unknown): { widgets: TemplateWidget[]; errors: string[] } {
   const errors: string[] = [];
-  if (!v || typeof v !== 'object' || !Array.isArray((v as any).widgets)) return { widgets: [], errors: ['widgets fehlt'] };
+  if (!v || typeof v !== 'object' || !Array.isArray((v as any).widgets)) return { widgets: [], errors: ['widgets is missing'] };
   const list = (v as any).widgets as unknown[];
-  if (list.length > LIMITS.widgets) errors.push(`Höchstens ${LIMITS.widgets} Widgets`);
+  if (list.length > LIMITS.widgets) errors.push(`Maximum ${LIMITS.widgets} widgets`);
   const widgets: TemplateWidget[] = [];
   for (const x of list.slice(0, LIMITS.widgets)) {
     const o = x as Record<string, any>;
     if (!o || typeof o.type !== 'string' || !/^[a-z][a-z0-9_]{1,30}$/.test(o.type)) {
-      errors.push('Ein Widget hat keinen gültigen Typ');
+      errors.push('A widget has an invalid type');
       continue;
     }
     const n = (k: string, d: number) => (Number.isFinite(Number(o[k])) ? Math.round(Number(o[k])) : d);

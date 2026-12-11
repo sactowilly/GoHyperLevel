@@ -1,17 +1,17 @@
 # Knowledge memory (Cognee)
 
-HyperLevel can connect to a **self-hosted [Cognee](https://github.com/topoteretes/cognee) server** (Apache-2.0, written against server version 1.6.2) and use it as a knowledge-graph memory: wiki pages, notes, tickets, course lessons, conversations and contacts of a sub-account become searchable by meaning. People ask it in the app (*Einstellungen → Gedächtnis → „Gedächtnis fragen“*), the in-app HyperLevel Agent and MCP clients such as Claude use it through the tool `ghl_memory_recall`.
+HyperLevel can connect to a **self-hosted [Cognee](https://github.com/topoteretes/cognee) server** (Apache-2.0, written against server version 1.6.2) and use it as a knowledge-graph memory: wiki pages, notes, tickets, course lessons, conversations and contacts of a sub-account become searchable by meaning. People ask it in the app (*Settings → Memory → Ask memory*); the in-app HyperLevel Agent and MCP clients such as Claude use it through the tool `ghl_memory_recall`.
 
 It talks to Cognee over its **REST API** (server to server, no MCP). Data governance is the core of the feature:
 
-- **Opt-in per sub-account, default off.** Per data type on top of that; by default only *Wiki & Dokumente* is on once a sub-account switches the memory on.
+- **Opt-in per sub-account, default off.** Per data type on top of that; by default only *Wiki & documents* is on once a sub-account switches the memory on.
 - **One dataset per sub-account and data type** (`gh_<locationId>_<type>`). HyperLevel never reads or writes a dataset of another sub-account – enforced in code and tested.
 - **PII minimisation:** e-mail addresses, phone numbers and IBANs can be redacted before anything is sent (on by default for notes, tickets, conversations and contacts).
-- **Erasure:** deleting a contact (GDPR erase) or a record deletes the matching Cognee data items; switching a type or the whole sub-account off offers *„Daten in Cognee löschen“*; deleting a sub-account deletes its datasets.
+- **Erasure:** deleting a contact (GDPR erase) or a record deletes the matching Cognee data items; switching a type or the whole sub-account off offers *Delete data in Cognee*; deleting a sub-account deletes its datasets.
 - **Audit:** every push, search and deletion is written to the audit log – counts, never content.
 - **Status panel** with what is shared, item counts, last sync, errors and a prominent warning when the server runs without access control.
 
-> The labels in the app are German; this page is English-first like the rest of the public docs.
+The app labels and this guide are in English.
 
 ## Contents
 
@@ -41,7 +41,7 @@ HyperLevel (one sub-account)                                 Cognee server (your
 ```
 
 - The agency sets up **one server and one login** (a dedicated Cognee user). Optionally a sub-account gets a **login of its own** – then even Cognee keeps its data apart from the other sub-accounts.
-- Each sub-account decides **what it shares** (*Einstellungen → Gedächtnis*). Nothing leaves HyperLevel before that.
+- Each sub-account decides **what it shares** (*Settings → Memory*). Nothing leaves HyperLevel before that.
 - A **background job** (part of the normal scheduler tick, never inside a request) sends changed records, builds the graph and removes what was deleted.
 
 ## 1. Run Cognee with Docker
@@ -92,26 +92,26 @@ curl -s -X POST http://cognee:8000/api/v1/auth/login \
 
 Instead of a password you can use an **API key** of that user: log in, then `POST /api/v1/auth/api-keys` with `{"name":"gohigh"}` (header `Authorization: Bearer <token>`); HyperLevel sends it as `X-Api-Key`. Passwords and keys are stored sealed in HyperLevel (AES-256-GCM, `npm run rotate-secret` covers them) and never shown again.
 
-Tip: for the strongest separation create one Cognee user per sub-account and enter it under *Agentur → Integrationen → Einrichtung → Wissensgedächtnis → Sub-Accounts im Überblick → Zugang*. The datasets then belong to that user.
+Tip: for the strongest separation create one Cognee user per sub-account and enter it under *Agency → Integrations → Setup → Cognee Memory → Sub-accounts → Access*. The datasets then belong to that user.
 
 ## 3. Connect HyperLevel (agency)
 
-*Agentur → Integrationen → Einrichtung → Wissensgedächtnis (Cognee)* (agency admins, signed in – keys cannot change it):
+*Agency → Integrations → Setup → Cognee Memory* (agency admins, signed in – keys cannot change it):
 
 | Field | Meaning |
 | --- | --- |
-| Adresse | `https://cognee.example.com`, or `http://cognee:8000` inside the Docker network. Plain `http://` is only accepted for addresses inside a network (single-label host names, `.local`, private IPs) – credentials must not travel unencrypted over the internet. |
-| Anmeldung | E-mail + password of the Cognee user, or its API key. |
-| Internes Netz erlauben | Needed when Cognee runs in the same Docker network or LAN: HyperLevel's outbound guard otherwise refuses private addresses. |
-| Sub-Account-Admins dürfen das Gedächtnis selbst einschalten | Off: only the agency switches sub-accounts on. |
-| Auch an einen Server ohne Zugriffskontrolle senden | Not recommended (see below). |
+| Address | `https://cognee.example.com`, or `http://cognee:8000` inside the Docker network. Plain `http://` is only accepted for addresses inside a network (single-label host names, `.local`, private IPs) – credentials must not travel unencrypted over the internet. |
+| Sign-in | E-mail + password of the Cognee user, or its API key. |
+| Allow access to the internal network | Needed when Cognee runs in the same Docker network or LAN: HyperLevel's outbound guard otherwise refuses private addresses. |
+| Sub-account admins may enable memory themselves | Off: only the agency switches sub-accounts on. |
+| Send to a server without access control | Not recommended (see below). |
 
-**Verbindung testen** runs four steps and says where it fails:
+**Test connection** runs four steps and says where it fails:
 
-1. *Server erreichbar* – `GET /health`.
-2. *Zugriffskontrolle* – does the server ask for a login at all?
-3. *Anmeldung* – login (or API key) works, `GET /api/v1/auth/me`.
-4. *Datasets lesen* – `GET /api/v1/datasets`, how many of them are HyperLevel's.
+1. *Server reachable* – `GET /health`.
+2. *Access control* – does the server ask for a login at all?
+3. *Sign-in* – login (or API key) works, `GET /api/v1/auth/me`.
+4. *Read datasets* – `GET /api/v1/datasets`, how many of them are HyperLevel's.
 
 The card also lists **all sub-accounts**: what they share, item counts, last sync, errors, which login they use – and lets the agency switch one off or delete its data in Cognee.
 
@@ -119,15 +119,15 @@ Removing the connection is refused while sub-accounts still share data or data i
 
 ## 4. Switch it on per sub-account
 
-*Einstellungen → Gedächtnis* (area *Einstellungen* of the sub-account):
+*Settings → Memory* (area *Settings* of the sub-account):
 
-1. Tick **Wissensgedächtnis für diesen Sub-Account einschalten**.
-2. Choose the data types. Defaults: only *Wiki & Dokumente*. Personal types are marked.
+1. Tick **Enable memory for this sub-account**.
+2. Choose the data types. Defaults: only *Wiki & documents*. Personal types are marked.
 3. Decide per type whether e-mail addresses, phone numbers and IBANs are redacted.
 4. Decide whether members (client logins) may ask.
-5. **Speichern.** The first sync starts within seconds; the status panel shows progress.
+5. **Save.** The first sync starts within seconds; the status panel shows progress.
 
-Switching a type or the sub-account off stops sending at once and offers *„Daten in Cognee löschen“*.
+Switching a type or the sub-account off stops sending at once and offers *“Delete data from Cognee”*.
 
 ## What is sent
 
@@ -135,13 +135,13 @@ Per record one text document that starts with a header line (`HyperLevel · <Dat
 
 | Data type (label) | Records | What goes into the text | Needed to ask | Redaction default |
 | --- | --- | --- | --- | --- |
-| Wiki & Dokumente | Wiki pages (not in the trash, not in private spaces `team_access = none`), the *Dokumente* entries of the sub-account | Title, space, page text; document title, kind, source, summary, link without query string | Wiki | off |
-| Notizen | Notes on contacts | Contact name, date, note text | Kontakte | on |
-| Tickets, Helpdesk & Wissensdatenbank | Tickets (not merged ones) with customer messages, replies and internal notes; published knowledge-base articles | Subject, status, priority, category, contact name, history; article title, category, text | Service | on |
-| Kursinhalte | Published lessons of published courses | Course, module and lesson title, lesson text (no videos, no learners) | Kurse | off |
-| Gesprächsverläufe (E-Mail/Chat) | Messages of the inbox without drafts, one document per conversation and month | Contact name, channel, subject, direction, time, text (each message cut at 2,000 characters) | Konversationen | on |
-| Kontakte (personenbezogen) | Contacts | Name, company, city, country, source, tags, e-mail, phone, custom fields – **never** street address, postal code, date of birth | Kontakte | on |
-| Gemerkte Hinweise (manuell) | Notes someone asked to remember (`ghl_memory_remember`, the form) | The note | everybody in the sub-account | off |
+| Wiki & documents | Wiki pages (not in the trash, not in private spaces `team_access = none`), the *Documents* entries of the sub-account | Title, space, page text; document title, kind, source, summary, link without query string | Wiki | off |
+| Notes | Notes on contacts | Contact name, date, note text | Contacts | on |
+| Tickets, helpdesk & knowledge base | Tickets (not merged ones) with customer messages, replies and internal notes; published knowledge-base articles | Subject, status, priority, category, contact name, history; article title, category, text | Service | on |
+| Course content | Published lessons of published courses | Course, module and lesson title, lesson text (no videos, no learners) | Courses | off |
+| Conversation history (email/chat) | Messages of the inbox without drafts, one document per conversation and month | Contact name, channel, subject, direction, time, text (each message cut at 2,000 characters) | Conversations | on |
+| Personal data (contacts) | Contacts | Name, company, city, country, source, tags, e-mail, phone, custom fields – **never** street address, postal code, date of birth | Contacts | on |
+| Saved notes (manual) | Notes someone asked to remember (`ghl_memory_remember`, the form) | The note | everybody in the sub-account | off |
 
 Documents are cut at 40,000 characters. **Redaction** replaces e-mail addresses with `[E-Mail]`, phone numbers (international or with a leading 0, 7–15 digits, dates and amounts are left alone) with `[Telefon]` and valid IBANs (ISO 13616 checksum) with `[IBAN]`. It is a safety net, not anonymisation: names and free text stay – hence the warnings on the personal types. Changing the redaction rule re-sends the affected records in their new form and removes the old copies.
 
@@ -164,26 +164,26 @@ Documents are cut at 40,000 characters. **Redaction** replaces e-mail addresses 
 | Action | Who |
 | --- | --- |
 | Set up server and login, test, own login per sub-account, remove | Agency admins, signed in (no API/agency key) |
-| Switch the memory / data types / redaction, run a sync, delete data in Cognee | Whoever has the area *Einstellungen* of the sub-account (and agency admins), signed in; the agency can forbid sub-account admins to switch on |
-| Ask (UI, tool, API) | Everybody in the sub-account if *Mitglieder dürfen fragen* is on – but only about the types whose area they hold (e.g. tickets need *Service*) |
-| Remember a note, list and delete notes | Agency admins, keys that may write, members with *Einstellungen* or *Wiki*, and only if *Gemerkte Hinweise* is shared |
+| Switch the memory / data types / redaction, run a sync, delete data in Cognee | Whoever has the area *Settings* of the sub-account (and agency admins), signed in; the agency can forbid sub-account admins to switch on |
+| Ask (UI, tool, API) | Everybody in the sub-account if *Members may ask* is on – but only about the types whose area they hold (e.g. tickets need *Support*) |
+| Remember a note, list and delete notes | Agency admins, keys that may write, members with *Settings* or *Wiki*, and only if *Remembered notes* is shared |
 
 **Access control of the server.** Cognee has no endpoint that reports `ENABLE_BACKEND_ACCESS_CONTROL`, so HyperLevel infers it: `GET /api/v1/datasets` **without** credentials answers `401` (login required, the body names the posture) or `200` (the server runs as one default user: access control is off). Searches add a second signal: with access control the answer is a list of `{dataset_id, …}` entries, without it a bare list. The result is stored, refreshed daily and with every test, and shown in the status panel:
 
-- *Zugriffskontrolle an* – fine.
-- *Server ohne Anmeldung!* – a red warning in the status panels and the agency card; **HyperLevel sends nothing and refuses searches** until it is fixed (unless the agency ticks *Auch an einen Server ohne Zugriffskontrolle senden*; deletions still go through).
-- *nicht geprüft* – could not be told (e.g. the server only requires authentication explicitly); the static hint stays visible: *`ENABLE_BACKEND_ACCESS_CONTROL=true` must be set on the Cognee server.*
+- *Access control enabled* – fine.
+- *Server has no authentication!* – a red warning in the status panels and the agency card; **HyperLevel sends nothing and refuses searches** until it is fixed (unless the agency enables *Send to a server without access control*; deletions still go through).
+- *not checked* – could not be told (e.g. the server only requires authentication explicitly); the static hint stays visible: *`ENABLE_BACKEND_ACCESS_CONTROL=true` must be set on the Cognee server.*
 
-**Audit log** (*Agentur → Protokoll*, and the last entries in the status panel). Counts only – never the question, the passages or any record content:
+**Audit log** (*Agency → Audit log*, and the last entries in the status panel). Counts only – never the question, the passages or any record content:
 
 | Action | Written when | Example summary |
 | --- | --- | --- |
-| `cognee.connection`, `cognee.test`, `cognee.account` | the agency changes or tests the connection | *Verbindung gespeichert (Adresse, Zugang)* |
-| `cognee.settings` | opt-ins or redaction change | *Daten freigegeben: Notizen · Schwärzung geändert: Wiki an* |
-| `cognee.push` | the sync sent records | *Notizen: 3 neu, 1 geändert, 2 Angaben (E-Mail/Telefon/IBAN) unkenntlich gemacht* |
-| `cognee.search` | somebody (or a tool) asked | *Gedächtnis befragt: 2 Treffer in Wiki & Dokumente, mit Antwort* |
-| `cognee.delete`, `cognee.erase`, `cognee.purge` | data was deleted in Cognee / queued by a GDPR erase / requested | *4 Einträge einer gelöschten Person in Cognee zur Löschung vorgemerkt* |
-| `cognee.remember`, `cognee.forget`, `cognee.sync` | a note was kept or deleted, a sync was started by hand | *Hinweis zum Merken gespeichert (36 Zeichen)* |
+| `cognee.connection`, `cognee.test`, `cognee.account` | the agency changes or tests the connection | *Connection saved (address, credentials)* |
+| `cognee.settings` | opt-ins or redaction change | *Data shared: notes · Redaction changed: wiki on* |
+| `cognee.push` | the sync sent records | *Notes: 3 new, 1 changed, 2 values (email/phone/IBAN) redacted* |
+| `cognee.search` | somebody (or a tool) asked | *Memory queried: 2 results in wiki & documents, with answer* |
+| `cognee.delete`, `cognee.erase`, `cognee.purge` | data was deleted in Cognee / queued by a GDPR erase / requested | *4 items for a deleted person queued for removal from Cognee* |
+| `cognee.remember`, `cognee.forget`, `cognee.sync` | a note was kept or deleted, a sync was started manually | *Memory note saved (36 characters)* |
 
 ## Erasure and deletion
 
@@ -194,7 +194,7 @@ HyperLevel keeps a **mapping table** `cognee_items` (record → Cognee data item
 | A contact is erased (GDPR erase: `POST /api/contacts/:id/erase`, MCP `ghl_contact_erase`, agency erase by e-mail) | In the **same transaction** as the erase, the data items of everything mapped to that contact (their notes, tickets, conversation documents, contact document) are queued for deletion – even if the type is switched off meanwhile. The Art. 15 export lists the mapping rows. |
 | A record is deleted, trashed, made private or unpublished (note, page, ticket, lesson, article, remembered note, contact) | The next sync (and every question, at most every 30 s) finds it and queues its data item. A deleted contact (one or a bulk delete of thousands) starts one cleanup pass right away – the `contact.deleted` events of one bulk delete are coalesced into a single pass and a single sync cycle. |
 | A record changes | The new text is added; the **old version is deleted after the next graph build** (so the record never disappears from search in between). |
-| A data type or the whole sub-account is switched off | Sending stops. The status panel offers **Daten in Cognee löschen**: the dataset of each type is deleted with everything in it, the mapping and sync position are reset. (Still-shared types cannot be purged.) |
+| A data type or the whole sub-account is switched off | Sending stops. The status panel offers **Delete data from Cognee**: the dataset of each type is deleted with everything in it, the mapping and sync position are reset. (Still-shared types cannot be purged.) |
 | A sub-account is deleted | A database trigger queues the deletion of its datasets; the queue outlives the rows. |
 
 What erasure **does not** reach: other people's names inside free text of wiki pages or notes, text Cognee's own LLM provider has seen, and Cognee's backups or logs on your server – handle those in your server setup and your data processing agreement with the LLM provider.
@@ -206,14 +206,14 @@ What erasure **does not** reach: other people's names inside free text of wiki p
 - Per cycle: `add` up to 20 records at a time, then **one `cognify` run in the background** per dataset, polled on the following cycles (a build that takes more than an hour counts as an error).
 - **Retries and backoff** per data type: 1, 2, 4 … 60 minutes; a `429` waits at least its `Retry-After`; requests also retry network errors and `502/503/504` twice. A record Cognee refuses (400/409/413/422) is skipped and counted, the rest continues; refused records are tried again on the next full pass.
 - **Pacing**: calls to the server are spaced (about 8 per second at most) and sub-accounts are processed one after the other.
-- A **full pass** (every record looked at again, unchanged ones skipped) runs weekly and on *Alles neu abgleichen*. It also picks up records that became eligible again without being edited (restored from the trash, space made visible).
+- A **full pass** (every record looked at again, unchanged ones skipped) runs weekly and on *Run a full sync*. It also picks up records that became eligible again without being edited (restored from the trash, space made visible).
 - Known limits: internal ticket notes are picked up when the ticket is touched again; a single deleted message changes its conversation-month document at the next change of that month; Cognee's `cognify` costs LLM calls on **your** server – start with the wiki.
 
 ## Using the memory
 
-- **Einstellungen → Gedächtnis → Gedächtnis fragen**: a question or keywords; results with type, title (live from HyperLevel), link to the record and a short passage. *Antwort formulieren lassen* adds an answer composed by the model of the Cognee server (costs there; not offered while deletions are open).
+- **Settings → Memory → Ask memory**: a question or keywords; results with type, title (live from HyperLevel), link to the record and a short passage. *Generate an answer* adds an answer composed by the model of the Cognee server (costs there; not offered while deletions are open).
 - **In-app HyperLevel Agent** and **MCP**: tool `ghl_memory_recall` (`location_id`, `query`, optional `limit` 1–8, optional `types`) – read-only, scoped to the sub-account (a location key can only reach its own), returns at most a few short passages with sources and **at most 4 KB** of JSON in total so it cannot flood the model's context. Its output counts as third-party text for the agent (the same safety rules as for messages and tickets apply: sensitive actions after reading it need a confirmation).
-- **`ghl_memory_remember`** (`location_id`, `text` ≤ 4,000 characters) keeps a note – only if *Gemerkte Hinweise* is shared and the caller may write. The note is stored in HyperLevel too (*Einstellungen → Gedächtnis → Gemerkte Hinweise*) and deleting it there deletes it in Cognee.
+- **`ghl_memory_remember`** (`location_id`, `text` ≤ 4,000 characters) keeps a note – only if *Remembered notes* is shared and the caller may write. The note is stored in HyperLevel too (*Settings → Memory → Remembered notes*) and deleting it there deletes it in Cognee.
 - At most 30 questions per minute per sub-account.
 
 ## Endpoints HyperLevel uses
@@ -249,26 +249,26 @@ Not used on purpose: `/api/v1/forget` with `everything` (would delete all of the
 | `GET /api/cognee/info` | everybody in the sub-account | may I ask / remember, which types |
 | `GET /api/cognee/recall?q=&limit=&types=&mode=answer&compact=1` | everybody (area rules) | ask the memory |
 | `POST /api/cognee/remember`, `GET /api/cognee/memories`, `DELETE /api/cognee/memories/:id` | writers | remembered notes |
-| `GET/PUT /api/cognee/admin/settings`, `GET /api/cognee/admin/status`, `POST …/sync`, `POST …/purge` | area *Einstellungen* (session for changes) | opt-ins, status, sync, delete data |
+| `GET/PUT /api/cognee/admin/settings`, `GET /api/cognee/admin/status`, `POST …/sync`, `POST …/purge` | area *Settings* (session for changes) | opt-ins, status, sync, delete data |
 
 ## Troubleshooting
 
 | Message / sign | Cause and fix |
 | --- | --- |
-| *Cognee ist nicht erreichbar … „Internes Netz erlauben“* | The server is in the Docker network or LAN: tick *Internes Netz erlauben*. |
-| *E-Mail oder Passwort bei Cognee stimmen nicht.* | Wrong login; check with the `curl` above. After a Cognee restart without `FASTAPI_USERS_JWT_SECRET` tokens change – HyperLevel logs in again by itself. |
-| *Server ohne Anmeldung!* | Set `ENABLE_BACKEND_ACCESS_CONTROL=true` (and restart Cognee), then *Verbindung testen*. |
-| *Cognee verweigert den Zugriff – dem Cognee-Nutzer fehlen Rechte auf das Dataset* | The datasets belong to another Cognee user (login changed, or another user created them). Use the user that created them, or delete the data and start again. |
-| *Der Wissensgraph konnte … nicht gebaut werden* / *Pipeline run errored* | Cognee's own log: usually the LLM key, model name or budget (`LLM_API_KEY`). HyperLevel retries with backoff. |
-| *Cognee hat die Daten abgelehnt (422)* | A record was refused; the status shows *n Einträge abgelehnt*. Check the server log; the record is tried again on the next full pass. |
-| *Treffer gehören zu Einträgen, die es nicht mehr gibt* | Deleted records whose removal is still queued – by design not shown. |
-| *Cognee hat die Treffer keinem Dataset zugeordnet* | The server returned results without dataset ids (access control off). Fix the server. |
-| Nothing is found right after switching on | The first sync and graph build take a while (status: *Wissensgraph wird gebaut*). |
+| *Cognee is unreachable … “Allow access to the internal network”* | The server is in the Docker network or LAN: enable *Allow access to the internal network*. |
+| *The Cognee email or password is incorrect.* | Wrong login; check with the `curl` above. After a Cognee restart without `FASTAPI_USERS_JWT_SECRET` tokens change – HyperLevel logs in again by itself. |
+| *Server has no authentication!* | Set `ENABLE_BACKEND_ACCESS_CONTROL=true` (and restart Cognee), then *Test connection*. |
+| *Cognee denied access – the Cognee user does not have permission for the dataset* | The datasets belong to another Cognee user (login changed, or another user created them). Use the user that created them, or delete the data and start again. |
+| *The knowledge graph could not be built* / *Pipeline run errored* | Cognee's own log: usually the LLM key, model name or budget (`LLM_API_KEY`). HyperLevel retries with backoff. |
+| *Cognee rejected the data (422)* | A record was refused; the status shows *n items rejected*. Check the server log; the record is tried again on the next full pass. |
+| *Results refer to records that no longer exist* | Deleted records whose removal is still queued – by design not shown. |
+| *Cognee did not associate the results with a dataset* | The server returned results without dataset ids (access control off). Fix the server. |
+| Nothing is found right after switching on | The first sync and graph build take a while (status: *Building knowledge graph*). |
 
 ## For developers
 
 - Server: `server/services/cognee/` – `model.ts` (types, dataset names, settings, address rules), `redact.ts`, `client.ts` (REST client, `LocationClient`), `connection.ts` (sealed login, per sub-account override), `sources.ts` (one `KindDef` per kind of record: `next`, `build`, `alive`, `describe`), `sync.ts` (engine, deletion queue, erasure, purge), `recall.ts`, `store.ts`; modules `server/modules/cognee.ts` (tables, routes), `cognee-sync.ts` (scheduler job, GDPR hook, `app.services.cognee`), `cognee-tools.ts` (MCP and agent tools). Add a new kind of record by adding a `KindDef` and, for a new data type, an entry in `CATALOG`.
 - Hooks: `app.services.privacyErase` (queues deletions in the erase transaction), `app.services.audit`, `app.services.mcpTools`; the optional `untrusted` flag on an MCP `Tool` makes the agent treat its output as untrusted data.
 - Test hooks: `app.services.cogneeFetch` (the HTTP layer), `cogneeSleep`, `cogneeNow` (clock), `cogneeGapMs`. `tests/cognee-fakes.ts` is a fake Cognee server (login with expiring JWT, API keys, datasets per owner, dedup, multipart `add`, search, deletions, failure injection); `tests/cognee-helpers.ts` wires it into a test app.
-- Web: `web/src/pages/CogneeAgency.tsx` (agency card), `CogneeSettings.tsx` (tab *Gedächtnis*), `CogneeKit.tsx`, lazy-loaded; Akademie tour `cognee-memory` (`web/src/tour/content/memory.ts`).
+- Web: `web/src/pages/CogneeAgency.tsx` (agency card), `CogneeSettings.tsx` (tab *Memory*), `CogneeKit.tsx`, lazy-loaded; guided tour `cognee-memory` (`web/src/tour/content/memory.ts`).
 - Tests: `tests/cognee-unit.test.ts`, `cognee-sync.test.ts`, `cognee-api.test.ts`, `cognee-bulk.test.ts` (counts the cleanup passes of a 10 000-contact bulk delete), plus the seeded rows in `tests/security-fixtures.ts`.

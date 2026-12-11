@@ -4,7 +4,7 @@ import { useT } from '../i18n';
 /** Form settings → Einwilligung: whether a form collects an opt-in for advertising, with which field, purposes and Double-Opt-in. */
 
 // German labels (message ids of the forms catalog), shown through t()
-const PURPOSES: [string, string][] = [['newsletter', 'Newsletter'], ['marketing', 'Werbung & Angebote']];
+const PURPOSES: [string, string][] = [['newsletter', 'Newsletter'], ['marketing', "Advertising & offers"]];
 
 export function FormConsentSetting({ s, setS, fields }: { s: any; setS: (patch: any) => void; fields: any[] }) {
   const t = useT('forms');

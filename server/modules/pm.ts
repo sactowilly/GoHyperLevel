@@ -97,7 +97,7 @@ const taskFilter = (q: URLSearchParams): TaskFilter => ({
   tag: q.get('tag') ?? undefined,
   q: q.get('q') ?? undefined,
   due: q.get('due') ?? undefined,
-  from: ymdParam(q.get('from'), 'Von'),
+  from: ymdParam(q.get('from'), "From"),
   to: ymdParam(q.get('to'), 'Bis'),
   parent: q.get('parent') ?? undefined,
   contact_id: q.get('contact_id') ?? undefined,
@@ -117,6 +117,18 @@ export const pmModule: Module = {
   migrations: [
     ['001-init', PM_INIT],
     ['002-time', PM_TIME],
+    ['003-english-defaults', `
+UPDATE pm_projects SET name = 'General', description = 'Tasks without a project'
+  WHERE is_default = 1 AND name = 'Allgemein';
+UPDATE pm_statuses SET name = CASE name
+    WHEN 'Offen' THEN 'Open'
+    WHEN 'In Arbeit' THEN 'In progress'
+    WHEN 'In Prüfung' THEN 'In review'
+    WHEN 'Erledigt' THEN 'Done'
+    ELSE name
+  END
+  WHERE project_id IN (SELECT id FROM pm_projects WHERE is_default = 1);
+`],
   ],
   register(app) {
     const { db, router } = app;
@@ -146,21 +158,21 @@ export const pmModule: Module = {
     if (assoc) {
       assoc.registerType({
         type: 'task',
-        label: 'Aufgabe',
-        plural: 'Aufgaben',
+        label: "Task",
+        plural: "Tasks",
         icon: 'tasks',
         table: 'tasks',
         get: (loc: string, rid: string) => {
           const t = db.get('SELECT id, title, due_at, done FROM tasks WHERE id = ? AND location_id = ?', rid, loc);
-          return t ? { id: t.id, name: t.title, sub: t.done ? 'erledigt' : t.due_at ? `fällig ${t.due_at.slice(0, 10)}` : 'offen', link: `pm/task/${t.id}` } : undefined;
+          return t ? { id: t.id, name: t.title, sub: t.done ? 'Completed' : t.due_at ? `Due ${t.due_at.slice(0, 10)}` : 'Open', link: `pm/task/${t.id}` } : undefined;
         },
         search: (loc: string, q: string, limit: number) =>
-          db.all('SELECT id, title, done FROM tasks WHERE location_id = ? AND title LIKE ? ORDER BY done, created_at DESC LIMIT ?', loc, `%${q}%`, limit).map((t) => ({ id: t.id, name: t.title, sub: t.done ? 'erledigt' : 'offen' })),
+          db.all('SELECT id, title, done FROM tasks WHERE location_id = ? AND title LIKE ? ORDER BY done, created_at DESC LIMIT ?', loc, `%${q}%`, limit).map((t) => ({ id: t.id, name: t.title, sub: t.done ? 'Completed' : 'Open' })),
       });
       assoc.registerType({
         type: 'pm_project',
-        label: 'Projekt (Planung)',
-        plural: 'Projekte (Planung)',
+        label: 'Project (Planning)',
+        plural: 'Projects (Planning)',
         icon: 'kanban',
         table: 'pm_projects',
         get: (loc: string, rid: string) => {
@@ -192,11 +204,11 @@ export const pmModule: Module = {
     router.get('/api/pm/team', 'location', (ctx) => team(app, ctx.locationId));
     router.get('/api/pm/settings', 'location', (ctx) => getSettings(app, ctx.locationId));
     router.put('/api/pm/settings', 'location', (ctx) => {
-      if (!viewerOf(ctx).manager) throw bad('Einstellungen ändert nur die Leitung');
+      if (!viewerOf(ctx).manager) throw bad("Only management changes the settings");
       // Rates, rounding and tax end up on invoices: only people with the invoices area may change them.
       const u = ctx.user;
       const money = u && u.role !== 'admin' && u.permissions && !u.permissions.includes('payments');
-      if (money && ['default_rate_cents', 'round_up_minutes', 'tax_rate'].some((k) => ctx.body?.[k] !== undefined)) throw new HttpError(403, 'Abrechnungs-Einstellungen ändert nur, wer Zugriff auf „Rechnungen & Produkte“ hat');
+      if (money && ['default_rate_cents', 'round_up_minutes', 'tax_rate'].some((k) => ctx.body?.[k] !== undefined)) throw new HttpError(403, "Only people with access to “Invoices & products” change billing settings");
       return saveSettings(app, ctx.locationId, ctx.body ?? {});
     });
 
@@ -292,7 +304,7 @@ export const pmModule: Module = {
           app,
           ctx.locationId,
           {
-            title: top ? str(ctx.body?.title, 'Titel', { max: 300 }) || `${s.title} (Kopie)` : s.title,
+            title: top ? str(ctx.body?.title, "Title", { max: 300 }) || `${s.title} (Kopie)` : s.title,
             description: s.description,
             project_id: s.project_id,
             parent_id: parent ?? s.parent_id ?? undefined,
@@ -320,8 +332,8 @@ export const pmModule: Module = {
     router.post('/api/pm/tasks/:id/watch', 'location', (ctx) => {
       const t = task(ctx);
       const uid = ctx.body?.user_id ? String(ctx.body.user_id) : who(ctx).id;
-      if (!uid) throw bad('Nutzer angeben');
-      if (!team(app, ctx.locationId).some((p) => p.id === uid)) throw bad('Nutzer nicht gefunden');
+      if (!uid) throw bad("Give a user");
+      if (!team(app, ctx.locationId).some((p) => p.id === uid)) throw bad("User not found");
       db.run('INSERT OR IGNORE INTO pm_watchers (task_id, user_id, created_at) VALUES (?, ?, ?)', t.id, uid, now());
       return getTask(app, ctx.locationId, t.id);
     });
@@ -378,7 +390,7 @@ export const pmModule: Module = {
     });
     router.patch('/api/pm/dependencies/:id', 'location', (ctx) => updateDependency(app, ctx.locationId, ctx.params.id, ctx.body ?? {}));
     router.delete('/api/pm/dependencies/:id', 'location', (ctx) => {
-      if (!db.run('DELETE FROM pm_dependencies WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound('Abhängigkeit nicht gefunden');
+      if (!db.run('DELETE FROM pm_dependencies WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound("Dependency not found");
       return { ok: true };
     });
     router.get('/api/pm/tasks/:id/activity', 'location', (ctx) => {
@@ -397,7 +409,7 @@ export const pmModule: Module = {
       const wanted = ctx.query.get('user_id');
       const viewer = viewerOf(ctx);
       const me = wanted && (viewer.manager || wanted === viewer.id) && team(app, ctx.locationId).some((p) => p.id === wanted) ? wanted : who(ctx).id;
-      if (!me) throw bad('„Meine Aufgaben“ gibt es nur mit persönlicher Anmeldung (oder user_id angeben)');
+      if (!me) throw bad("“My tasks” only exists with a personal sign-in (or give user_id)");
       ensureDefaultProject(app, ctx.locationId);
       return myTasks(app, ctx.locationId, me, { include_watching: ctx.query.get('watching') === '1' });
     });
@@ -415,7 +427,7 @@ export const pmModule: Module = {
       const b = ctx.body ?? {};
       const kind = VIEW_KINDS.includes(b.kind) ? b.kind : 'list';
       const config = b.config && typeof b.config === 'object' && !Array.isArray(b.config) ? b.config : {};
-      if (JSON.stringify(config).length > 8000) throw bad('Ansicht ist zu groß');
+      if (JSON.stringify(config).length > 8000) throw bad("View is too large");
       const projectId = b.project_id ? getProject(app, ctx.locationId, String(b.project_id)).id : null;
       const me = who(ctx).id;
       const row = { id: newId(), location_id: ctx.locationId, project_id: projectId, user_id: me, name: str(b.name, 'Name', { required: true, max: 80 }), kind, config, shared: b.shared && viewerOf(ctx).manager ? 1 : 0, position: 0, created_at: now(), updated_at: now() };
@@ -424,9 +436,9 @@ export const pmModule: Module = {
     });
     router.patch('/api/pm/views/:id', 'location', (ctx) => {
       const v = db.get<any>('SELECT * FROM pm_views WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!v) throw notFound('Ansicht nicht gefunden');
+      if (!v) throw notFound("View not found");
       const viewer = viewerOf(ctx);
-      if (v.user_id !== viewer.id && !viewer.manager) throw bad('Nur eigene Ansichten ändern');
+      if (v.user_id !== viewer.id && !viewer.manager) throw bad("You can only change your own views");
       const b = ctx.body ?? {};
       const patch: Record<string, any> = { updated_at: now() };
       if (b.name !== undefined) patch.name = str(b.name, 'Name', { required: true, max: 80 });
@@ -437,9 +449,9 @@ export const pmModule: Module = {
     });
     router.delete('/api/pm/views/:id', 'location', (ctx) => {
       const v = db.get<any>('SELECT * FROM pm_views WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!v) throw notFound('Ansicht nicht gefunden');
+      if (!v) throw notFound("View not found");
       const viewer = viewerOf(ctx);
-      if (v.user_id !== viewer.id && !viewer.manager) throw bad('Nur eigene Ansichten löschen');
+      if (v.user_id !== viewer.id && !viewer.manager) throw bad("You can only delete your own views");
       db.run('DELETE FROM pm_views WHERE id = ?', v.id);
       return { ok: true };
     });

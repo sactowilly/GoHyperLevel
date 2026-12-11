@@ -71,7 +71,7 @@ export function cleanGroupSettings(input: any, cur: Partial<GroupSettings> = {})
   const pts = { ...DEFAULT_SETTINGS.points, ...base.points, ...(v.points ?? {}) };
   let levels: Level[] = Array.isArray(v.levels) && v.levels.length ? v.levels : base.levels;
   levels = levels.slice(0, 12).map((l: any, i: number) => ({ name: String(l?.name ?? '').trim().slice(0, 40) || `Level ${i + 1}`, points: i === 0 ? 0 : int(l?.points, 1, 10_000_000, 0) }));
-  for (let i = 1; i < levels.length; i++) if (levels[i].points <= levels[i - 1].points) throw new Error(`Level ${i + 1} braucht mehr Punkte als Level ${i}`);
+  for (let i = 1; i < levels.length; i++) if (levels[i].points <= levels[i - 1].points) throw new Error(`Level ${i + 1} needs more points than level ${i}`);
   return {
     word_filter: list(v.word_filter, 300, 60).map((w) => w.toLowerCase()),
     filter_mode: v.filter_mode === 'block' ? 'block' : 'mask',
@@ -130,22 +130,22 @@ export function mentionHandles(text: string): string[] {
 }
 
 /** Members can't embed outside images (tracking pixels); their ![x](url) turns into a plain link. */
-export const stripMarkdownImages = (md: string) => String(md ?? '').replace(/!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g, (_m, alt, u) => `[${alt || 'Bild'}](${u})`);
+export const stripMarkdownImages = (md: string) => String(md ?? '').replace(/!\[([^\]]*)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g, (_m, alt, u) => `[${alt || "Image"}](${u})`);
 
-/** "vor 5 Min." – short German relative time. */
+/** Short English relative time for community activity. */
 export function relTime(iso: string | null | undefined, at = Date.now()): string {
   if (!iso) return '';
   const m = Math.round((at - Date.parse(iso)) / 60_000);
-  if (m < 1) return 'gerade eben';
-  if (m < 60) return `vor ${m} Min.`;
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} ${m === 1 ? 'minute' : 'minutes'} ago`;
   const h = Math.round(m / 60);
-  if (h < 24) return `vor ${h} Std.`;
+  if (h < 24) return `${h} ${h === 1 ? 'hour' : 'hours'} ago`;
   const d = Math.round(h / 24);
-  if (d < 30) return `vor ${d} ${d === 1 ? 'Tag' : 'Tagen'}`;
+  if (d < 30) return `${d} ${d === 1 ? 'day' : 'days'} ago`;
   const mo = Math.round(d / 30);
-  if (mo < 12) return `vor ${mo} ${mo === 1 ? 'Monat' : 'Monaten'}`;
+  if (mo < 12) return `${mo} ${mo === 1 ? 'month' : 'months'} ago`;
   const y = Math.round(mo / 12);
-  return `vor ${y} ${y === 1 ? 'Jahr' : 'Jahren'}`;
+  return `${y} ${y === 1 ? 'year' : 'years'} ago`;
 }
 
 export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
@@ -164,14 +164,14 @@ export function sniffImage(buf: Buffer): (typeof IMAGE_TYPES)[number] | null {
 /** A `data:image/…;base64,…` upload → bytes, checked for size and real type. Throws a German message. */
 export function decodeImage(dataUrl: string, maxBytes = MAX_IMAGE_BYTES): { mime: string; buf: Buffer; ext: string } {
   const m = String(dataUrl ?? '').match(/^data:([\w/+.-]+);base64,([A-Za-z0-9+/=\s]+)$/);
-  if (!m) throw new Error('Bild konnte nicht gelesen werden');
-  if (!(IMAGE_TYPES as readonly string[]).includes(m[1])) throw new Error('Nur Bilder als PNG, JPG, GIF oder WebP');
+  if (!m) throw new Error("The image could not be read");
+  if (!(IMAGE_TYPES as readonly string[]).includes(m[1])) throw new Error("Only images as PNG, JPG, GIF or WebP");
   // Rough size check before decoding (base64 is 4/3 of the bytes).
-  if (m[2].length * 0.74 > maxBytes + 1024) throw new Error(`Bild größer als ${Math.round(maxBytes / 1024 / 1024)} MB`);
+  if (m[2].length * 0.74 > maxBytes + 1024) throw new Error(`Image larger than ${Math.round(maxBytes / 1024 / 1024)} MB`);
   const buf = Buffer.from(m[2], 'base64');
-  if (buf.length > maxBytes) throw new Error(`Bild größer als ${Math.round(maxBytes / 1024 / 1024)} MB`);
+  if (buf.length > maxBytes) throw new Error(`Image larger than ${Math.round(maxBytes / 1024 / 1024)} MB`);
   const real = sniffImage(buf);
-  if (!real || real !== m[1]) throw new Error('Dateiinhalt passt nicht zum Bildtyp');
+  if (!real || real !== m[1]) throw new Error("The file content does not match the image type");
   return { mime: real, buf, ext: { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif', 'image/webp': '.webp' }[real] };
 }
 

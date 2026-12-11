@@ -20,7 +20,7 @@ import { DEAL_COLUMNS, defaultColumns } from '../areas/easy-core';
 const PAGE = 50;
 const BASE_VIEW: Omit<ListViewConfig, 'columns'> = { filters: [], sort: '-updated_at', q: '' };
 /** Status values → German labels (message ids of the deals catalog). */
-const STATUS_TEXT: Record<string, string> = { open: 'Offen', won: 'Gewonnen', lost: 'Verloren', abandoned: 'Aufgegeben' };
+const STATUS_TEXT: Record<string, string> = { open: "Open", won: "Won", lost: "Lost", abandoned: "Abandoned" };
 
 export function DealList({ pipelines, onOpen, version = 0 }: { pipelines: any[]; onOpen: (o: any) => void; version?: number }) {
   const t = useT('deals');

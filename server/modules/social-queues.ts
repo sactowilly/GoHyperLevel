@@ -80,7 +80,7 @@ export const socialQueuesModule: Module = {
     const tzOf = (loc: string) => app.location(loc)?.timezone || 'Europe/Berlin';
     const queueOr404 = (ctx: Ctx) => {
       const q = parseJson(db.get('SELECT * FROM social_queues WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId), ['integration_ids', 'slots']);
-      if (!q) throw notFound('Kategorie nicht gefunden');
+      if (!q) throw notFound("Category not found");
       return q;
     };
     const itemsOf = (qid: string) => parseRows(db.all('SELECT * FROM social_queue_items WHERE queue_id = ? ORDER BY used_count, created_at', qid), ['upload_ids']);
@@ -118,9 +118,9 @@ export const socialQueuesModule: Module = {
       if (ctx.body?.recycle !== undefined) patch.recycle = ctx.body.recycle ? 1 : 0;
       if (ctx.body?.active !== undefined) patch.active = ctx.body.active ? 1 : 0;
       const next = { ...q, ...patch };
-      if (patch.active && !(next.integration_ids as string[]).length) throw bad('Erst Kanäle wählen');
-      if (patch.active && !cleanSlots(next.slots).length) throw bad('Erst Zeiten im Wochenplan festlegen');
-      if (patch.active && !itemsOf(q.id).length) throw bad('Erst Posts in die Kategorie legen');
+      if (patch.active && !(next.integration_ids as string[]).length) throw bad("Choose channels first");
+      if (patch.active && !cleanSlots(next.slots).length) throw bad("Set times in the weekly plan first");
+      if (patch.active && !itemsOf(q.id).length) throw bad("Put posts in the category first");
       patch.next_at = plan(next);
       if (patch.active) patch.last_error = '';
       db.update('social_queues', q.id, patch);
@@ -131,17 +131,17 @@ export const socialQueuesModule: Module = {
       return { ok: true };
     });
     router.post('/api/social-queues/:id/items', 'location', (ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
       const q = queueOr404(ctx);
       const list: any[] = Array.isArray(ctx.body?.items) ? ctx.body.items : [ctx.body ?? {}];
-      if (itemsOf(q.id).length + list.length > 500) throw bad('Höchstens 500 Posts je Kategorie');
+      if (itemsOf(q.id).length + list.length > 500) throw bad("At most 500 posts per category");
       for (const it of list) db.insert('social_queue_items', { id: id(), queue_id: q.id, location_id: ctx.locationId, content: str(it?.content, 'Text', { required: true, max: 63_000 }), upload_ids: Array.isArray(it?.upload_ids) ? it.upload_ids.map(String).slice(0, 4) : [], created_at: now() });
       return full(q);
     });
     router.patch('/api/social-queues/:id/items/:item', 'location', (ctx) => {
       const q = queueOr404(ctx);
       const content = str(ctx.body?.content, 'Text', { required: true, max: 63_000 });
-      if (!db.run('UPDATE social_queue_items SET content = ? WHERE id = ? AND queue_id = ?', content, ctx.params.item, q.id).changes) throw notFound('Post nicht gefunden');
+      if (!db.run('UPDATE social_queue_items SET content = ? WHERE id = ? AND queue_id = ?', content, ctx.params.item, q.id).changes) throw notFound("Post not found");
       return full(q);
     });
     router.delete('/api/social-queues/:id/items/:item', 'location', (ctx) => {
@@ -175,14 +175,14 @@ export const socialQueuesModule: Module = {
       const pick = items.find((i) => q.recycle || i.used_count === 0);
       const at = new Date();
       if (!pick) {
-        db.run("UPDATE social_queues SET active = 0, next_at = NULL, last_error = ?, updated_at = ? WHERE id = ?", 'Alle Posts verwendet – Kategorie pausiert', now(), q.id);
-        db.insert('social_queue_runs', { id: id(), queue_id: q.id, item_id: null, ok: 0, message: 'Keine unbenutzten Posts mehr', at: now() });
-        return { ok: false, message: 'Keine unbenutzten Posts mehr' };
+        db.run("UPDATE social_queues SET active = 0, next_at = NULL, last_error = ?, updated_at = ? WHERE id = ?", 'All posts used; category paused', now(), q.id);
+        db.insert('social_queue_runs', { id: id(), queue_id: q.id, item_id: null, ok: 0, message: 'No unused posts remain', at: now() });
+        return { ok: false, message: 'No unused posts remain' };
       }
       let ok = true;
-      let message = 'Gepostet';
+      let message = "Posted";
       try {
-        if (!app.services.socialPost) throw new Error('Social Planner nicht verfügbar');
+        if (!app.services.socialPost) throw new Error("Social Planner not available");
         await app.services.socialPost(q.location_id, { integrationIds: q.integration_ids, content: pick.content, type: 'now', uploadIds: pick.upload_ids, source: `Evergreen: ${q.name}` });
         db.run('UPDATE social_queue_items SET used_count = used_count + 1, last_used_at = ? WHERE id = ?', now(), pick.id);
       } catch (e) {
@@ -197,8 +197,8 @@ export const socialQueuesModule: Module = {
     }
     router.post('/api/social-queues/:id/run', 'location', async (ctx) => {
       const q = queueOr404(ctx);
-      if (!itemsOf(q.id).length) throw bad('Die Kategorie hat keine Posts');
-      if (!(q.integration_ids as string[]).length) throw bad('Erst Kanäle wählen');
+      if (!itemsOf(q.id).length) throw bad("The category has no posts");
+      if (!(q.integration_ids as string[]).length) throw bad("Choose channels first");
       const r = await runQueue(q, true);
       return { ...r, queue: full(parseJson(db.get('SELECT * FROM social_queues WHERE id = ?', q.id), ['integration_ids', 'slots'])) };
     });
@@ -224,16 +224,16 @@ export const socialQueuesModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_social_queues',
-        title: 'Evergreen-Kategorien anzeigen',
-        description: 'Listet die Evergreen-Kategorien (Warteschlangen wiederverwendbarer Social-Posts) mit Wochenplan, Kanälen, Posts, nächstem Termin und letzten Läufen.',
+        title: 'List evergreen categories',
+        description: 'List evergreen categories (queues of reusable social posts), including their weekly schedule, channels, posts, next scheduled time, and recent runs.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' } }, required: ['location_id'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         run: (call, a) => call.api('GET', '/api/social-queues', { location: a.location_id }),
       },
       {
         name: 'ghl_social_queue_add',
-        title: 'Posts in eine Evergreen-Kategorie legen',
-        description: 'Fügt einer Evergreen-Kategorie einen oder mehrere wiederverwendbare Posts hinzu (Texte). Die Kategorie postet sie zu ihren Wochenplan-Zeiten.',
+        title: 'Add posts to an evergreen category',
+        description: 'Add one or more reusable posts (text) to an evergreen category. The category publishes them at its scheduled weekly times.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, queue_id: { type: 'string' }, items: { type: 'array', items: { type: 'object', properties: { content: { type: 'string' } }, required: ['content'] } } }, required: ['location_id', 'queue_id', 'items'], additionalProperties: false },
         annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
         run: (call, a) => call.api('POST', `/api/social-queues/${encodeURIComponent(a.queue_id)}/items`, { location: a.location_id, body: { items: a.items } }),

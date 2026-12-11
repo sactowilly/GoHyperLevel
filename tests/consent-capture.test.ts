@@ -55,7 +55,7 @@ describe('webinar registration', () => {
     expect(e, JSON.stringify(c.events)).toBeTruthy();
     expect(e).toMatchObject({ action: 'granted', source_kind: 'webinar', source_label: 'Mehr Kunden' });
     expect(e.proof_url).toContain(`/w/${slug}`);
-    expect(e.text).toContain('Erinnerungen per E-Mail');
+    expect(e.text).toContain('email reminders');
     expect(c.channels.email.purposes.webinar.status).toBe('confirmed');
     // no double opt-in by default for webinars: no extra mail
     expect(t.app.db.all("SELECT id FROM consent_doi WHERE contact_id = ?", contactByEmail('web1@example.com').id)).toEqual([]);
@@ -149,7 +149,7 @@ describe('the inquiry acknowledgment of the "Neuer Lead" recipe', () => {
     await new Promise((r) => setTimeout(r, 50));
     await flush();
     const mails = t.app.db.all<any>(`SELECT subject, status, purpose, consent_basis FROM messages WHERE contact_id = ? AND source = 'Workflow'`, contactByEmail('anfrage@example.com').id);
-    expect(mails).toMatchObject([{ subject: expect.stringContaining('Danke für deine Anfrage'), purpose: 'transactional', consent_basis: 'exempt' }]);
+    expect(mails).toMatchObject([{ subject: expect.stringContaining('Thanks for reaching out'), purpose: 'transactional', consent_basis: 'exempt' }]);
     expect(mails[0].status).not.toBe('failed');
     await t.api.put('/api/consent/settings', { policy: 'legacy' });
   });

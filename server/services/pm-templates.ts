@@ -60,59 +60,59 @@ export interface BuiltinTemplate {
 export const BUILTIN_TEMPLATES: BuiltinTemplate[] = [
   {
     key: 'kunden-onboarding',
-    name: 'Kunden-Onboarding',
-    description: 'Vom unterschriebenen Vertrag bis zur Übergabe: Briefing, Zugänge, Kick-off, Einrichtung, Schulung, Abnahme.',
+    name: 'Customer onboarding',
+    description: 'From signed contract to handover: briefing, access, kickoff, setup, training, and approval.',
     data: {
-      sections: ['Vorbereitung', 'Kick-off', 'Einrichtung', 'Übergabe'],
+      sections: ['Preparation', 'Kickoff', 'Setup', 'Handover'],
       settings: { skip_weekends: true, billable: true },
       duration: 21,
       tasks: [
-        { ref: 'vertrag', title: 'Vertrag und Auftragsbestätigung ablegen', section: 'Vorbereitung', offset: 0, duration: 1, priority: 3, estimate_minutes: 30 },
-        { ref: 'briefing', title: 'Briefing-Fragebogen an den Kunden senden', section: 'Vorbereitung', offset: 1, duration: 2, estimate_minutes: 45, checklist: [{ title: 'Fragebogen', items: ['Ziele und Zielgruppe', 'Wettbewerber', 'Logo und Farben', 'Ansprechpartner'] }], depends_on: [{ ref: 'vertrag' }] },
-        { ref: 'zugaenge', title: 'Zugangsdaten und Freigaben einsammeln', section: 'Vorbereitung', offset: 1, duration: 3, estimate_minutes: 60, depends_on: [{ ref: 'vertrag', type: 'SS', lag: 1 }], subtasks: [{ title: 'Domain und Hosting' }, { title: 'Social-Media-Konten' }, { title: 'Werbekonten und Analytics' }] },
-        { ref: 'kickoff-termin', title: 'Kick-off-Termin vereinbaren', section: 'Kick-off', offset: 3, duration: 1, estimate_minutes: 15, depends_on: [{ ref: 'briefing' }] },
-        { ref: 'kickoff', title: 'Kick-off durchführen', section: 'Kick-off', offset: 5, duration: 1, milestone: true, priority: 3, estimate_minutes: 90, depends_on: [{ ref: 'kickoff-termin' }, { ref: 'zugaenge' }], checklist: [{ title: 'Agenda', items: ['Ziele klären', 'Zeitplan abstimmen', 'Rollen und Ansprechpartner', 'Nächste Schritte'] }] },
-        { ref: 'protokoll', title: 'Protokoll und Zeitplan an den Kunden schicken', section: 'Kick-off', offset: 6, duration: 1, estimate_minutes: 30, depends_on: [{ ref: 'kickoff' }] },
-        { ref: 'einrichtung', title: 'Konten und Tools einrichten', section: 'Einrichtung', offset: 6, duration: 5, estimate_minutes: 360, depends_on: [{ ref: 'kickoff' }], subtasks: [{ title: 'Projektordner und Kanäle anlegen', estimate_minutes: 30 }, { title: 'Tracking einrichten', estimate_minutes: 90 }, { title: 'Vorlagen und Texte vorbereiten', estimate_minutes: 120 }] },
-        { ref: 'test', title: 'Alles testen und Fehler beheben', section: 'Einrichtung', offset: 11, duration: 2, estimate_minutes: 180, depends_on: [{ ref: 'einrichtung' }] },
-        { ref: 'schulung', title: 'Schulung für den Kunden', section: 'Übergabe', offset: 13, duration: 1, estimate_minutes: 120, depends_on: [{ ref: 'test' }] },
-        { ref: 'abnahme', title: 'Abnahme durch den Kunden', section: 'Übergabe', offset: 14, duration: 1, milestone: true, priority: 3, depends_on: [{ ref: 'schulung' }] },
-        { ref: 'rechnung', title: 'Schlussrechnung stellen', section: 'Übergabe', offset: 15, duration: 1, estimate_minutes: 20, internal: true, depends_on: [{ ref: 'abnahme' }] },
+        { ref: 'vertrag', title: 'File the contract and order confirmation', section: 'Preparation', offset: 0, duration: 1, priority: 3, estimate_minutes: 30 },
+        { ref: 'briefing', title: 'Send the customer the briefing questionnaire', section: 'Preparation', offset: 1, duration: 2, estimate_minutes: 45, checklist: [{ title: 'Questionnaire', items: ['Goals and target audience', 'Competitors', 'Logo and colors', 'Point of contact'] }], depends_on: [{ ref: 'vertrag' }] },
+        { ref: 'zugaenge', title: 'Collect access details and approvals', section: 'Preparation', offset: 1, duration: 3, estimate_minutes: 60, depends_on: [{ ref: 'vertrag', type: 'SS', lag: 1 }], subtasks: [{ title: 'Domain and hosting' }, { title: 'Social media accounts' }, { title: 'Advertising accounts and analytics' }] },
+        { ref: 'kickoff-termin', title: 'Schedule the kickoff meeting', section: 'Kickoff', offset: 3, duration: 1, estimate_minutes: 15, depends_on: [{ ref: 'briefing' }] },
+        { ref: 'kickoff', title: 'Hold the kickoff meeting', section: 'Kickoff', offset: 5, duration: 1, milestone: true, priority: 3, estimate_minutes: 90, depends_on: [{ ref: 'kickoff-termin' }, { ref: 'zugaenge' }], checklist: [{ title: 'Agenda', items: ['Clarify goals', 'Agree on a timeline', 'Confirm roles and contacts', 'Agree on next steps'] }] },
+        { ref: 'protokoll', title: 'Send the customer the notes and timeline', section: 'Kickoff', offset: 6, duration: 1, estimate_minutes: 30, depends_on: [{ ref: 'kickoff' }] },
+        { ref: 'einrichtung', title: 'Set up accounts and tools', section: 'Setup', offset: 6, duration: 5, estimate_minutes: 360, depends_on: [{ ref: 'kickoff' }], subtasks: [{ title: 'Create project folders and channels', estimate_minutes: 30 }, { title: 'Set up tracking', estimate_minutes: 90 }, { title: 'Prepare templates and copy', estimate_minutes: 120 }] },
+        { ref: 'test', title: 'Test everything and fix issues', section: 'Setup', offset: 11, duration: 2, estimate_minutes: 180, depends_on: [{ ref: 'einrichtung' }] },
+        { ref: 'schulung', title: 'Train the customer', section: 'Handover', offset: 13, duration: 1, estimate_minutes: 120, depends_on: [{ ref: 'test' }] },
+        { ref: 'abnahme', title: 'Get customer approval', section: 'Handover', offset: 14, duration: 1, milestone: true, priority: 3, depends_on: [{ ref: 'schulung' }] },
+        { ref: 'rechnung', title: 'Send the final invoice', section: 'Handover', offset: 15, duration: 1, estimate_minutes: 20, internal: true, depends_on: [{ ref: 'abnahme' }] },
       ],
       automations: [
-        { name: 'Nach dem Kick-off: Protokoll-Aufgabe anlegen', trigger: 'task.completed', conditions: { title_contains: 'Kick-off durchführen' }, actions: [{ type: 'create_task', title: 'Kick-off-Notizen ins Projekt übertragen', due_in_days: 1, priority: 2 }] },
+        { name: 'After kickoff: create a notes task', trigger: 'task.completed', conditions: { title_contains: 'Hold the kickoff meeting' }, actions: [{ type: 'create_task', title: 'Add kickoff notes to the project', due_in_days: 1, priority: 2 }] },
       ],
     },
   },
   {
     key: 'website-projekt',
-    name: 'Website-Projekt',
-    description: 'Konzept, Design, Entwicklung, Inhalte und Go-live – mit Kundenfreigaben und Abhängigkeiten.',
+    name: 'Website project',
+    description: 'Plan, design, development, content, and launch, with customer approvals and dependencies.',
     data: {
       statuses: [
         { name: 'Backlog', category: 'todo', color: '#94a3b8' },
-        { name: 'In Arbeit', category: 'active', color: '#3b82f6' },
+        { name: "In progress", category: 'active', color: '#3b82f6' },
         { name: 'Review', category: 'active', color: '#f59e0b' },
-        { name: 'Freigabe Kunde', category: 'active', color: '#8b5cf6' },
-        { name: 'Fertig', category: 'done', color: '#10b981' },
+        { name: 'Customer approval', category: 'active', color: '#8b5cf6' },
+        { name: "Done", category: 'done', color: '#10b981' },
       ],
-      sections: ['Konzept', 'Design', 'Entwicklung', 'Inhalte', 'Launch'],
-      fields: [{ key: 'seiten', label: 'Seitenzahl', type: 'number' }],
+      sections: ['Planning', 'Design', 'Development', "Content", 'Launch'],
+      fields: [{ key: 'seiten', label: 'Number of pages', type: 'number' }],
       settings: { skip_weekends: true, billable: true },
       duration: 42,
       tasks: [
-        { ref: 'anforderungen', title: 'Anforderungen und Ziele klären', section: 'Konzept', offset: 0, duration: 3, priority: 3, estimate_minutes: 240, subtasks: [{ title: 'Zielgruppe und Wettbewerber' }, { title: 'Funktionen und Seitenstruktur' }] },
-        { ref: 'sitemap', title: 'Sitemap und Wireframes', section: 'Konzept', offset: 3, duration: 4, estimate_minutes: 480, depends_on: [{ ref: 'anforderungen' }] },
-        { ref: 'konzept-ok', title: 'Konzept-Freigabe durch den Kunden', section: 'Konzept', offset: 7, duration: 1, milestone: true, status: 'Freigabe Kunde', depends_on: [{ ref: 'sitemap' }] },
-        { ref: 'design', title: 'Design der Startseite und Vorlagen', section: 'Design', offset: 8, duration: 6, priority: 3, estimate_minutes: 960, depends_on: [{ ref: 'konzept-ok' }], tags: ['Design'] },
-        { ref: 'design-ok', title: 'Design-Freigabe durch den Kunden', section: 'Design', offset: 14, duration: 1, milestone: true, status: 'Freigabe Kunde', depends_on: [{ ref: 'design' }] },
-        { ref: 'umsetzung', title: 'Umsetzung der Seiten', section: 'Entwicklung', offset: 15, duration: 10, priority: 3, estimate_minutes: 2400, depends_on: [{ ref: 'design-ok' }], tags: ['Entwicklung'], subtasks: [{ title: 'Grundgerüst und Navigation', estimate_minutes: 480 }, { title: 'Seitenvorlagen', estimate_minutes: 960 }, { title: 'Formulare und Tracking', estimate_minutes: 360 }, { title: 'Mobile Ansicht prüfen', estimate_minutes: 240 }] },
-        { ref: 'texte', title: 'Texte und Bilder vom Kunden einsammeln', section: 'Inhalte', offset: 8, duration: 10, estimate_minutes: 120, depends_on: [{ ref: 'konzept-ok', type: 'SS' }] },
-        { ref: 'inhalte', title: 'Inhalte einpflegen', section: 'Inhalte', offset: 25, duration: 4, estimate_minutes: 600, depends_on: [{ ref: 'umsetzung' }, { ref: 'texte' }] },
-        { ref: 'test', title: 'Test und Fehlerbehebung', section: 'Launch', offset: 29, duration: 3, estimate_minutes: 480, depends_on: [{ ref: 'inhalte' }], checklist: [{ title: 'Vor dem Start', items: ['Alle Links und Formulare', 'Browser und Handys', 'Geschwindigkeit', 'Impressum und Datenschutz', 'Suchmaschinen-Grundlagen'] }] },
-        { ref: 'abnahme', title: 'Abnahme durch den Kunden', section: 'Launch', offset: 32, duration: 2, milestone: false, status: 'Freigabe Kunde', priority: 3, depends_on: [{ ref: 'test' }] },
-        { ref: 'golive', title: 'Go-live', section: 'Launch', offset: 34, duration: 1, milestone: true, priority: 4, depends_on: [{ ref: 'abnahme' }] },
-        { ref: 'nachbetreuung', title: 'Nachbetreuung und Schlussrechnung', section: 'Launch', offset: 35, duration: 5, estimate_minutes: 180, depends_on: [{ ref: 'golive' }] },
+        { ref: 'anforderungen', title: 'Clarify requirements and goals', section: 'Planning', offset: 0, duration: 3, priority: 3, estimate_minutes: 240, subtasks: [{ title: 'Target audience and competitors' }, { title: 'Features and site structure' }] },
+        { ref: 'sitemap', title: 'Create sitemap and wireframes', section: 'Planning', offset: 3, duration: 4, estimate_minutes: 480, depends_on: [{ ref: 'anforderungen' }] },
+        { ref: 'konzept-ok', title: 'Get customer approval for the plan', section: 'Planning', offset: 7, duration: 1, milestone: true, status: 'Customer approval', depends_on: [{ ref: 'sitemap' }] },
+        { ref: 'design', title: 'Design the home page and templates', section: 'Design', offset: 8, duration: 6, priority: 3, estimate_minutes: 960, depends_on: [{ ref: 'konzept-ok' }], tags: ['Design'] },
+        { ref: 'design-ok', title: 'Get customer approval for the design', section: 'Design', offset: 14, duration: 1, milestone: true, status: 'Customer approval', depends_on: [{ ref: 'design' }] },
+        { ref: 'umsetzung', title: 'Build the pages', section: 'Development', offset: 15, duration: 10, priority: 3, estimate_minutes: 2400, depends_on: [{ ref: 'design-ok' }], tags: ['Development'], subtasks: [{ title: 'Create the framework and navigation', estimate_minutes: 480 }, { title: 'Build page templates', estimate_minutes: 960 }, { title: 'Add forms and tracking', estimate_minutes: 360 }, { title: 'Review the mobile layout', estimate_minutes: 240 }] },
+        { ref: 'texte', title: 'Collect copy and images from the customer', section: "Content", offset: 8, duration: 10, estimate_minutes: 120, depends_on: [{ ref: 'konzept-ok', type: 'SS' }] },
+        { ref: 'inhalte', title: 'Add the content', section: "Content", offset: 25, duration: 4, estimate_minutes: 600, depends_on: [{ ref: 'umsetzung' }, { ref: 'texte' }] },
+        { ref: 'test', title: 'Test and fix issues', section: 'Launch', offset: 29, duration: 3, estimate_minutes: 480, depends_on: [{ ref: 'inhalte' }], checklist: [{ title: 'Before launch', items: ['All links and forms', 'Browsers and phones', 'Performance', 'Legal notice and privacy policy', 'Search engine basics'] }] },
+        { ref: 'abnahme', title: 'Get customer approval', section: 'Launch', offset: 32, duration: 2, milestone: false, status: 'Customer approval', priority: 3, depends_on: [{ ref: 'test' }] },
+        { ref: 'golive', title: 'Launch', section: 'Launch', offset: 34, duration: 1, milestone: true, priority: 4, depends_on: [{ ref: 'abnahme' }] },
+        { ref: 'nachbetreuung', title: 'Post-launch support and final invoice', section: 'Launch', offset: 35, duration: 5, estimate_minutes: 180, depends_on: [{ ref: 'golive' }] },
       ],
     },
   },
@@ -127,9 +127,9 @@ export function cleanTemplateData(input: unknown): TemplateData {
   const d: any = input && typeof input === 'object' ? input : {};
   const count = { n: 0 };
   const task = (t: any, depth: number): TemplateTask => {
-    if (!t || typeof t !== 'object' || typeof t.title !== 'string' || !t.title.trim()) throw bad('Vorlage: jede Aufgabe braucht einen Titel');
-    if (++count.n > 300) throw bad('Vorlage: höchstens 300 Aufgaben');
-    if (depth > 4) throw bad('Vorlage: Unteraufgaben zu tief verschachtelt');
+    if (!t || typeof t !== 'object' || typeof t.title !== 'string' || !t.title.trim()) throw bad("Template: every task needs a title");
+    if (++count.n > 300) throw bad("Template: at most 300 tasks");
+    if (depth > 4) throw bad("Template: subtasks nested too deeply");
     const out: TemplateTask = { title: t.title.trim().slice(0, 300) };
     if (t.ref) out.ref = String(t.ref).slice(0, 40);
     if (t.description) out.description = String(t.description).slice(0, 20_000);
@@ -142,7 +142,7 @@ export function cleanTemplateData(input: unknown): TemplateData {
     if (t.internal) out.internal = true;
     if (t.nodate) out.nodate = true;
     if (t.assign_creator) out.assign_creator = true;
-    if (Array.isArray(t.checklist)) out.checklist = t.checklist.slice(0, 20).map((c: any) => ({ title: String(c?.title ?? 'Checkliste').slice(0, 120), items: (Array.isArray(c?.items) ? c.items : []).map((i: unknown) => String(i).slice(0, 300)).slice(0, 100) }));
+    if (Array.isArray(t.checklist)) out.checklist = t.checklist.slice(0, 20).map((c: any) => ({ title: String(c?.title ?? "Checklist").slice(0, 120), items: (Array.isArray(c?.items) ? c.items : []).map((i: unknown) => String(i).slice(0, 300)).slice(0, 100) }));
     if (Array.isArray(t.depends_on)) out.depends_on = t.depends_on.slice(0, 20).map((x: any) => ({ ref: String(x?.ref ?? ''), type: DEP_TYPES.includes(x?.type) ? x.type : 'FS', lag: Math.max(-365, Math.min(365, Math.round(Number(x?.lag ?? 0)) || 0)) })).filter((x: { ref: string }) => x.ref);
     if (Array.isArray(t.subtasks)) out.subtasks = t.subtasks.map((s: unknown) => task(s, depth + 1));
     return out;
@@ -150,7 +150,7 @@ export function cleanTemplateData(input: unknown): TemplateData {
   const out: TemplateData = { tasks: (Array.isArray(d.tasks) ? d.tasks : []).map((t: unknown) => task(t, 0)) };
   if (Array.isArray(d.statuses) && d.statuses.length) {
     const statuses = d.statuses.slice(0, 20).map((s: any) => ({ name: String(s?.name ?? '').trim().slice(0, 60), category: (['todo', 'active', 'done'].includes(s?.category) ? s.category : 'active') as StatusCategory, color: cleanColor(s?.color, '#94a3b8') })).filter((s: { name: string }) => s.name) as NonNullable<TemplateData['statuses']>;
-    if (!statuses.some((s) => s.category === 'todo') || !statuses.some((s) => s.category === 'done')) throw bad('Vorlage: braucht mindestens einen Status „zu erledigen“ und einen „erledigt“');
+    if (!statuses.some((s) => s.category === 'todo') || !statuses.some((s) => s.category === 'done')) throw bad("Template: needs at least one “to do” status and one “done” status");
     out.statuses = statuses;
   }
   if (Array.isArray(d.sections)) out.sections = [...new Set(d.sections.map((s: unknown) => String(s).trim().slice(0, 120)).filter(Boolean))].slice(0, 50) as string[];

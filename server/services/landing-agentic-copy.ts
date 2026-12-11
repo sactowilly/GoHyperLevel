@@ -3,8 +3,8 @@ import type { LogosText } from './landing-logos.js';
 
 /**
  * Launch landing page: the texts of the agentic sections (landing-agentic.ts) – one source of truth, the AI assistant, the reasons that make
- * {b} different, the Academy, designs, XR and open source – plus the screenshots' alt texts and the integrations row, in German and
- * English. Same rules as landing-copy.ts: one interface for both languages, `{b}` is the product name, every claim backed by the code
+ * {b} different, the Academy, designs, XR and open source – plus the screenshots' alt texts and the integrations row, in English.
+ * Legacy language keys resolve to this English copy. `{b}` is the product name, every claim backed by the code
  * or the docs. Live numbers (themes, icon packs, MCP tools) come from the running code; the Academy's numbers are written here and
  * checked against web/src/tour/catalog.ts by tests/landing.test.ts. Nothing here speaks of the hosted cloud, so the cloud waitlist
  * mode needs no replacements.
@@ -14,7 +14,7 @@ import type { LogosText } from './landing-logos.js';
 export const ACADEMY = { chapters: 14, tours: 120, lessons: 10, groups: 10 } as const;
 
 export type ShotKey = 'jarvis' | 'pipeline' | 'inbox' | 'workflow' | 'funnel' | 'academy' | 'themes' | 'xr';
-/** Numbers the texts need, already formatted for the language. */
+/** Numbers the texts need, already formatted for English display. */
 export interface Nums {
   tools: string;
   themes: string;
@@ -36,131 +36,6 @@ export interface AgenticCopy {
 }
 
 const A = ACADEMY;
-
-const de: AgenticCopy = {
-  logos: {
-    h2: 'Verbindet sich mit deinen Lieblings-Tools',
-    label: 'Integrationen',
-    note: 'Die Logos sind Marken ihrer Inhaber und zeigen verfügbare Integrationen.',
-    more: 'Alle Integrationen',
-  },
-  ssot: {
-    kicker: 'Kein weiteres AIOS – die Business-Schicht für deins',
-    h2: 'Eine einzige Quelle der Wahrheit – gepflegt von deinen Agenten',
-    lead: 'Du hast schon einen Agenten oder ein AIOS? Behalte es – {b} ist der Universaladapter darunter. Claude, ChatGPT, Codex, Cursor, Hermes, dein eigener Agent-Harness oder jedes System, das MCP oder REST spricht, stöpselt sich in Minuten an. Dann legt es Kontakte, Deals, Notizen, Aufgaben, Rechnungen und Projekte an und hält sie aktuell – du tippst nichts mehr selbst ins CRM. Jeder Agent und jeder Mensch liest und schreibt dieselbe Datenbank: mit denselben Rechten, demselben Protokoll und demselben Rückgängig.',
-    flowLabel: 'So arbeiten Agenten und Menschen auf denselben Daten',
-    agentsLabel: 'Wer daran arbeitet',
-    agents: ['Claude', 'ChatGPT', 'Codex', 'Hermes', 'Cursor', 'Dein KI-Assistent', 'Deine eigenen Agenten', 'Dein Team'],
-    hub: 'Eine Datenbank',
-    hubSub: 'dieselben Daten für alle',
-    dataLabel: 'Was sie aktuell halten',
-    data: ['Kontakte', 'Deals', 'Notizen', 'Aufgaben', 'Rechnungen', 'Projekte'],
-    guards: ['Dieselben Rechte wie ein Mensch', 'Jede Änderung im Protokoll', 'Rückgängig, Verlauf und Papierkorb', 'Auf Wunsch nur lesende Schlüssel'],
-    fine: 'Nichts wird hinter deinem Rücken verschickt, gelöscht oder bezahlt: In {b} zeigt der Agent vorher eine Bestätigungskarte, und jedes MCP-Werkzeug sagt deinem KI-Programm, ob es liest, schreibt oder versendet – so kann es dich vorher fragen. Agenten erreichen nur, was ihr Schlüssel oder Login darf.',
-    docs: 'Anleitung für alle KI-Werkzeuge',
-  },
-  jarvis: {
-    h2: 'Dein KI-Assistent: Sprach-Begleiter und Business-Developer',
-    lead: 'Gib ihm einen Namen, ein Gesicht und einen Ton. Dann tipp auf Fokus, sag „Hey Max“ (oder wie er bei dir heißt) oder halte Alt+J: Die Menüs treten zur Seite, und ein einziges Eingabefeld antwortet mit Live-Zahlen aus deinen Daten. Als Business Developer denkt dein Assistent ans ganze Geschäft – Umsatz, Pipeline, Lead-Fluss, Kundenbindung –, ordnet nach €-Wirkung und endet mit ein bis drei Schritten, die er für dich vorbereitet.',
-    items: [
-      ['Wachstums-Briefing am Morgen', 'Die Top-3-Chancen und -Risiken mit €-Betrag und eine Wachstumsidee mit fertigem Entwurf – nur, wenn es Neues gibt. Du schaltest es ein.'],
-      ['Wochenbilanz am Montag', 'Umsatz, neue Leads, gewonnene Deals, Abschlussquote und Pipeline gegenüber der Vorwoche.'],
-      ['Check-ins und Meldungen', 'Zu deinen Uhrzeiten, mit Ruhezeit – und sofort, wenn ein Lead kommt, eine Nachricht zu lange wartet, eine Bewertung schlecht ist oder eine Zahlung fehlschlägt.'],
-      ['Bereitet vor, entscheidet nicht', 'Antworten, E-Mails, Aufgaben und Social-Posts als Entwurf. Was rausgeht, wartet auf deinen Klick – die Stimme bestätigt nie.'],
-      ['Spricht wie ein Kollege', 'Gesprächsmodus mit Unterbrechen, Antworten werden gesprochen, während sie entstehen, Aufgaben laufen im Hintergrund weiter.'],
-      ['Hilft, auch wenn Modelle ausfallen', 'Fällt ein Modell aus, antwortet das nächste der Ersatzkette; antwortet keines, antwortet dein Assistent aus deinen Zahlen.'],
-    ],
-    demo: {
-      label: 'Beispiel',
-      you: '„Hey Max, was brennt?“',
-      who: 'Max',
-      jarvis: 'Eine Rechnung ist überfällig, und ein neuer Lead wartet noch auf eine Antwort. Soll ich Anna an ihre Rechnung erinnern?',
-      card: 'E-Mail an Anna senden: Zahlungserinnerung',
-      run: 'Ausführen',
-      reject: 'Ablehnen',
-      note: 'Nichts geht raus, bevor du klickst.',
-    },
-    fine: 'Der Name ist frei wählbar – pro Person, mit Vorgabe für das Team oder die ganze Agentur. Dein Assistent spricht mit deinem eigenen Sprachanbieter (Google, kie.ai mit ElevenLabs-Stimmen, OpenAI und andere) oder mit der Browserstimme. Das Weckwort ist pro Gerät freiwillig und nutzt die Spracherkennung des Browsers (Chrome, Edge, Safari).',
-    docs: 'So funktionieren Fokus-Modus und KI-Assistent',
-  },
-  usp: {
-    h2: 'Was {b} anders macht',
-    lead: 'Neun Gründe – jeder davon im Code des Repositorys belegt.',
-    items: (n) => [
-      ['seat', '0 € pro Nutzer, auf deinem Server', 'Selbst gehostet ist das ganze Produkt: alle Funktionen, unbegrenzt Nutzer, Kontakte und Sub-Accounts. Du zahlst einen kleinen Server, nicht pro Person.'],
-      ['db', 'Eine Quelle der Wahrheit für Menschen und Agenten', 'Agenten füllen und pflegen das CRM über MCP und die REST-API; alle arbeiten auf denselben Daten – mit denselben Rechten, Protokoll und Rückgängig.'],
-      ['jarvis', 'Ein agentischer Assistent mit deinem Namen', 'Brieft dich am Morgen, meldet sich, wenn etwas passiert, und bereitet den nächsten Schritt vor – du bestätigst mit einem Klick.'],
-      ['key', 'Dein eigenes Claude- oder ChatGPT-Abo', 'Für deine persönlichen Chats: Claude über die offizielle Claude-Code-CLI auf deinem eigenen Rechner (die Bridge), ChatGPT mit „Mit ChatGPT anmelden“ bei selbst gehosteten Installationen. Automationen, Teams und Kunden nutzen API-Schlüssel – so wollen es die Regeln der Anbieter.'],
-      ['xr', 'Gemacht für XR- und Datenbrillen', 'Ein Raum-Modus mit 60-px-Zielen für Blick und Pinch, 2–4 Seiten nebeneinander für riesige virtuelle Bildschirme, Boards und Canvas als schwebende Panels in WebXR. Beta.'],
-      ['palette', 'Dein Design, bis zu den Icons', `${n.themes} Themes, jedes hell und dunkel, jede Akzentfarbe, ${n.iconPacks} Icon-Pakete, deine Logos und deine Login-Domain – volles White-Label für Agenturen.`],
-      ['cap', 'Eine Akademie direkt in der App', `${A.chapters} Kapitel und über ${A.tours} Modul-Touren, die mit dir durch die echte Oberfläche klicken, eine Übungs-Firma und ein Handbuch zum Drucken.`],
-      ['code', '100 % offen, 100 % anpassbar', 'Jede Funktion liegt unter AGPL-3.0 im Repository – keine Enterprise-Edition. Eigene Module einbauen, alles anbinden über REST-API, Webhooks und MCP.'],
-      ['flag', 'Deutsch & Englisch, DSGVO, E-Rechnung', 'Einwilligungs-Nachweis, Double-Opt-in, DSGVO-Auskunft und -Löschung, XRechnung und ZUGFeRD, SEPA und DATEV-Export – gebaut für Firmen in Deutschland, Österreich und der Schweiz.'],
-    ],
-  },
-  academy: {
-    h2: 'Die Akademie: {b} lernen – direkt in {b}',
-    lead: 'Geführte Touren in der echten Oberfläche: Die Tour markiert das Feld oder den Knopf, erklärt ihn in ein, zwei Sätzen, sagt, was du klicken oder tippen sollst, wartet, bis du es gemacht hast – und geht weiter, auch über mehrere Seiten.',
-    stats: [
-      [String(A.chapters), 'Kapitel im Gesamt-Guide'],
-      [`${A.tours}+`, 'Modul-Touren'],
-      [String(A.lessons), 'Lektionen im Gründer-Kurs'],
-    ],
-    items: [
-      `Gesamt-Guide „Firma übernehmen“: ${A.chapters} Kapitel, zusammen rund fünf Stunden – jedes Kapitel einzeln und jederzeit fortsetzbar.`,
-      `Über ${A.tours} Modul-Touren, für jeden Bereich eine mit 5–15 Schritten – in ${A.groups} Gruppen von „Erste Schritte“ bis „Agentur & Betrieb“.`,
-      `Kurs „Deine Firma mit {b} führen“: ${A.lessons} Lektionen für Gründerinnen und Gründer, jede mit einer 10-Minuten-Aufgabe in der echten Oberfläche.`,
-      'Eine Übungs-Firma mit erfundenen Daten, in der E-Mail und SMS nur gespeichert, nie verschickt werden.',
-      'Fortschritt und Abzeichen je Person, auf dem Server gespeichert – nach dem Neuladen bist du sofort wieder in der laufenden Tour.',
-      '„In 10 Minuten startklar“ auf der Startseite, „Lernen“ in leeren Ansichten, das „?“ auf jeder Seite – und ein Handbuch zum Drucken oder als PDF.',
-    ],
-    docs: 'Alles zur Akademie',
-  },
-  designs: {
-    h2: 'So sieht es aus wie dein Business',
-    lead: 'Das Aussehen ist Daten, kein Code: Jede Person wählt ihres, die Agentur setzt Vorgaben und Sperren, und jeder Kunde kann seine eigene Marke tragen.',
-    items: (n) => [
-      `${n.themes} Themes, jedes mit passender heller und dunkler Variante – inklusive eines Kontrast-Themes.`,
-      'Jede Akzentfarbe: Hover, Fokusring und Schrift auf dem Akzent leiten sich selbst ab und bleiben lesbar.',
-      `${n.iconPacks} Icon-Pakete, eine Farbe je Menübereich, Dichte, Schriftgröße und eine Seitenleiste, die sich auf Icons verkleinert.`,
-      'Deine Logos für hell und dunkel, ein quadratisches Zeichen, Favicon, App-Name und Login-Domain – pro Agentur und pro Kunde.',
-      'Der Einfach-Modus zeigt zuerst das Wichtige, Profi zeigt alles; Kacheln und Karten ordnest du überall selbst.',
-    ],
-    docs: 'Darstellung und Themes',
-  },
-  xr: {
-    h2: 'Bereit für XR- und Datenbrillen',
-    lead: 'Nutze {b} mit Blick und Pinch, mit Controllern oder auf dem riesigen virtuellen Bildschirm einer Datenbrille – im Browser der Brille, ohne App Store.',
-    items: [
-      'Raum-Modus: 60-px-Ziele, viel Platz, eine größere Schrift und ein sanftes Leuchten beim Hinsehen – schaltet sich auf einer erkannten Brille selbst ein, oder von Hand.',
-      'Arbeitsfläche: 2–4 Seiten nebeneinander – Posteingang, Kontakt, Board, Agent – für 21:9- und 32:9-Bildschirme und die virtuellen Bildschirme von Datenbrillen.',
-      'In XR öffnen: ein Living Board als schwebende Panels an einer gebogenen Wand, ein Canvas als große Fläche; greifen, verschieben und per Push-to-Talk mit dem Board sprechen. Ohne WebXR läuft es als 3D-Vorschau im Browser.',
-      'Als App installierbar, direkt aus dem Browser der Brille.',
-    ],
-    devices: 'Automatisch erkannt: Apple Vision Pro (Safari), Meta Quest 2, 3 und Pro (Quest Browser), Android-XR-Brillen (Chrome), Pico und Wolvic. Xreal, Viture und andere Datenbrillen sind externe Bildschirme – dort schaltest du den Raum-Modus von Hand ein.',
-    note: 'Beta: im Browser und mit einer simulierten WebXR-Brille getestet, noch nicht auf echter Hardware. Der Raum-Modus von Hand und die 3D-Vorschau funktionieren immer.',
-    docs: 'So funktioniert XR',
-  },
-  oss: {
-    h2: 'Open Source – und offen für Beiträge',
-    lead: 'Jedes Modul, jede Ansicht und jeder Workflow-Schritt liegt unter AGPL-3.0 auf GitHub – gemacht, um erweitert zu werden. Tippfehler korrigieren, einen Connector ergänzen, die Oberfläche übersetzen oder ein ganzes Modul bauen: Beiträge sind willkommen.',
-    contrib: 'So machst du mit (CONTRIBUTING.md)',
-    issues: 'Gute erste Issues',
-    star: 'Stern auf GitHub geben',
-    fine: 'Pull Requests brauchen einmalig eine Unterschrift unter die CLA – der CLA Assistant fragt beim ersten. Sicherheitslücken bitte vertraulich melden (SECURITY.md).',
-  },
-  shots: {
-    jarvis: 'Fokus-Modus mit dem KI-Assistenten',
-    pipeline: 'Pipeline mit Deals in jeder Phase',
-    inbox: 'Gemeinsames Postfach mit einer E-Mail-Unterhaltung',
-    workflow: 'Workflow-Editor mit Auslöser und Schritten',
-    funnel: 'Website-Baukasten mit Seitenvorschau',
-    academy: 'Die Akademie mit ihren geführten Touren',
-    themes: 'Mehrere {b}-Designs nebeneinander',
-    xr: '{b} im Raum-Modus für XR-Brillen',
-  },
-  builtWith: 'Gebaut mit Claude',
-};
 
 const en: AgenticCopy = {
   logos: {
@@ -220,7 +95,7 @@ const en: AgenticCopy = {
       ['palette', 'Your design, down to the icons', `${n.themes} themes, each light and dark, any accent colour, ${n.iconPacks} icon packs, your logos and your login domain – full white-label for agencies.`],
       ['cap', 'An academy built into the app', `${A.chapters} chapters and more than ${A.tours} module tours that click through the real interface with you, a practice company and a handbook to print.`],
       ['code', '100 % open, 100 % customizable', 'Every feature is in the repository under AGPL-3.0 – no enterprise edition. Add your own modules; connect anything through the REST API, webhooks and MCP.'],
-      ['flag', 'German & English, GDPR, e-invoices', 'Consent records, double opt-in, GDPR access and erasure, XRechnung and ZUGFeRD, SEPA and DATEV export – built for businesses in Germany, Austria and Switzerland.'],
+      ['flag', 'English, GDPR, e-invoices', 'Consent records, double opt-in, GDPR access and erasure, XRechnung and ZUGFeRD, SEPA and DATEV export – built for businesses in Germany, Austria and Switzerland.'],
     ],
   },
   academy: {
@@ -257,12 +132,12 @@ const en: AgenticCopy = {
     h2: 'Ready for XR headsets and display glasses',
     lead: "Use {b} with eyes and a pinch, with controllers, or on the huge virtual screen of display glasses – in the headset's browser, without an app store.",
     items: [
-      'Raum-Modus (spatial mode): 60 px targets, roomy spacing, a larger type scale and a soft glow where you look – on by itself on a recognised headset, or by hand.',
-      'Arbeitsfläche (workspace): 2–4 pages side by side – inbox, contact, board, agent – for 21:9 and 32:9 screens and the virtual screens of display glasses.',
-      'In XR öffnen (open in XR): a Living Board as floating panels on a curved wall, a canvas as a large plane; grab, move and talk to the board with push-to-talk. Without WebXR it runs as a 3D preview in the browser.',
+      'Spatial mode: 60 px targets, roomy spacing, a larger type scale and a soft glow where you look – on by itself on a recognised headset, or by hand.',
+      'Workspace: 2–4 pages side by side – inbox, contact, board, agent – for 21:9 and 32:9 screens and the virtual screens of display glasses.',
+      'Open in XR: a Living Board as floating panels on a curved wall, a canvas as a large plane; grab, move and talk to the board with push-to-talk. Without WebXR it runs as a 3D preview in the browser.',
       "Installable as an app, right from the headset's browser.",
     ],
-    devices: 'Recognised automatically: Apple Vision Pro (Safari), Meta Quest 2, 3 and Pro (Quest Browser), Android XR headsets (Chrome), Pico and Wolvic. Xreal, Viture and other display glasses are external screens – switch the Raum-Modus on by hand there.',
+    devices: 'Recognised automatically: Apple Vision Pro (Safari), Meta Quest 2, 3 and Pro (Quest Browser), Android XR headsets (Chrome), Pico and Wolvic. Xreal, Viture and other display glasses are external screens – switch the spatial mode on by hand there.',
     note: 'Beta: tested in the browser and with a simulated WebXR headset, not yet on real hardware. The manual Raum-Modus and the 3D preview always work.',
     docs: 'How XR works',
   },
@@ -287,4 +162,4 @@ const en: AgenticCopy = {
   builtWith: 'Built with Claude',
 };
 
-export const AGENTIC: Record<Lang, AgenticCopy> = { de, en };
+export const AGENTIC: Record<Lang, AgenticCopy> = { de: en, en };

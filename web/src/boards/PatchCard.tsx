@@ -7,9 +7,9 @@ import type { BoardFull, Catalogue, Change, ComposeResult } from './types';
 const KIND: Record<Change['kind'], IconName> = { add: 'plus', remove: 'trash', move: 'move', resize: 'columns', configure: 'toggles', rename: 'edit', theme: 'palette' };
 
 const RISK: Record<string, { text: string; cls: string }> = {
-  low: { text: 'Nur das Layout ändert sich', cls: 'low' },
-  normal: { text: 'Ändert, was angezeigt wird', cls: 'normal' },
-  high: { text: 'Bettet Externes ein oder legt Knöpfe an, die etwas starten – bitte genau prüfen', cls: 'high' },
+  low: { text: 'Changes the layout only', cls: 'low' },
+  normal: { text: 'Changes what is displayed', cls: 'normal' },
+  high: { text: 'Embeds external content or adds buttons that start actions. Review carefully.', cls: 'high' },
 };
 
 /** What the board would look like and what exactly changes – the person confirms or throws it away. Esc discards. */
@@ -32,8 +32,8 @@ export function PatchCard({ result, board, catalogue, busy, onApply, onReject }:
   const unsupported = result.unsupported ?? p?.unsupported ?? [];
   const risk = p ? RISK[p.risk] : null;
   return (
-    <div ref={ref} className="bd-patch" role="group" aria-label="Vorschlag für dein Board" data-tour="board-patch">
-      <button type="button" className="icon-btn bd-patch-x" onClick={onReject} aria-label="Vorschlag verwerfen" disabled={busy}>
+    <div ref={ref} className="bd-patch" role="group" aria-label="Board suggestion" data-tour="board-patch">
+      <button type="button" className="icon-btn bd-patch-x" onClick={onReject} aria-label="Discard suggestion" disabled={busy}>
         ✕
       </button>
       {result.message && (
@@ -55,22 +55,22 @@ export function PatchCard({ result, board, catalogue, busy, onApply, onReject }:
             <div className="bd-diff" aria-hidden="true">
               <figure>
                 <Mini cells={cellsOfSpec(board.spec.widgets)} accent={board.accent} catalogue={catalogue} />
-                <figcaption>Jetzt</figcaption>
+                <figcaption>Before</figcaption>
               </figure>
               <span className="bd-diff-arrow">→</span>
               <figure>
                 <Mini cells={cellsOfSpec(after)} accent={p?.after?.accent || board.accent} catalogue={catalogue} highlight={hot} />
-                <figcaption>Danach</figcaption>
+                <figcaption>After</figcaption>
               </figure>
             </div>
           )}
         </div>
       )}
       {risk && <p className={`bd-risk ${risk.cls}`}>{risk.text}</p>}
-      {stale && <p className="bd-risk normal">Das Board wurde inzwischen geändert. Die Änderung wird auf den aktuellen Stand angewendet.</p>}
+      {stale && <p className="bd-risk normal">The board has changed since this suggestion was created. The changes will be applied to the current version.</p>}
       {unsupported.length > 0 && (
         <div className="bd-callout">
-          <b>Dafür gibt es noch kein Widget:</b>
+          <b>No widget is available for this yet:</b>
           <ul>
             {unsupported.map((u, i) => (
               <li key={i}>
@@ -79,8 +79,8 @@ export function PatchCard({ result, board, catalogue, busy, onApply, onReject }:
               </li>
             ))}
           </ul>
-          <button type="button" className="btn secondary small" onClick={() => openBuild({ title: `Board-Widget: ${unsupported[0].need.slice(0, 60)}`, text: `Für Living Boards fehlt mir ein Widget: ${unsupported.map((u) => `${u.need}${u.reason ? ` (${u.reason})` : ''}`).join('; ')}` })}>
-            <Icon name="hammer" size={14} /> In der Werkstatt bauen lassen
+          <button type="button" className="btn secondary small" onClick={() => openBuild({ title: `Board widget: ${unsupported[0].need.slice(0, 60)}`, text: `Living Boards needs a widget for: ${unsupported.map((u) => `${u.need}${u.reason ? ` (${u.reason})` : ''}`).join('; ')}` })}>
+            <Icon name="hammer" size={14} /> Request it from the Workshop
           </button>
         </div>
       )}
@@ -94,12 +94,12 @@ export function PatchCard({ result, board, catalogue, busy, onApply, onReject }:
       {p && p.status === 'pending' && (
         <div className="bd-patch-actions">
           <button type="button" className="btn" onClick={onApply} disabled={busy} data-tour="board-patch-apply">
-            <Icon name="check" size={15} /> Übernehmen
+            <Icon name="check" size={15} /> Apply
           </button>
           <button type="button" className="btn secondary" onClick={onReject} disabled={busy}>
-            Verwerfen
+            Discard
           </button>
-          <span className="muted small">Jede Änderung wird eine Version – du kannst sie sofort rückgängig machen.</span>
+          <span className="muted small">Every change creates a version that you can undo right away.</span>
         </div>
       )}
     </div>

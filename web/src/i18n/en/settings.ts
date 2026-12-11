@@ -44,7 +44,6 @@ export default {
   'E-Mail (bekommt Team-Benachrichtigungen)': 'Email (receives team notifications)',
   Webseite: 'Website',
   'Logo-URL': 'Logo URL',
-  'Adresse (Impressum, Rechnungen, E-Mail-Fuß)': 'Address (legal notice, invoices, email footer)',
   // e-mail & SMS
   'E-Mail-Versand': 'Sending email',
   Anbieter: 'Provider',
@@ -124,7 +123,7 @@ export default {
   'Optionen, durch Komma getrennt': 'Options, separated by commas',
   'Feld löschen? Werte bleiben am Kontakt gespeichert.': 'Delete the field? The values stay stored on the contact.',
   Tags: 'Tags',
-  'Tag anlegen': 'Create tag',
+
   // team
   Admin: 'Admin',
   Mitarbeiter: 'Member',
@@ -274,32 +273,8 @@ export default {
   'Weitere Geräte mit Benachrichtigungen': 'Other devices with notifications',
   'zuletzt zugestellt {date}': 'last delivered {date}',
   'App installieren': 'Install app',
-  'Neue Nachrichten': 'New messages',
-  'Website nicht erreichbar / wieder online': 'Website down / back online',
-  'Aufgaben (zugewiesen, heute fällig)': 'Tasks (assigned, due today)',
-  'Zahlungen und Käufe': 'Payments and purchases',
-  'Meine Meldungen & Wünsche (Antworten, Status)': 'My reports & wishes (answers, status)',
-  'Canvas: Erwähnungen in Kommentaren': 'Canvas: mentions in comments',
-  'Erst zum Home-Bildschirm hinzufügen': 'Add to the home screen first',
-  'iPhone und iPad schicken Mitteilungen nur an Apps vom Home-Bildschirm: Teilen → „Zum Home-Bildschirm“, die App von dort öffnen und hier „Mitteilungen aktivieren“ tippen.':
-    'iPhone and iPad only send notifications to apps on the home screen: Share → “Add to Home Screen”, open the app from there and tap “Turn on notifications” here.',
-  'Dafür braucht es iOS 16.4 oder neuer': 'This needs iOS 16.4 or newer',
-  'Mitteilungen von Web-Apps gibt es auf iPhone und iPad ab iOS/iPadOS 16.4. Die App läuft auch ohne – Nachrichten siehst du dann beim Öffnen.':
-    'iPhone and iPad have notifications for web apps from iOS/iPadOS 16.4. The app works without them too – you then see messages when you open it.',
-  'Dieser Browser kann das nicht': 'This browser cannot do that',
-  'Dieser Browser unterstützt keine Push-Mitteilungen. Chrome, Edge, Firefox und Safari (installiert) können es.': 'This browser does not support push notifications. Chrome, Edge, Firefox and Safari (installed) do.',
-  'Mitteilungen sind blockiert': 'Notifications are blocked',
-  'Öffne die iOS-Einstellungen → Mitteilungen → diese App und erlaube Mitteilungen. Danach hier erneut öffnen.': 'Open the iOS settings → Notifications → this app and allow notifications. Then open this page again.',
-  'Erlaube Mitteilungen in den Website-Einstellungen des Browsers (Schloss-Symbol neben der Adresse).': "Allow notifications in the browser's site settings (the lock icon next to the address).",
-  'Mitteilungen aktivieren': 'Turn on notifications',
-  'Neue Nachrichten, Aufgaben und Zahlungen melden sich auf diesem Gerät – auch bei geschlossener App. Auf dem App-Symbol zeigt eine Zahl, was ungelesen ist.':
-    'New messages, tasks and payments show up on this device – even when the app is closed. A number on the app icon shows what is unread.',
-  'Gerät neu verbinden': 'Reconnect the device',
-  'Mitteilungen sind erlaubt, aber dieses Gerät ist bei HyperLevel nicht (mehr) angemeldet – das passiert nach einem Update von iOS oder wenn du dich mit einem anderen Konto angemeldet hast.':
-    'Notifications are allowed, but this device is not (or no longer) registered with HyperLevel – that happens after an iOS update or when you signed in with another account.',
-  'Gerät verbinden': 'Connect device',
-  'Mitteilungen sind an': 'Notifications are on',
-  'Dieses Gerät bekommt Mitteilungen. Mit „Test senden“ siehst du, wie sie aussehen.': 'This device gets notifications. “Send a test” shows what they look like.',
+
+
   // the Android app and paired phones (pages/MobileApp.tsx)
   '„{name}“ abmelden? Die App auf diesem Gerät muss sich danach neu anmelden.': 'Sign out “{name}”? The app on that device has to sign in again afterwards.',
   'Gerät abgemeldet': 'Device signed out',
@@ -322,15 +297,10 @@ export default {
   'HyperLevel lässt sich auf iPhone und iPad als App installieren – ohne App Store, mit Mitteilungen und Zahl auf dem Symbol.': 'HyperLevel can be installed as an app on iPhone and iPad – without the App Store, with notifications and a number on the icon.',
   'Adresse zum Öffnen auf dem iPhone oder iPad (in Safari):': 'Address to open on the iPhone or iPad (in Safari):',
   'Anleitung mit Bild zeigen': 'Show illustrated instructions',
-  'Öffne diese Seite in Safari (Link kopieren oder „In Safari öffnen“ im Menü dieser App).': 'Open this page in Safari (copy the link or “Open in Safari” in the menu of this app).',
-  'Danach: Teilen → „Zum Home-Bildschirm“.': 'Then: Share → “Add to Home Screen”.',
-  'Tippe oben rechts auf Teilen (Quadrat mit Pfeil nach oben).': 'Tap Share at the top right (square with an arrow pointing up).',
-  'Tippe unten auf Teilen (Quadrat mit Pfeil nach oben). Fehlt es, steht es unter ⋯.': 'Tap Share at the bottom (square with an arrow pointing up). If it is missing, it is under ⋯.',
-  'Tippe im Browser auf Teilen (Quadrat mit Pfeil nach oben) oder ⋯.': 'In the browser, tap Share (square with an arrow pointing up) or ⋯.',
-  'Wische nach unten und wähle „Zum Home-Bildschirm“.': 'Swipe down and choose “Add to Home Screen”.',
-  'Lass „Als Web-App öffnen“ eingeschaltet und tippe auf „Hinzufügen“.': 'Leave “Open as Web App” on and tap “Add”.',
-  'Öffne die App künftig vom Home-Bildschirm – nur dort gibt es Mitteilungen und Badge.': 'From now on, open the app from the home screen – only there do notifications and the badge work.',
+
+
   // calendar connections (pages/OAuthConnect.tsx)
+  'Gespeichert': 'Saved',
   'Gespeichert – Abgleich mit Fehler: {error}': 'Saved – sync failed: {error}',
   'Gespeichert und abgeglichen': 'Saved and synced',
   'Abgleich mit Fehler: {error}': 'Sync failed: {error}',

@@ -88,7 +88,7 @@ export async function postBytes<T = any>(path: string, bytes: ArrayBuffer | Blob
     credentials: 'same-origin',
   });
   const data = (r.headers.get('content-type') ?? '').includes('json') ? await r.json() : null;
-  if (!r.ok) throw new ApiError(r.status, data?.error || `Fehler ${r.status}`, data); // i18n-ignore (server text)
+  if (!r.ok) throw new ApiError(r.status, data?.error || `Error ${r.status}`, data); // i18n-ignore (server text)
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('pghl:saved', { detail: { method: 'POST', path } }));
   return data as T;
 }
@@ -96,7 +96,7 @@ export async function postBytes<T = any>(path: string, bytes: ArrayBuffer | Blob
 /** The bytes of a file version (for the editor bridge). */
 export async function fetchBytes(fileId: string, version?: number): Promise<ArrayBuffer> {
   const r = await fetch(`/api/office/files/${encodeURIComponent(fileId)}/raw${version ? `?version=${version}` : ''}`, { headers: { 'x-location-id': currentLocation() }, credentials: 'same-origin' });
-  if (!r.ok) throw new ApiError(r.status, `Fehler ${r.status}`); // i18n-ignore (server text)
+  if (!r.ok) throw new ApiError(r.status, `Error ${r.status}`); // i18n-ignore (server text)
   return r.arrayBuffer();
 }
 

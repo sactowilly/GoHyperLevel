@@ -13,7 +13,7 @@ import { startTestApp } from './helpers';
 
 /**
  * The documentation is part of the product, so it is tested like code: links, anchors, pages, environment variables,
- * the lists and numbers the READMEs promise, the changelog's shape and the wording of the German pages. The same
+ * the lists and numbers the READMEs promise, and the changelog's shape. The same
  * rules run as `npm run docs:check` (scripts/check-docs.mjs); `npm run docs:gen` fixes what can be generated.
  */
 
@@ -103,7 +103,7 @@ describe('the repository documentation', () => {
   });
 
   it('the changelog is well-formed: newest first, [Unreleased] on top, one heading per kind in a version', () => {
-    const lines = read('CHANGELOG.md').split('\n');
+    const lines = read('CHANGELOG.md').split(/\r?\n/);
     const versions = lines.map((l, i) => ({ l, i })).filter((x) => x.l.startsWith('## '));
     expect(versions[0].l).toBe('## [Unreleased]');
     const nums: number[] = [];
@@ -128,7 +128,7 @@ describe('the repository documentation', () => {
   });
 
   it('[Unreleased] only holds bullets under the usual headings', () => {
-    const lines = read('CHANGELOG.md').split('\n');
+    const lines = read('CHANGELOG.md').split(/\r?\n/);
     const from = lines.indexOf('## [Unreleased]') + 1;
     const to = lines.findIndex((l, i) => i >= from && l.startsWith('## '));
     const body = lines.slice(from, to).filter((l) => l.trim());
@@ -137,10 +137,10 @@ describe('the repository documentation', () => {
 
   it('the READMEs name every importer of the Umzug assistant', () => {
     const labels = Object.values(SOURCE_LABELS).map((l) => l.replace(/\s*\(.*\)$/, ''));
-    for (const file of ['README.md', 'README.de.md']) {
+    for (const file of ['README.md']) {
       const row = read(file)
         .split('\n')
-        .find((l) => /^\| (Switching over|Umzug) /.test(l));
+        .find((l) => /^\| Switch-over /.test(l));
       expect(row, `${file}: the Umzug row`).toBeTruthy();
       for (const label of labels) expect(row, `${file}: ${label}`).toContain(label);
     }
@@ -148,13 +148,13 @@ describe('the repository documentation', () => {
 
   it('the numbers about the Akademie are real (chapters exactly, tours never more than exist)', () => {
     const claims = (file: string, re: RegExp) => [...read(file).matchAll(re)].map((m) => Number(m[1]));
-    for (const file of ['README.de.md', 'docs/academy.de.md', 'docs/handbook.de.md']) for (const n of claims(file, /\b(\d+) Kapitel\b/g)) expect(n, `${file}: Kapitel`).toBe(JOURNEY.length);
-    for (const file of ['README.de.md', 'docs/academy.de.md']) for (const n of claims(file, /\b(\d+)\+? Modul-Touren\b/g)) expect(n, `${file}: Modul-Touren`).toBeLessThanOrEqual(MODULE_TOURS.length);
+    for (const n of claims('docs/handbook.md', /\b(\d+) chapters\b/gi)) expect(n, 'docs/handbook.md: chapters').toBe(JOURNEY.length);
+    for (const n of claims('docs/academy.md', /\b(\d+)\+? module tours\b/gi)) expect(n, 'docs/academy.md: module tours').toBeLessThanOrEqual(MODULE_TOURS.length);
   });
 
   it('the appearance and Android numbers are real', () => {
     const widgets = readdirSync(join(ROOT, 'android/app/src/main/res/xml')).filter((f) => /appwidget-provider/.test(readFileSync(join(ROOT, 'android/app/src/main/res/xml', f), 'utf8'))).length;
-    for (const file of ['README.md', 'README.de.md']) {
+    for (const file of ['README.md']) {
       for (const m of read(file).matchAll(/\b(\d+) (?:themes|Themes)\b/g)) expect(Number(m[1]), `${file}: themes`).toBeLessThanOrEqual(THEME_IDS.length);
       for (const m of read(file).matchAll(/\b(\d+) (?:home-screen widgets|Home-Screen-Widgets|widgets)\b/gi)) expect(Number(m[1]), `${file}: widgets`).toBeLessThanOrEqual(widgets);
     }
@@ -174,19 +174,25 @@ describe('what the running app has, against what the docs say', () => {
   it('the MCP tool count in the READMEs, docs/ai-tools.md and package.json is real', async () => {
     const key = (await t.api.post('/api/agency/api-keys', { name: 'docs', scope: 'read' })).data.key;
     const res = await t.api.raw('/mcp', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) });
-    const tools: string[] = ((await res.json()) as any).result.tools.map((x: any) => x.name);
+    const listed: any[] = (await res.json() as any).result.tools;
+    const tools: string[] = listed.map((x: any) => x.name);
+    expect(listed.find((x) => x.name === 'ghl_list_docs')).toMatchObject({
+      title: 'Reports & artifacts',
+      description: expect.stringContaining('List reports'),
+    });
+    expect(listed.find((x) => x.name === 'ghl_save_docs')?.title).toBe('Save reports and artifacts');
+    expect(listed.find((x) => x.name === 'ghl_assign_doc')?.description).toContain('agency inbox');
     expect(tools.length).toBeGreaterThan(200);
     const claimed = (text: string) => [...text.matchAll(/\b(\d{2,4})\+? (?:MCP[- ])?(?:tools|Werkzeuge[n]?)\b/g)].map((m) => Number(m[1]));
     const claims = [
       ...claimed(read('README.md')),
-      ...claimed(read('README.de.md')),
       ...claimed(read('docs/ai-tools.md')),
       ...claimed(JSON.parse(read('package.json')).description),
     ];
     expect(claims.length, 'the READMEs say how many MCP tools there are').toBeGreaterThan(3);
     for (const n of claims) expect(n, 'a number the docs promise').toBeLessThanOrEqual(tools.length);
     // …and it is not stale by more than a fifth either
-    for (const n of [...claimed(read('README.md')), ...claimed(read('README.de.md'))].filter((n) => n >= 100)) expect(n, 'README number is far below the real count – update it').toBeGreaterThan(tools.length * 0.8);
+    for (const n of claimed(read('README.md')).filter((n) => n >= 100)) expect(n, 'README number is far below the real count – update it').toBeGreaterThan(tools.length * 0.8);
   });
 
   it('every route family under /api/ is named in some documentation page', () => {
@@ -228,62 +234,11 @@ describe('what the running app has, against what the docs say', () => {
   });
 });
 
-/** The pages written in German – their wording stays German, with one spelling of the product terms. */
-const GERMAN_PAGES = [
-  'README.de.md',
-  'docs/academy.de.md',
-  'docs/ai-assistant.de.md',
-  'docs/android-app.de.md',
-  'docs/app.de.md',
-  'docs/bug-reports.de.md',
-  'docs/collaboration.de.md',
-  'docs/email-builder.de.md',
-  'docs/email-marketing.de.md',
-  'docs/growth.de.md',
-  'docs/handbook.de.md',
-  'docs/helpdesk.de.md',
-  'docs/integrations.de.md',
-  'docs/kurs-firma-fuehren.de.md',
-  'docs/meta-channels.de.md',
-  'docs/objects.de.md',
-  'docs/office.de.md',
-  'docs/partner-program.de.md',
-  'docs/reports.de.md',
-  'docs/saas.de.md',
-  'docs/self-hosting.de.md',
-  'docs/sites.de.md',
-  'docs/social-planner.de.md',
-  'docs/stripe.de.md',
-  'docs/todoist.de.md',
-  'docs/video-studio.de.md',
-];
-
-describe('German pages', () => {
-  const DE = /\b(und|der|die|das|nicht|mit|für|ein|eine|einen|ist|sind|wird|werden|auf|oder|dem|den|des|zu|von|im|bei|auch|nur|wie|wenn|aus|nach|kann|dass|sich|alle|jede[rsmn]?|deine[nrms]?|dein|über|je|pro|ohne|beim|zum|zur|dazu|dann|statt|sowie)\b/gi;
-  const EN = /\b(the|and|with|for|is|are|of|to|in|on|that|this|your|you|can|it|as|by|from|not|or|an|be|when|which|only|also|all|each|every|per|but|if|at|no|its|into|than|then|their|they|will|has|have|does|do)\b/gi;
-
-  it('have no paragraphs, bullets or table rows written in English', () => {
-    const found: string[] = [];
-    for (const file of GERMAN_PAGES) {
-      proseOf(read(file)).split('\n').forEach((line, i) => {
-        const plain = line.replace(/\]\([^)]*\)/g, ']').replace(/https?:\/\/\S+/g, '');
-        const de = (plain.match(DE) ?? []).length;
-        const en = (plain.match(EN) ?? []).length;
-        if (en >= 8 && en > de * 2) found.push(`${file}:${i + 1}: ${plain.trim().slice(0, 90)}`);
-      });
-    }
-    expect(found).toEqual([]);
-  });
-
-  it('write Sub-Account, Kunden-Login, Mitgliederbereich and Wissensdatenbank the one way the app does', () => {
-    const wrong = /\b(Subaccounts?|Sub Accounts?|Sub-Konten|Sub-Konto|Subkonto|Subkonten|Unterkonto|Unterkonten|Unter-Accounts?|Work-Flows?|Kundenlogins?|Kunden Logins?|Mitglieder-Bereich|Wissens-Datenbank)\b|\bSub-accounts?\b/;
-    const found: string[] = [];
-    for (const file of GERMAN_PAGES) {
-      proseOf(read(file)).split('\n').forEach((line, i) => {
-        const m = line.match(wrong);
-        if (m) found.push(`${file}:${i + 1}: ${m[0]}`);
-      });
-    }
-    expect(found).toEqual([]);
+describe('English-only documentation', () => {
+  it('keeps the legacy README path as a short English pointer and removes German documentation duplicates', () => {
+    expect(read('README.de.md')).toContain('[README.md](README.md)');
+    expect(read('README.de.md')).not.toMatch(/\b(und|der|die|das|nicht|mit|für|ist|sind|wird|werden)\b/i);
+    expect(markdownFiles(ROOT).filter((file: string) => file.startsWith('docs/') && file.endsWith('.de.md'))).toEqual([]);
+    expect(readdirSync(join(ROOT, 'docs-site', 'src', 'content', 'docs')).filter((name) => name === 'de')).toEqual([]);
   });
 });

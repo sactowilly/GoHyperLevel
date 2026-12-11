@@ -32,7 +32,7 @@ export const baseId = (v: unknown): string | undefined => {
   const s = String(v ?? '').trim();
   if (!s) return undefined;
   const m = /\bapp[A-Za-z0-9]{5,}/.exec(s);
-  if (!m) throw new UmzugError(400, 'Airtable: Die Base-ID beginnt mit „app“ und steht in der Adresse deiner Base (airtable.com/appXXXXXXXXXXXXXX/…)');
+  if (!m) throw new UmzugError(400, 'Airtable: The base ID starts with “app” and appears in your base URL (airtable.com/appXXXXXXXXXXXXXX/…)');
   return m[0];
 };
 
@@ -47,7 +47,7 @@ async function allBases(h: VendorHttp, creds: Record<string, string>): Promise<J
     if (!offset) break;
   }
   const list = out.filter((b) => b.permissionLevel !== 'none' && (!only || b.id === only));
-  if (only && !list.length) throw new UmzugError(400, 'Airtable: Diese Base ist mit dem Token nicht erreichbar – beim Token die Base freigeben (Scope „schema.bases:read“ und „data.records:read“)');
+  if (only && !list.length) throw new UmzugError(400, 'Airtable: This base is not accessible with the token. Grant the token access to the base with the “schema.bases:read” and “data.records:read” scopes.');
   return list;
 }
 
@@ -242,7 +242,7 @@ async function* eachTable(h: VendorHttp, ctx: StepCtx): AsyncGenerator<{ base: J
 const steps = (): StepDef[] => [
   {
     id: 'tables',
-    label: 'Tabellen → eigene Objekte',
+    label: 'Tables → custom objects',
     part: 'objects',
     async *run(ctx): AsyncGenerator<Batch> {
       const bases = await allBases(ctx.http, ctx.creds);
@@ -252,8 +252,8 @@ const steps = (): StepDef[] => [
           const t = airtableType(base, table, bases.length > 1);
           out.push(t.rec);
           const skipped = (Array.isArray(table.fields) ? table.fields : []).filter((f: Json) => !airtableMap(f)).map((f: Json) => `${f.name} (${f.type})`);
-          if (skipped.length) ctx.warn(`Tabelle „${clip(table.name, 40)}“: Felder ohne Gegenstück (nicht übernommen): ${skipped.slice(0, 6).join(', ')}`);
-          if ((Array.isArray(table.fields) ? table.fields : []).some((f: Json) => f.type === 'multipleAttachments')) ctx.warn(`Tabelle „${clip(table.name, 40)}“: Anhänge werden nicht kopiert (die Adressen laufen bei Airtable nach zwei Stunden ab) – nur die Dateinamen kommen mit`);
+          if (skipped.length) ctx.warn(`Table “${clip(table.name, 40)}”: unsupported fields (not imported): ${skipped.slice(0, 6).join(', ')}`);
+          if ((Array.isArray(table.fields) ? table.fields : []).some((f: Json) => f.type === 'multipleAttachments')) ctx.warn(`Table “${clip(table.name, 40)}”: attachments are not copied (Airtable URLs expire after two hours); only file names are imported.`);
         }
       }
       if (out.length) yield { records: out };
@@ -261,7 +261,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'records',
-    label: 'Datensätze',
+    label: 'Records',
     part: 'objects',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const { base, table, start } of eachTable(ctx.http, ctx)) {
@@ -273,7 +273,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'links',
-    label: 'Verknüpfte Datensätze → Verknüpfungen',
+    label: 'Linked records → relationships',
     part: 'objects',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const { base, table, start } of eachTable(ctx.http, ctx)) {
@@ -298,14 +298,14 @@ async function describe(h: VendorHttp, parts: PartKey[], creds: Record<string, s
   const s = { ...stubCtx(h, parts), creds };
   if (parts.includes('objects')) {
     const bases = await allBases(h, creds);
-    if (!bases.length) warnings.push('Der Token sieht keine Base. Beim Erzeugen des Tokens die Bases freigeben (Scopes „schema.bases:read“ und „data.records:read“).');
+    if (!bases.length) warnings.push('The token cannot access any bases. Grant access to the bases when creating the token (scopes “schema.bases:read” and “data.records:read”).');
     await count('objects', 'bases', 'Bases', async () => bases.length);
     const tables: { base: Json; table: Json }[] = [];
-    await count('objects', 'tables', 'Tabellen (werden eigene Objekte)', async () => {
+    await count('objects', 'tables', 'Tables (imported as custom objects)', async () => {
       for (const base of bases) for (const table of await tablesOf(h, String(base.id))) tables.push({ base, table });
       return tables.length;
     });
-    await count('objects', 'records', 'Datensätze', async () => {
+    await count('objects', 'records', 'Records', async () => {
       let n = 0;
       let capped = false;
       let pages = 0;
@@ -321,8 +321,8 @@ async function describe(h: VendorHttp, parts: PartKey[], creds: Record<string, s
       }
       return { n, capped };
     });
-    if (tables.length > 50) warnings.push('HyperLevel legt höchstens 50 eigene Objekte an – die übrigen Tabellen werden übersprungen. Mit der Base-ID lässt sich die Auswahl eingrenzen.');
-    warnings.push('Airtable erlaubt fünf Anfragen pro Sekunde je Base und sperrt nach einer Überschreitung 30 Sekunden – HyperLevel bremst von selbst und wartet bei Bedarf.');
+    if (tables.length > 50) warnings.push('HyperLevel imports up to 50 custom objects; additional tables are skipped. Enter a base ID to narrow the selection.');
+    warnings.push('Airtable allows five requests per second per base and imposes a 30-second cooldown after exceeding the limit. HyperLevel throttles requests and waits when needed.');
   }
   return { counts, fields: [] as SourceField[], warnings };
 }
@@ -330,31 +330,31 @@ async function describe(h: VendorHttp, parts: PartKey[], creds: Record<string, s
 export const AIRTABLE: SourceDef = {
   key: 'airtable',
   label: 'Airtable',
-  tagline: 'Tabellen als eigene Objekte mit Feldtypen, Datensätzen und Verknüpfungen',
+  tagline: 'Tables as custom objects with field types, records, and relationships',
   credentials: [
-    { key: 'token', label: 'Persönlicher Zugangs-Token', secret: true, placeholder: 'pat…', hint: 'airtable.com/create/tokens → „Create new token“ → Scopes „data.records:read“ und „schema.bases:read“, die Bases freigeben' },
-    { key: 'base_id', label: 'Base-ID (optional)', optional: true, placeholder: 'appXXXXXXXXXXXXXX', hint: 'Nur nötig, wenn du nur eine Base mitnehmen willst – steht in der Adresse deiner Base' },
+    { key: 'token', label: 'Personal access token', secret: true, placeholder: 'pat…', hint: 'airtable.com/create/tokens → “Create new token” → scopes “data.records:read” and “schema.bases:read”; grant access to the bases' },
+    { key: 'base_id', label: 'Base ID (optional)', optional: true, placeholder: 'appXXXXXXXXXXXXXX', hint: 'Only needed to import one base; find it in the base URL.' },
   ],
   howto: [
-    'Bei Airtable unter airtable.com/create/tokens einen neuen persönlichen Token anlegen: Scopes „data.records:read“ und „schema.bases:read“, unter „Access“ die Bases wählen, die mitkommen sollen.',
-    'Den Token hier einfügen – HyperLevel liest nur und ändert bei Airtable nichts. Wer nur eine Base mitnehmen will, trägt zusätzlich deren Base-ID ein.',
-    'Nach dem Umzug den Token bei Airtable löschen.',
+    'Create a personal access token at airtable.com/create/tokens with the “data.records:read” and “schema.bases:read” scopes. Under “Access”, select the bases to import.',
+    'Paste the token here. HyperLevel only reads from Airtable and does not change anything. To import one base, also enter its base ID.',
+    'Delete the token from Airtable after the migration.',
   ],
   limits: [
-    'Anhänge: nur die Dateinamen kommen mit (die Adressen laufen bei Airtable nach zwei Stunden ab) – die Dateien selbst vorher herunterladen',
-    'Ansichten, Filter, Gruppierungen, Interfaces, Automationen, Formulare und Kommentare',
-    'Formeln, Lookups und Rollups: es kommt der aktuelle Wert, nicht die Formel; Schaltflächen und Synchronisationen',
-    'Die Reihenfolge der Datensätze und Ansichten; Prozentwerte kommen als Zahl (12,5 für 12,5 %), Dauer als Text',
-    'Zusammenarbeit: Personen-Felder kommen als Name (Text), nicht als Teammitglied',
-    'Höchstens 50 eigene Objekte je Sub-Account',
+    'Attachments: only file names are imported (Airtable URLs expire after two hours); download the files first.',
+    'Views, filters, groups, interfaces, automations, forms, and comments',
+    'Formulas, lookups, and rollups: the current value is imported, not the formula; buttons and syncs are not imported.',
+    'Record and view order; percentages are imported as numbers (12.5 for 12.5%), and durations as text.',
+    'Collaborators: people fields are imported as names (text), not as team members.',
+    'Up to 50 custom objects per sub-account',
   ],
-  parts: [{ key: 'objects', label: 'Tabellen → eigene Objekte mit Datensätzen und Verknüpfungen', on: true, note: 'Jede Tabelle wird ein eigenes Objekt; das Primärfeld wird der Name, Auswahlfelder behalten ihre Optionen, verknüpfte Datensätze werden Verknüpfungen.' }],
+  parts: [{ key: 'objects', label: 'Tables → custom objects with records and relationships', on: true, note: 'Each table becomes an object; the primary field becomes its name, select fields keep their options, and linked records become relationships.' }],
   exports: [],
   http,
   async connect(creds, deps): Promise<Account> {
     const h = http(creds, {}, deps);
     const me = await h.get('/meta/whoami');
-    if (!me?.id) throw new UmzugError(401, 'Airtable: Zugangsdaten ungültig oder abgelaufen');
+    if (!me?.id) throw new UmzugError(401, 'Airtable: Credentials are invalid or expired.');
     const bases = await allBases(h, creds);
     return { account: `at-${me.id}`, label: `${me.email ?? 'Airtable'} (${bases.length} Base${bases.length === 1 ? '' : 's'})`, meta: {} };
   },

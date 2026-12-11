@@ -24,7 +24,7 @@ export const ENGINE_LIMITS = {
 
 export class EngineMissing extends HttpError {
   constructor(kind: OfficeKind) {
-    super(503, `Die Office-Engine für ${KINDS[kind].label} ist nicht installiert (PGHL_OFFICE_BIN_DIR) – Dateien verwalten und im Browser bearbeiten geht trotzdem; Einrichtung: docs/office.md`);
+    super(503, `The Office engine for ${KINDS[kind].label} is not installed (PGHL_OFFICE_BIN_DIR). You can still manage files and edit them in the browser. Setup: docs/office.md`);
   }
 }
 
@@ -75,21 +75,21 @@ function runProgram(file: string, args: string[], cwd: string, timeoutMs: number
     };
     const timer = setTimeout(() => {
       child.kill('SIGKILL');
-      finish(() => reject(new HttpError(504, `Die Office-Engine hat nicht innerhalb von ${Math.round(timeoutMs / 1000)} s geantwortet`)));
+      finish(() => reject(new HttpError(504, `The Office engine did not answer within ${Math.round(timeoutMs / 1000)} s`)));
     }, timeoutMs);
     timer.unref?.();
     const take = (list: Buffer[]) => (b: Buffer) => {
       size += b.length;
       if (size > ENGINE_LIMITS.maxOutput) {
         child.kill('SIGKILL');
-        finish(() => reject(new HttpError(502, 'Die Office-Engine hat zu viel ausgegeben – abgebrochen')));
+        finish(() => reject(new HttpError(502, "The Office engine produced too much output; cancelled")));
         return;
       }
       list.push(b);
     };
     child.stdout.on('data', take(out));
     child.stderr.on('data', take(err));
-    child.on('error', (e) => finish(() => reject(new HttpError(502, `Die Office-Engine ließ sich nicht starten: ${(e as NodeJS.ErrnoException).code ?? e.message}`))));
+    child.on('error', (e) => finish(() => reject(new HttpError(502, `The Office engine could not be started: ${(e as NodeJS.ErrnoException).code ?? e.message}`))));
     child.on('close', (code) => finish(() => resolve({ code: code ?? 1, stdout: Buffer.concat(out).toString('utf8'), stderr: Buffer.concat(err).toString('utf8') })));
   });
 }
@@ -97,7 +97,7 @@ function runProgram(file: string, args: string[], cwd: string, timeoutMs: number
 /** The program's own error text, shortened and without the temp folder's path. */
 function engineError(kind: OfficeKind, r: RunResult, dir: string): HttpError {
   const msg = (r.stderr || r.stdout).split(dir).join('').replace(/\s+/g, ' ').trim().slice(0, 400) || `Exit-Code ${r.code}`;
-  return new HttpError(422, `Die Office-Engine (${KINDS[kind].label}) hat abgelehnt: ${msg}`);
+  return new HttpError(422, `The Office engine (${KINDS[kind].label}) refused: ${msg}`);
 }
 
 export interface EngineOptions {
@@ -125,9 +125,9 @@ function readOut(path: string, maxBytes: number, kind: OfficeKind): Buffer {
   try {
     st = statSync(path);
   } catch {
-    throw new HttpError(502, `Die Office-Engine (${KINDS[kind].label}) hat keine Datei geschrieben`);
+    throw new HttpError(502, `The Office engine (${KINDS[kind].label}) did not write a file`);
   }
-  if (st.size > maxBytes) throw new HttpError(413, `Das Ergebnis ist größer als ${Math.round(maxBytes / 1024 / 1024)} MB`);
+  if (st.size > maxBytes) throw new HttpError(413, `The result is larger than ${Math.round(maxBytes / 1024 / 1024)} MB`);
   return readFileSync(path);
 }
 
@@ -256,7 +256,7 @@ export function engineExportPdf(kind: OfficeKind, input: Buffer, o: EngineOption
     const r = await runProgram(prog, args, dir, o.timeoutMs ?? ENGINE_LIMITS.timeoutMs);
     if (r.code !== 0) throw engineError(kind, r, dir);
     const pdf = readOut(out, o.maxBytes, kind);
-    if (pdf.subarray(0, 5).toString('latin1') !== '%PDF-') throw new HttpError(502, 'Die Office-Engine hat kein PDF geliefert');
+    if (pdf.subarray(0, 5).toString('latin1') !== '%PDF-') throw new HttpError(502, "The Office engine did not return a PDF");
     return pdf;
   });
 }

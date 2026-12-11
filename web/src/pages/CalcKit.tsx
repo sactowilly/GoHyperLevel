@@ -61,7 +61,7 @@ export interface CalcCtx {
 export const CalcContext = createContext<CalcCtx | null>(null);
 export const useCalc = () => {
   const c = useContext(CalcContext);
-  if (!c) throw new Error('CalcContext fehlt');
+  if (!c) throw new Error('Calculation context is missing');
   return c;
 };
 

@@ -74,7 +74,7 @@ class FeedPollerTest {
 
     @Test fun failedFetchKeepsTheCursor() = runBlocking {
         settings.feedCursor = "57"
-        next = { throw ApiException.Http(500, "Serverfehler (500)") }
+        next = { throw ApiException.Http(500, "Server error (500)") }
         try {
             poller.poll(); fail()
         } catch (_: ApiException) {

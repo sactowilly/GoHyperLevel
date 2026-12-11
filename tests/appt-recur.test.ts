@@ -16,12 +16,12 @@ describe('appointment recurrence (RRULE subset)', () => {
   it('refuses what the subset does not cover', () => {
     const bad = (x: unknown) => () => cleanApptRecurrence(x);
     expect(bad('FREQ=YEARLY')).toThrow(RecurrenceError);
-    expect(bad({ freq: 'yearly' })).toThrow('täglich, wöchentlich oder monatlich');
-    expect(bad('FREQ=WEEKLY;BYDAY=1MO')).toThrow('BYDAY ungültig');
-    expect(bad('FREQ=DAILY;BYDAY=MO')).toThrow('BYDAY nur bei FREQ=WEEKLY');
-    expect(bad('FREQ=WEEKLY;BYSETPOS=1')).toThrow('BYSETPOS wird nicht unterstützt');
-    expect(bad('FREQ=WEEKLY;COUNT=3;UNTIL=20270101')).toThrow('COUNT oder UNTIL');
-    expect(bad({ freq: 'weekly', interval: 53 })).toThrow('zwischen 1 und 52');
+    expect(bad({ freq: 'yearly' })).toThrow('choose daily, weekly, or monthly');
+    expect(bad('FREQ=WEEKLY;BYDAY=1MO')).toThrow('invalid BYDAY');
+    expect(bad('FREQ=DAILY;BYDAY=MO')).toThrow('BYDAY is only supported with FREQ=WEEKLY');
+    expect(bad('FREQ=WEEKLY;BYSETPOS=1')).toThrow('BYSETPOS is not supported');
+    expect(bad('FREQ=WEEKLY;COUNT=3;UNTIL=20270101')).toThrow('use COUNT or UNTIL');
+    expect(bad({ freq: 'weekly', interval: 53 })).toThrow('between 1 and 52');
     expect(bad({ freq: 'daily', end: { type: 'count', count: 501 } })).toThrow();
     expect(bad('kaputt')).toThrow(RecurrenceError);
     expect(bad(42)).toThrow(RecurrenceError);

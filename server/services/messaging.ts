@@ -38,7 +38,7 @@ const BUILTIN_SMS = ['twilio', 'http', 'log'];
 function extraTransport<T>(loc: LocationRow, kind: 'emailTransports' | 'smsTransports', provider: unknown): T | undefined {
   if (typeof provider !== 'string' || !provider || (kind === 'emailTransports' ? BUILTIN_EMAIL : BUILTIN_SMS).includes(provider)) return undefined;
   const list: Record<string, T> = loc.app?.services[kind] ?? {};
-  if (!Object.hasOwn(list, provider)) throw new Error(`${kind === 'emailTransports' ? 'E-Mail' : 'SMS'}-Anbieter „${provider}“ ist nicht verfügbar`);
+  if (!Object.hasOwn(list, provider)) throw new Error(`${kind === 'emailTransports' ? 'E-Mail' : 'SMS'} provider “${provider}” is not available`);
   return list[provider];
 }
 
@@ -167,7 +167,7 @@ export function unsubscribeHeaders(unsubUrl: string): Record<string, string> {
 export async function sendToContact(app: App, locationId: string, input: SendInput) {
   const loc = app.location(locationId)!;
   const contact = getContact(app, locationId, input.contactId);
-  if (!contact) throw new Error('Kontakt nicht gefunden');
+  if (!contact) throw new Error("Contact not found");
   const conversationId = getOrCreateConversation(app, locationId, contact.id);
   const msg = {
     id: id(),
@@ -192,7 +192,7 @@ export async function sendToContact(app: App, locationId: string, input: SendInp
     return { ...msg, status: 'failed', error };
   };
 
-  if (contact.dnd && !input.ignoreDnd && input.channel !== 'chat') return fail('Kontakt hat „Nicht stören“ aktiv');
+  if (contact.dnd && !input.ignoreDnd && input.channel !== 'chat') return fail("The contact has “Do not disturb” on");
   // Do-not-disturb for single channels (workflow step "DND je Kanal", app.services.channelDnd → reason or undefined).
   const blocked: string | undefined = !input.ignoreDnd && input.channel !== 'chat' ? app.services.channelDnd?.(locationId, contact.id, input.channel) : undefined;
   if (blocked) return fail(blocked);
@@ -205,7 +205,7 @@ export async function sendToContact(app: App, locationId: string, input: SendInp
   try {
     let res: { status: string; providerId?: string };
     if (input.channel === 'email') {
-      if (!contact.email) return fail('Kontakt hat keine E-Mail-Adresse');
+      if (!contact.email) return fail("The contact has no email address");
       const unsub = `${app.baseUrl()}/u/${contact.id}/${unsubscribeToken(app, contact.id)}`;
       const prefs: string = bulk ? (app.services.consent?.footerPrefsUrl?.(locationId, contact.id) ?? '') : '';
       // Service mails (invoice, appointment, SEPA, the double opt-in mail …) are no advertising: no "Abmelden" in the footer.
@@ -217,18 +217,18 @@ export async function sendToContact(app: App, locationId: string, input: SendInp
       // Optional plan limit (SaaS mode): counts the send or says why not.
       const gated: string | undefined = app.services.usageGate?.(locationId, 'email');
       if (gated) return fail(gated);
-      res = await deliverEmail(loc, { to: contact.email, subject: input.subject || '(kein Betreff)', html, text, ...(input.attachments?.length ? { attachments: input.attachments } : {}), ...(bulk ? { headers: unsubscribeHeaders(unsub) } : {}), ...(input.fromName ? { fromName: input.fromName } : {}) });
+      res = await deliverEmail(loc, { to: contact.email, subject: input.subject || '(No subject)', html, text, ...(input.attachments?.length ? { attachments: input.attachments } : {}), ...(bulk ? { headers: unsubscribeHeaders(unsub) } : {}), ...(input.fromName ? { fromName: input.fromName } : {}) });
     } else if (input.channel === 'chat') {
       // Live chat: the visitor's widget picks the reply up from the conversation.
       res = { status: 'sent' };
     } else {
-      if (!contact.phone) return fail('Kontakt hat keine Telefonnummer');
+      if (!contact.phone) return fail("The contact has no phone number");
       const gated: string | undefined = app.services.usageGate?.(locationId, 'sms');
       if (gated) return fail(gated);
       res = await deliverSms(loc, contact.phone, body);
     }
     app.db.run('UPDATE messages SET status = ?, provider_id = ? WHERE id = ?', res.status, res.providerId ?? null, msg.id);
-    logActivity(app, locationId, contact.id, `${input.channel}.sent`, `${input.channel === 'email' ? 'E-Mail' : input.channel === 'chat' ? 'Chat-Antwort' : 'SMS'} gesendet${input.subject ? `: ${input.subject}` : ''}`);
+    logActivity(app, locationId, contact.id, `${input.channel}.sent`, `${input.channel === 'email' ? 'Email' : input.channel === 'chat' ? 'Chat reply' : 'SMS'} sent${input.subject ? `: ${input.subject}` : ''}`);
     return { ...msg, status: res.status };
   } catch (e) {
     return fail((e as Error).message);
@@ -240,7 +240,7 @@ function withPrefsLink(html: string, prefsUrl: string): string {
   const m = /<a\b[^>]*\bhref="%%unsubscribe_url%%"[^>]*>/i.exec(html);
   if (!m) return html;
   const style = /\bstyle="([^"]*)"/i.exec(m[0])?.[1];
-  return `${html.slice(0, m.index)}<a href="${PREFERENCES_TOKEN}" target="_blank"${style ? ` style="${style}"` : ''}>Einstellungen</a> · ${html.slice(m.index)}`;
+  return `${html.slice(0, m.index)}<a href="${PREFERENCES_TOKEN}" target="_blank"${style ? ` style="${style}"` : ''}>Settings</a> · ${html.slice(m.index)}`;
 }
 
 /**
@@ -253,14 +253,14 @@ function withPrefsLink(html: string, prefsUrl: string): string {
 export function composeEmail(o: { body: string; isHtml?: boolean; text?: string; unsubUrl: string; /** Preference centre (modules/consent-pages.ts): a second link in the footer and for %%preferences_url%%. */ prefsUrl?: string; company: string; address?: string; unsubscribe?: boolean }): { html: string; text: string } {
   const withUnsub = o.unsubscribe !== false;
   const legal = `${escapeHtml(o.company)}${o.address ? ' · ' + escapeHtml(o.address) : ''}`;
-  const legalText = `\n\n--\n${o.company}${withUnsub ? `\n${o.prefsUrl ? `Einstellungen: ${o.prefsUrl}\n` : ''}Abmelden: ${o.unsubUrl}` : ''}`;
-  const prefsLink = o.prefsUrl ? `<a href="${o.prefsUrl}" style="color:#9ca3af">Einstellungen</a> · ` : '';
-  const unsubLink = `${prefsLink}<a href="${o.unsubUrl}" style="color:#9ca3af">Abmelden</a>`;
+  const legalText = `\n\n--\n${o.company}${withUnsub ? `\n${o.prefsUrl ? `Preferences: ${o.prefsUrl}\n` : ''}Unsubscribe: ${o.unsubUrl}` : ''}`;
+  const prefsLink = o.prefsUrl ? `<a href="${o.prefsUrl}" style="color:#9ca3af">Settings</a> · ` : '';
+  const unsubLink = `${prefsLink}<a href="${o.unsubUrl}" style="color:#9ca3af">Unsubscribe</a>`;
   const swap = (s: string) => s.split(UNSUBSCRIBE_TOKEN).join(o.unsubUrl).split(PREFERENCES_TOKEN).join(o.prefsUrl ?? o.unsubUrl);
   if (o.isHtml && isFullHtmlDocument(o.body)) {
     let html = o.body;
     if (html.includes(UNSUBSCRIBE_TOKEN)) {
-      // A designer footer without its own %%preferences_url%% gets the link to the preference centre next to "Abmelden".
+      // A designer footer without its own %%preferences_url%% gets the link to the preference centre next to "Unsubscribe".
       if (o.prefsUrl && !html.includes(PREFERENCES_TOKEN)) html = withPrefsLink(html, o.prefsUrl);
       html = swap(html);
     } else {
@@ -271,7 +271,7 @@ export function composeEmail(o: { body: string; isHtml?: boolean; text?: string;
     let text = o.text?.trim() ? o.text : htmlToText(o.body);
     if (text.includes(UNSUBSCRIBE_TOKEN) && o.prefsUrl && !text.includes(PREFERENCES_TOKEN)) {
       const at = text.lastIndexOf('\n', text.indexOf(UNSUBSCRIBE_TOKEN)) + 1;
-      text = `${text.slice(0, at)}Einstellungen: ${PREFERENCES_TOKEN}\n${text.slice(at)}`;
+      text = `${text.slice(0, at)}Preferences: ${PREFERENCES_TOKEN}\n${text.slice(at)}`;
     }
     return { html, text: text.includes(UNSUBSCRIBE_TOKEN) ? swap(text) : text + legalText };
   }

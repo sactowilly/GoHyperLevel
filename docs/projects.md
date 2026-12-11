@@ -6,16 +6,16 @@ module, Todoist sync, mobile app, MCP) instead of living next to them: **every e
 and a task written by anything else (plain task list, workflows, Todoist, the Android app) shows up in the
 planner without any change.
 
-Menu: **Projektplanung** (`/app/pm`) and **Zeiterfassung** (`/app/time`), area "Aufgaben & Projekte" (`tasks`; `contacts` includes it, `tasks` alone – e.g. for an AI agent – shows tasks without the customer names on them).
-Billing endpoints need the area "Rechnungen & Produkte" (`payments`) as well. No settings or environment
+Menu: **Project planning** (`/app/pm`) and **Time tracking** (`/app/time`), area "Tasks & projects" (`tasks`; `contacts` includes it, `tasks` alone – e.g. for an AI agent – shows tasks without the customer names on them).
+Billing endpoints need the area "Invoices & products" (`payments`) as well. No settings or environment
 variables to set up; it uses the sub-account's invoice settings and member area.
 
 ## Projects and tasks
 
 - **Projects** belong to a sub-account and can be linked to a contact, a company or a deal (`pm_projects`). Every
-  sub-account has a default project **"Allgemein"** that takes all tasks without a project; the migration moved
+  sub-account has a default project **"General"** that takes all tasks without a project; the migration moved
   all tasks that existed before into it. It cannot be deleted or archived.
-- **Statuses** are per project (default: Offen, In Arbeit, In Prüfung, Erledigt) and each belongs to a category
+- **Statuses** are per project (default: Open, In progress, In review, Done) and each belongs to a category
   `todo`, `active` or `done`. "Done" is derived from the category, so the plain `done` flag of the old task list
   and the status never disagree – a trigger keeps legacy writers in step both ways.
 - **Sections** group tasks (phases), **custom fields** (text, number, date, select, checkbox, link) are per
@@ -32,7 +32,7 @@ variables to set up; it uses the sub-account's invoice settings and member area.
   date (fixed rhythm) or from completion; ends never, after n times or on a date. Finishing a task creates the next one.
 - **Dates** follow the app's convention: a date without a time is stored as `YYYY-MM-DDT00:00:00.000Z`; a time of
   day on a task is kept when only the day changes.
-- **Project templates**: *Kunden-Onboarding* (17 tasks incl. subtasks) and *Website-Projekt* (18 tasks, 12
+- **Project templates**: *Client onboarding* (17 tasks incl. subtasks) and *Website project* (18 tasks, 12
   dependencies, own statuses) are built in; any project can be saved as a template. Dates count from the start date
   you pick when you create the project; "duplicate project" copies structure, dependencies and sections.
 
@@ -48,8 +48,8 @@ All views read the same tasks, so a change shows everywhere. The address keeps t
 | Calendar | Month or week, tasks as bars from start to due date, drag to move, click a day to add, "no date" panel to drag onto a day |
 | Gantt | Bars with progress, **drag to move, drag the edges to resize, drag the end dot onto another task to link**, dependency arrows (click one to change type/lag or remove it), **critical path** in red with float, today line and weekends, zoom day/week/month, optional **baseline** (planned dates as a grey line below), conflicts marked, "automatically plan" (ASAP, with preview) |
 | Workload | Estimates spread over the working days of each task, per person, against a weekly capacity; logged time as a bar |
-| Meine Aufgaben | Everything assigned to you across all projects, grouped overdue / today / this week / later / no date, plus tasks you watch; start a timer from the row |
-| Saved views | Any view with its filters, grouping and sorting – personal, or shared with the team by the leadership |
+| My tasks | Everything assigned to you across all projects, grouped overdue / today / this week / later / no date, plus tasks you watch; start a timer from the row |
+| Saved views | Any view with its filters, grouping and sorting – personal, or shared with the team by agency admins |
 
 ## Time tracking
 
@@ -57,51 +57,51 @@ All views read the same tasks, so a change shows everywhere. The address keeps t
   moment. A global indicator in the top bar shows the running timer on every page, also when it runs in another
   sub-account. Timers left running are stopped after `max_timer_hours` (default 16) and the person is notified.
 - **Manual entries**: a duration on a day, or from–to times. Entries with clock times cannot overlap another entry of
-  the same person (switch off in the settings); one entry is at most 24 hours. Only the leadership books time for other people.
+  the same person (switch off in settings); one entry is at most 24 hours. Only agency admins can log time for other people.
 - **Timesheets**: a week per person as a table (tasks × days). With "approval required" a person submits the week, the
-  leadership approves or rejects it; submitted and approved weeks are locked, only approved time can be billed.
-  Submitting and deciding notify the people involved.
+  an agency admin approves or rejects it; submitted and approved weeks are locked, only approved time can be billed.
+  Submitting and making a decision notify the people involved.
 - **Billable flag and rates**: entries are billable by default (per project). The hourly rate is looked up as: the
   entry's own rate → the person on the project → the project → the person → the sub-account default.
-- **In Rechnung stellen** (area `payments`): turns the billable, finished, not yet invoiced entries of a project into
+- **Add to invoice** (area `payments`): turns the billable, finished, not yet invoiced entries of a project into
   an **invoice draft** with the invoices module – lines per task, person, project or entry, always split by rate,
   optionally rounded up to 5–60 minutes (the quantity in hours keeps four decimals, so 20 minutes bill as 0,3333 h), with the configured tax rate. Entries remember the rate and rounded time
   that went on the invoice and cannot be billed twice; **cancelling the invoice frees them again.**
 - **Reports**: hours by project, person, client (the project's customer), task, day or week, with the billable share
-  and a CSV export. Members only see their own time, the leadership everyone's.
+  and a CSV export. Members only see their own time; agency admins can see everyone's.
 
 ## Job costing and retainers
 
-What a project earns and costs, next to the hours. Menu **Rentabilität** (`/app/profit`, area "Rechnungen & Produkte") and
-the **Budget & Kosten** button in every project head. Nothing to set up; it reads the rates, time entries and invoices that
-are already there. Margins and internal cost rates are only shown to the Leitung (agency admins and members with the
+What a project earns and costs, next to the hours. Menu **Profitability** (`/app/profit`, area "Invoices & products") and
+the **Budget & costs** button in every project header. Nothing to set up; it reads the rates, time entries and invoices that
+are already there. Margins and internal cost rates are only shown to agency admins and members with the
 `settings` area).
 
 ### Budgets
 
 - A project gets an **hour budget** (all logged time of the project counts), a **money budget** (the billable value of the
   time: invoiced lines at their billed rate and rounded time, the rest at the current bill rate – optionally plus the
-  external costs) or both. Changing a budget needs the Leitung.
+  external costs) or both. Changing a budget needs the agency admin.
 - **Alert thresholds** in percent (default 80 % and 100 %, up to five). Each threshold **fires once**: a notification in the
-  bell, by web push and in the Android app's feed (to the people chosen in the budget, or the project owner and the
-  Leitung), an audit line `pm.budget.threshold` and the workflow trigger **`project.budget_threshold`** (filters: project,
+  notification center, by web push and in the Android app's feed (to the people chosen in the budget, or the project owner and
+  agency admins), an audit line `pm.budget.threshold` and the workflow trigger **`project.budget_threshold`** (filters: project,
   hours/money, threshold; it starts for the project's customer). A threshold is armed again only when the use falls below
   it (more budget, deleted time), so it can fire a second time when it is reached again.
 - Thresholds are checked right after time is logged and after every cost or budget change; a background check every
   10 minutes catches edits that send no event (deleted entries, changed rates).
-- The project head shows the use as bars with the numbers in text (*Im Rahmen*, *Schwelle erreicht*, *Überschritten*); the
+- The project head shows the use as bars with the numbers in text (*On track*, *Threshold reached*, *Exceeded*); the
   window shows a **burn-down** (remaining hours or euros per day, weekly beyond 120 days, with a straight plan line to the
   project's due date).
 
 ### Cost rates and external costs
 
 - **Internal cost rate** per person (what an hour costs you: salary, overhead) – separate from the bill rate – plus a
-  default for everyone without one. Only the Leitung sees and changes them. Time of people without any cost rate counts
+  default for everyone without one. Only agency admins see and change them. Time of people without any cost rate counts
   with 0 € and the report says so.
-- **External costs** per project (date, description, category, net amount). People with the area "Buchhaltung" can link a
-  **receipt of the bookkeeping** (Belege, [backoffice.md](backoffice.md#receipts-inbox-belege)) instead of typing it: the
+- **External costs** per project (date, description, category, net amount). People with the "Accounting" area can link a
+  **receipt** ([back-office.md](backoffice.md#receipts-inbox-belege)) instead of typing it: the
   description, date and net amount are taken from it, and a receipt hangs on one project at most. The receipt itself is
-  never changed. Members change or delete only their own costs, the Leitung all of them.
+  never changed. Members can change or delete only their own costs; agency admins can change or delete all of them.
 
 ### Profitability
 
@@ -109,24 +109,24 @@ Per project or per client (the project's customer, as in the hour reports), for 
 
 - **Revenue** = time on valid invoices (at the billed rate and rounded time) + the net amount of **closed retainer months** +
   billable time **not invoiced yet** (hours rounded like billing × the current rate). Time that a running retainer covers is
-  shown as hours ("im laufenden Retainer") and counts once its month is closed. Cancelled invoices do not count.
+  shown as hours ("in the active retainer") and counts once its month is closed. Cancelled invoices do not count.
 - **Cost** = logged hours × internal cost rate + external costs.
 - **Margin** in euros and in percent of the revenue, totals, a hint where cost rates are missing, and a **CSV export**
-  (`/api/pm/billing/profitability/export.csv`, German number format, logged in the audit log like every export).
+  (`/api/pm/billing/profitability/export.csv`, English number format, logged in the audit log like every export).
 - A **Budgets** tab lists every budgeted project with its traffic light.
 
 ### Retainers
 
 A retainer is a **monthly hour contingent at a fixed price** for a client – for one project, or for all projects of that
-client (Rentabilität → Retainer):
+client (Profitability → Retainer):
 
 - **Contingent** (hours per month), **price per month**, **overage rate** (empty = overage is not charged), **carry-over**:
   unused hours lapse, are carried over **up to N hours**, or carried over completely; first and optional last month.
-- **Closing a month** (button, or automatically on the first background run after the month when *automatisch
-  abschließen* is on): billable, finished time of the month in the retainer's projects that is not on another invoice yet
+- **Closing a month** (button, or automatically on the first background run after the month when *close automatically*
+  is on): billable, finished time of the month in the retainer's projects that is not on another invoice yet
   (rounded like billing) is counted against contingent + carry-over. The result is an **invoice draft** with the invoices
   module: the fee and – if hours went over and there is a rate – an overage line in hours. The remaining hours are carried
-  into the next month by the rule. The month's time entries then point at that invoice, so "In Rechnung stellen" cannot bill
+  into the next month by the rule. The month's time entries then point at that invoice, so "Add to invoice" cannot bill
   them again; **cancelling the invoice frees them and re-opens the month**.
 - Months are closed **in order** and only once they are over. With "approval required" the close refuses while time of the
   month is not approved (or takes it along when asked to).
@@ -134,7 +134,7 @@ client (Rentabilität → Retainer):
 
 ### Routes
 
-All under `/api/pm/billing/` (area `payments`; L = Leitung only):
+All under `/api/pm/billing/` (area `payments`; L = agency admin only):
 
 | | |
 | --- | --- |
@@ -147,7 +147,7 @@ Events: `project.budget_threshold` (workflow trigger), `retainer.closed`.
 
 ## Automations
 
-Per project (or for all projects), under *Einstellungen → Automationen*:
+Per project (or for all projects), under *Settings → Automations*:
 
 - **When**: status changed, task completed, task overdue, task created, task assigned – optionally only for a status,
   category, tag, minimum priority, assignee or words in the title.
@@ -161,7 +161,7 @@ Per project (or for all projects), under *Einstellungen → Automationen*:
 
 ## Customer portal
 
-A project with *Im Kundenportal freigeben* appears in the member area under **Meine Projekte** (`/portal/<name>/projects`)
+A project with *Show in customer portal* enabled appears in the member area under **My projects** (`/portal/<name>/projects`)
 for the linked customer – the contact itself, contacts of a linked company, or the contact of a linked deal. It is
 read-only: progress, milestones and a board of the tasks. Tasks marked *Nur intern* (and everything below them),
 comments, time entries, estimates and rates are never shown. Archived and unshared projects are not found (404).
@@ -175,8 +175,8 @@ module's own assignment push) and to the Android app's feed. Nobody is notified 
 ## Permissions, isolation, audit
 
 - Every route needs the area `contacts`; `/api/pm/billing/*` needs `payments` (budgets, costs, retainers and the
-  profitability report included; cost rates, margins and budget/retainer changes only for the Leitung). Billing settings (default rate, rounding,
-  tax) can only be changed by someone who has the `payments` area. "Leitung" = agency admins and members with the
+  profitability report included; cost rates, margins and budget/retainer changes only for the agency admin). Billing settings (default rate, rounding,
+  tax) can only be changed by someone who has the `payments` area. "agency admin" = agency admins and members with the
   `settings` area: they change settings, rates, approve timesheets and see everyone's time.
 - Everything is scoped to the sub-account (`location_id`): ids from another sub-account answer 404/400, and the
   tenant-isolation test suite attacks every route with seeded planner data. Every write is in the audit log.
@@ -210,7 +210,7 @@ values, checklists, recurrence …). Code: `server/modules/pm*.ts`, `server/serv
 rules and recurrence are pure modules the web app shares), UI `web/src/pages/Pm*.tsx`. Job costing: `modules/pm-costing.ts`
 (budgets, costs, profitability) and `modules/pm-retainers.ts` with the logic in `services/pm-costing.ts`,
 `services/pm-retainers.ts` and the pure maths in `services/pm-costing-model.ts` (thresholds, retainer month, margin,
-burn-down); UI `PmProfit.tsx` (Rentabilität), `PmBudget.tsx` (project head), tests `tests/pm-costing.test.ts`. Hooks:
+burn-down); UI `PmProfit.tsx` (Profitability), `PmBudget.tsx` (project head), tests `tests/pm-costing.test.ts`. Hooks:
 `app.services.pmCosting.checkBudget/checkAll`, `app.services.pmRetainers.autoClose`. The routes under `/api/pm/`
 (projects, tasks, comments, attachments, dependencies, `gantt`, `workload`, `my-tasks`, `views`, `automations`,
 `templates`, `timer`, `time`, `timesheet`, `billing`) are listed in `server/modules/pm.ts` and `pm-time.ts`; list

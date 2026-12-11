@@ -35,7 +35,7 @@ describe('deal, task, appointment', () => {
     expect(o).toMatchObject({ value: 2250, name: 'Relaunch 2026', status: 'won', stage_id: pipe.stages[1].id });
     const follow = t.app.db.get(`SELECT * FROM opportunities WHERE contact_id = ? AND name = 'Folgeauftrag'`, c.id)!;
     expect(follow.value).toBe(250);
-    expect(results(readRun(t, wf.id).log).at(-1)).toMatch(/Kein Deal gefunden/);
+    expect(results(readRun(t, wf.id).log).at(-1)).toMatch(/No deal found/i);
   });
 
   it('completes, reopens and updates tasks and announces completed ones', async () => {
@@ -51,7 +51,7 @@ describe('deal, task, appointment', () => {
     const tasks = t.app.db.all('SELECT title, done FROM tasks WHERE contact_id = ? ORDER BY created_at', c.id);
     expect(tasks.map((x: any) => [x.title, x.done])).toEqual([['Angebot nachfassen', 0], ['Neu: Tom', 0]]);
     expect(done).toHaveLength(1);
-    expect(results(readRun(t, wf.id).log)[2]).toBe('Keine passende Aufgabe');
+    expect(results(readRun(t, wf.id).log)[2]).toBe('No matching task');
   });
 
   it('books, reschedules and cancels appointments', async () => {
@@ -63,8 +63,8 @@ describe('deal, task, appointment', () => {
       name: 'termin',
       trigger: { type: 'manual', config: {} },
       steps: [
-        { type: 'create_appointment', calendar_id: cal.id, when: 'at', date: '2026-12-01 14:00', notes: 'Von Workflow' },
-        { type: 'update_appointment', which: 'next', action: 'reschedule', new_when: 'at', new_date: '2026-12-02 10:30' },
+        { type: 'create_appointment', calendar_id: cal.id, when: 'at', date: '2026-12-09 14:00', notes: 'Created by workflow' },
+        { type: 'update_appointment', which: 'next', action: 'reschedule', new_when: 'at', new_date: '2026-12-10 10:30' },
         { type: 'update_appointment', which: 'id', appointment_id: '{{var.appointment_id}}', action: 'confirmed' },
         { type: 'update_appointment', which: 'next', action: 'cancelled' },
         { type: 'update_appointment', which: 'next', action: 'cancelled' },
@@ -75,13 +75,13 @@ describe('deal, task, appointment', () => {
     await t.app.events.flush();
     const a = t.app.db.get('SELECT * FROM appointments WHERE contact_id = ?', c.id)!;
     expect(a.status).toBe('cancelled');
-    expect(a.start_at).toBe('2026-12-02T09:30:00.000Z'); // 10:30 Berlin (CET)
-    expect(a.notes).toBe('Von Workflow');
+    expect(a.start_at).toBe('2026-12-10T09:30:00.000Z'); // 10:30 Berlin (CET)
+    expect(a.notes).toBe('Created by workflow');
     expect(a.source).toBe('Workflow');
     expect(status).toContain('cancelled');
     const log = results(readRun(t, wf.id).log);
-    expect(log[0]).toContain('Termin gebucht: 2026-12-01T13:00:00.000Z');
-    expect(log[4]).toBe('Kein passender Termin');
+    expect(log[0]).toContain('Appointment booked: 2026-12-09T13:00:00.000Z');
+    expect(log[4]).toBe('No matching appointment found');
   });
 });
 
@@ -92,14 +92,14 @@ describe('DND per channel and tags with conditions', () => {
     await t.api.patch(`/api/workflows/${wf.id}`, { status: 'active' });
     await t.api.post(`/api/workflows/${wf.id}/enroll`, { contact_ids: [c.id] });
     const log = results(readRun(t, wf.id).log);
-    expect(log[1]).toContain('„Nicht stören“ für SMS aktiv');
+    expect(log[1]).toContain('Contact has Do not disturb enabled for SMS');
     expect(['sent', 'logged']).toContain(log[2]);
     expect(['sent', 'logged']).toContain(log[4]);
     // all channels
     const all = await runWorkflow(t, [{ type: 'update_dnd', value: 'on', channels: ['all'] }, { type: 'send_email', subject: 'x', body: 'y' }], { contact: { email: 'dnd-all@example.com' } });
     expect(contactOf(t, all.contact.id).dnd).toBe(1);
-    expect(results(all.log)[1]).toContain('Nicht stören');
-    expect(results((await runWorkflow(t, [{ type: 'update_dnd', channels: ['pigeon'] }])).log)[0]).toMatch(/Kein gültiger Kanal/);
+    expect(results(all.log)[1]).toContain('The contact has “Do not disturb” on');
+    expect(results((await runWorkflow(t, [{ type: 'update_dnd', channels: ['pigeon'] }])).log)[0]).toMatch(/No valid channel selected/);
   });
 
   it('tags depending on a condition or expression', async () => {
@@ -146,7 +146,7 @@ describe('assigning users (round robin with weights)', () => {
     const wf2 = (await t.api.post('/api/workflows', { name: 'rr2', trigger: { type: 'manual', config: {} }, steps: [{ type: 'assign_user', target: 'both', skip_if_assigned: true }] })).data;
     await t.api.patch(`/api/workflows/${wf2.id}`, { status: 'active' });
     await t.api.post(`/api/workflows/${wf2.id}/enroll`, { contact_ids: [c.id] });
-    expect(results(readRun(t, wf2.id).log)[0]).toContain('Schon zugewiesen');
+    expect(results(readRun(t, wf2.id).log)[0]).toContain('Already assigned; no changes made');
     expect(contactOf(t, c.id).assigned_to).toBe(m2.id);
     expect(readRun(t, wf.id, (t.app.db.get('SELECT id FROM contacts WHERE email = ?', 'rr0@example.com')!).id).vars.assigned_user).toMatchObject({ id: expect.any(String), name: expect.any(String) });
   });
@@ -166,7 +166,7 @@ describe('stop everything, notify', () => {
     const own = readRun(t, stop.id);
     expect(own.run.status).toBe('completed');
     expect(own.vars.after).toBe('ja');
-    expect(results(own.log)[0]).toBe('1 Durchlauf gestoppt');
+    expect(results(own.log)[0]).toBe('1 workflow run stopped');
   });
 
   it('notifies users through app, push, e-mail and SMS', async () => {
@@ -188,7 +188,7 @@ describe('stop everything, notify', () => {
     );
     t.app.services.pushNotify = old.push;
     t.app.services.mobileFeed = old.feed;
-    expect(results(r.log)[0]).toBe('Gemeldet über App (1), Push (1), E-Mail (1), SMS (2)');
+    expect(results(r.log)[0]).toBe('Notified via App (1), Push (1), E-Mail (1), SMS (2)');
     expect(feed[0]).toMatchObject({ userId: m.id, title: 'Neuer Lead: Lena Neu', link: `/app/contacts/${r.contact.id}` });
     expect(pushes[0]).toMatchObject({ userIds: [m.id], title: 'Neuer Lead: Lena Neu' });
     expect(mails.find((x) => x.to === 'notify-m@example.com')?.subject).toBe('Neuer Lead: Lena Neu');
@@ -205,7 +205,7 @@ describe('stop everything, notify', () => {
 describe('invoices, payment links, contracts', () => {
   it('creates an invoice with items and sends it', async () => {
     const r = await runWorkflow(t, [{ type: 'invoice_create', kind: 'invoice', title: 'Beratung {{contact.last_name}}', rows: [{ name: 'Erstberatung', qty: 2, price: '149,50', tax: '19' }, { name: 'Anfahrt', qty: 1, price: '30' }], due_days: 7, send: true, channel: 'email' }], { contact: { last_name: 'Berg', email: 'berg-inv@example.com' } });
-    expect(results(r.log)[0]).toMatch(/^Rechnung .+ erstellt und gesendet$/);
+    expect(results(r.log)[0]).toMatch(/^Invoice .+ created and sent$/);
     const inv = t.app.db.get('SELECT * FROM invoices WHERE id = ?', r.vars.invoice_id)!;
     expect(inv).toMatchObject({ title: 'Beratung Berg', status: 'sent', contact_id: r.contact.id });
     const items = JSON.parse(inv.items);
@@ -213,7 +213,7 @@ describe('invoices, payment links, contracts', () => {
     expect(r.vars.invoice_url).toBe(`http://localhost/i/${inv.public_token}`);
     expect(r.vars.invoice_number).toBe(inv.number);
     const bad = await runWorkflow(t, [{ type: 'invoice_create', rows: [] }]);
-    expect(results(bad.log)[0]).toMatch(/Mindestens eine Position/);
+    expect(results(bad.log)[0]).toMatch(/Give at least one line item/);
   });
 
   it('makes an estimate without sending, and a payment link by amount or product', async () => {
@@ -225,9 +225,9 @@ describe('invoices, payment links, contracts', () => {
     expect(inv.total_cents).toBe(11900);
     expect(inv.status).toBe('sent');
     expect(r.vars.payment_url).toBe(`http://localhost/buy/${prod.id}`); // the last successful one
-    expect(results(r.log)[2]).toMatch(/größer als 0/);
+    expect(results(r.log)[2]).toMatch(/greater than 0/);
     const sent = await runWorkflow(t, [{ type: 'payment_link', mode: 'amount', title: 'Rest', amount: '50', send: true, message: 'Bitte zahlen: {{var.payment_url}}' }], { contact: { email: 'pay-link@example.com' } });
-    expect(results(sent.log)[0]).toBe('Zahlungslink erstellt und gesendet');
+    expect(results(sent.log)[0]).toBe('Payment link created and sent');
     expect(t.app.db.get(`SELECT body FROM messages WHERE contact_id = ? AND source = 'Zahlungslink'`, sent.contact.id)!.body).toContain('http://localhost/i/');
   });
 
@@ -238,7 +238,7 @@ describe('invoices, payment links, contracts', () => {
     expect(c).toMatchObject({ kind: 'contract', status: 'sent', contact_id: r.contact.id, title: 'Dienstleistungsvertrag' });
     expect(c.content).toContain('Zwischen Testfirma und Karl Kunde (Kunde AG).');
     expect(r.vars.contract_url).toBe(`http://localhost/s/${c.public_token}`);
-    expect(results(r.log)[1]).toMatch(/Vertragsvorlage nicht gefunden/);
+    expect(results(r.log)[1]).toMatch(/Contract template not found/i);
     const draft = await runWorkflow(t, [{ type: 'contract_send', template_id: tpl.id, send: false }]);
     expect(t.app.db.get('SELECT status FROM contracts WHERE id = ?', draft.vars.contract_id)!.status).toBe('draft');
   });
@@ -251,8 +251,8 @@ describe('community and social', () => {
     t.app.events.on('community.member_joined', (e) => void joined.push(e.data.contactId));
     const r = await runWorkflow(t, [{ type: 'community_join', group_id: g.id }, { type: 'community_join', group_id: g.id }, { type: 'community_leave', group_id: g.id }, { type: 'community_leave', group_id: g.id }, { type: 'community_join', group_id: 'nope' }]);
     await t.app.events.flush();
-    expect(results(r.log).slice(0, 4)).toEqual(['Aufgenommen in „Mastermind“', 'Schon Mitglied in „Mastermind“', 'Entfernt aus „Mastermind“', 'Nicht Mitglied in „Mastermind“']);
-    expect(results(r.log)[4]).toMatch(/nicht gefunden/);
+    expect(results(r.log).slice(0, 4)).toEqual(['Added to “Mastermind”', 'Already a member of “Mastermind”', 'Removed from “Mastermind”', 'Not a member of “Mastermind”']);
+    expect(results(r.log)[4]).toMatch(/not found/i);
     expect(joined).toEqual([r.contact.id]);
   });
 
@@ -265,6 +265,6 @@ describe('community and social', () => {
     delete t.app.services.aiRun;
     expect(posts[0]).toMatchObject({ type: 'draft', content: 'Danke für die Bewertung! (workflow)', integrationIds: ['ch1'] });
     expect(posts[1].content).toBe('Hallo Erika');
-    expect(results(r.log)[2]).toMatch(/Kein Text/);
+    expect(results(r.log)[2]).toMatch(/No text/i);
   });
 });

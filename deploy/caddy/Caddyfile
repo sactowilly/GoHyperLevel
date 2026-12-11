@@ -13,7 +13,7 @@
 	reverse_proxy gohigh:4700
 }
 
-# Every other host name: a custom domain entered in HyperLevel (Funnel → Einstellungen & Domain).
+# Every other host name: a custom domain configured in HyperLevel (Funnel → Settings & domain).
 https:// {
 	tls {
 		on_demand

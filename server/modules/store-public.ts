@@ -11,7 +11,7 @@ import { MIN_CENTS, checkoutSession, getSession, lapseSession, readyProviders, r
 import { imgTag, miniMarkdown, siteBlocks, wrap, type BlockEnv } from '../services/site-blocks.js';
 import { resolveHref } from '../services/site-url.js';
 import { catalog, quoteProduct, settingsOf, storeByKey, storeKey, type CatalogProduct } from '../services/store-catalog.js';
-import { COUNTRY_NAMES, EU, buildQuote, grossUnit, taxModeFor, type StoreSettings } from '../services/store-model.js';
+import { EU, buildQuote, grossUnit, taxModeFor, type StoreSettings } from '../services/store-model.js';
 import { invoiceSettings } from './payments.js';
 import { cleanLaw } from './checkout-law.js';
 
@@ -42,7 +42,7 @@ export const storePublicModule: Module = {
     const money = (c: number, cur: string) => centsToMoney(c, cur);
     const open = (key: string) => {
       const s = storeByKey(app, key);
-      if (!s) throw notFound('Diesen Shop gibt es nicht (mehr)');
+      if (!s) throw notFound("This shop no longer exists");
       return s;
     };
     const smallBusiness = (loc: string) => invoiceSettings(app, loc).tax_mode === 'small_business';
@@ -94,18 +94,18 @@ export const storePublicModule: Module = {
     function giftPreview(loc: string, code: string, total: number, currency: string): { gift_cents: number; gift_error: string } {
       if (!code) return { gift_cents: 0, gift_error: '' };
       const c = app.services.giftCards?.check(loc, code, currency);
-      if (!c || c.available_cents <= 0) return { gift_cents: 0, gift_error: 'Dieser Gutschein ist ungültig, abgelaufen oder aufgebraucht' };
+ if (!c || c.available_cents <= 0) return { gift_cents: 0, gift_error: 'This gift card is invalid, expired, or has no balance left' };
       let gift = Math.min(c.available_cents, total);
       const rest = total - gift;
       if (rest > 0 && rest < MIN_CENTS) gift = Math.max(0, total - MIN_CENTS);
-      return { gift_cents: gift, gift_error: gift > 0 ? '' : 'Der Gutschein lässt sich für diesen kleinen Betrag nicht einlösen' };
+      return { gift_cents: gift, gift_error: gift > 0 ? '' : "The gift card cannot be used for this small amount" };
     }
     const providersOf = (loc: string) => readyProviders(app, loc).map((p) => ({ id: p.id, label: p.label, methods: p.methods(app, loc) }));
 
     // --- cart (server session; the browser keeps it in localStorage too) ---------------------------------------------------------
     router.post('/api/public/store/:key/cart', 'public', (ctx) => {
       const { locationId: loc, settings } = open(ctx.params.key);
-      if (throttled(`cart:${ctx.ip}`, 600)) throw new HttpError(429, 'Zu viele Anfragen – bitte kurz warten');
+ if (throttled(`cart:${ctx.ip}`, 600)) throw new HttpError(429, 'Too many requests. Please wait a moment.');
       const b = ctx.body ?? {};
       const products = catalog(app, loc, { publishedOnly: true });
       const tok = typeof b.token === 'string' && /^[A-Za-z0-9_-]{16,40}$/.test(b.token) ? b.token : '';
@@ -114,7 +114,7 @@ export const storePublicModule: Module = {
       const raw = Array.isArray(b.items) && (b.items.length || !cart) ? b.items : (cart?.items ?? []);
       const { items, removed } = cleanItems(products, raw);
       const email = b.email !== undefined ? normalizeEmail(b.email) : (cart?.email ?? '');
-      if (email && !EMAIL.test(email)) throw bad('Bitte eine gültige E-Mail-Adresse eingeben');
+      if (email && !EMAIL.test(email)) throw bad("Please enter a valid email address");
       if (!cart && items.length) {
         cart = { id: token(18), location_id: loc, items, email, country: '', status: 'open', created_at: now(), updated_at: now() };
         db.insert('store_carts', cart);
@@ -131,7 +131,7 @@ export const storePublicModule: Module = {
       const b = ctx.body ?? {};
       const products = catalog(app, loc, { publishedOnly: true });
       const { items } = cleanItems(products, b.items);
-      if (!items.length) throw bad('Der Warenkorb ist leer');
+      if (!items.length) throw bad("The basket is empty");
       const { quote, vat } = quoteOf(loc, settings, products, items, { country: b.country, shipping_id: b.shipping_id, vat_id: b.company ? b.vat_id : '' });
       const gift = giftPreview(loc, String(b.gift_code ?? '').slice(0, 40), quote.total_cents, settings.currency);
       return { ...quote, items: undefined, ...gift, due_cents: quote.total_cents - gift.gift_cents, vat_id: vat, providers: providersOf(loc), currency: settings.currency };
@@ -140,34 +140,34 @@ export const storePublicModule: Module = {
     // --- checkout: the order, then the payment ------------------------------------------------------------------------------------
     router.post('/api/public/store/:key/checkout', 'public', async (ctx) => {
       const { locationId: loc, settings } = open(ctx.params.key);
-      if (throttled(`checkout:${ctx.ip}`, 30)) throw new HttpError(429, 'Zu viele Bestellversuche – bitte in einer Stunde noch einmal');
+      if (throttled(`checkout:${ctx.ip}`, 30)) throw new HttpError(429, "Too many order attempts; please try again in an hour");
       const b = ctx.body ?? {};
       const products = catalog(app, loc, { publishedOnly: true });
       const { items } = cleanItems(products, b.items);
-      if (!items.length) throw bad('Der Warenkorb ist leer');
+      if (!items.length) throw bad("The basket is empty");
       const email = normalizeEmail(b.email);
-      if (!EMAIL.test(email)) throw bad('Bitte eine gültige E-Mail-Adresse eingeben');
-      const first = str(b.first_name, 'Vorname', { required: true, max: 80 });
-      const last = str(b.last_name, 'Nachname', { required: true, max: 80 });
+      if (!EMAIL.test(email)) throw bad("Please enter a valid email address");
+      const first = str(b.first_name, "First name", { required: true, max: 80 });
+      const last = str(b.last_name, "Last name", { required: true, max: 80 });
       const country = String(b.country ?? '').toUpperCase().slice(0, 2);
-      if (!settings.countries.includes(country)) throw bad('In dieses Land liefern wir leider nicht');
-      const company = str(b.company, 'Firma', { max: 120 });
+      if (!settings.countries.includes(country)) throw bad("Sorry, we do not deliver to this country");
+      const company = str(b.company, "Company", { max: 120 });
       const { quote, vat } = quoteOf(loc, settings, products, items, { country, shipping_id: b.shipping_id, vat_id: company ? b.vat_id : '' });
       if (quote.problems.length) throw bad(quote.problems[0]);
-      const address = { company, street: str(b.street, 'Straße', { required: quote.needs_shipping, max: 150 }), postal_code: str(b.postal_code, 'PLZ', { required: quote.needs_shipping, max: 12 }), city: str(b.city, 'Ort', { required: quote.needs_shipping, max: 80 }), country };
+      const address = { company, street: str(b.street, "Street", { required: quote.needs_shipping, max: 150 }), postal_code: str(b.postal_code, "Postcode", { required: quote.needs_shipping, max: 12 }), city: str(b.city, 'City', { required: quote.needs_shipping, max: 80 }), country };
       const l = law(loc);
-      if (l.terms_url && settings.terms_required && b.accept_terms !== true) throw bad('Bitte die AGB akzeptieren');
+      if (l.terms_url && settings.terms_required && b.accept_terms !== true) throw bad("Please accept the terms");
       const giftCode = String(b.gift_code ?? '').slice(0, 40);
       const gift = giftPreview(loc, giftCode, quote.total_cents, settings.currency);
       if (giftCode && gift.gift_error) throw bad(gift.gift_error);
       const due = quote.total_cents - gift.gift_cents;
       const providerId = String(b.provider ?? '');
-      if (due > 0 && !readyProviders(app, loc).some((p) => p.id === providerId)) throw bad('Bitte eine Zahlungsart wählen');
-      if (due > 0 && due < MIN_CENTS) throw bad('Der Betrag ist zu klein für eine Online-Zahlung');
+      if (due > 0 && !readyProviders(app, loc).some((p) => p.id === providerId)) throw bad("Please choose a payment method");
+      if (due > 0 && due < MIN_CENTS) throw bad("The amount is too small for an online payment");
       const recipientEmail = normalizeEmail(b.gift_recipient_email);
-      if (recipientEmail && !EMAIL.test(recipientEmail)) throw bad('Die E-Mail für den Gutschein ist ungültig');
+      if (recipientEmail && !EMAIL.test(recipientEmail)) throw bad("The email for the gift card is invalid");
       const name = `${first} ${last}`;
-      const phone = str(b.phone, 'Telefon', { max: 40 });
+      const phone = str(b.phone, "Phone", { max: 40 });
       const contact = upsertContact(app, loc, { email, first_name: first, last_name: last, phone: phone || undefined, company: company || undefined, address: address.street || undefined, postal_code: address.postal_code || undefined, city: address.city || undefined, country }, { source: 'Online-Shop', publicInput: true }).contact;
       const cartId = typeof b.token === 'string' && db.get('SELECT 1 AS x FROM store_carts WHERE id = ? AND location_id = ?', b.token, loc) ? b.token : null;
       if (cartId) db.run('UPDATE store_carts SET email = ?, contact_id = ?, updated_at = ? WHERE id = ?', email, contact.id, now(), cartId);
@@ -201,10 +201,10 @@ export const storePublicModule: Module = {
           status: 'pending',
           fulfilment: 'unfulfilled',
           cart_id: cartId,
-          note: str(b.note, 'Anmerkung', { max: 1000 }),
+          note: str(b.note, "Remark", { max: 1000 }),
           meta: {
             ...(vat ? { vat_id: vat } : {}),
-            ...(recipientEmail || b.gift_message ? { gift_recipient: { name: str(b.gift_recipient_name, 'Empfänger', { max: 120 }), email: recipientEmail, message: str(b.gift_message, 'Nachricht', { max: 500 }) } } : {}),
+            ...(recipientEmail || b.gift_message ? { gift_recipient: { name: str(b.gift_recipient_name, 'Recipient', { max: 120 }), email: recipientEmail, message: str(b.gift_message, "Message", { max: 500 }) } } : {}),
             ...(l.terms_url && b.accept_terms === true ? { terms_url: l.terms_url, terms_accepted_at: now() } : {}),
             button_text: l.button_text,
           },
@@ -218,11 +218,11 @@ export const storePublicModule: Module = {
           refId: orderId,
           amountCents: quote.total_cents,
           currency: settings.currency,
-          description: `Bestellung ${number} – ${app.location(loc)?.name ?? ''}`.slice(0, 120),
+          description: `Order ${number} – ${app.location(loc)?.name ?? ''}`.slice(0, 120),
           email,
           name,
           address: { name, street: address.street, postal_code: address.postal_code, city: address.city, country },
-          lines: [...quote.lines.map((x) => ({ name: x.variant ? `${x.name} (${x.variant})` : x.name, qty: x.qty, unit_cents: x.unit_cents, tax_rate: quote.mode === 'standard' && x.kind !== 'gift_card' ? (products.find((p) => p.id === x.product_id)?.tax_rate ?? 0) : 0, sku: x.sku })), ...(shippingCents ? [{ name: `Versand: ${quote.shipping!.name}`, qty: 1, unit_cents: shippingCents, tax_rate: quote.mode === 'standard' ? (quote.items.find((i) => i.name.startsWith('Versand'))?.tax_rate ?? 0) : 0 }] : [])],
+          lines: [...quote.lines.map((x) => ({ name: x.variant ? `${x.name} (${x.variant})` : x.name, qty: x.qty, unit_cents: x.unit_cents, tax_rate: quote.mode === 'standard' && x.kind !== 'gift_card' ? (products.find((p) => p.id === x.product_id)?.tax_rate ?? 0) : 0, sku: x.sku })), ...(shippingCents ? [{ name: `Shipping: ${quote.shipping!.name}`, qty: 1, unit_cents: shippingCents, tax_rate: quote.mode === 'standard' ? (quote.items.find((i) => i.name.startsWith('Shipping'))?.tax_rate ?? 0) : 0 }] : [])],
           returnUrl: `${base}/order/${orderToken}`,
           cancelUrl: `${base}/checkout`,
           giftCode: giftCode || undefined,
@@ -256,7 +256,7 @@ export const storePublicModule: Module = {
 
     router.get('/store/:key/checkout', 'public', (ctx) => {
       const found = storeByKey(app, ctx.params.key);
-      if (!found) return html(publicPage({ title: 'Nicht gefunden', body: '<div class="wrap"><div class="card"><h1>Nicht gefunden</h1><p class="muted">Diesen Shop gibt es nicht (mehr).</p></div></div>' }), 404);
+      if (!found) return html(publicPage({ title: "Not found", body: '<div class="wrap"><div class="card"><h1>Not found</h1><p class="muted">This store could not be found.</p></div></div>' }), 404);
       const { locationId: loc, settings } = found;
       const location = app.location(loc)!;
       const l = law(loc);
@@ -264,7 +264,7 @@ export const storePublicModule: Module = {
       const data = {
         key: storeKey(app, loc),
         currency: settings.currency,
-        countries: settings.countries.map((c) => [c, COUNTRY_NAMES[c] ?? c]),
+        countries: settings.countries.map((c) => [c, new Intl.DisplayNames(['en'], { type: 'region' }).of(c) ?? c]),
         terms_url: settings.terms_required ? l.terms_url : '',
         withdrawal_url: l.withdrawal_url,
         button: l.button_text.charAt(0).toUpperCase() + l.button_text.slice(1),
@@ -274,34 +274,34 @@ export const storePublicModule: Module = {
         eu: EU,
       };
       const body = `<div class="wrap" style="max-width:1000px">
-<div class="ck-head">${location.logo_url ? `<img src="${escapeHtml(location.logo_url)}" alt="">` : ''}<h1 style="margin:0">${escapeHtml(settings.name || location.name)} · Kasse</h1></div>
+<div class="ck-head">${location.logo_url ? `<img src="${escapeHtml(location.logo_url)}" alt="">` : ''}<h1 style="margin:0">${escapeHtml(settings.name || location.name)} · Checkout</h1></div>
 <div class="ck">
-<section class="card" aria-labelledby="h-cart"><h2 id="h-cart">Warenkorb</h2><div id="lines" aria-live="polite"></div><p id="empty" class="muted" hidden>Dein Warenkorb ist leer.</p><p><a id="back" href="#" class="muted">← Weiter einkaufen</a></p>
+<section class="card" aria-labelledby="h-cart"><h2 id="h-cart">Your cart</h2><div id="lines" aria-live="polite"></div><p id="empty" class="muted" hidden>Your cart is empty.</p><p><a id="back" href="#" class="muted">← Continue shopping</a></p>
 <table class="ck-sum" id="sum" aria-live="polite"></table></section>
 <form class="card" id="f" novalidate>
-<h2>Deine Angaben</h2>
-<label for="email">E-Mail *</label><input id="email" name="email" type="email" autocomplete="email" required>
-<div class="grid2"><div><label for="first_name">Vorname *</label><input id="first_name" autocomplete="given-name" required></div><div><label for="last_name">Nachname *</label><input id="last_name" autocomplete="family-name" required></div></div>
-<label for="company">Firma (optional)</label><input id="company" autocomplete="organization">
-<div id="vat-row" hidden><label for="vat_id">USt-IdNr. (Unternehmen in einem anderen EU-Land)</label><input id="vat_id" autocomplete="off" placeholder="z. B. ATU12345678"></div>
-<div id="addr"><label for="street">Straße und Hausnummer *</label><input id="street" autocomplete="street-address">
-<div class="grid2"><div><label for="postal_code">PLZ *</label><input id="postal_code" autocomplete="postal-code"></div><div><label for="city">Ort *</label><input id="city" autocomplete="address-level2"></div></div></div>
-<label for="country">Land *</label><select id="country" autocomplete="country"></select>
-<label for="phone">Telefon (optional)</label><input id="phone" type="tel" autocomplete="tel">
-<div id="giftfor" hidden><h2>Gutschein verschenken (optional)</h2><p class="muted" style="margin:0">Ohne Angabe schicken wir den Gutschein an dich.</p>
-<div class="grid2"><div><label for="gr_name">Name</label><input id="gr_name"></div><div><label for="gr_email">E-Mail</label><input id="gr_email" type="email"></div></div><label for="gr_msg">Nachricht</label><input id="gr_msg" maxlength="300"></div>
-<div id="ship-box"><h2>Versand</h2><div id="ship" role="radiogroup" aria-label="Versandart"></div></div>
-<div id="gift-box"><h2>Gutschein</h2><div class="row"><input id="gift" placeholder="Gutscheincode" autocomplete="off" aria-label="Gutscheincode"><button type="button" class="btn secondary" id="gift-btn" style="flex:0 0 auto">Einlösen</button></div><p id="gift-msg" class="muted" style="margin:6px 0 0"></p></div>
-<div id="pay-box"><h2>Zahlung</h2><div id="pay" role="radiogroup" aria-label="Zahlungsart"></div></div>
-<label for="note">Anmerkung zur Bestellung (optional)</label><input id="note" maxlength="500">
+<h2>Your details</h2>
+<label for="email">Email *</label><input id="email" name="email" type="email" autocomplete="email" required>
+<div class="grid2"><div><label for="first_name">First name *</label><input id="first_name" autocomplete="given-name" required></div><div><label for="last_name">Last name *</label><input id="last_name" autocomplete="family-name" required></div></div>
+<label for="company">Company (optional)</label><input id="company" autocomplete="organization">
+<div id="vat-row" hidden><label for="vat_id">VAT ID (business in another EU country)</label><input id="vat_id" autocomplete="off" placeholder="e.g. ATU12345678"></div>
+<div id="addr"><label for="street">Street address *</label><input id="street" autocomplete="street-address">
+<div class="grid2"><div><label for="postal_code">Postal code *</label><input id="postal_code" autocomplete="postal-code"></div><div><label for="city">City *</label><input id="city" autocomplete="address-level2"></div></div></div>
+<label for="country">Country *</label><select id="country" autocomplete="country"></select>
+<label for="phone">Phone (optional)</label><input id="phone" type="tel" autocomplete="tel">
+<div id="giftfor" hidden><h2>Send this gift card to someone (optional)</h2><p class="muted" style="margin:0">If you leave this blank, we will send the gift card to you.</p>
+<div class="grid2"><div><label for="gr_name">Recipient name</label><input id="gr_name"></div><div><label for="gr_email">Recipient email</label><input id="gr_email" type="email"></div></div><label for="gr_msg">Message</label><input id="gr_msg" maxlength="300"></div>
+<div id="ship-box"><h2>Shipping</h2><div id="ship" role="radiogroup" aria-label="Shipping method"></div></div>
+<div id="gift-box"><h2>Gift card</h2><div class="row"><input id="gift" placeholder="Gift card code" autocomplete="off" aria-label="Gift card code"><button type="button" class="btn secondary" id="gift-btn" style="flex:0 0 auto">Apply</button></div><p id="gift-msg" class="muted" style="margin:6px 0 0"></p></div>
+<div id="pay-box"><h2>Payment</h2><div id="pay" role="radiogroup" aria-label="Payment method"></div></div>
+<label for="note">Order note (optional)</label><input id="note" maxlength="500">
 <p class="muted" id="ck-note" style="font-size:14px"></p>
-<div id="terms-row" hidden><label class="check"><input type="checkbox" id="terms"> <span>Ich habe die <a id="terms-link" target="_blank" rel="noopener">Allgemeinen Geschäftsbedingungen</a> gelesen und akzeptiere sie.</span></label></div>
-<p class="muted" id="wd" style="font-size:13px" hidden>Informationen zum <a id="wd-link" target="_blank" rel="noopener">Widerrufsrecht</a>.</p>
+<div id="terms-row" hidden><label class="check"><input type="checkbox" id="terms"> <span>I have read and accept the <a id="terms-link" target="_blank" rel="noopener">terms and conditions</a>.</span></label></div>
+<p class="muted" id="wd" style="font-size:13px" hidden>Information about the <a id="wd-link" target="_blank" rel="noopener">right of withdrawal</a>.</p>
 <button type="submit" id="go"></button><p class="error" id="err" role="alert"></p>
 </form></div></div>
 <script type="application/json" id="store-data">${jsonForScript(data)}</script>
 <script nonce="${n}">${CHECKOUT_JS}</script>`;
-      const r = html(publicPage({ title: `Kasse – ${settings.name || location.name}`, body, head: CSS, color: location.settings?.branding?.color || undefined }));
+      const r = html(publicPage({ title: `Checkout – ${settings.name || location.name}`, body, head: CSS, color: location.settings?.branding?.color || undefined }));
       r.headers['content-security-policy'] = `default-src 'none'; script-src 'nonce-${n}'; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'`;
       r.headers['cache-control'] = 'no-store';
       return r;
@@ -311,7 +311,7 @@ export const storePublicModule: Module = {
     router.get('/store/:key/order/:token', 'public', async (ctx) => {
       const found = storeByKey(app, ctx.params.key);
       let o = found ? parseJson(db.get<any>('SELECT * FROM store_orders WHERE token = ? AND location_id = ?', ctx.params.token, found.locationId), ['items', 'address', 'shipping', 'meta']) : undefined;
-      if (!found || !o) return html(publicPage({ title: 'Nicht gefunden', body: '<div class="wrap"><div class="card"><h1>Nicht gefunden</h1><p class="muted">Diese Bestellung gibt es nicht.</p></div></div>' }), 404);
+      if (!found || !o) return html(publicPage({ title: "Not found", body: '<div class="wrap"><div class="card"><h1>Not found</h1><p class="muted">This order could not be found.</p></div></div>' }), 404);
       // Back from the provider before its webhook: ask once in a while.
       if (o.status === 'pending' && o.pay_session_id && !throttled(`ord:${ctx.ip}`, 120)) {
         const s = getSession(app, o.pay_session_id);
@@ -323,23 +323,23 @@ export const storePublicModule: Module = {
       const inv = o.invoice_id ? db.get<{ public_token: string; number: string; finalised_at: string | null }>('SELECT public_token, number, finalised_at FROM invoices WHERE id = ?', o.invoice_id) : undefined;
       const state =
         o.status === 'paid'
-          ? `<p class="ok">Danke! Die Zahlung ist eingegangen.${o.fulfilment === 'shipped' ? ' Deine Bestellung ist unterwegs.' : o.fulfilment === 'delivered' ? ' Deine Bestellung wurde zugestellt.' : ''}</p>`
+          ? `<p class="ok">Thank you! Your payment has been received.${o.fulfilment === 'shipped' ? ' Your order is on its way.' : o.fulfilment === 'delivered' ? ' Your order has been delivered.' : ''}</p>`
           : o.status === 'pending'
             ? s?.status === 'pending'
-              ? '<p>Deine Zahlung wird bearbeitet (z. B. eine Überweisung oder Lastschrift). Sobald sie bestätigt ist, bekommst du eine E-Mail.</p>'
-              : `<p>Die Zahlung steht noch aus.</p>${s && s.status === 'open' ? `<p><a class="btn" href="/pay/${escapeHtml(s.id)}">Jetzt bezahlen</a></p>` : ''}`
-            : `<p class="muted">Diese Bestellung ist ${o.status === 'refunded' ? 'erstattet' : 'abgebrochen'}.</p>`;
+              ? '<p>Your payment is being processed. We will email you once it is confirmed.</p>'
+              : `<p>Payment is still pending.</p>${s && s.status === 'open' ? `<p><a class="btn" href="/pay/${escapeHtml(s.id)}">Pay now</a></p>` : ''}`
+            : `<p class="muted">This order has been ${o.status === 'refunded' ? 'refunded' : 'cancelled'}.</p>`;
       const rows = o.items.map((x: any) => `<tr><td>${x.qty} × ${escapeHtml(x.name)}${x.variant ? ` <span class="muted">(${escapeHtml(x.variant)})</span>` : ''}</td><td style="text-align:right">${escapeHtml(money(x.total_cents, o.currency))}</td></tr>`).join('');
-      const tracking = o.tracking_number ? `<p>Sendungsnummer: <strong>${escapeHtml(o.tracking_number)}</strong>${o.tracking_url ? ` – <a href="${escapeHtml(o.tracking_url)}" target="_blank" rel="noopener">Sendung verfolgen</a>` : ''}</p>` : '';
+      const tracking = o.tracking_number ? `<p>Tracking number: <strong>${escapeHtml(o.tracking_number)}</strong>${o.tracking_url ? ` – <a href="${escapeHtml(o.tracking_url)}" target="_blank" rel="noopener">Track package</a>` : ''}</p>` : '';
       const body = `<div class="wrap" style="max-width:640px"><div class="card">
 ${location.logo_url ? `<img src="${escapeHtml(location.logo_url)}" alt="" style="max-height:44px;margin-bottom:10px">` : `<p class="muted" style="margin:0 0 6px">${escapeHtml(location.name)}</p>`}
-<h1>Bestellung ${escapeHtml(o.number)}</h1>${state}${tracking}
-<table>${rows}${o.shipping?.name ? `<tr><td>Versand: ${escapeHtml(o.shipping.name)}</td><td style="text-align:right">${escapeHtml(money(o.shipping_cents, o.currency))}</td></tr>` : ''}
-<tr><td><strong>Gesamt</strong></td><td style="text-align:right"><strong>${escapeHtml(money(o.total_cents, o.currency))}</strong></td></tr>
-${o.gift_cents ? `<tr><td class="muted">davon mit Gutschein</td><td style="text-align:right" class="muted">${escapeHtml(money(o.gift_cents, o.currency))}</td></tr>` : ''}</table>
-${inv?.finalised_at ? `<p><a class="btn secondary" href="/i/${escapeHtml(inv.public_token)}">Rechnung ${escapeHtml(inv.number)} ansehen</a></p>` : ''}
+<h1>Order ${escapeHtml(o.number)}</h1>${state}${tracking}
+<table>${rows}${o.shipping?.name ? `<tr><td>Shipping: ${escapeHtml(o.shipping.name)}</td><td style="text-align:right">${escapeHtml(money(o.shipping_cents, o.currency))}</td></tr>` : ''}
+<tr><td><strong>Total</strong></td><td style="text-align:right"><strong>${escapeHtml(money(o.total_cents, o.currency))}</strong></td></tr>
+${o.gift_cents ? `<tr><td class="muted">of which by gift card</td><td style="text-align:right" class="muted">${escapeHtml(money(o.gift_cents, o.currency))}</td></tr>` : ''}</table>
+${inv?.finalised_at ? `<p><a class="btn secondary" href="/i/${escapeHtml(inv.public_token)}">View invoice ${escapeHtml(inv.number)}</a></p>` : ''}
 </div></div>`;
-      const r = html(publicPage({ title: `Bestellung ${o.number}`, body, color: location.settings?.branding?.color || undefined }));
+      const r = html(publicPage({ title: `Order ${o.number}`, body, color: location.settings?.branding?.color || undefined }));
       r.headers['cache-control'] = 'no-store';
       return r;
     });
@@ -360,23 +360,23 @@ ${inv?.finalised_at ? `<p><a class="btn secondary" href="/i/${escapeHtml(inv.pub
     };
     const taxNote = (env: BlockEnv, p: CatalogProduct, physical: boolean) => {
       const small = smallBusiness(env.locationId);
-      const vat = p.kind === 'gift_card' ? 'Gutschein, umsatzsteuerfrei bei Kauf' : small ? 'Gemäß § 19 UStG ohne Umsatzsteuer' : p.tax_rate ? `inkl. ${String(p.tax_rate).replace('.', ',')} % USt.` : 'ohne Umsatzsteuer';
-      return `${vat}${physical ? ', zzgl. Versand' : ''}`;
+      const vat = p.kind === 'gift_card' ? 'Gift cards are not subject to VAT at purchase' : small ? 'VAT not charged under § 19 UStG' : p.tax_rate ? `incl. ${String(p.tax_rate)}% VAT` : 'VAT not charged';
+      return `${vat}${physical ? ', plus shipping' : ''}`;
     };
     const priceOf = (env: BlockEnv, p: CatalogProduct) => {
       const mode: TaxMode = smallBusiness(env.locationId) ? 'small_business' : 'standard';
       const prices = (p.variants.length ? p.variants.map((v) => v.net_cents) : [p.net_cents]).map((net) => grossUnit({ net_cents: net, tax_rate: p.tax_rate, kind: p.kind }, mode));
       const min = Math.min(...prices);
-      return `${prices.some((x) => x !== min) ? 'ab ' : ''}${money(min, p.currency)}`;
+      return `${prices.some((x) => x !== min) ? 'from ' : ''}${money(min, p.currency)}`;
     };
     const soldOut = (p: CatalogProduct) => p.kind !== 'gift_card' && !p.allow_backorder && (p.variants.length ? p.variants.every((v) => v.stock !== null && v.stock <= 0) : p.stock !== null && p.stock <= 0);
     const variantSelect = (p: CatalogProduct, idp: string) =>
       p.variants.length
-        ? `<label class="sr-only" for="${idp}">Variante</label><select id="${idp}" name="add_variant" required aria-label="Variante">${p.variants.map((v) => `<option value="${escapeHtml(v.article_id)}"${!p.allow_backorder && v.stock !== null && v.stock <= 0 ? ' disabled' : ''}>${escapeHtml(v.label)}${!p.allow_backorder && v.stock !== null && v.stock <= 0 ? ' – ausverkauft' : ''}</option>`).join('')}</select>`
+        ? `<label class="sr-only" for="${idp}">Variant</label><select id="${idp}" name="add_variant" required aria-label="Variant">${p.variants.map((v) => `<option value="${escapeHtml(v.article_id)}"${!p.allow_backorder && v.stock !== null && v.stock <= 0 ? ' disabled' : ''}>${escapeHtml(v.label)}${!p.allow_backorder && v.stock !== null && v.stock <= 0 ? ' – sold out' : ''}</option>`).join('')}</select>`
         : '';
     const addForm = (url: string, p: CatalogProduct, inner: string, label: string) =>
       soldOut(p)
-        ? '<p class="sout">Ausverkauft</p>'
+        ? '<p class="sout">Sold out</p>'
         : `<form method="get" action="${escapeHtml(url)}" target="_top"><input type="hidden" name="add_product" value="${escapeHtml(p.id)}">${inner}<button type="submit" class="btn">${escapeHtml(label)}</button></form>`;
     const hint = (env: BlockEnv, b: any, o: { bare: boolean }, text: string) => (env.preview ? wrap(env, b, o.bare, `<p class="muted" style="text-align:center">${escapeHtml(text)}</p>`) : '');
 
@@ -385,7 +385,7 @@ ${inv?.finalised_at ? `<p><a class="btn secondary" href="/i/${escapeHtml(inv.pub
       css: CARD_CSS,
       render: (env, b, o) => {
         const store = env2store(env);
-        if (!store) return hint(env, b, o, 'Der Online-Shop ist noch nicht aktiviert (Umsatz → Online-Shop → Einstellungen).');
+        if (!store) return hint(env, b, o, 'The online store is not enabled yet (Revenue → Online Store → Settings).');
         let list = catalog(app, env.locationId, { publishedOnly: true });
         const col = String(b.collection ?? '').trim();
         if (col) {
@@ -393,14 +393,14 @@ ${inv?.finalised_at ? `<p><a class="btn secondary" href="/i/${escapeHtml(inv.pub
           list = c ? list.filter((p) => p.collection_ids.includes(c.id)) : [];
         }
         list = list.slice(0, Math.max(1, Math.min(48, Math.round(Number(b.limit) || 12))));
-        if (!list.length) return hint(env, b, o, 'Noch keine veröffentlichten Produkte (Online-Shop → Produkte).');
+        if (!list.length) return hint(env, b, o, 'No published products yet (Online Store → Products).');
         const detail = String(b.detail_url ?? '').trim();
         const cols = Math.max(1, Math.min(4, Math.round(Number(b.columns) || 3)));
         const cards = list
           .map((p, i) => {
             const link = detail ? `${resolveHref(env, detail)}${resolveHref(env, detail).includes('?') ? '&' : '?'}product=${encodeURIComponent(p.slug)}` : '';
             const image = p.images[0] ? imgTag(env, { src: p.images[0], alt: p.name, sizes: '(max-width:480px) 100vw, 33vw' }) : '';
-            return `<article class="scard"><div class="simg">${link ? `<a href="${escapeHtml(link)}" tabindex="-1" aria-hidden="true">${image}</a>` : image}</div><div class="sbody"><h3>${link ? `<a href="${escapeHtml(link)}">${escapeHtml(p.name)}</a>` : escapeHtml(p.name)}</h3><p class="sprice">${escapeHtml(priceOf(env, p))}</p><p class="stax">${escapeHtml(taxNote(env, p, p.kind === 'physical'))}</p>${addForm(store.url, p, variantSelect(p, `v-${b.id}-${i}`), String(b.button_text || 'In den Warenkorb'))}</div></article>`;
+            return `<article class="scard"><div class="simg">${link ? `<a href="${escapeHtml(link)}" tabindex="-1" aria-hidden="true">${image}</a>` : image}</div><div class="sbody"><h3>${link ? `<a href="${escapeHtml(link)}">${escapeHtml(p.name)}</a>` : escapeHtml(p.name)}</h3><p class="sprice">${escapeHtml(priceOf(env, p))}</p><p class="stax">${escapeHtml(taxNote(env, p, p.kind === 'physical'))}</p>${addForm(store.url, p, variantSelect(p, `v-${b.id}-${i}`), String(b.button_text || "Add to cart"))}</div></article>`;
           })
           .join('');
         return wrap(env, b, o.bare, `${b.heading ? `<h2>${escapeHtml(String(b.heading))}</h2>` : ''}<div class="sgrid" style="--cols:${cols}">${cards}</div>`, { wide: true });
@@ -412,19 +412,19 @@ ${inv?.finalised_at ? `<p><a class="btn secondary" href="/i/${escapeHtml(inv.pub
       css: DETAIL_CSS,
       render: (env, b, o) => {
         const store = env2store(env);
-        if (!store) return hint(env, b, o, 'Der Online-Shop ist noch nicht aktiviert (Umsatz → Online-Shop → Einstellungen).');
+        if (!store) return hint(env, b, o, 'The online store is not enabled yet (Revenue → Online Store → Settings).');
         const list = catalog(app, env.locationId, { publishedOnly: true });
         // A fixed product, or the one the product list links to (?product=<slug>) – one detail page for the whole store.
         const want = String(b.product_id || env.ctx?.query.get('product') || '').slice(0, 80);
         const p = list.find((x) => x.id === want || x.slug === want) ?? (env.preview ? list[0] : undefined);
-        if (!p) return hint(env, b, o, 'Produkt wählen – oder die Seite aus der Produktliste mit ?product=… öffnen.');
+        if (!p) return hint(env, b, o, 'Choose a product, or open this page from the product list using ?product=….');
         const imgs = p.images.map((src, i) => imgTag(env, { src, alt: i ? '' : p.name, eager: i === 0 }));
         const level = b.heading_level === '2' ? 'h2' : 'h1';
-        const stock = p.variants.length ? '' : p.stock !== null && p.stock > 0 && p.stock <= 5 ? `<p class="stax">Nur noch ${p.stock} verfügbar</p>` : '';
+        const stock = p.variants.length ? '' : p.stock !== null && p.stock > 0 && p.stock <= 5 ? `<p class="stax">Only ${p.stock} left</p>` : '';
         const body = `<div class="sdetail"><div class="sgal">${imgs[0] ?? ''}${imgs.length > 1 ? `<div class="sthumbs">${imgs.slice(1, 6).join('')}</div>` : ''}</div><div>
 <${level}>${escapeHtml(String(b.heading || p.name))}</${level}><p class="sprice">${escapeHtml(priceOf(env, p))}</p><p class="stax">${escapeHtml(taxNote(env, p, p.kind === 'physical'))}</p>${stock}
 ${b.show_description === false || !p.description ? '' : `<div class="sdesc">${miniMarkdown(p.description)}</div>`}
-${addForm(store.url, p, `${variantSelect(p, `v-${b.id}`)}<div class="sqty"><label for="q-${b.id}">Menge</label><input id="q-${b.id}" type="number" name="qty" min="1" max="99" value="1"></div>`, String(b.button_text || 'In den Warenkorb'))}</div></div>`;
+${addForm(store.url, p, `${variantSelect(p, `v-${b.id}`)}<div class="sqty"><label for="q-${b.id}">Quantity</label><input id="q-${b.id}" type="number" name="qty" min="1" max="99" value="1"></div>`, String(b.button_text || "Add to cart"))}</div></div>`;
         return wrap(env, b, o.bare, body, { wide: true });
       },
     });
@@ -434,7 +434,7 @@ ${addForm(store.url, p, `${variantSelect(p, `v-${b.id}`)}<div class="sqty"><labe
 /** The checkout page's script: the cart in localStorage + the server cart, live quote (shipping, tax, gift card), the order. */
 const CHECKOUT_JS = `(function(){
 var D=JSON.parse(document.getElementById('store-data').textContent);var KEY='ghl-cart-'+D.key;var $=function(i){return document.getElementById(i)};
-var fmt=function(c){return new Intl.NumberFormat('de-DE',{style:'currency',currency:D.currency}).format((c||0)/100)};
+var fmt=function(c){return new Intl.NumberFormat('en-US',{style:'currency',currency:D.currency}).format((c||0)/100)};
 var st={token:'',items:[]};try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv&&Array.isArray(sv.items))st=sv}catch(e){}
 var q=new URLSearchParams(location.search);var add=q.get('add_product');
 if(add){var art=q.get('add_variant')||null;var n=Math.max(1,Math.min(99,parseInt(q.get('qty')||'1',10)||1));var ex=st.items.filter(function(i){return i.product_id===add&&(i.article_id||null)===art})[0];if(ex)ex.qty=Math.min(99,ex.qty+n);else st.items.push({product_id:add,article_id:art,qty:n})}
@@ -443,7 +443,7 @@ try{if(document.referrer&&document.referrer.indexOf('/store/')<0)sessionStorage.
 if(add||rec)history.replaceState(null,'',location.pathname);
 var back=null;try{back=sessionStorage.getItem(KEY+'-back')}catch(e){}$('back').onclick=function(e){e.preventDefault();if(back)location.href=back;else history.back()};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
-function post(p,b){return fetch('/api/public/store/'+encodeURIComponent(D.key)+p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||'Fehler');return j})})}
+function post(p,b){return fetch('/api/public/store/'+encodeURIComponent(D.key)+p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||'Request failed');return j})})}
 function el(t,a,txt){var e=document.createElement(t);if(a)for(var k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e}
 D.countries.forEach(function(c){$('country').appendChild(el('option',{value:c[0]},c[1]))});
 $('go').textContent=D.button;if(D.note)$('ck-note').textContent=D.note;
@@ -453,22 +453,22 @@ var quote=null,gift='',lines=[];
 function setItems(j){st.token=j.token||st.token;st.items=j.items||[];lines=j.lines||[];save();renderCart()}
 function renderCart(){var box=$('lines');box.textContent='';$('empty').hidden=st.items.length>0;$('f').hidden=!st.items.length;
 lines.forEach(function(l,i){var row=el('div',{'class':'ck-line'});if(l.image)row.appendChild(el('img',{src:l.image,alt:''}));else row.appendChild(el('img',{alt:'',src:'data:image/gif;base64,R0lGODlhAQABAAAAACw='}));
-var nm=el('div',{'class':'nm'});nm.appendChild(el('strong',null,l.name));if(l.variant)nm.appendChild(el('small',null,l.variant));nm.appendChild(el('small',null,fmt(l.unit_cents)+' / Stück'));row.appendChild(nm);
-var inp=el('input',{type:'number',min:'1',max:'99',value:String(l.qty),'aria-label':'Menge '+l.name});inp.onchange=function(){st.items[i].qty=Math.max(1,Math.min(99,parseInt(inp.value,10)||1));sync()};row.appendChild(inp);
-row.appendChild(el('span',{style:'min-width:80px;text-align:right'},fmt(l.total_cents)));var rm=el('button',{type:'button','aria-label':l.name+' entfernen'},'✕');rm.onclick=function(){st.items.splice(i,1);sync()};row.appendChild(rm);box.appendChild(row)});
+var nm=el('div',{'class':'nm'});nm.appendChild(el('strong',null,l.name));if(l.variant)nm.appendChild(el('small',null,l.variant));nm.appendChild(el('small',null,fmt(l.unit_cents)+' each'));row.appendChild(nm);
+var inp=el('input',{type:'number',min:'1',max:'99',value:String(l.qty),'aria-label':'Quantity '+l.name});inp.onchange=function(){st.items[i].qty=Math.max(1,Math.min(99,parseInt(inp.value,10)||1));sync()};row.appendChild(inp);
+row.appendChild(el('span',{style:'min-width:80px;text-align:right'},fmt(l.total_cents)));var rm=el('button',{type:'button','aria-label':'Remove '+l.name},'✕');rm.onclick=function(){st.items.splice(i,1);sync()};row.appendChild(rm);box.appendChild(row)});
 $('giftfor').hidden=!lines.some(function(l){return l.kind==='gift_card'})}
 function sel(name){var c=document.querySelector('input[name='+name+']:checked');return c?c.value:''}
 function renderSum(){var t=$('sum');t.textContent='';if(!quote){$('ship-box').hidden=true;$('pay-box').hidden=true;return}
 var tr=function(a,b,cls){var r=el('tr',cls?{'class':cls}:null);r.appendChild(el('td',null,a));r.appendChild(el('td',null,b));t.appendChild(r)};
-tr('Zwischensumme',fmt(quote.goods_cents));if(quote.shipping)tr('Versand ('+quote.shipping.name+')',quote.shipping.price_cents?fmt(quote.shipping.price_cents):'kostenlos');
-tr('Gesamt',fmt(quote.total_cents),'tot');(quote.tax_groups||[]).forEach(function(g){tr('enthaltene USt. '+String(g.rate).replace('.',',')+' %',fmt(g.tax_cents))});
-if(quote.mode==='small_business')tr('Gemäß § 19 UStG ohne Umsatzsteuer','');if(quote.mode==='export')tr('Steuerfreie Ausfuhr','');if(quote.mode==='ig_supply')tr('Steuerfreie innergemeinschaftliche Lieferung','');
-if(quote.gift_cents){tr('Gutschein','−'+fmt(quote.gift_cents));tr('Noch zu zahlen',fmt(quote.due_cents),'tot')}
-$('gift-msg').textContent=gift?(quote.gift_error||('Gutschein: '+fmt(quote.gift_cents)+' werden angerechnet')):'';
+tr('Subtotal',fmt(quote.goods_cents));if(quote.shipping)tr('Shipping ('+quote.shipping.name+')',quote.shipping.price_cents?fmt(quote.shipping.price_cents):'Free');
+tr('Total',fmt(quote.total_cents),'tot');(quote.tax_groups||[]).forEach(function(g){tr('VAT included '+String(g.rate)+'%',fmt(g.tax_cents))});
+if(quote.mode==='small_business')tr('VAT not charged under § 19 UStG','');if(quote.mode==='export')tr('VAT-exempt export','');if(quote.mode==='ig_supply')tr('VAT-exempt intra-community supply','');
+if(quote.gift_cents){tr('Gift card','−'+fmt(quote.gift_cents));tr('Amount due',fmt(quote.due_cents),'tot')}
+$('gift-msg').textContent=gift?(quote.gift_error||('Gift card: '+fmt(quote.gift_cents)+' applied')):'';
 $('addr').hidden=!quote.needs_shipping;$('ship-box').hidden=!quote.needs_shipping;var s=$('ship');var cur=sel('ship');s.textContent='';
-(quote.shipping_options||[]).forEach(function(o){var lab=el('label',{'class':'ck-opt'});var r=el('input',{type:'radio',name:'ship',value:o.id});if(quote.shipping&&quote.shipping.id===o.id)r.checked=true;r.onchange=requote;lab.appendChild(r);var sp=el('span',null,o.name+(o.delivery?' · '+o.delivery:''));sp.appendChild(el('b',null,o.price_cents?fmt(o.price_cents):'kostenlos'));lab.appendChild(sp);s.appendChild(lab)});
-var p=$('pay');var pc=sel('pay');p.textContent='';$('pay-box').hidden=quote.due_cents<=0;(quote.providers||[]).forEach(function(o,i){var lab=el('label',{'class':'ck-opt'});var r=el('input',{type:'radio',name:'pay',value:o.id});if(pc?pc===o.id:i===0)r.checked=true;lab.appendChild(r);var sp=el('span');sp.appendChild(el('strong',null,o.id==='stripe'?'Karte, SEPA, Apple Pay':o.label));sp.appendChild(el('br'));sp.appendChild(el('small',{'class':'muted'},o.methods.join(' · ')));lab.appendChild(sp);p.appendChild(lab)});
-if(!(quote.providers||[]).length&&quote.due_cents>0)p.appendChild(el('p',{'class':'error'},'Gerade ist keine Online-Zahlung eingerichtet.'));
+(quote.shipping_options||[]).forEach(function(o){var lab=el('label',{'class':'ck-opt'});var r=el('input',{type:'radio',name:'ship',value:o.id});if(quote.shipping&&quote.shipping.id===o.id)r.checked=true;r.onchange=requote;lab.appendChild(r);var sp=el('span',null,o.name+(o.delivery?' · '+o.delivery:''));sp.appendChild(el('b',null,o.price_cents?fmt(o.price_cents):'Free'));lab.appendChild(sp);s.appendChild(lab)});
+var p=$('pay');var pc=sel('pay');p.textContent='';$('pay-box').hidden=quote.due_cents<=0;(quote.providers||[]).forEach(function(o,i){var lab=el('label',{'class':'ck-opt'});var r=el('input',{type:'radio',name:'pay',value:o.id});if(pc?pc===o.id:i===0)r.checked=true;lab.appendChild(r);var sp=el('span');sp.appendChild(el('strong',null,o.id==='stripe'?'Card, SEPA, Apple Pay':o.label));sp.appendChild(el('br'));sp.appendChild(el('small',{'class':'muted'},o.methods.join(' · ')));lab.appendChild(sp);p.appendChild(lab)});
+if(!(quote.providers||[]).length&&quote.due_cents>0)p.appendChild(el('p',{'class':'error'},'Online payment is not available right now.'));
 $('err').textContent=(quote.problems||[])[0]||''}
 function requote(){if(!st.items.length){quote=null;renderSum();return Promise.resolve()}
 return post('/quote',{items:st.items,country:$('country').value,shipping_id:sel('ship'),gift_code:gift,vat_id:$('vat_id').value,company:$('company').value}).then(function(j){quote=j;renderSum()}).catch(function(e){$('err').textContent=e.message})}

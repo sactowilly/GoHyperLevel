@@ -24,7 +24,7 @@ export function ownSigner(): { id: string; privateKey: string; publicKey: Public
     const id = (process.env.PGHL_PLUGIN_SIGNING_KEY_ID ?? 'eigener-schluessel').trim().slice(0, 40) || 'eigener-schluessel';
     if (createPrivateKey(pem).asymmetricKeyType !== 'ed25519') return null;
     const pub = createPublicKey(pem).export({ type: 'spki', format: 'der' }).toString('base64');
-    return { id, privateKey: pem, publicKey: { id, label: 'Eigener Schlüssel dieser Installation', public_key: pub } };
+    return { id, privateKey: pem, publicKey: { id, label: 'This installation’s own key', public_key: pub } };
   } catch {
     return null;
   }

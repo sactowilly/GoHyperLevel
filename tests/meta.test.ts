@@ -108,10 +108,10 @@ describe('Meta channels: pure helpers', () => {
       }),
     );
     const bodies = ev.filter((e) => e.kind === 'message').map((e: any) => e.body);
-    expect(bodies).toEqual(['📍 Standort: Büro, Hauptstr. 1', 'Ja, passt', '📄 Angebot.pdf', 'Termin bestätigen', '🎤 Sprachnachricht']);
+    expect(bodies).toEqual(['📍 Location: Büro, Hauptstr. 1', 'Ja, passt', '📄 Angebot.pdf', 'Termin bestätigen', '🎤 Voice message']);
     expect((ev[0] as any).attachment).toEqual({ kind: 'location', lat: 52.5, lng: 13.4 });
     expect((ev[2] as any).attachment).toMatchObject({ kind: 'document', media_id: '9', mime: 'application/pdf', filename: 'Angebot.pdf' });
-    expect(ev.at(-1)).toMatchObject({ kind: 'status', status: 'failed', externalId: 'wa:wamid.X', error: 'Außerhalb des 24-Stunden-Fensters – bitte eine Vorlage senden' });
+    expect(ev.at(-1)).toMatchObject({ kind: 'status', status: 'failed', externalId: 'wa:wamid.X', error: 'Outside the 24-hour window. Send a template message instead.' });
   });
 
   it('ignores echoes and moves statuses only forward', () => {
@@ -127,7 +127,7 @@ describe('Meta channels: pure helpers', () => {
   it('builds template components for positional and named placeholders', () => {
     const t1 = templateInfo(TEMPLATES[0]);
     expect(t1.slots.map((s) => s.key)).toEqual(['header.1', 'body.1', 'body.2', 'button.0.1']);
-    expect(() => buildTemplate(t1, { 'header.1': 'X' })).toThrow(/ausfüllen/);
+    expect(() => buildTemplate(t1, { 'header.1': 'X' })).toThrow(/fill in/);
     const b = buildTemplate(t1, { 'header.1': 'Malerei Paul', 'body.1': 'Anna', 'body.2': 'Freitag', 'button.0.1': 'abc' });
     expect(b.components).toEqual([
       { type: 'header', parameters: [{ type: 'text', text: 'Malerei Paul' }] },
@@ -171,7 +171,7 @@ describe('Meta channels: settings and webhook', () => {
     const r = (await t.api.post('/api/settings/meta/test')).data;
     expect(r.results.whatsapp).toMatchObject({ ok: true });
     expect(r.results.whatsapp.info).toContain('Malerei Paul · +49 30 123456');
-    expect(r.results.messenger.info).toBe('Seite „Malerei Paul Seite“');
+    expect(r.results.messenger.info).toBe('Page “Malerei Paul Seite”');
     expect(r.results.instagram.info).toBe('@malerei.paul');
     expect(r.settings.whatsapp.display_phone).toBe('+49 30 123456');
     expect(lastCall((c) => c.url.includes('/1111?'))!.url).toBe('https://graph.facebook.com/v21.0/1111?fields=display_phone_number,verified_name,quality_rating');
@@ -269,18 +269,18 @@ describe('Meta channels: WhatsApp inbox', () => {
     await hook(waText('wamid.NIX', '4915000000000', 'hi', 'Nix'));
     const bad = await contactByPhone('+4915000000000');
     const sent = (await t.api.post('/api/messages/meta', { contact_id: bad.id, channel: 'whatsapp', body: 'Test' })).data;
-    expect(sent).toMatchObject({ status: 'failed', error: 'Nachricht nicht zustellbar (hat die Nummer WhatsApp?)' });
+    expect(sent).toMatchObject({ status: 'failed', error: 'Message could not be delivered. Is the number registered with WhatsApp?' });
     const second = (await t.api.post('/api/messages', { contact_id: contactId, channel: 'whatsapp', body: 'Noch was' })).data;
     const pid = t.app.db.get('SELECT provider_id FROM messages WHERE id = ?', second.id).provider_id;
     await status('failed', pid, [{ code: 131026, title: 'Message undeliverable' }]);
-    expect(t.app.db.get('SELECT status, error FROM messages WHERE id = ?', second.id)).toEqual({ status: 'failed', error: 'Nachricht nicht zustellbar (hat die Nummer WhatsApp?)' });
+    expect(t.app.db.get('SELECT status, error FROM messages WHERE id = ?', second.id)).toEqual({ status: 'failed', error: 'Message could not be delivered. Is the number registered with WhatsApp?' });
   });
 
   it('enforces the 24-hour window for free text', async () => {
     const fresh = (await t.api.post('/api/contacts', { first_name: 'Neu', phone: '+4917011112222' })).data;
     const r = await t.api.post('/api/messages', { contact_id: fresh.id, channel: 'whatsapp', body: 'Hallo!' });
     expect(r.status).toBe(400);
-    expect(r.data.error).toContain('24-Stunden-Fenster');
+    expect(r.data.error).toContain('24-hour window');
     // An inbound message from 25 hours ago does not open it either.
     await hook(waText('wamid.OLD', '4917011112222', 'Alt', 'Neu', 25 * 3600_000));
     const st = (await t.api.get(`/api/messages/meta/status?contact_id=${fresh.id}`)).data.channels.whatsapp;
@@ -288,7 +288,7 @@ describe('Meta channels: WhatsApp inbox', () => {
     expect(st.window.last_inbound_at).toBeTruthy();
     expect((await t.api.post('/api/messages', { contact_id: fresh.id, channel: 'whatsapp', body: 'Hallo!' })).status).toBe(400);
     const noPhone = (await t.api.post('/api/contacts', { first_name: 'Ohne', email: 'ohne@example.com' })).data;
-    expect((await t.api.post('/api/messages', { contact_id: noPhone.id, channel: 'whatsapp', body: 'x' })).data.error).toContain('Telefonnummer');
+    expect((await t.api.post('/api/messages', { contact_id: noPhone.id, channel: 'whatsapp', body: 'x' })).data.error).toContain('phone number');
     expect((await t.api.post('/api/messages', { contact_id: contactId, channel: 'whatsapp', body: 'x'.repeat(4097) })).data.error).toContain('max. 4096');
   });
 
@@ -302,7 +302,7 @@ describe('Meta channels: WhatsApp inbox', () => {
     expect((await t.api.post('/api/messages/meta', { contact_id: fresh.id, channel: 'whatsapp', template: { name: 'gibtsnicht' } })).status).toBe(400);
     const values = { 'header.1': 'Malerei Paul', 'body.1': 'Neu', 'body.2': 'Dienstag', 'button.0.1': 'xyz' };
     const m = (await t.api.post('/api/messages/meta', { contact_id: fresh.id, channel: 'whatsapp', template: { name: 'termin_erinnerung', language: 'de', values } })).data;
-    expect(m).toMatchObject({ status: 'sent', subject: 'Vorlage: termin_erinnerung' });
+    expect(m).toMatchObject({ status: 'sent', subject: 'Template: termin_erinnerung' });
     expect(m.body).toContain('Hallo Neu, dein Termin ist am Dienstag.');
     const call = lastCall((c) => c.url.endsWith('/1111/messages'))!;
     expect(call.body).toEqual({
@@ -362,7 +362,7 @@ describe('Meta channels: WhatsApp inbox', () => {
     await hook(waText('wamid.STOP', '4917612345678', 'STOP'));
     expect((await t.api.get(`/api/contacts/${contactId}`)).data.dnd).toBe(1);
     const r = (await t.api.post('/api/messages', { contact_id: contactId, channel: 'whatsapp', body: 'Noch da?' })).data;
-    expect(r).toMatchObject({ status: 'failed', error: 'Kontakt hat „Nicht stören“ aktiv' });
+    expect(r).toMatchObject({ status: 'failed', error: 'The contact has “Do not disturb” on' });
     expect((await t.api.post('/api/messages', { contact_id: contactId, channel: 'whatsapp', body: 'Bestätigung', ignoreDnd: true })).data.status).toBe('sent');
     // Only real channel names reach the channel hook (no prototype keys).
     const odd = await t.api.post('/api/messages', { contact_id: contactId, channel: 'constructor', body: 'x' });
@@ -402,7 +402,7 @@ describe('Meta channels: Messenger and Instagram', () => {
     };
     expect((await (await hook(payload)).json()).messages).toBe(1);
     const msg = t.app.db.get(`SELECT * FROM messages WHERE external_id = 'ig:ig_IN1'`);
-    expect(msg).toMatchObject({ channel: 'instagram', body: '📷 Bild' });
+    expect(msg).toMatchObject({ channel: 'instagram', body: '📷 Image' });
     expect(JSON.parse(msg.meta_media)).toEqual({ kind: 'image', url: 'https://scontent.cdninstagram.com/v/x.jpg' });
     const c = (await t.api.get(`/api/contacts/${msg.contact_id}`)).data;
     expect(c).toMatchObject({ first_name: 'Lena', last_name: 'Lustig', source: 'Instagram' });
@@ -417,7 +417,7 @@ describe('Meta channels: Messenger and Instagram', () => {
   it('ignores events for IDs that belong to no sub-account and says so', async () => {
     const r = await (await hook({ object: 'page', entry: [{ id: '999', messaging: [{ sender: { id: '1234' }, recipient: { id: '999' }, timestamp: Date.now(), message: { mid: 'm_X', text: 'hi' } }] }] })).json();
     expect(r).toMatchObject({ messages: 0, skipped: 1 });
-    expect((await t.api.get('/api/settings/meta')).data.last_error).toContain('unbekannte ID 999');
+    expect((await t.api.get('/api/settings/meta')).data.last_error).toContain('unknown ID 999');
   });
 
   it('keeps Meta’s time only for late deliveries', async () => {
@@ -441,7 +441,7 @@ describe('Meta channels: Messenger and Instagram', () => {
     const before = calls.length;
     const res = await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'ghl_send_whatsapp', arguments: { location_id: loc, contact_id: fresh.id, template: { name: 'willkommen', language: 'de', values: { 'body.first_name': 'Neu' } } } } });
     expect(res.result.isError).toBeFalsy();
-    expect(JSON.parse(res.result.content[0].text)).toMatchObject({ status: 'sent', channel: 'whatsapp', subject: 'Vorlage: willkommen' });
+    expect(JSON.parse(res.result.content[0].text)).toMatchObject({ status: 'sent', channel: 'whatsapp', subject: 'Template: willkommen' });
     expect(calls.slice(before).find((c) => c.url.endsWith('/1111/messages'))!.body).toMatchObject({ to: '4917011112222', template: { name: 'willkommen' } });
   });
 });

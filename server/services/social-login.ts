@@ -104,7 +104,7 @@ export function identityFromClaims(id: SocialId, c: Record<string, any>, appleUs
 export async function githubIdentity(fetcher: Fetcher, accessToken: string): Promise<SocialIdentity> {
   const headers = { authorization: `Bearer ${accessToken}`, accept: 'application/vnd.github+json', 'user-agent': 'HyperLevel-Login', 'x-github-api-version': '2022-11-28' };
   const user = await fetchJson(fetcher, 'https://api.github.com/user', { headers });
-  if (!user || (typeof user.id !== 'number' && typeof user.id !== 'string')) throw new Error('GitHub: Konto unlesbar');
+  if (!user || (typeof user.id !== 'number' && typeof user.id !== 'string')) throw new Error("GitHub: account unreadable");
   const emails = await fetchJson(fetcher, 'https://api.github.com/user/emails', { headers }).catch(() => []);
   const primary = Array.isArray(emails) ? emails.find((e: any) => e?.primary && e?.verified) : undefined;
   const email = cleanEmail(primary?.email);
@@ -120,6 +120,6 @@ export function appleClientSecret(o: { teamId: string; keyId: string; clientId: 
 /** Token request of the OAuth providers that don't fit the generic helper (GitHub answers 200 with an error body). */
 export async function socialTokenRequest(fetcher: Fetcher, endpoint: string, form: Record<string, string>): Promise<{ access_token: string; id_token?: string }> {
   const j = await fetchJson(fetcher, endpoint, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form).toString() });
-  if (!j.access_token) throw new Error(String(j.error_description || j.error || 'Keine Tokens erhalten').slice(0, 300));
+  if (!j.access_token) throw new Error(String(j.error_description || j.error || 'No tokens received').slice(0, 300));
   return { access_token: String(j.access_token), id_token: j.id_token ? String(j.id_token) : undefined };
 }

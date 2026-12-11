@@ -94,7 +94,7 @@ describe('service worker – number on the app icon', () => {
     const w = worker();
     await w.fire('push', { data: { json: () => { throw new Error('bad'); }, text: () => '' } });
     expect(w.shown).toHaveLength(1);
-    expect(w.shown[0].title).toBe('Neue Benachrichtigung');
+    expect(w.shown[0].title).toBe('New notification');
   });
 });
 
@@ -178,8 +178,8 @@ describe('service worker – offline page and answer cache', () => {
     const res = await w.fire('fetch', { request: { url: `${ORIGIN}/app/contacts`, method: 'GET', mode: 'navigate', headers: new Headers() } });
     expect(res!.status).toBe(503);
     const html = await res!.text();
-    expect(html).toContain('Du bist offline');
-    expect(html).toContain('Erneut versuchen');
+    expect(html).toContain('You are offline');
+    expect(html).toContain('Try again');
     expect(html).toContain('viewport-fit=cover');
     expect(html).toContain('env(safe-area-inset-bottom)');
     expect(html).toContain('prefers-color-scheme:dark');

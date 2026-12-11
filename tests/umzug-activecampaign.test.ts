@@ -36,10 +36,10 @@ describe('ActiveCampaign import', () => {
     expect(job.status).toBe('done');
     const anna = byEmail('anna@example.com');
     expect(anna).toMatchObject({ first_name: 'Anna', last_name: 'Alt', dnd: 0 });
-    expect(JSON.parse(anna.tags)).toEqual(expect.arrayContaining(['Kunde', 'Liste: Hauptliste', 'Abgemeldet von: Aktionen']));
+    expect(JSON.parse(anna.tags)).toEqual(expect.arrayContaining(['Kunde', 'List: Hauptliste', 'Unsubscribed from: Aktionen']));
     expect(JSON.parse(anna.custom)).toMatchObject({ budget: '5000', branche: 'it' });
     expect(byEmail('cleo@example.com').dnd).toBe(1);
-    expect(JSON.parse(byEmail('cleo@example.com').tags)).toContain('ActiveCampaign: abgemeldet');
+    expect(JSON.parse(byEmail('cleo@example.com').tags)).toContain('ActiveCampaign: unsubscribed');
     // company and link
     const co = t.app.db.get<any>('SELECT * FROM companies WHERE location_id = ?', t.api.location);
     expect(co.name).toBe('Muster GmbH');
@@ -81,18 +81,18 @@ describe('ActiveCampaign import', () => {
     const wf = t.app.db.all<any>('SELECT * FROM workflows WHERE location_id = ? ORDER BY name', t.api.location);
     expect(wf).toHaveLength(2);
     expect(wf.every((w) => w.status === 'draft')).toBe(true);
-    expect(wf[0].name).toBe('Ohne Details (aus ActiveCampaign, bitte prüfen)');
-    expect(wf[1].name).toContain('bitte prüfen');
+    expect(wf[0].name).toBe('Ohne Details (from ActiveCampaign, review required)');
+    expect(wf[1].name).toContain('review required');
     const w = wf[1];
     expect(JSON.parse(w.trigger)).toEqual({ type: 'contact.created', config: {} });
     const steps = JSON.parse(w.steps);
     expect(steps[0].type).toBe('add_note');
-    expect(steps[0].body).toContain('BITTE PRÜFEN');
+    expect(steps[0].body).toContain('REVIEW REQUIRED');
     expect(steps.map((s: any) => s.type)).toEqual(['add_note', 'wait', 'send_email', 'add_tag', 'add_note', 'send_sms', 'add_note']);
     expect(steps[2].subject).toBe('Willkommen {{contact.first_name|}}!');
     expect(steps[3].tags).toEqual(['Newsletter']);
-    expect(steps[4].body).toContain('Verzweigung');
+    expect(steps[4].body).toContain('branch/condition');
     expect(steps[6].body).toContain('machine learning');
-    expect(job.warnings.join('\n')).toContain('Verzweigung');
+    expect(job.warnings.join('\n')).toContain('Branch');
   });
 });

@@ -1,27 +1,27 @@
-# HyperLevel für Make (Custom App)
+# HyperLevel for Make (Custom App)
 
-Eigene Make-App als JSON – nichts wird veröffentlicht. Du legst sie in deinem Make-Konto als **Custom App** an und kopierst die Abschnitte hinein (Weboberfläche oder die VS-Code-Erweiterung „Make Apps Editor“).
+This is a private Make app definition in JSON; it is not published. Create it as a **Custom App** in your Make account and copy in the sections below using the web interface or the Make Apps Editor for VS Code.
 
-## Inhalt
+## Contents
 
-| Datei | In Make |
+| File | Make component |
 | --- | --- |
-| `app.json` | Name, Beschreibung, Farbe, Modul-Gruppen |
-| `base.imljson` | **Base**: Basis-URL aus der Verbindung, `Authorization: Bearer …`, Fehlermeldungen |
-| `connections/gohigh.json` | **Connection** „HyperLevel“: Adresse, API-Schlüssel (`pghl_…`), optional Sub-Account-ID für Agentur-Schlüssel; Test über `GET /api/hooks/me` |
-| `webhooks/gohigh_event.json` | **Webhook** (dedicated): `attach` = `POST /api/hooks` mit `{{webhook.url}}` und dem gewählten Auslöser, `detach` = `DELETE /api/hooks/<id>` |
-| `modules/watchEvents.json` | Instant Trigger „Neues Ereignis (sofort)“ – alle 17 Auslöser (Kontakt, Tag, Deal, Formular, Termin, Rechnung, Kauf, Aufgabe, Nachricht, Anruf, Bewertung, jedes Ereignis) mit Filtern |
-| `modules/*.json` | Aktionen: Kontakt anlegen/aktualisieren, Tag hinzufügen/entfernen, Opportunity anlegen/verschieben, Aufgabe, Notiz, Nachricht senden, Rechnungsentwurf; Suchen: Kontakte, Opportunities |
-| `rpcs/*.json` | Auswahllisten: Pipelines, Stufen, Tags, Formulare, Kalender, Produkte |
+| `app.json` | App name, description, color, and module groups |
+| `base.imljson` | **Base**: connection base URL, `Authorization: Bearer …`, and error handling |
+| `connections/gohigh.json` | **Connection** “HyperLevel”: installation URL, API key (`pghl_…`), optional sub-account ID for agency keys, and a `GET /api/hooks/me` test |
+| `webhooks/gohigh_event.json` | **Dedicated webhook**: `attach` calls `POST /api/hooks` with `{{webhook.url}}` and the selected event; `detach` calls `DELETE /api/hooks/<id>` |
+| `modules/watchEvents.json` | Instant trigger for 17 event types, including contacts, tags, deals, forms, appointments, invoices, purchases, tasks, messages, calls, reviews, and any event, with filters |
+| `modules/*.json` | Actions to create or update contacts, add or remove tags, create or move opportunities, create tasks and notes, send messages, and create invoice drafts; contact and opportunity searches |
+| `rpcs/*.json` | Picklists for pipelines, stages, tags, forms, calendars, and products |
 
-## Einrichten
+## Setup
 
-1. Make → **Custom Apps** → „Create a new app“: Name `gohigh`, Label „HyperLevel“, Sprache Deutsch.
-2. **Base**: Inhalt von `base.imljson` einfügen.
-3. **Connections** → „Create connection“ (Typ *Basic*): `parameters` und `communication` aus `connections/gohigh.json`.
-4. **Webhooks** → „Create webhook“ (Typ *Dedicated*, Verbindung „HyperLevel“): `parameters`, `attach`, `detach`, `communication` aus `webhooks/gohigh_event.json`.
-5. **RPCs**: je Datei in `rpcs/` eine RPC mit gleichem Namen anlegen.
-6. **Modules**: je Datei in `modules/` ein Modul mit gleichem Namen und Typ anlegen (`type`/`typeId`: 10 = Instant Trigger, 4 = Action, 9 = Search); `communication`, `expect` (Mappable parameters), `interface` und `samples` übernehmen.
-7. Im Szenario „HyperLevel → Neues Ereignis (sofort)“ wählen, Verbindung anlegen, Auslöser wählen – Make registriert den Webhook selbst. In HyperLevel steht das Abo dann unter **Einstellungen → API & Webhooks** (Quelle „Make“).
+1. In Make, open **Custom Apps** and choose **Create a new app**. Use name `gohigh`, label “HyperLevel”, and language English.
+2. Under **Base**, paste the contents of `base.imljson`.
+3. Under **Connections**, create a connection of type *Basic* and copy `parameters` and `communication` from `connections/gohigh.json`.
+4. Under **Webhooks**, create a *Dedicated* webhook using the “HyperLevel” connection. Copy `parameters`, `attach`, `detach`, and `communication` from `webhooks/gohigh_event.json`.
+5. Create one RPC for each file in `rpcs/`, using the same name as its file.
+6. Create one module for each file in `modules/`, using the same name and type (`type`/`typeId`: 10 = Instant Trigger, 4 = Action, 9 = Search). Copy `communication`, `expect` (mappable parameters), `interface`, and `samples`.
+7. In a scenario, select **HyperLevel → New event (instant)**, create the connection, and choose an event. Make registers the webhook automatically. In HyperLevel, the subscription appears under **Settings → API & Webhooks** with source “Make”.
 
-Hinweise: Zustellungen tragen `x-pghl-signature = sha256(secret + body)`. Antwortet Make dreimal mit 410 (Webhook gelöscht), schaltet HyperLevel das Abo ab. Alle Endpunkte: `/api/docs.html` bzw. `/api/openapi.json` deiner Installation.
+Deliveries include `x-pghl-signature = sha256(secret + body)`. If Make returns HTTP 410 three times because the webhook was deleted, HyperLevel disables the subscription. API references are available at `/api/docs.html` and `/api/openapi.json` on your installation.

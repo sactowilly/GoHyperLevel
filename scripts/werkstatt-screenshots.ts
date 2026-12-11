@@ -82,31 +82,31 @@ const answer = (key: string) => {
       jobs: (m.entries.jobs ?? []).map((j) => ({ id: j.id, label: j.label, every: j.every, at: j.at ?? '' })),
       server_mode: m.server?.mode ?? 'none',
     },
-    ui_html: e.ui_html, server_js: e.server_js, steps_json: e.steps ? JSON.stringify(e.steps) : '', changelog: 'Erste Version', notes: [],
+    ui_html: e.ui_html, server_js: e.server_js, steps_json: e.steps ? JSON.stringify(e.steps) : '', changelog: 'Initial release', notes: [],
   };
 };
 const stage1 = {
   stage: 1,
-  title: 'Rückruf-Wünsche verwalten',
-  summary: 'Ein eigenes Objekt „Rückrufe“ und eine Automation, die bei jeder Formular-Anfrage eine Aufgabe zum Zurückrufen anlegt.',
-  rationale: 'Das lässt sich vollständig mit vorhandenen Bausteinen lösen – kein eigener Code nötig.',
+  title: 'Manage callback requests',
+  summary: 'Create a custom "Callbacks" object and an automation that creates a follow-up task for every form submission.',
+  rationale: 'Existing building blocks can handle this without custom code.',
   steps: [
-    { block: 'object_type', title: 'Objekt „Rückrufe“ mit Grund und Dringlichkeit', params_json: JSON.stringify({ singular: 'Rückruf', plural: 'Rückrufe', properties: [{ key: 'grund', label: 'Grund', type: 'text' }, { key: 'dringlichkeit', label: 'Dringlichkeit', type: 'select', options: ['Normal', 'Dringend'] }] }) },
-    { block: 'workflow', title: 'Automation: Aufgabe bei neuer Anfrage', params_json: JSON.stringify({ name: 'Rückruf: Aufgabe anlegen', trigger: { type: 'form.submitted', config: {} }, steps: [{ type: 'create_task', title: '{{contact.name}} zurückrufen', due_in_days: 1 }] }) },
-    { block: 'tag', title: 'Tag „rückruf“', params_json: JSON.stringify({ name: 'rückruf' }) },
+    { block: 'object_type', title: '"Callbacks" object with reason and priority', params_json: JSON.stringify({ singular: 'Callback', plural: 'Callbacks', properties: [{ key: 'reason', label: 'Reason', type: 'text' }, { key: 'priority', label: 'Priority', type: 'select', options: ['Normal', 'Urgent'] }] }) },
+    { block: 'workflow', title: 'Automation: create a task for new requests', params_json: JSON.stringify({ name: 'Callback follow-up task', trigger: { type: 'form.submitted', config: {} }, steps: [{ type: 'create_task', title: 'Call {{contact.name}} back', due_in_days: 1 }] }) },
+    { block: 'tag', title: 'Tag "callback"', params_json: JSON.stringify({ name: 'callback' }) },
   ],
   manifest_json: '',
-  notes: ['Die Automation wird als Entwurf angelegt – bitte prüfen und einschalten.'],
+  notes: ['The automation is created as a draft. Review it and turn it on when ready.'],
 };
 const okReview = {
   verdict: 'pass',
-  summary: 'Das Plugin liest nur die nötigen Daten, zeigt sie lokal an und hat keinen Weg nach außen. Alle Zugriffe passen zur Beschreibung; der Selbsttest lief ohne Fehler.',
-  checks: REVIEW_CHECKS.map(([id]) => ({ id, ok: true, note: 'Geprüft – unauffällig.' })),
+  summary: 'The plugin reads only the data it needs, displays it locally, and cannot contact external services. Its access matches the description, and the self-test passed.',
+  checks: REVIEW_CHECKS.map(([id]) => ({ id, ok: true, note: 'Reviewed — no issues found.' })),
 };
 app.services.aiReady = () => null;
 app.services.aiRun = async (input: any) => {
   const text = String(input.user);
-  const body = input.purpose === 'werkstatt_plan' ? (text.includes('Wunsch: Rückrufe') ? stage1 : { stage: 2, title: manifestOf('geburtstags-erinnerungen').name, summary: manifestOf('geburtstags-erinnerungen').description, rationale: 'Eine tägliche Prüfung und eine eigene Übersicht brauchen ein Plugin – Automationen allein zeigen keine Liste.', steps: [], manifest_json: JSON.stringify(manifestOf('geburtstags-erinnerungen')), notes: ['Das Plugin legt nur Aufgaben an – es versendet keine Nachrichten.'] }) : input.purpose === 'werkstatt_review' ? okReview : answer('geburtstags-erinnerungen');
+  const body = input.purpose === 'werkstatt_plan' ? (text.includes('Request: Manage callbacks') ? stage1 : { stage: 2, title: manifestOf('geburtstags-erinnerungen').name, summary: manifestOf('geburtstags-erinnerungen').description, rationale: 'A daily check and a dedicated overview require a plugin; automations alone do not provide a list.', steps: [], manifest_json: JSON.stringify(manifestOf('geburtstags-erinnerungen')), notes: ['The plugin creates tasks only; it does not send messages.'] }) : input.purpose === 'werkstatt_review' ? okReview : answer('geburtstags-erinnerungen');
   return { text: JSON.stringify(body), model: 'claude-opus-5-5', stopReason: 'end_turn', usage, ms: 5 };
 };
 
@@ -139,7 +139,7 @@ try {
   await admin.call('POST', '/api/auth/login', { email, password });
   const locations: { id: string; name: string }[] = (await admin.call('GET', '/api/locations')).map((l: any) => ({ id: l.id, name: l.name }));
   const loc = (name: string) => locations.find((l) => l.name === name)!.id;
-  const A = loc('Nordlicht Digital');
+  const A = loc('Northern Lights Digital');
   // The Werkstatt needs a top model (its model gate): the scripted AI answers as one.
   for (const l of locations) await admin.call('PUT', '/api/ai/settings', { model: 'claude-opus-5-5' }, { 'x-location-id': l.id });
   const aa = client(A);
@@ -147,14 +147,14 @@ try {
   await aa.call('PUT', '/api/werkstatt/policy', { who: 'admins', approval: true, budget_usd: 10 });
 
   console.log('Building plans and plugins …');
-  // an order that is done (Stufe 1) and one that waits for the requester's confirmation (Stufe 2)
-  const wish1 = await aa.call('POST', '/api/feedback/reports', { category: 'wish', title: 'Rückrufe verwalten', what: 'Ich möchte Rückruf-Wünsche aus dem Formular nicht verlieren – am liebsten als Liste mit Aufgabe.', area: 'CRM' });
+  // an order that is done (Stage 1) and one that waits for the requester's confirmation (Stage 2)
+  const wish1 = await aa.call('POST', '/api/feedback/reports', { category: 'wish', title: 'Manage callback requests', what: 'I do not want to lose callback requests from the form; ideally, I would like a list with a follow-up task.', area: 'CRM' });
   const b1 = await aa.call('POST', '/api/werkstatt/builds', { wish_id: wish1.id });
   await idle();
   const p1 = await aa.call('GET', `/api/werkstatt/builds/${b1.id}`);
   await aa.call('POST', `/api/werkstatt/builds/${b1.id}/confirm`, { accept_scopes: p1.plan.scopes.map((s: any) => s.key), accept_areas: p1.plan.areas });
   await idle();
-  const wish2 = await aa.call('POST', '/api/feedback/reports', { category: 'wish', title: 'Geburtstage nicht vergessen', what: 'Ich möchte vor den Geburtstagen meiner Kontakte erinnert werden und sehen, wer in den nächsten Wochen Geburtstag hat.', area: 'CRM' });
+  const wish2 = await aa.call('POST', '/api/feedback/reports', { category: 'wish', title: 'Birthday reminders', what: 'I want reminders before my contacts’ birthdays and a list of everyone with a birthday in the next few weeks.', area: 'CRM' });
   const planned = await aa.call('POST', '/api/werkstatt/builds', { wish_id: wish2.id });
   await idle();
 
@@ -168,18 +168,18 @@ try {
   for (const key of Object.keys(ids)) {
     const rev = await aa.call('POST', `/api/marktplatz/${ids[key]}/security-review`, {});
     await aa.call('POST', `/api/marktplatz/${ids[key]}/publish`, { review_id: rev.id, approve: true, accept_warnings: true });
-    await aa.call('POST', `/api/marktplatz/${ids[key]}/screenshots/auto`, {}).catch((e: Error) => console.warn(`  (kein automatisches Bild für ${key}: ${e.message.slice(0, 120)})`));
+    await aa.call('POST', `/api/marktplatz/${ids[key]}/screenshots/auto`, {}).catch((e: Error) => console.warn(`  (no automatic screenshot for ${key}: ${e.message.slice(0, 120)})`));
   }
   // customers of other sub-accounts install and rate (fictional people)
   const crowd: [string, string, string, string[], [string, number, string][]][] = [
-    ['Praxis Sonnenweg', 'anna.berger@example.com', 'Anna Berger', ['deal-ampel', 'geburtstags-erinnerungen'], [['deal-ampel', 5, 'Genau der Überblick, den ich gesucht habe.'], ['geburtstags-erinnerungen', 4, 'Die Aufgaben kommen pünktlich – ich würde gern die Uhrzeit wählen.']]],
-    ['FitWerk Coaching', 'tom.weiss@example.com', 'Tom Weiß', ['deal-ampel'], [['deal-ampel', 4, 'Praktisch. Gelb könnte früher anspringen.']]],
-    ['Nordlicht Digital', 'lea.kraft@example.com', 'Lea Kraft', ['geburtstags-erinnerungen', 'notizen-zusammenfassung'], [['notizen-zusammenfassung', 5, 'Spart mir vor jedem Telefonat zehn Minuten.']]],
+    ['Sun Path Clinic', 'anna.berger@example.com', 'Anna Berger', ['deal-ampel', 'geburtstags-erinnerungen'], [['deal-ampel', 5, 'Exactly the overview I needed.'], ['geburtstags-erinnerungen', 4, 'The tasks arrive on time. I would like to choose the time of day.']]],
+    ['FitWorks Coaching', 'tom.weiss@example.com', 'Tom Weiss', ['deal-ampel'], [['deal-ampel', 4, 'Very useful. The yellow warning could appear sooner.']]],
+    ['Northern Lights Digital', 'lea.kraft@example.com', 'Lea Kraft', ['geburtstags-erinnerungen', 'notizen-zusammenfassung'], [['notizen-zusammenfassung', 5, 'Saves me ten minutes before every call.']]],
   ];
   for (const [where, mail, name, installs, reviews] of crowd) {
-    await admin.call('POST', '/api/users', { email: mail, name, password: 'passwort-1x', role: 'member', locations: [loc(where)], permissions: null });
+    await admin.call('POST', '/api/users', { email: mail, name, password: 'demo-password-1x', role: 'member', locations: [loc(where)], permissions: null });
     const c = client(loc(where));
-    await c.call('POST', '/api/auth/login', { email: mail, password: 'passwort-1x' });
+    await c.call('POST', '/api/auth/login', { email: mail, password: 'demo-password-1x' });
     for (const k of installs) await c.call('POST', `/api/marktplatz/${ids[k]}/install`, { scope: 'location', consent: EXAMPLES[k].manifest.scopes });
     for (const [k, rating, body] of reviews) await c.call('PUT', `/api/marktplatz/${ids[k]}/reviews`, { rating, body });
   }
@@ -190,7 +190,7 @@ try {
   console.log('Screenshots …');
   const browser = await chromium.launch({ ...(process.env.PGHL_CHROMIUM ? { executablePath: process.env.PGHL_CHROMIUM } : {}), args: process.env.PGHL_CHROMIUM_NO_SANDBOX === '1' ? ['--no-sandbox'] : [] });
   const shoot = async (scheme: 'light' | 'dark', viewport: { width: number; height: number }, suffix: string, list: [string, string, string?, number?][], opts: { settle?: number; full?: boolean } = {}) => {
-    const context = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: scheme, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
+    const context = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: scheme, locale: 'en-US', timezoneId: 'Europe/Berlin' });
     const r = await context.request.post(`${base}/api/auth/login`, { data: { email, password }, headers: { 'x-pghl': '1' } });
     if (!r.ok()) throw new Error(`login failed: ${r.status()}`);
     // No first-run banners on the shots (as in scripts/shots-kit.mjs): Einfach-Modus offer answered, Academy welcome card hidden.

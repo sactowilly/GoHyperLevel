@@ -75,15 +75,15 @@ describe('Mailchimp import', () => {
     const anna = list[0];
     expect(anna).toMatchObject({ first_name: 'Anna', last_name: 'Alt', phone: '+49301234567', company: 'Muster GmbH', address: 'Hauptstr. 1', city: 'Berlin', postal_code: '10115', country: 'DE', dnd: 0 });
     const tags = JSON.parse(anna.tags);
-    expect(tags).toEqual(expect.arrayContaining(['Liste: Newsletter', 'Liste: Kunden', 'Kunde', 'VIP']));
+    expect(tags).toEqual(expect.arrayContaining(['List: Newsletter', 'List: Kunden', 'Kunde', 'VIP']));
     expect(JSON.parse(anna.custom)).toMatchObject({ lieblingsfarbe: 'Blau' });
     // unsubscribed and cleaned → do not disturb, with a tag that says why
     const cleo = list[2];
     expect(cleo.dnd).toBe(1);
-    expect(JSON.parse(cleo.tags)).toContain('Mailchimp: abgemeldet');
+    expect(JSON.parse(cleo.tags)).toContain('Mailchimp: unsubscribed');
     const dirk = list[3];
     expect(dirk.dnd).toBe(1);
-    expect(JSON.parse(dirk.tags)).toContain('Mailchimp: unzustellbar');
+    expect(JSON.parse(dirk.tags)).toContain('Mailchimp: undeliverable');
     expect(t.app.db.get<any>(`SELECT COUNT(*) n FROM activities WHERE type = 'umzug.consent'`)!.n).toBe(2);
     // segments: static → tag + smart list; saved → frozen list with a warning
     expect(JSON.parse(list[1].tags)).toContain('Segment: Messe 2023');

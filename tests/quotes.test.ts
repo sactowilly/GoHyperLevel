@@ -119,7 +119,7 @@ describe('deal line items', () => {
     expect(valueOf(d.id)).toBe(2500);
     const refused = await t.api.patch(`/api/opportunities/${d.id}`, { value: 9999 });
     expect(refused.status).toBe(409);
-    expect(refused.data.error).toMatch(/Positionen/);
+    expect(refused.data.error).toMatch(/line items/i);
     expect((await t.api.patch(`/api/opportunities/${d.id}`, { value: 2500, name: 'Umbenannt' })).status).toBe(200);
     updateOpportunity(t.app, loc, d.id, { value: 1 });
     expect(valueOf(d.id)).toBe(2500);
@@ -164,7 +164,7 @@ describe('building a quote', () => {
     expect(q.payment).toEqual({ mode: 'deposit', type: 'percent', value: 30 });
     const p = (await t.api.post(`/api/quotes/${q.id}/preview`, { option_id: opt(q, 1), optional_ids: [q.doc.items[2].id] })).data;
     expect(p.totals.net_cents).toBe(50000 + 10000 + 20000 + 180000);
-    expect(p.html).toContain('Bei Annahme fällig: Anzahlung 30 %');
+    expect(p.html).toContain('Due upon acceptance: 30% deposit');
     expect((await t.api.post(`/api/quotes/${q.id}/preview`, { option_id: 'x' })).status).toBe(400);
     // a deposit has to be possible
     expect((await t.api.patch(`/api/quotes/${q.id}`, { payment: { mode: 'deposit', type: 'percent', value: 100 } })).status).toBe(400);
@@ -189,14 +189,14 @@ describe('sending and the customer’s page', () => {
 
     const html = (await page(q.id)).html;
     expect(html).toContain('Plattform');
-    expect(html).toContain('Wählen Sie Ihre Variante');
-    expect(html).toContain('EMPFOHLEN');
+    expect(html).toContain('Choose an option');
+    expect(html).toContain('RECOMMENDED');
     expect(html).toContain('Lizenz Plus');
     expect(html).toContain('Schulung');
-    expect(html).toContain('Optional – nach Wunsch dazunehmen');
+    expect(html).toContain('Optional – add if desired');
     expect(html).toContain('<strong>Gespräch</strong>');
-    expect(html).toContain('Bei Annahme fällig: Anzahlung 30 %');
-    expect(html).toContain('Verbindlich annehmen und unterschreiben');
+    expect(html).toContain('Due upon acceptance: 30% deposit');
+    expect(html).toContain('Accept and sign');
     expect(getQuote(t.app, loc, q.id)!.status).toBe('viewed');
     const log = (await t.api.get(`/api/contacts/${contactId}`)).data;
     expect(JSON.stringify(log)).toBeTruthy();
@@ -214,7 +214,7 @@ describe('sending and the customer’s page', () => {
     const q = await quote(d.id);
     const refused = await t.api.post(`/api/quotes/${q.id}/send`, {});
     expect(refused.status).toBe(400);
-    expect(refused.data.error).toMatch(/E-Mail/);
+    expect(refused.data.error).toMatch(/Email/i);
     const before = mails.length;
     const r = await send(q, { deliver: false });
     expect(r.status).toBe('sent');
@@ -230,7 +230,7 @@ describe('sending and the customer’s page', () => {
     expect(v2.public_token).toBeUndefined();
     await send(v2);
     expect(getQuote(t.app, loc, v1.id)).toMatchObject({ status: 'void', note: 'Ersetzt durch Version 2' });
-    expect((await page(v1.id)).html).toContain('Angebot zurückgezogen');
+    expect((await page(v1.id)).html).toContain('Quote withdrawn');
     expect((await accept(v1)).status).toBe(409);
     const numbers = new Set([v1.number, getQuote(t.app, loc, v2.id)!.number]);
     expect(numbers.size).toBe(2);
@@ -247,7 +247,7 @@ describe('accepting', () => {
     expect((await accept(q, { signature: '' })).status).toBe(400);
     const noOption = await accept(q, { option_id: undefined });
     expect(noOption.status).toBe(400);
-    expect(noOption.data.error).toMatch(/Variante/);
+    expect(noOption.data.error).toMatch(/option/i);
     expect((await accept(q, { option_id: 'gibtsnicht' })).status).toBe(400);
     expect((await accept(q, { optional_ids: ['gibtsnicht'] })).status).toBe(400);
     expect(getQuote(t.app, loc, q.id)!.status).not.toBe('accepted');
@@ -276,9 +276,9 @@ describe('accepting', () => {
     expect(contract.content_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(contract.content).toContain('Lizenz Plus');
     expect(contract.content).not.toContain('Lizenz Basis');
-    expect(contract.content).toContain(`Angebot ${q.number}`);
+    expect(contract.content).toContain(`Quote ${q.number}`);
     const signedPage = await t.api.raw(`/s/${contract.public_token}`);
-    expect(await signedPage.text()).toContain('Unterschrift');
+    expect(await signedPage.text()).toContain('Signature');
 
     // the estimate: numbered like the quote, accepted, with the chosen positions
     const est = (await t.api.get(`/api/invoices/${out.estimate_id}`)).data;
@@ -290,15 +290,15 @@ describe('accepting', () => {
     expect(inv).toMatchObject({ kind: 'invoice', inv_type: 'partial', ref_id: out.estimate_id, subtotal_cents: 75000 + 3000, tax_cents: 14250 + 210, total_cents: 92460 });
     expect(inv.number).toMatch(/^RE-/);
     expect(inv.status).toBe('sent');
-    const invoiceMail = mails.slice(before).find((m) => /Anzahlungsrechnung/.test(m.subject));
+    const invoiceMail = mails.slice(before).find((m) => /Deposit invoice/.test(m.subject));
     expect(invoiceMail).toBeTruthy();
 
     // the page now says "angenommen" and offers to pay; the button starts a Stripe checkout for exactly the deposit
     const done = (await page(q.id)).html;
-    expect(done).toContain('das Angebot ist angenommen');
+    expect(done).toContain('quote accepted');
     expect(done).toContain(`/i/${inv.public_token}/pay`);
-    expect(done).toContain('Jetzt bezahlen');
-    expect(done).toContain('924,60');
+    expect(done).toContain('Pay now');
+    expect(done).toContain('€924.60');
     const go = await t.api.raw(`/i/${inv.public_token}/pay`, { method: 'POST', redirect: 'manual' });
     expect(go.status).toBe(303);
     expect(go.headers.get('location')).toMatch(/^https:\/\/checkout\.stripe\.com\/c\/pay\/cs_test_/);
@@ -311,13 +311,13 @@ describe('accepting', () => {
 
     // answering twice does nothing more
     expect((await accept(q)).status).toBe(409);
-    expect(t.app.db.get('SELECT COUNT(*) AS n FROM contracts WHERE title LIKE ?', `Angebot ${q.number}%`)).toEqual({ n: 1 });
+    expect(t.app.db.get('SELECT COUNT(*) AS n FROM contracts WHERE title LIKE ?', `Quote ${q.number}%`)).toEqual({ n: 1 });
 
     // paying the deposit marks the quote
     expect(markInvoicePaid(t.app, loc, inv.id, 'Stripe')).toBe(true);
     await t.app.events.flush();
     expect(getQuote(t.app, loc, q.id)!.paid_at).toBeTruthy();
-    expect((await page(q.id)).html).toContain('Anzahlungsrechnung bezahlt');
+    expect((await page(q.id)).html).toContain('Deposit invoice paid');
   });
 
   it('after a deposit the final invoice deducts it', async () => {
@@ -352,7 +352,7 @@ describe('accepting', () => {
     const r2 = await accept(none, { option_id: opt(none, 1) });
     expect(r2.data.invoice).toBeNull();
     expect((await t.api.get(`/api/quotes/${none.id}`)).data).toMatchObject({ status: 'accepted', invoice_id: null });
-    expect((await page(none.id)).html).toContain('das Angebot ist angenommen');
+    expect((await page(none.id)).html).toContain('quote accepted');
     const inv = await t.api.post(`/api/quotes/${none.id}/invoice`, {});
     expect(inv.status).toBe(200);
     expect(inv.data.kind).toBe('standard');
@@ -366,7 +366,7 @@ describe('declining, expiry, withdrawing', () => {
     const r = await pub(q.id, 'decline', { reason: 'Zu teuer' });
     expect(r.status).toBe(200);
     expect(getQuote(t.app, loc, q.id)).toMatchObject({ status: 'declined', decline_reason: 'Zu teuer' });
-    expect((await page(q.id)).html).toContain('Angebot abgelehnt');
+    expect((await page(q.id)).html).toContain('Quote declined');
     expect((await pub(q.id, 'decline', {})).status).toBe(409);
     expect((await accept(q)).status).toBe(409);
   });
@@ -374,10 +374,10 @@ describe('declining, expiry, withdrawing', () => {
   it('an expired quote cannot be accepted; the tick marks it; extending the validity opens it again', async () => {
     const q = await send(await quote((await deal()).id));
     t.app.db.run('UPDATE deal_quotes SET valid_until = ? WHERE id = ?', '2020-01-01', q.id);
-    expect((await page(q.id)).html).toContain('Angebot abgelaufen');
+    expect((await page(q.id)).html).toContain('Quote expired');
     const r = await accept(q);
     expect(r.status).toBe(409);
-    expect(r.data.error).toMatch(/abgelaufen/);
+    expect(r.data.error).toMatch(/expired/i);
     expect(getQuote(t.app, loc, q.id)!.status).toBe('expired');
     // the tick finds quotes nobody opened
     const other = await send(await quote((await deal()).id));
@@ -413,7 +413,7 @@ describe('lists, numbers and who may see what', () => {
     expect(stats.accepted).toBe(accepted.length);
     expect(stats.accepted_cents).toBeGreaterThan(0);
     expect(stats.win_rate).toBeGreaterThan(0);
-    expect(stats.labels.accepted).toBe('Angenommen');
+    expect(stats.labels.accepted).toBe('Accepted');
     const byDeal = (await t.api.get(`/api/quotes?deal_id=${accepted[0].deal.id}`)).data;
     expect(byDeal.every((x: any) => x.deal.id === accepted[0].deal.id)).toBe(true);
   });
@@ -462,6 +462,6 @@ describe('lists, numbers and who may see what', () => {
     const names = (t.app.services.mcpTools as { name: string }[]).map((x) => x.name);
     expect(names).toEqual(expect.arrayContaining(['ghl_deal_lines', 'ghl_deal_set_lines', 'ghl_quote_list', 'ghl_quote_create', 'ghl_quote_send']));
     expect(t.app.services.workflowTriggers).toEqual(expect.arrayContaining(['quote.sent', 'quote.accepted', 'quote.expired']));
-    expect(t.app.services.workflowTriggerMeta['quote.accepted']).toMatchObject({ category: 'sales', label: 'Angebot angenommen und unterschrieben' });
+    expect(t.app.services.workflowTriggerMeta['quote.accepted']).toMatchObject({ category: 'sales', label: 'Quote accepted and signed' });
   });
 });

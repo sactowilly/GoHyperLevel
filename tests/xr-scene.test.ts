@@ -42,18 +42,18 @@ describe('text helpers', () => {
     expect(wrapText(ctx, 'Donaudampfschifffahrtsgesellschaft', 80, 2)[0].length * 8).toBeLessThanOrEqual(80);
   });
 
-  it('formats numbers the German way and notes as plain lines', () => {
-    expect(formatValue(7180, 'money').replace(/ /g, ' ')).toBe('7.180 €');
-    expect(formatValue(12.5, 'percent').replace(/ /g, ' ')).toBe('12,5 %');
-    expect(formatValue(3, 'days')).toBe('3 Tage');
-    expect(formatValue(1234.5)).toBe('1.234,5');
+  it('formats numbers in English and notes as plain lines', () => {
+    expect(formatValue(7180, 'money').replace(/ /g, ' ')).toBe('€7,180');
+    expect(formatValue(12.5, 'percent').replace(/ /g, ' ')).toBe('12.5 %');
+    expect(formatValue(3, 'days')).toBe('3 days');
+    expect(formatValue(1234.5)).toBe('1,234.5');
     expect(formatValue(null)).toBe('–');
-    expect(formatValue('fertig')).toBe('fertig');
+    expect(formatValue('ready')).toBe('ready');
     expect(formatValue(NaN)).toBe('–');
-    expect(plainLines('# Titel\n\n- eins\n- **zwei** [Link](https://x.de)\n\nText').filter((l) => l.text)).toEqual([
-      { text: 'Titel', bold: true, bullet: false },
-      { text: 'eins', bold: false, bullet: true },
-      { text: 'zwei Link', bold: false, bullet: true },
+    expect(plainLines('# Title\n\n- one\n- **two** [Link](https://example.com)\n\nText').filter((l) => l.text)).toEqual([
+      { text: 'Title', bold: true, bullet: false },
+      { text: 'one', bold: false, bullet: true },
+      { text: 'two Link', bold: false, bullet: true },
       { text: 'Text', bold: false, bullet: false },
     ].map((l) => expect.objectContaining(l)));
     expect(plainLines('```js\nx\n```').every((l) => !l.text.includes('x'))).toBe(true);
@@ -63,42 +63,42 @@ describe('text helpers', () => {
 describe('widgets as pictures: every kind of view is drawn, simplified', () => {
   const draw = (view: BoardView | undefined, loading = false) => {
     const f = fakeCtx();
-    drawPanel(f.ctx, 800, 600, { title: 'Titel', view, loading, theme: LIGHT_THEME });
+    drawPanel(f.ctx, 800, 600, { title: 'Title', view, loading, theme: LIGHT_THEME });
     return f;
   };
   const views: Record<string, [BoardView, RegExp]> = {
-    number: [{ kind: 'number', value: 7180, format: 'money', label: 'Offener Pipeline-Wert', delta: 12.5 }, /7\.180 €/],
-    numbers: [{ kind: 'numbers', items: [{ label: 'Leads', value: 14 }, { label: 'Umsatz', value: 900, format: 'money' }] }, /Leads/],
-    list: [{ kind: 'list', rows: [{ id: '1', title: 'Angebot nachfassen', subtitle: 'Anna', badge: { text: 'Überfällig', tone: 'red' }, check: { task_id: 't', done: false } }], total: 5 }, /Angebot nachfassen/],
-    table: [{ kind: 'table', columns: [{ key: 'a', label: 'Name' }, { key: 'b', label: 'Wert', align: 'right' }], rows: [{ a: 'Alpha', b: 3 }] }, /Alpha/],
-    kanban: [{ kind: 'kanban', columns: [{ id: 'c', title: 'Neuer Lead', count: 1, cards: [{ id: 'k', title: 'Jahresabo', subtitle: 'Ben' }] }] }, /Jahresabo/],
-    agenda: [{ kind: 'agenda', days: [{ date: '2026-10-05', label: 'Mo 5.10.', items: [{ id: 'a', time: '09:00', title: 'Strategie-Call' }] }] }, /Strategie-Call/],
-    markdown: [{ kind: 'markdown', text: '# Wochenplan\n- Retreat-Anfragen' }, /Wochenplan/],
-    message: [{ kind: 'message', text: 'Alles ruhig.' }, /Alles ruhig/],
-    locked: [{ kind: 'locked', reason: 'Dir fehlt das Recht Kontakte' }, /Gesperrt/],
-    embed: [{ kind: 'embed', url: 'https://example.com' }, /nicht darstellbar/],
-    frame: [{ kind: 'frame', plugin_id: 'p', entry: 'e' }, /nicht darstellbar/],
-    actions: [{ kind: 'actions', actions: [] }, /Schnellaktionen/],
-    report: [{ kind: 'report', viz: 'bar', result: { measures: [{ key: 'n', label: 'Umsatz', format: 'money' }], rows: [{ k: ['a'], l: ['Okt'], v: [100] }, { k: ['b'], l: ['Nov'], v: [250] }] } }, /höchster Wert 250/],
+    number: [{ kind: 'number', value: 7180, format: 'money', label: 'Open pipeline value', delta: 12.5 }, /€7,180/],
+    numbers: [{ kind: 'numbers', items: [{ label: 'Leads', value: 14 }, { label: 'Revenue', value: 900, format: 'money' }] }, /Leads/],
+    list: [{ kind: 'list', rows: [{ id: '1', title: 'Follow up on quote', subtitle: 'Anna', badge: { text: 'Overdue', tone: 'red' }, check: { task_id: 't', done: false } }], total: 5 }, /Follow up on quote/],
+    table: [{ kind: 'table', columns: [{ key: 'a', label: 'Name' }, { key: 'b', label: 'Value', align: 'right' }], rows: [{ a: 'Alpha', b: 3 }] }, /Alpha/],
+    kanban: [{ kind: 'kanban', columns: [{ id: 'c', title: 'New lead', count: 1, cards: [{ id: 'k', title: 'Annual plan', subtitle: 'Ben' }] }] }, /Annual plan/],
+    agenda: [{ kind: 'agenda', days: [{ date: '2026-10-05', label: 'Mon 5 Oct', items: [{ id: 'a', time: '09:00', title: 'Strategy call' }] }] }, /Strategy call/],
+    markdown: [{ kind: 'markdown', text: '# Weekly plan\n- Retreat requests' }, /Weekly plan/],
+    message: [{ kind: 'message', text: 'All quiet.' }, /All quiet/],
+    locked: [{ kind: 'locked', reason: 'You do not have access to Contacts' }, /Locked/],
+    embed: [{ kind: 'embed', url: 'https://example.com' }, /Embedded pages are not available/],
+    frame: [{ kind: 'frame', plugin_id: 'p', entry: 'e' }, /Plugin views are not available/],
+    actions: [{ kind: 'actions', actions: [] }, /Quick actions are available/],
+    report: [{ kind: 'report', viz: 'bar', result: { measures: [{ key: 'n', label: 'Revenue', format: 'money' }], rows: [{ k: ['a'], l: ['Oct'], v: [100] }, { k: ['b'], l: ['Nov'], v: [250] }] } }, /highest value €250/],
   };
   for (const [name, [view, text]] of Object.entries(views))
     it(name, () => {
       const f = draw(view);
       expect(f.texts().join(' | ')).toMatch(text);
       // the card, the title bar and the title are always there
-      expect(f.texts()).toContain('Titel');
+      expect(f.texts()).toContain('Title');
       expect(f.calls.some((c) => c[0] === 'clip')).toBe(true);
     });
 
   it('shows a skeleton while loading, a quiet line without data, and says so for a kind it does not know', () => {
     expect(draw(undefined, true).calls.some((c) => c[0] === 'fill')).toBe(true);
-    expect(draw(undefined, false).texts().join(' ')).toMatch(/Keine Daten/);
+    expect(draw(undefined, false).texts().join(' ')).toMatch(/No data/);
     const unknown = fakeCtx();
     drawView(unknown.ctx, { x: 0, y: 0, w: 400, h: 300 }, { kind: 'future' } as any, false, LIGHT_THEME);
-    expect(unknown.texts().join(' ')).toMatch(/lässt sich hier nicht darstellen/);
+    expect(unknown.texts().join(' ')).toMatch(/cannot be displayed here/);
     // empty lists and tables say so
-    expect(draw({ kind: 'list', rows: [], empty: 'Keine Deals.' }).texts().join(' ')).toMatch(/Keine Deals/);
-    expect(draw({ kind: 'table', columns: [], rows: [] }).texts().join(' ')).toMatch(/Nichts zu zeigen/);
+    expect(draw({ kind: 'list', rows: [], empty: 'No deals.' }).texts().join(' ')).toMatch(/No deals/);
+    expect(draw({ kind: 'table', columns: [], rows: [] }).texts().join(' ')).toMatch(/Nothing to show/);
   });
 
   it('draws charts from the first measure, keeps the shape of long series and draws lines and areas', () => {
@@ -112,8 +112,8 @@ describe('widgets as pictures: every kind of view is drawn, simplified', () => {
       const f = draw({ kind: 'report', viz, result: { measures: [{ label: 'Leads', format: 'number' }], rows } });
       expect(f.calls.some((c) => c[0] === 'stroke' || c[0] === 'fill')).toBe(true);
     }
-    expect(draw({ kind: 'report', viz: 'kpi', result: { measures: [{ label: 'Umsatz', format: 'money' }], totals: { v: [1200] }, rows: [] } }).texts().join(' ')).toMatch(/1\.200 €/);
-    expect(draw({ kind: 'report', viz: 'bar', result: { measures: [], rows: [] } }).texts().join(' ')).toMatch(/Keine Daten/);
+    expect(draw({ kind: 'report', viz: 'kpi', result: { measures: [{ label: 'Revenue', format: 'money' }], totals: { v: [1200] }, rows: [] } }).texts().join(' ')).toMatch(/€1,200/);
+    expect(draw({ kind: 'report', viz: 'bar', result: { measures: [], rows: [] } }).texts().join(' ')).toMatch(/No data/i);
   });
 
   it('knows the title bar: the part of a panel you grab', () => {
@@ -123,7 +123,7 @@ describe('widgets as pictures: every kind of view is drawn, simplified', () => {
 });
 
 describe('the control panel', () => {
-  const state = (extra: Partial<HudState> = {}): HudState => ({ title: 'Vertrieb', mic: 'idle', buttons: ['mic', 'reset', 'exit'], ...extra });
+  const state = (extra: Partial<HudState> = {}): HudState => ({ title: 'Sales', mic: 'idle', buttons: ['mic', 'reset', 'exit'], ...extra });
   const hud = (s: HudState, theme = LIGHT_THEME) => {
     const f = fakeCtx();
     return { ...f, regions: drawHud(f.ctx, 960, 320, s, theme) };
@@ -132,7 +132,7 @@ describe('the control panel', () => {
   it('has the microphone, reset and exit, and finds them by where you point', () => {
     const h = hud(state());
     expect(h.regions.map((r) => r.id)).toEqual(['mic', 'reset', 'exit']);
-    expect(h.texts().join(' ')).toMatch(/Sprechen/);
+    expect(h.texts().join(' ')).toMatch(/Speak/);
     for (const r of h.regions) expect(hudButtonAt(h.regions, (r.x + r.w / 2) / 960, (r.y + r.h / 2) / 320, 960, 320)).toBe(r.id);
     expect(hudButtonAt(h.regions, 0.01, 0.01, 960, 320)).toBeNull();
     // every button is on the panel and big enough to hit with a controller (at least 60 px of a 1.5 m wide texture ≈ 9 cm)
@@ -143,15 +143,15 @@ describe('the control panel', () => {
     }
   });
 
-  it('shows what is being heard, a proposal with Übernehmen / Verwerfen, and hides the microphone where there is none', () => {
-    expect(hud(state({ mic: 'recording' })).texts().join(' ')).toMatch(/Ich höre zu/);
-    expect(hud(state({ mic: 'working' })).texts().join(' ')).toMatch(/Ich schreibe mit/);
-    const p = hud(state({ proposal: { summary: 'Kalender neben der Pipeline', risk: 'low' } }));
+  it('shows listening status and suggestions, and hides the microphone where there is none', () => {
+    expect(hud(state({ mic: 'recording' })).texts().join(' ')).toMatch(/Listening/);
+    expect(hud(state({ mic: 'working' })).texts().join(' ')).toMatch(/Transcribing/);
+    const p = hud(state({ proposal: { summary: 'Calendar beside the pipeline', risk: 'low' } }));
     expect(p.regions.map((r) => r.id)).toEqual(['apply', 'reject', 'mic', 'exit']);
-    expect(p.texts().join(' ')).toMatch(/Vorschlag: Kalender/);
+    expect(p.texts().join(' ')).toMatch(/Suggestion: Calendar/);
     expect(hud(state({ mic: 'off' })).regions.map((r) => r.id)).toEqual(['reset', 'exit']);
-    expect(hud(state({ mic: 'off' })).texts().join(' ')).toMatch(/Stimme einrichten/);
-    expect(hud(state({ readOnly: true })).texts().join(' ')).toMatch(/Nur Ansicht/);
+    expect(hud(state({ mic: 'off' })).texts().join(' ')).toMatch(/Set up voice control/);
+    expect(hud(state({ readOnly: true })).texts().join(' ')).toMatch(/View only/);
     expect(hud(state({ buttons: ['refresh', 'theme', 'exit'], mic: 'off' })).regions.map((r) => r.id)).toEqual(['refresh', 'theme', 'exit']);
     expect(hud(state({ message: 'Fehler', messageTone: 'error' }), DARK_THEME).texts()).toContain('Fehler');
   });

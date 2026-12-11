@@ -8,6 +8,7 @@ describe('attribution helpers', () => {
     expect(utm).toMatchObject({ channel: 'campaign', source: 'google', medium: 'cpc', campaign: 'Sommer_24', landing_page: 'https://lp.example.de/start', referrer: 'google.com' });
     // The landing page never keeps its query string (it may hold e-mails or tokens).
     expect(utm.landing_page).not.toContain('anna');
+    expect(parseTouch({ url: 'https://lp.de/?utm_campaign=spring' })).toMatchObject({ source: '(not set)', medium: '(not set)' });
     expect(parseTouch({ url: 'https://lp.de/?gclid=abc123' })).toMatchObject({ source: 'google', medium: 'cpc', gclid: 'abc123', channel: 'campaign' });
     expect(parseTouch({ url: 'https://lp.de/?fbclid=IwAR1' })).toMatchObject({ source: 'facebook', medium: 'social', fbclid: 'IwAR1' });
     expect(parseTouch({ url: 'https://lp.de/?msclkid=m1' })).toMatchObject({ source: 'bing', medium: 'cpc', click_id: 'msclkid:m1' });
@@ -231,11 +232,11 @@ describe('report, filters and export', () => {
     expect((await t.api.get('/api/attribution/report?from=2026-02-01&to=2026-01-01')).status).toBe(400);
 
     const bytes = Buffer.from(await (await t.api.raw(`/api/attribution/report.csv?group=source_medium&locationId=${loc}`, { headers: { cookie: t.api.cookie } })).arrayBuffer());
-    // UTF-8 BOM so Excel opens umlauts correctly.
+    // UTF-8 BOM so Excel reads the CSV as UTF-8.
     expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     const csv = bytes.subarray(3).toString('utf8');
-    expect(csv.split('\r\n')[0]).toBe('Quelle,Medium,Kampagne,Leads,Gewonnene Deals,Deal-Wert (EUR),Kunden,Umsatz (EUR)');
-    expect(csv).toContain('google,cpc,,1,1,1500,1,"119,00"');
+    expect(csv.split('\r\n')[0]).toBe('Source,Medium,Campaign,Leads,Won deals,Deal value (EUR),Customers,Revenue (EUR)');
+    expect(csv).toContain('google,cpc,,1,1,1500,1,119.00');
   });
 
   it('filters contacts and smart lists by source and campaign', async () => {

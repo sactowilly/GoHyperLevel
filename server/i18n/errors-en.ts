@@ -3,9 +3,9 @@ import { makeTranslator } from './translate.js';
 /**
  * English (en-GB) for the messages the server sends when it refuses something (`{ error: … }`), and for the
  * field names its checks put into them ("Betreff fehlt" → "Subject is missing"). core/app.ts translates every error
- * answer for requests from the web app in English (header x-pghl-lang: en); everyone else keeps the German text.
- * Keys are the German texts in the code; `{v0}`, `{v1}` … stand for the values of a template literal. Generated from
- * the server's bad(), notFound(), HttpError and field-name calls; a message without an entry stays German.
+ * answer for all clients, independently of browser preferences or language headers.
+ * Keys are legacy German source texts; `{v0}`, `{v1}` … stand for values in a template literal. Generated from
+ * the server's bad(), notFound(), HttpError and field-name calls; unknown German-looking messages use a generic English fallback.
  */
 export const ERRORS_EN: Record<string, string> = {
   // AI readiness notices
@@ -146,7 +146,7 @@ export const ERRORS_EN: Record<string, string> = {
   "Unbekannte Aktion (stage, owner, delete)": "Unknown action (stage, owner, delete)",
   "x-target: windows, darwin oder linux": "x-target: windows, darwin or linux",
   "x-arch: x86_64, aarch64, i686 oder armv7": "x-arch: x86_64, aarch64, i686 or armv7",
-  "Status: aktiv, pausiert oder archiviert": "Status: aktiv, pausiert or archiviert",
+  "Status: aktiv, pausiert oder archiviert": "Status must be one of these status IDs: `aktiv` (active), `pausiert` (paused), or `archiviert` (archived)",
   "Ergebnis unbekannt": "Unknown outcome",
   "Discord lehnt den Token ab: {v0}": "Discord rejects the token: {v0}",
   "Public Key: 64 Hex-Zeichen (Developer Portal → General Information)": "Public key: 64 hex characters (Developer Portal → General Information)",
@@ -338,7 +338,7 @@ export const ERRORS_EN: Record<string, string> = {
   "Mindestens eine Aktion": "At least one action",
   "{v0}: Zahl zwischen {v1} und {v2}": "{v0}: a number between {v1} and {v2}",
   "{v0}: Zahl erwartet": "{v0}: a number expected",
-  "Status: aktiv, pausiert, abgeschlossen oder archiviert": "Status: aktiv, pausiert, abgeschlossen or archiviert",
+  "Status: aktiv, pausiert, abgeschlossen oder archiviert": "Status must be one of these status IDs: `aktiv` (active), `pausiert` (paused), `abgeschlossen` (completed), or `archiviert` (archived)",
   "Stundensatz: Cent zwischen 0 und 10.000.000": "Hourly rate: cents between 0 and 10,000,000",
   "Ein Projekt braucht mindestens einen Status „Erledigt“": "A project needs at least one “Done” status",
   "Kategorie: todo, active oder done": "Category: todo, active or done",
@@ -2517,7 +2517,7 @@ export const ERRORS_EN: Record<string, string> = {
   "SNS-Abo nicht bestätigt": "SNS subscription not confirmed",
   "Kein Ticket mit diesem Code": "No ticket with this code",
   "Datum als JJJJ-MM-TT": "Date as YYYY-MM-DD",
-  "Unbekannter Status – erlaubt: neu, bestaetigt, in_arbeit, behoben, ausgeliefert, abgelehnt (Wünsche: {v0})": "Unknown status; allowed: neu, bestaetigt, in_arbeit, behoben, ausgeliefert, abgelehnt (requests: {v0})",
+  "Unbekannter Status – erlaubt: neu, bestaetigt, in_arbeit, behoben, ausgeliefert, abgelehnt (Wünsche: {v0})": "Unknown status. Allowed status IDs: `neu` (new), `bestaetigt` (confirmed), `in_arbeit` (in progress), `behoben` (resolved), `ausgeliefert` (released), or `abgelehnt` (declined). Requests: {v0}",
   "duplicate_of fehlt (ID oder Ticketnummer des Originals)": "duplicate_of is missing (ID or ticket number of the original)",
   "Zu viele Fehlerberichte – bitte kurz warten": "Too many error reports; please wait a moment",
   "Wunsch nicht gefunden": "Request not found",
@@ -3492,6 +3492,7 @@ export const ERRORS_EN: Record<string, string> = {
   "Diese Nummer wurde nicht hier gekauft – bitte in der Twilio-Konsole freigeben": "This number was not bought here; please release it in the Twilio console",
   "Die Gruppe ist noch der Nummer {v0} zugeordnet": "The group is still assigned to the number {v0}",
   "Die Gruppe wird noch im Telefonmenü „{v0}“ benutzt": "The group is still used in the phone menu “{v0}”",
+  "Hauptmenü": "Main menu",
   "Die Gruppe ist der Überlauf von „{v0}“": "The group is the overflow of “{v0}”",
   "{v0}: {v1} ist keine gültige Nummer (Format +49…)": "{v0}: {v1} is not a valid number (format +44…)",
   "Account SID: beginnt mit AC und hat 34 Zeichen": "Account SID: starts with AC and has 34 characters",
@@ -4777,5 +4778,5 @@ export const ERRORS_EN: Record<string, string> = {
   "Einstellungen des Sub-Accounts": "Sub-account settings",
 };
 
-/** The English text of a German error message; unknown messages stay as they are. */
+/** The English text of a legacy error message; unknown German messages use the generic English fallback. */
 export const errorText = makeTranslator(ERRORS_EN);

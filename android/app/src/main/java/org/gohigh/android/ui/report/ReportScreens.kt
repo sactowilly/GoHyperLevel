@@ -74,11 +74,11 @@ import org.gohigh.android.api.Wish
 import org.gohigh.android.ui.theme.Brand
 import org.gohigh.android.util.Fmt
 
-/** Tabs of the „Fehler & Wünsche“ screen. */
+/** Tabs on the "Bug reports and feature requests" screen. */
 enum class ReportTab(val key: String, val label: String) {
-    REPORT("report", "Melden"),
-    MINE("mine", "Meldungen"),
-    WISHES("wishes", "Wunschliste");
+    REPORT("report", "Report"),
+    MINE("mine", "Reports"),
+    WISHES("wishes", "Feature requests");
 
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key } ?: REPORT
@@ -122,8 +122,8 @@ fun ReportScaffold(tab: ReportTab, onTab: (ReportTab) -> Unit, onClose: () -> Un
 fun ReportHeader(tab: ReportTab, onTab: (ReportTab) -> Unit, onClose: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Brand.Gradient)) {
         Row(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(start = 4.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_close), "Schließen", tint = Color.White) }
-            Text("Fehler & Wünsche", style = MaterialTheme.typography.titleLarge, color = Color.White)
+            IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_close), "Close", tint = Color.White) }
+            Text("Bug reports & feature requests", style = MaterialTheme.typography.titleLarge, color = Color.White)
         }
         PrimaryTabRow(
             selectedTabIndex = tab.ordinal,
@@ -144,7 +144,7 @@ fun ReportHeader(tab: ReportTab, onTab: (ReportTab) -> Unit, onClose: () -> Unit
 fun ReportFormScreen(f: ReportForm, onChange: (ReportForm) -> Unit, onPickImage: () -> Unit, onSend: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(16.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("bug" to "Fehler", "wish" to "Verbesserungswunsch", "question" to "Frage").forEach { (k, l) ->
+            listOf("bug" to "Error", "wish" to "Feature request", "question" to "Question").forEach { (k, l) ->
                 FilterChip(selected = f.category == k, onClick = { onChange(f.copy(category = k)) }, label = { Text(l) }, leadingIcon = {
                     Icon(painterResource(if (k == "bug") R.drawable.ic_bug_report else if (k == "wish") R.drawable.ic_thumb_up else R.drawable.ic_chat), null, modifier = Modifier.size(16.dp))
                 })
@@ -152,21 +152,21 @@ fun ReportFormScreen(f: ReportForm, onChange: (ReportForm) -> Unit, onPickImage:
         }
         Spacer(Modifier.height(12.dp))
         if (f.category == "wish") {
-            OutlinedTextField(f.title, { onChange(f.copy(title = it)) }, label = { Text("Titel") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(f.title, { onChange(f.copy(title = it)) }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(f.what, { onChange(f.copy(what = it)) }, label = { Text("Beschreibung") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(f.what, { onChange(f.copy(what = it)) }, label = { Text("Description") }, minLines = 3, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
-            Dropdown("Bereich", f.area, WISH_AREAS.map { it to it }) { onChange(f.copy(area = it)) }
-            Text("Wünsche sieht jeder in der Wunschliste – ohne deinen Namen.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+            Dropdown("Area", f.area, WISH_AREAS.toList()) { onChange(f.copy(area = it)) }
+            Text("Feature requests are visible to everyone, without your name.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
         } else {
-            OutlinedTextField(f.what, { onChange(f.copy(what = it)) }, label = { Text(if (f.category == "question") "Deine Frage" else "Was ist passiert?") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(f.what, { onChange(f.copy(what = it)) }, label = { Text(if (f.category == "question") "Your question" else "What happened?") }, minLines = 3, modifier = Modifier.fillMaxWidth())
             if (f.category == "bug") {
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(f.expected, { onChange(f.copy(expected = it)) }, label = { Text("Was hast du erwartet?") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(f.expected, { onChange(f.copy(expected = it)) }, label = { Text("What did you expect?") }, minLines = 2, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(f.steps, { onChange(f.copy(steps = it)) }, label = { Text("Schritte zum Nachstellen") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(f.steps, { onChange(f.copy(steps = it)) }, label = { Text("Steps to reproduce") }, minLines = 2, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                Dropdown("Wie schlimm ist es?", f.severity, SEVERITIES) { onChange(f.copy(severity = it)) }
+                Dropdown("How severe is it?", f.severity, SEVERITIES) { onChange(f.copy(severity = it)) }
             }
         }
 
@@ -177,44 +177,44 @@ fun ReportFormScreen(f: ReportForm, onChange: (ReportForm) -> Unit, onPickImage:
             Box {
                 Image(f.screenshot, "Screenshot", contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.width(120.dp).height(190.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)))
                 Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)) {
-                    IconButton(onClick = { onChange(f.copy(includeScreenshot = false)) }, modifier = Modifier.size(32.dp)) { Icon(painterResource(R.drawable.ic_close), "Screenshot entfernen", modifier = Modifier.size(18.dp)) }
+                    IconButton(onClick = { onChange(f.copy(includeScreenshot = false)) }, modifier = Modifier.size(32.dp)) { Icon(painterResource(R.drawable.ic_close), "Remove screenshot", modifier = Modifier.size(18.dp)) }
                 }
             }
         } else {
             OutlinedButton(onClick = onPickImage) {
                 Icon(painterResource(R.drawable.ic_photo_camera), null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(if (f.screenshot != null) "Screenshot wieder anhängen" else "Bild auswählen")
+                Text(if (f.screenshot != null) "Reattach screenshot" else "Select image")
             }
-            if (f.screenshot != null) TextButton(onClick = { onChange(f.copy(includeScreenshot = true)) }) { Text("Aktuellen Bildschirm wieder anhängen") }
+            if (f.screenshot != null) TextButton(onClick = { onChange(f.copy(includeScreenshot = true)) }) { Text("Reattach current screen") }
         }
 
         if (f.category != "wish") {
             Spacer(Modifier.height(16.dp))
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("Diagnosedaten", style = MaterialTheme.typography.titleSmall)
-                    Text("Nur technische Angaben – keine Inhalte, Passwörter oder Schlüssel. Antippen ✕ entfernt sie.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Diagnostic data", style = MaterialTheme.typography.titleSmall)
+                    Text("Includes technical details only. Tap ✕ to remove them.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(8.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (f.includeDevice) {
                             InputChip(selected = false, onClick = { onChange(f.copy(includeDevice = false)) }, label = {
                                 Text("${f.device.manufacturer} ${f.device.model} · Android ${f.device.android} · App ${f.device.appVersion}".trim(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }, trailingIcon = { Icon(painterResource(R.drawable.ic_close), "Gerät entfernen", modifier = Modifier.size(16.dp)) })
+                            }, trailingIcon = { Icon(painterResource(R.drawable.ic_close), "Remove device details", modifier = Modifier.size(16.dp)) })
                         }
                         if (f.includeApiErrors && f.apiErrors.isNotEmpty()) {
-                            InputChip(selected = false, onClick = { onChange(f.copy(includeApiErrors = false)) }, label = { Text("${f.apiErrors.size} fehlgeschlagene Anfragen") }, trailingIcon = {
-                                Icon(painterResource(R.drawable.ic_close), "Anfragen entfernen", modifier = Modifier.size(16.dp))
+                            InputChip(selected = false, onClick = { onChange(f.copy(includeApiErrors = false)) }, label = { Text("Failed requests: ${f.apiErrors.size}") }, trailingIcon = {
+                                Icon(painterResource(R.drawable.ic_close), "Remove requests", modifier = Modifier.size(16.dp))
                             })
                         }
-                        if (!f.screen.isNullOrBlank()) InputChip(selected = false, onClick = { onChange(f.copy(screen = null)) }, label = { Text("Seite: ${f.screen}", maxLines = 1, overflow = TextOverflow.Ellipsis) }, trailingIcon = {
-                            Icon(painterResource(R.drawable.ic_close), "Seite entfernen", modifier = Modifier.size(16.dp))
+                        if (!f.screen.isNullOrBlank()) InputChip(selected = false, onClick = { onChange(f.copy(screen = null)) }, label = { Text("Page: ${f.screen}", maxLines = 1, overflow = TextOverflow.Ellipsis) }, trailingIcon = {
+                            Icon(painterResource(R.drawable.ic_close), "Remove page details", modifier = Modifier.size(16.dp))
                         })
                     }
                     if (f.includeApiErrors && f.apiErrors.isNotEmpty()) {
                         Spacer(Modifier.height(6.dp))
                         f.apiErrors.takeLast(3).reversed().forEach { e ->
-                            Text("${if (e.status == 0) "Netz" else e.status} · ${e.method} ${e.path} – ${e.error}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${if (e.status == 0) "Network" else e.status} · ${e.method} ${e.path} – ${e.error}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -230,7 +230,7 @@ fun ReportFormScreen(f: ReportForm, onChange: (ReportForm) -> Unit, onPickImage:
             if (f.sending) CircularProgressIndicator(Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
             else Icon(painterResource(R.drawable.ic_send), null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text(if (f.sending) "Wird gesendet…" else "Senden")
+            Text(if (f.sending) "Sending…" else "Send")
         }
         Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
     }
@@ -282,9 +282,9 @@ fun MyReportsScreen(items: List<BugReport>?, error: String?, now: Long, onOpen: 
         when {
             items == null && error == null -> Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             items.isNullOrEmpty() -> Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(error ?: "Noch keine Meldungen.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(error ?: "No reports yet.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = onReport) { Text("Fehler melden") }
+                Button(onClick = onReport) { Text("Report a bug") }
             }
             else -> items.forEachIndexed { i, r ->
                 if (i > 0) HorizontalDivider(Modifier.padding(start = 64.dp), color = MaterialTheme.colorScheme.outlineVariant)
@@ -295,7 +295,7 @@ fun MyReportsScreen(items: List<BugReport>?, error: String?, now: Long, onOpen: 
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text((if (r.number > 0) "#${r.number} " else "") + r.title, style = MaterialTheme.typography.bodyLarge, fontWeight = if (r.unread) FontWeight.SemiBold else FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        val updated = Fmt.parseInstant(r.updatedAt)?.let { "aktualisiert " + Fmt.ago(it.toEpochMilli(), now) }
+                        val updated = Fmt.parseInstant(r.updatedAt)?.let { "updated " + Fmt.ago(it.toEpochMilli(), now) }
                         Text(listOfNotNull(updated, r.version.ifBlank { null }?.let { "Version $it" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (r.unread) Box(Modifier.padding(end = 8.dp).size(8.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary))
@@ -310,19 +310,19 @@ fun MyReportsScreen(items: List<BugReport>?, error: String?, now: Long, onOpen: 
 fun WishesScreen(items: List<Wish>?, error: String?, sort: String, onSort: (String) -> Unit, onVote: (Wish) -> Unit, onOpen: (Wish) -> Unit, onNew: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("votes" to "Stimmen", "new" to "Neu", "status" to "Status").forEach { (k, l) ->
+            listOf("votes" to "Votes", "new" to "New", "status" to "Status").forEach { (k, l) ->
                 FilterChip(selected = sort == k, onClick = { onSort(k) }, label = { Text(l) }, modifier = Modifier.padding(end = 6.dp))
             }
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onNew) {
                 Icon(painterResource(R.drawable.ic_add), null, modifier = Modifier.size(18.dp))
-                Text("Wunsch")
+                Text("Feature request")
             }
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
             when {
                 items == null && error == null -> Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                items.isNullOrEmpty() -> Text(error ?: "Noch keine Wünsche – sei die oder der Erste!", modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                items.isNullOrEmpty() -> Text(error ?: "No feature requests yet. Be the first to make one!", modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else -> items.forEach { w ->
                     Surface(shape = MaterialTheme.shapes.large, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).clickable { onOpen(w) }) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
@@ -335,7 +335,7 @@ fun WishesScreen(items: List<Wish>?, error: String?, sort: String, onSort: (Stri
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center,
                             ) {
-                                Icon(painterResource(R.drawable.ic_thumb_up), if (on) "Stimme zurücknehmen" else "Dafür stimmen", tint = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                                Icon(painterResource(R.drawable.ic_thumb_up), if (on) "Withdraw vote" else "Vote", tint = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                                 Text("${w.votes}", style = MaterialTheme.typography.titleSmall, color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
                             }
                             Spacer(Modifier.width(12.dp))
@@ -346,9 +346,9 @@ fun WishesScreen(items: List<Wish>?, error: String?, sort: String, onSort: (Stri
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     StatusPill(w.status)
                                     Spacer(Modifier.width(6.dp))
-                                    Text(listOfNotNull(w.area, if (w.mine) "dein Wunsch" else null, w.version.ifBlank { null }?.let { "Version $it" }).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(listOfNotNull(WISH_AREAS[w.area] ?: w.area, if (w.mine) "your request" else null, w.version.ifBlank { null }?.let { "Version $it" }).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                if (w.reason.isNotBlank()) Text("Begründung: ${w.reason}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (w.reason.isNotBlank()) Text("Reason: ${w.reason}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
@@ -366,18 +366,18 @@ fun NewWishDialog(onDismiss: () -> Unit, onSubmit: (title: String, what: String,
     var area by remember { mutableStateOf("App") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Wunsch einreichen") },
+        title = { Text("Submit feature request") },
         text = {
             Column {
-                OutlinedTextField(title, { title = it }, label = { Text("Titel") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(title, { title = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(what, { what = it }, label = { Text("Beschreibung") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(what, { what = it }, label = { Text("Description") }, minLines = 3, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                Dropdown("Bereich", area, WISH_AREAS.map { it to it }) { area = it }
+                Dropdown("Area", area, WISH_AREAS.toList()) { area = it }
             }
         },
-        confirmButton = { Button(onClick = { onSubmit(title, what, area) }, enabled = title.isNotBlank()) { Text("Einreichen") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+        confirmButton = { Button(onClick = { onSubmit(title, what, area) }, enabled = title.isNotBlank()) { Text("Submit") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 
@@ -386,9 +386,9 @@ fun SentDialog(r: BugReport, onShowMine: () -> Unit, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         icon = { Icon(painterResource(R.drawable.ic_task_alt), null, tint = Brand.Success) },
-        title = { Text(if (r.kind == "wish") "Wunsch eingereicht" else "Danke für deine Meldung!") },
-        text = { Text(if (r.kind == "wish") "Er steht jetzt in der Wunschliste (#${r.number})." else "Ticketnummer #${r.number} – du bekommst Bescheid, wenn das Team antwortet oder sich der Status ändert.") },
-        confirmButton = { Button(onClick = onShowMine) { Text(if (r.kind == "wish") "Zur Wunschliste" else "Meine Meldungen") } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Schließen") } },
+        title = { Text(if (r.kind == "wish") "Feature request submitted" else "Thanks for your report!") },
+        text = { Text(if (r.kind == "wish") "It’s now on the feature request board (#${r.number})." else "Ticket #${r.number}. You'll be notified when the team replies or the status changes.") },
+        confirmButton = { Button(onClick = onShowMine) { Text(if (r.kind == "wish") "View feature requests" else "My reports") } },
+        dismissButton = { TextButton(onClick = onClose) { Text("Close") } },
     )
 }

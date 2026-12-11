@@ -2,27 +2,27 @@ import type { DeptPalette } from '../../../server/services/appearance-model';
 import { contrast, ensureContrast, fromOklch, toOklch } from './color';
 
 /**
- * Department colours ("Bereichsfarben"): every area of the menu has its own hue, so a page is recognised at a
+ * Department colours: every area of the menu has its own hue, so a page is recognized at a
  * glance. Three palettes, each computed for the current theme and mode:
- *   Harmonisch – hues spread around the accent, one tone (looks like one family with the theme)
- *   Regenbogen – evenly spread, vivid
- *   Gedeckt    – the same spread, low chroma (calm)
- * The intensity (aus / dezent / klar / vibrant) is pure CSS (theme.css) on top of these variables.
+ *   Harmonic – hues spread around the accent in one family
+ *   Rainbow – evenly spread and vivid
+ *   Muted – the same spread with lower chroma
+ * Intensity (off / subtle / clear / vibrant) is applied in theme.css on top of these variables.
  */
 
 export const DEPTS = [
   { id: 'crm', label: 'Dashboard & CRM', hue: 262 },
-  { id: 'inbox', label: 'Konversationen', hue: 215 },
-  { id: 'calendar', label: 'Kalender', hue: 178 },
-  { id: 'revenue', label: 'Umsatz', hue: 148 },
-  { id: 'backoffice', label: 'Back-Office', hue: 124 },
-  { id: 'automation', label: 'Automationen', hue: 100 },
+  { id: 'inbox', label: "Conversations", hue: 215 },
+  { id: 'calendar', label: "Calendars", hue: 178 },
+  { id: 'revenue', label: "Revenue", hue: 148 },
+  { id: 'backoffice', label: "Back office", hue: 124 },
+  { id: 'automation', label: "Automations", hue: 100 },
   { id: 'marketing', label: 'Marketing', hue: 55 },
   { id: 'service', label: 'Service', hue: 25 },
-  { id: 'pages', label: 'Seiten & Funnels', hue: 350 },
-  { id: 'ai', label: 'KI', hue: 320 },
-  { id: 'agency', label: 'Agentur', hue: 292 },
-  { id: 'system', label: 'Einstellungen & Hilfe', hue: 262, neutral: true },
+  { id: 'pages', label: 'Pages & funnels', hue: 350 },
+  { id: 'ai', label: "AI", hue: 320 },
+  { id: 'agency', label: "Agency", hue: 292 },
+  { id: 'system', label: 'Settings & help', hue: 262, neutral: true },
 ] as const;
 export type DeptId = (typeof DEPTS)[number]['id'];
 

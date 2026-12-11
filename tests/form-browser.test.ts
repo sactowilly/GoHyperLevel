@@ -76,22 +76,22 @@ describe.skipIf(!process.env.PGHL_BROWSER_TESTS || !playwright)('public forms in
       { id: 'f3', type: 'consent', label: 'Einverstanden', name: 'consent', required: true },
     ]);
     const { page, seen } = await open(f.id);
-    expect(await text(page, '.pf-next')).toBe('Absenden');
+    expect(await text(page, '.pf-next')).toBe('Submit');
     expect(await page.locator('.pf-back, .pf-progress, .pf-captcha').count()).toBe(0);
     await page.click('.pf-next');
     expect(await page.locator('.pf-q[data-bad="1"]').count()).toBe(3);
-    expect(await text(page, '.pf-q[data-name=email] .pf-err')).toBe('Bitte ausfüllen.');
+    expect(await text(page, '.pf-q[data-name=email] .pf-err')).toBe('Please fill out this field.');
     await page.fill('[name=first_name]', 'Erika');
     await page.fill('[name=email]', 'kaputt');
     await page.locator('[name=email]').blur();
     await page.click('.pf-next');
-    expect(await text(page, '.pf-q[data-name=email] .pf-err')).toBe('Bitte eine gültige E-Mail-Adresse angeben.');
+    expect(await text(page, '.pf-q[data-name=email] .pf-err')).toBe('Please enter a valid email address.');
     await page.fill('[name=email]', 'erika@example.de');
     await page.locator('[name=email]').blur();
     await page.locator('.pf-q[data-name=consent] .pf-opt').click();
     await page.click('.pf-next');
     await done(page);
-    expect(await text(page, '.pf-done')).toMatch(/^Danke/);
+    expect(await text(page, '.pf-done')).toMatch(/^Thank you/);
     expect(await page.locator('form.pghl-form').isVisible()).toBe(false);
     expect(sent(seen)).toMatchObject({ first_name: 'Erika', email: 'erika@example.de', consent: 'ja' });
     await page.waitForTimeout(200);
@@ -124,7 +124,7 @@ describe.skipIf(!process.env.PGHL_BROWSER_TESTS || !playwright)('public forms in
     await done(page);
     expect(sent(seen)).toMatchObject({ art: 'Website' });
     expect(sent(seen)).not.toHaveProperty('produkte');
-    expect(await text(page, '.pf-done h2')).toBe('Dein Ergebnis');
+    expect(await text(page, '.pf-done h2')).toBe('Your result');
     expect(seen.errors).toEqual([]);
   }, 60_000);
 
@@ -138,7 +138,7 @@ describe.skipIf(!process.env.PGHL_BROWSER_TESTS || !playwright)('public forms in
       { id: 'm6', type: 'email', label: 'E-Mail', name: 'email', required: true },
     ]);
     const { page, seen } = await open(f.id);
-    expect(await text(page, '.pf-count')).toBe('Schritt 1 von 3');
+    expect(await text(page, '.pf-count')).toBe('Step 1 of 3');
     expect(await page.locator('.pf-back').isVisible()).toBe(false);
     expect(await page.locator('.pf-q[data-name=nummer]').isVisible()).toBe(false);
     await page.locator('.pf-opt', { hasText: 'Ja' }).click();
@@ -146,16 +146,16 @@ describe.skipIf(!process.env.PGHL_BROWSER_TESTS || !playwright)('public forms in
     await page.locator('.pf-opt', { hasText: 'Nein' }).click();
     expect(await page.locator('[name=nummer]').evaluate((e: HTMLInputElement) => e.disabled)).toBe(true);
     await page.click('.pf-next');
-    expect(await text(page, '.pf-count')).toBe('Schritt 3 von 3');
-    expect(await text(page, '.pf-next')).toBe('Absenden');
+    expect(await text(page, '.pf-count')).toBe('Step 3 of 3');
+    expect(await text(page, '.pf-next')).toBe('Submit');
     await page.click('.pf-back');
-    expect(await text(page, '.pf-count')).toBe('Schritt 1 von 3');
+    expect(await text(page, '.pf-count')).toBe('Step 1 of 3');
     await page.locator('.pf-opt', { hasText: 'Ja' }).click();
     await page.fill('[name=nummer]', '4711');
     await page.keyboard.press('Alt+ArrowDown');
-    expect(await text(page, '.pf-count')).toBe('Schritt 2 von 3');
+    expect(await text(page, '.pf-count')).toBe('Step 2 of 3');
     await page.keyboard.press('Alt+ArrowUp');
-    expect(await text(page, '.pf-count')).toBe('Schritt 1 von 3');
+    expect(await text(page, '.pf-count')).toBe('Step 1 of 3');
     await page.click('.pf-next');
     await page.fill('[name=zweite]', 'Hallo');
     await page.press('[name=zweite]', 'Enter');
@@ -250,7 +250,7 @@ describe.skipIf(!process.env.PGHL_BROWSER_TESTS || !playwright)('public forms in
     await page.keyboard.press('b'); // Nein: jumps over two questions, and a lone choice goes on by itself
     await page.waitForTimeout(700);
     expect(await text(page, `${active} .pf-label`)).toBe('Sterne');
-    expect(await text(page, '.pf-count')).toMatch(/^Frage 6 von 15/);
+    expect(await text(page, '.pf-count')).toMatch(/^Question 6 of 15/);
     await page.locator(`${active} .pf-stars button[data-v="4"]`).click();
     await page.waitForTimeout(700);
     await page.locator(`${active} input[type=range]`).fill('7');
@@ -276,7 +276,7 @@ describe.skipIf(!process.env.PGHL_BROWSER_TESTS || !playwright)('public forms in
     await page.mouse.move(box.x + 120, box.y + 100, { steps: 6 });
     await page.mouse.up();
     await page.click('.pf-next');
-    expect(await text(page, '.pf-next')).toBe('Absenden');
+    expect(await text(page, '.pf-next')).toBe('Submit');
     await page.click('.pf-next');
     expect(await page.locator(`${active} .pf-q[data-bad="1"]`).count()).toBe(1);
     await page.locator(`${active} .pf-opt`).click();
@@ -301,7 +301,7 @@ describe.skipIf(!process.env.PGHL_BROWSER_TESTS || !playwright)('public forms in
     const waiting = await open(one.id, { turnstile: false });
     await waiting.page.fill('[name=first_name]', 'Cap');
     await waiting.page.click('.pf-next');
-    expect(await text(waiting.page, '[data-err]')).toBe('Bitte kurz die Sicherheitsprüfung abwarten.');
+    expect(await text(waiting.page, '[data-err]')).toBe('Please wait for the security check.');
     expect(waiting.seen.posts.some((p) => p.url.endsWith('/submit'))).toBe(false);
     expect(await waiting.page.locator('.pf-next').isDisabled()).toBe(false);
     // the widget answers
@@ -334,7 +334,7 @@ describe.skipIf(!process.env.PGHL_BROWSER_TESTS || !playwright)('public forms in
     await big.page.setInputFiles('[name=anhang]', { name: 'big.txt', mimeType: 'text/plain', buffer: Buffer.alloc(5 * 1024 * 1024 + 10) });
     await big.page.click('.pf-next');
     await big.page.waitForTimeout(400);
-    expect(await text(big.page, '[data-err]')).toBe('big.txt ist größer als 5 MB');
+    expect(await text(big.page, '[data-err]')).toBe('big.txt is larger than 5 MB');
     expect(await big.page.locator('.pf-next').isDisabled()).toBe(false);
   }, 60_000);
 });

@@ -330,7 +330,7 @@ describe('an invoice credited in full with nothing paid is closed', () => {
     // no payment, no further credit note, no Storno on top
     const pay = await t.api.post(`/api/invoices/${inv.id}/payments`, { amount_cents: 100 });
     expect(pay.status).toBe(409);
-    expect(pay.data.error).toMatch(/vollständig gutgeschrieben/);
+    expect(pay.data.error).toMatch(/fully credited/i);
     expect((await t.api.post(`/api/invoices/${inv.id}/storno`, {})).status).toBe(409);
     expect((await t.api.post(`/api/invoices/${inv.id}/credit-note`, { items: [{ name: 'Mehr', qty: 1, price_cents: 100, tax_rate: 19 }] })).status).toBe(409);
     // the public page offers no payment and says what happened

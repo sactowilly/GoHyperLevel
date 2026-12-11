@@ -1,5 +1,3 @@
-**English** · [Deutsch](objects.de.md)
-
 # Companies, custom objects, associations & lead scoring
 
 The relational CRM as in HubSpot: besides contacts and deals there are **companies**, **custom objects** (e.g. vehicles, contracts, properties), **associations** between any records with labels, a **Properties** page for all fields, and **lead scoring**. There is nothing to set up and no credentials – everything runs on your own server.
@@ -84,7 +82,7 @@ All endpoints in [api.md](api.md#companies-objects--associations). MCP tools: `g
 ```bash
 # Create a company or update it by domain, and associate two contacts
 curl -X POST https://crm.example.com/api/companies -H "Authorization: Bearer $KEY" -H 'content-type: application/json' \
-  -d '{"name":"Muster GmbH","domain":"muster.de","industry":"Software","custom":{"tier":"A"},"contact_ids":["…","…"]}'
+  -d '{"name":"Sample Ltd","domain":"sample.example","industry":"Software","custom":{"tier":"A"},"contact_ids":["…","…"]}'
 
 # Create a record of a custom object (unique property = no duplicate) and associate it with a contact
 curl -X POST https://crm.example.com/api/objects/p_fahrzeuge/records -H "Authorization: Bearer $KEY" -H 'content-type: application/json' \

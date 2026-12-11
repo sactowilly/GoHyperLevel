@@ -106,7 +106,7 @@ export class AudioStore {
   }
 }
 
-/** A tiny TTL cache for audio of static phrases (greeting, "Einen Moment bitte"), keyed by provider, voice and text. */
+/** A tiny TTL cache for audio of static phrases (greeting, "One moment, please"), keyed by provider, voice and text. */
 export class PhraseCache<T> {
   private items = new Map<string, { at: number; value: T }>();
   constructor(

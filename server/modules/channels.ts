@@ -31,7 +31,7 @@ export async function channelSend(app: App, locationId: string, input: ChannelSe
     return sendToContact(app, locationId, { contactId: input.contactId, channel, subject: input.subject, body: input.body, userId: input.userId ?? undefined, source: input.source, ignoreDnd: input.ignoreDnd });
   }
   const ext = app.services.messageChannels ?? {};
-  if (!Object.hasOwn(ext, channel)) throw bad(`Kanal „${channel}“ ist nicht verfügbar`);
+  if (!Object.hasOwn(ext, channel)) throw bad(`Channel “${channel}” is not available`);
   // The same shape tickets use: the handler reads locationId, body and user.
   return ext[channel]({ locationId, body: { contact_id: input.contactId, body: input.body, subject: input.subject, ignoreDnd: input.ignoreDnd, source: input.source }, user: input.userId ? { id: input.userId } : undefined, method: 'POST', query: new URLSearchParams() } as unknown as Ctx);
 }
@@ -70,8 +70,8 @@ export const channelsModule: Module = {
 
     /** What the composer can offer for this contact on the extra channels. */
     router.get('/api/messages/channels/status', 'location', (ctx) => {
-      const c = getContact(app, ctx.locationId, str(ctx.query.get('contact_id'), 'Kontakt', { required: true }));
-      if (!c) throw notFound('Kontakt nicht gefunden');
+      const c = getContact(app, ctx.locationId, str(ctx.query.get('contact_id'), "Contact", { required: true }));
+      if (!c) throw notFound("Contact not found");
       const fns: Record<string, (loc: string, contact: Contact) => any> = app.services.channelStatus ?? {};
       return { channels: Object.fromEntries(Object.entries(fns).map(([ch, fn]) => [ch, fn(ctx.locationId, c)])) };
     });

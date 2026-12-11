@@ -22,7 +22,7 @@ export const SiteCtx = createContext<SiteData>({ funnelId: '', forms: [], calend
 export const useSite = () => useContext(SiteCtx);
 
 /** German names of the colour tokens (message ids of the sites catalog), shown through t(). */
-export const COLOR_LABELS: Record<string, string> = { brand: 'Marke', accent: 'Akzent', text: 'Text', muted: 'Gedämpft', bg: 'Hintergrund', surface: 'Fläche', line: 'Linie', success: 'Erfolg', danger: 'Fehler' };
+export const COLOR_LABELS: Record<string, string> = { brand: "Brand", accent: "Accent", text: 'Text', muted: "Muted", bg: "Background", surface: 'Fläche', line: "Line", success: "Success", danger: "Error" };
 export const COLOR_NAMES = Object.keys(COLOR_LABELS);
 
 /** Hex of a colour value (hex or token:<name>) for swatches and the contrast hint. */

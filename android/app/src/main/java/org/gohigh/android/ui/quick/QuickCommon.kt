@@ -95,7 +95,7 @@ fun QuickSheet(title: String, icon: Int, onClose: () -> Unit, subtitle: String? 
                         Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                     }
-                    IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_close), contentDescription = "Schließen") }
+                    IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_close), contentDescription = "Close") }
                 }
                 Spacer(Modifier.height(14.dp))
                 Column(modifier = Modifier.padding(end = 8.dp), content = content)
@@ -104,7 +104,7 @@ fun QuickSheet(title: String, icon: Int, onClose: () -> Unit, subtitle: String? 
     }
 }
 
-/** "Gespeichert ✓" then close. */
+/** Show "Saved ✓", then close. */
 @Composable
 fun DoneView(message: String, onClose: () -> Unit) {
     LaunchedEffect(message) {
@@ -141,13 +141,13 @@ fun PrimaryButton(label: String, busy: Busy, enabled: Boolean = true, icon: Int?
     }
 }
 
-/** Speech input (German) via the system recognizer. */
+/** English speech input via the system recognizer. */
 class Speech(private val launch: () -> Unit) {
     fun start() = launch()
 }
 
 @Composable
-fun rememberSpeech(prompt: String = "Sprich jetzt", onCancel: () -> Unit = {}, onText: (String) -> Unit): Speech {
+fun rememberSpeech(prompt: String = "Speak now", onCancel: () -> Unit = {}, onText: (String) -> Unit): Speech {
     val ctx = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val text = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
@@ -159,11 +159,11 @@ fun rememberSpeech(prompt: String = "Sprich jetzt", onCancel: () -> Unit = {}, o
                 launcher.launch(
                     Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "de-DE")
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-GB")
                         .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt),
                 )
             } catch (e: ActivityNotFoundException) {
-                Toast.makeText(ctx, "Spracheingabe ist auf diesem Gerät nicht verfügbar", Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, "Voice input is unavailable on this device", Toast.LENGTH_LONG).show()
                 onCancel()
             }
         }
@@ -173,7 +173,7 @@ fun rememberSpeech(prompt: String = "Sprich jetzt", onCancel: () -> Unit = {}, o
 @Composable
 fun MicButton(speech: Speech) {
     IconButton(onClick = { speech.start() }) {
-        Icon(painterResource(R.drawable.ic_mic), contentDescription = "Diktieren", tint = MaterialTheme.colorScheme.primary)
+        Icon(painterResource(R.drawable.ic_mic), contentDescription = "Dictate", tint = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -237,13 +237,13 @@ fun ContactSearch(location: String?, onPick: (ContactItem) -> Unit) {
             error = e.message
         }
     }
-    Field(q, { q = it }, "Kontakt suchen", trailing = { Icon(painterResource(R.drawable.ic_person_search), null) })
+    Field(q, { q = it }, "Search contacts", trailing = { Icon(painterResource(R.drawable.ic_person_search), null) })
     Spacer(Modifier.height(6.dp))
     error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     val list = results
     when {
         list == null -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp) }
-        list.isEmpty() -> Text("Kein Kontakt gefunden", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
+        list.isEmpty() -> Text("No contact found", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(12.dp))
         else -> Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
             list.forEachIndexed { i, c ->
                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -254,7 +254,7 @@ fun ContactSearch(location: String?, onPick: (ContactItem) -> Unit) {
                     IconCircle(R.drawable.ic_person, size = 36.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(c.name.ifBlank { c.email ?: c.phone ?: "Kontakt" }, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                        Text(c.name.ifBlank { c.email ?: c.phone ?: "Contact" }, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                         val sub = listOfNotNull(c.phone, c.email, c.company, c.locationName.ifBlank { null }).joinToString(" · ")
                         if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

@@ -68,9 +68,17 @@ function dueAt(v: unknown): string | null {
   const s = String(v).trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return `${s}T00:00:00.000Z`;
   const t = Date.parse(s);
-  if (Number.isNaN(t)) throw bad('Fälligkeit ungültig (ISO-Datum erwartet)');
+  if (Number.isNaN(t)) throw bad("Invalid due date (ISO date expected)");
   return new Date(t).toISOString();
 }
+
+export const MOBILE_CAPTURE_SYSTEM_PROMPT =
+  'Classify short voice notes captured in a CRM app. Reply only with the requested JSON. ' +
+  'Set kind = "note" only when the text clearly records information about a named person or company (for example, "Mr. Meyer wants to wait until March before reviewing the offer"); ' +
+  'otherwise set kind = "task" (something needs to be done). title: a short imperative task title (max 80 characters). description: additional details or empty. ' +
+  'Set due_date/due_time only when a time is mentioned or clearly implied ("tomorrow", "Friday at 10 AM"); otherwise leave them empty. ' +
+  'contact_name: the named contact (first name, last name, and/or company) or empty. note: the note text when kind = "note"; otherwise empty. ' +
+  'Write title, description, and note in English regardless of the voice note language. Translate the meaning accurately while preserving names and factual details.';
 
 const CAPTURE_SCHEMA = {
   type: 'object',
@@ -78,9 +86,9 @@ const CAPTURE_SCHEMA = {
     kind: { type: 'string', enum: ['task', 'note'] },
     title: { type: 'string' },
     description: { type: 'string' },
-    due_date: { type: 'string', description: 'YYYY-MM-DD oder leer' },
-    due_time: { type: 'string', description: 'HH:MM oder leer' },
-    contact_name: { type: 'string', description: 'Name des Kontakts, wenn klar genannt, sonst leer' },
+    due_date: { type: 'string', description: 'YYYY-MM-DD, or empty' },
+    due_time: { type: 'string', description: 'HH:MM, or empty' },
+    contact_name: { type: 'string', description: 'Contact name if clearly mentioned; otherwise empty' },
     note: { type: 'string' },
   },
   required: ['kind', 'title', 'description', 'due_date', 'due_time', 'contact_name', 'note'],
@@ -114,23 +122,23 @@ export const mobileModule: Module = {
     // --- device tokens ------------------------------------------------------------------
     app.bearerAuth.push((ctx: Ctx, tok: string, auth) => {
       if (!tok.startsWith(TOKEN_PREFIX)) return false;
-      if (!ctx.path.startsWith('/api/mobile/')) throw new HttpError(403, 'Der App-Zugang gilt nur für die App-Schnittstelle');
+      if (!ctx.path.startsWith('/api/mobile/')) throw new HttpError(403, "App access only applies to the app interface");
       const d = db.get('SELECT * FROM mobile_devices WHERE token_hash = ?', sha256(tok));
       const u = d && db.get('SELECT * FROM users WHERE id = ?', d.user_id);
-      if (!d || !u) throw new HttpError(401, 'Dieses Gerät ist abgemeldet – bitte in der App neu anmelden');
-      if (rateLimited(d.id)) throw new HttpError(429, 'Zu viele Anfragen von diesem Gerät – bitte kurz warten');
+      if (!d || !u) throw new HttpError(401, "This device is signed out; please sign in again in the app");
+      if (rateLimited(d.id)) throw new HttpError(429, "Too many requests from this device; please wait a moment");
       const version = String(ctx.req.headers['x-app-version'] ?? '').trim().slice(0, 40);
       if (!d.last_used_at || Date.now() - Date.parse(d.last_used_at) > 60_000 || d.last_ip !== ctx.ip || (version && version !== d.app_version))
         db.run('UPDATE mobile_devices SET last_used_at = ?, last_ip = ?, app_version = ? WHERE id = ?', now(), ctx.ip.slice(0, 64), version || d.app_version, d.id);
       ctx.user = { id: u.id, email: u.email, name: u.name, role: u.role, locations: JSON.parse(u.locations || '[]'), permissions: u.permissions ? JSON.parse(u.permissions) : null };
       ctx.via = 'app';
       deviceOf.set(ctx.req, d.id);
-      if (auth === 'admin' && u.role !== 'admin') throw new HttpError(403, 'Nur für Admins');
+      if (auth === 'admin' && u.role !== 'admin') throw new HttpError(403, "Admins only");
       if (auth === 'location') {
         const loc = String(ctx.req.headers['x-location-id'] ?? ctx.query.get('locationId') ?? '');
-        if (!loc) throw new HttpError(400, 'Kein Sub-Account gewählt (x-location-id)');
-        if (u.role !== 'admin' && !ctx.user.locations.includes(loc)) throw new HttpError(403, 'Kein Zugriff auf diesen Sub-Account');
-        if (!app.location(loc)) throw new HttpError(404, 'Sub-Account nicht gefunden');
+        if (!loc) throw new HttpError(400, "No sub-account selected (x-location-id)");
+        if (u.role !== 'admin' && !ctx.user.locations.includes(loc)) throw new HttpError(403, "No access to this sub-account");
+        if (!app.location(loc)) throw new HttpError(404, "Sub-account not found");
         ctx.locationId = loc;
       }
       return true;
@@ -153,7 +161,7 @@ export const mobileModule: Module = {
 
     /** The app's WebView login hands over its session once; the token lives on the device. */
     router.post('/api/mobile/pair', 'user', (ctx) => {
-      if (ctx.via !== 'session') throw new HttpError(403, 'Koppeln geht nur mit einer Anmeldung (nicht mit einem Schlüssel oder App-Token)');
+      if (ctx.via !== 'session') throw new HttpError(403, "Pairing only works with a sign-in (not with a key or app token)");
       const b = ctx.body ?? {};
       const raw = `${TOKEN_PREFIX}${token(32)}`;
       const row = {
@@ -161,7 +169,7 @@ export const mobileModule: Module = {
         user_id: ctx.user!.id,
         token_hash: sha256(raw),
         prefix: raw.slice(0, 10),
-        name: clip(b.device_name, 100) || 'Android-Gerät',
+        name: clip(b.device_name, 100) || 'Android device',
         platform: clip(b.platform, 30).toLowerCase() || 'android',
         app_version: clip(b.app_version, 40),
         created_at: now(),
@@ -179,7 +187,7 @@ export const mobileModule: Module = {
 
     /** Devices belong to a person: managed with a login or from the app, not with API keys. */
     const personal = (ctx: Ctx) => {
-      if (ctx.via !== 'session' && ctx.via !== 'app') throw new HttpError(403, 'Geräte nur mit Anmeldung oder aus der App verwalten');
+      if (ctx.via !== 'session' && ctx.via !== 'app') throw new HttpError(403, "Manage devices only when signed in or from the app");
     };
     router.get('/api/mobile/devices', 'user', (ctx) => {
       personal(ctx);
@@ -188,7 +196,7 @@ export const mobileModule: Module = {
     router.delete('/api/mobile/devices/:id', 'user', (ctx) => {
       personal(ctx);
       const d = db.get('SELECT * FROM mobile_devices WHERE id = ? AND user_id = ?', ctx.params.id, ctx.user!.id);
-      if (!d) throw notFound('Gerät nicht gefunden');
+      if (!d) throw notFound("Device not found");
       db.run('DELETE FROM mobile_devices WHERE id = ?', d.id);
       return { ok: true, id: d.id, name: d.name };
     });
@@ -201,7 +209,7 @@ export const mobileModule: Module = {
 
     router.post('/api/mobile/logout', 'user', (ctx) => {
       const deviceId = deviceOf.get(ctx.req);
-      if (ctx.via !== 'app' || !deviceId) throw bad('Abmelden geht hier nur aus der App – im Browser unter Mein Konto → Geräte (App)');
+      if (ctx.via !== 'app' || !deviceId) throw bad("Signing out only works from the app here; in the browser under My account → Devices (app)");
       db.run('DELETE FROM mobile_devices WHERE id = ?', deviceId);
       return { ok: true, id: deviceId };
     });
@@ -252,21 +260,21 @@ export const mobileModule: Module = {
 
     router.post('/api/mobile/conversations/:id/reply', 'user', async (ctx) => {
       relay(ctx);
-      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, 'Konversation nicht gefunden');
+      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, "Conversation not found");
       const v = one('SELECT * FROM conversations WHERE id = ?', ctx.params.id)!;
       const contact = one('SELECT id, email, phone FROM contacts WHERE id = ?', v.contact_id);
-      const body = str(ctx.body?.body, 'Nachricht', { required: true, max: 10_000 });
+      const body = str(ctx.body?.body, "Message", { required: true, max: 10_000 });
       const extras = Object.keys(app.services.messageChannels ?? {});
       const known = ['email', 'sms', 'chat', ...extras];
       const lastIn = one(`SELECT channel FROM messages WHERE conversation_id = ? AND direction = 'in' AND channel != 'call' ORDER BY created_at DESC LIMIT 1`, v.id);
       const last = one(`SELECT channel FROM messages WHERE conversation_id = ? AND channel != 'call' ORDER BY created_at DESC LIMIT 1`, v.id);
-      const channel = str(ctx.body?.channel, 'Kanal', { max: 20 }) || lastIn?.channel || last?.channel || (contact?.email ? 'email' : 'sms');
-      if (!known.includes(channel)) throw bad(`Unbekannter Kanal: ${channel}`);
-      let subject = str(ctx.body?.subject, 'Betreff', { max: 300 });
+      const channel = str(ctx.body?.channel, "Channel", { max: 20 }) || lastIn?.channel || last?.channel || (contact?.email ? 'email' : 'sms');
+      if (!known.includes(channel)) throw bad(`Unknown channel: ${channel}`);
+      let subject = str(ctx.body?.subject, "Subject", { max: 300 });
       if (channel === 'email' && !subject) {
         // An answer to the customer's last e-mail keeps its subject ("Re: …").
         const prev = one(`SELECT subject FROM messages WHERE conversation_id = ? AND channel = 'email' AND direction = 'in' AND subject != '' ORDER BY created_at DESC LIMIT 1`, v.id)?.subject;
-        subject = prev ? (/^(re|aw):/i.test(prev) ? prev : `Re: ${prev}`) : `Nachricht von ${loc.name}`;
+        subject = prev ? (/^(re|aw):/i.test(prev) ? prev : `Re: ${prev}`) : `Message from ${loc.name}`;
       }
       const msg = await callRoute(app, ctx, 'POST', '/api/messages', { locationId: loc.id, body: { contact_id: v.contact_id, channel, subject, body } });
       return { ...messageOut(msg), conversation_id: v.id, location_id: loc.id, location_name: loc.name };
@@ -274,7 +282,7 @@ export const mobileModule: Module = {
 
     router.post('/api/mobile/conversations/:id/read', 'user', async (ctx) => {
       relay(ctx);
-      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, 'Konversation nicht gefunden');
+      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, "Conversation not found");
       await callRoute(app, ctx, 'PATCH', `/api/conversations/${encodeURIComponent(ctx.params.id)}`, { locationId: loc.id, body: { unread: false } });
       return { ok: true, conversation_id: ctx.params.id };
     });
@@ -285,13 +293,13 @@ export const mobileModule: Module = {
       const loc = bodyLocation(app, ctx, b.location_id);
       const t = await callRoute(app, ctx, 'POST', '/api/tasks', {
         locationId: loc.id,
-        body: { title: str(b.title, 'Titel', { required: true, max: 300 }), description: str(b.description, 'Beschreibung', { max: 5000 }), due_at: dueAt(b.due_at), contact_id: b.contact_id || null },
+        body: { title: str(b.title, "Title", { required: true, max: 300 }), description: str(b.description, "Description", { max: 5000 }), due_at: dueAt(b.due_at), contact_id: b.contact_id || null },
       });
       return taskOut(taskById(t.id), namesOf(ctx));
     });
     const setDone = (done: boolean) => async (ctx: Ctx) => {
       relay(ctx);
-      const loc = ownLocation(app, ctx, 'tasks', ctx.params.id, 'Aufgabe nicht gefunden');
+      const loc = ownLocation(app, ctx, 'tasks', ctx.params.id, "Task not found");
       await callRoute(app, ctx, 'PATCH', `/api/tasks/${encodeURIComponent(ctx.params.id)}`, { locationId: loc.id, body: { done } });
       return taskOut(taskById(ctx.params.id), namesOf(ctx));
     };
@@ -300,23 +308,23 @@ export const mobileModule: Module = {
 
     const dealById = (ctx: Ctx, dealId: string) => {
       const o = one('SELECT o.*, c.first_name, c.last_name, c.email, c.phone FROM opportunities o JOIN contacts c ON c.id = o.contact_id WHERE o.id = ?', dealId);
-      if (!o) throw notFound('Deal nicht gefunden');
+      if (!o) throw notFound("Deal not found");
       return dealOut(o, namesOf(ctx), stageNames(app, [o.location_id]));
     };
     router.post('/api/mobile/deals/:id/stage', 'user', async (ctx) => {
       relay(ctx);
-      const loc = ownLocation(app, ctx, 'opportunities', ctx.params.id, 'Deal nicht gefunden');
-      const stage = str(ctx.body?.stage_id, 'Stufe', { required: true, max: 40 });
+      const loc = ownLocation(app, ctx, 'opportunities', ctx.params.id, "Deal not found");
+      const stage = str(ctx.body?.stage_id, 'Stage', { required: true, max: 40 });
       await callRoute(app, ctx, 'PATCH', `/api/opportunities/${encodeURIComponent(ctx.params.id)}`, { locationId: loc.id, body: { stage_id: stage } });
       return dealById(ctx, ctx.params.id);
     });
     router.post('/api/mobile/deals/:id/status', 'user', async (ctx) => {
       relay(ctx);
-      const loc = ownLocation(app, ctx, 'opportunities', ctx.params.id, 'Deal nicht gefunden');
+      const loc = ownLocation(app, ctx, 'opportunities', ctx.params.id, "Deal not found");
       const status = String(ctx.body?.status ?? '');
-      if (!['won', 'lost', 'open'].includes(status)) throw bad('Status: won, lost oder open');
+      if (!['won', 'lost', 'open'].includes(status)) throw bad("Status: won, lost or open");
       // Apps that do not ask for a reason yet (older builds) still work: the deal then says it was closed from the app.
-      const lostReason = String(ctx.body?.lost_reason ?? '').trim() || 'Per App';
+      const lostReason = String(ctx.body?.lost_reason ?? '').trim() || 'From mobile app';
       await callRoute(app, ctx, 'PATCH', `/api/opportunities/${encodeURIComponent(ctx.params.id)}`, { locationId: loc.id, body: { status, ...(status === 'lost' ? { lost_reason: lostReason } : {}) } });
       return dealById(ctx, ctx.params.id);
     });
@@ -330,44 +338,44 @@ export const mobileModule: Module = {
       const b = ctx.body ?? {};
       const loc = bodyLocation(app, ctx, b.location_id);
       const input = {
-        first_name: str(b.first_name, 'Vorname', { required: true, max: 100 }),
-        last_name: str(b.last_name, 'Nachname', { max: 100 }),
-        email: str(b.email, 'E-Mail', { max: 200 }),
-        phone: str(b.phone, 'Telefon', { max: 50 }),
-        company: str(b.company, 'Firma', { max: 200 }),
+        first_name: str(b.first_name, "First name", { required: true, max: 100 }),
+        last_name: str(b.last_name, "Last name", { max: 100 }),
+        email: str(b.email, 'Email', { max: 200 }),
+        phone: str(b.phone, "Phone", { max: 50 }),
+        company: str(b.company, "Company", { max: 200 }),
         tags: Array.isArray(b.tags) ? b.tags.map((t: unknown) => String(t).trim().slice(0, 80)).filter(Boolean).slice(0, 20) : [],
         source: 'App',
       };
-      if (input.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.email)) throw bad('E-Mail-Adresse ungültig');
+      if (input.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.email)) throw bad("Invalid email address");
       const c = await callRoute(app, ctx, 'POST', '/api/contacts', { locationId: loc.id, body: input });
-      const note = str(b.note, 'Notiz', { max: 20_000 });
+      const note = str(b.note, "Note", { max: 20_000 });
       const n = note ? await addNote(ctx, loc.id, c.id, note) : null;
       return { ...contactOut(c, namesOf(ctx)), created: !!c.created, note: n ? noteOut(n, loc.id, loc.name) : null };
     });
 
     router.post('/api/mobile/notes', 'user', async (ctx) => {
       relay(ctx);
-      const contactId = str(ctx.body?.contact_id, 'Kontakt', { required: true, max: 40 });
-      const loc = ownLocation(app, ctx, 'contacts', contactId, 'Kontakt nicht gefunden');
-      const n = await addNote(ctx, loc.id, contactId, str(ctx.body?.body, 'Notiz', { required: true, max: 20_000 }));
+      const contactId = str(ctx.body?.contact_id, "Contact", { required: true, max: 40 });
+      const loc = ownLocation(app, ctx, 'contacts', contactId, "Contact not found");
+      const n = await addNote(ctx, loc.id, contactId, str(ctx.body?.body, "Note", { required: true, max: 20_000 }));
       return noteOut(n, loc.id, loc.name);
     });
 
     router.post('/api/mobile/calls', 'user', async (ctx) => {
       relay(ctx);
-      const contactId = str(ctx.body?.contact_id, 'Kontakt', { required: true, max: 40 });
-      const loc = ownLocation(app, ctx, 'contacts', contactId, 'Kontakt nicht gefunden');
-      if (!app.router.match('POST', '/api/calls')) throw bad('Telefonie ist auf diesem Server nicht verfügbar');
+      const contactId = str(ctx.body?.contact_id, "Contact", { required: true, max: 40 });
+      const loc = ownLocation(app, ctx, 'contacts', contactId, "Contact not found");
+      if (!app.router.match('POST', '/api/calls')) throw bad("Telephony is not available on this server");
       const r = await callRoute(app, ctx, 'POST', '/api/calls', { locationId: loc.id, body: { contact_id: contactId } });
       const row = one('SELECT c.*, k.first_name, k.last_name, k.email, k.phone FROM calls c LEFT JOIN contacts k ON k.id = c.contact_id WHERE c.id = ?', r.id);
-      return { ...callOut(row ?? { ...r, location_id: loc.id }, namesOf(ctx)), message: 'Dein Telefon klingelt gleich – nach dem Abnehmen wird verbunden.' };
+      return { ...callOut(row ?? { ...r, location_id: loc.id }, namesOf(ctx)), message: 'Your phone will ring shortly. Answer to connect the call.' };
     });
 
     router.post('/api/mobile/appointments/:id/status', 'user', async (ctx) => {
       relay(ctx);
       const status = String(ctx.body?.status ?? '');
-      if (!['confirmed', 'cancelled', 'showed', 'noshow'].includes(status)) throw bad('Status: confirmed, cancelled, showed oder noshow');
-      const loc = ownLocation(app, ctx, 'appointments', ctx.params.id, 'Termin nicht gefunden');
+      if (!['confirmed', 'cancelled', 'showed', 'noshow'].includes(status)) throw bad("Status: confirmed, cancelled, showed or noshow");
+      const loc = ownLocation(app, ctx, 'appointments', ctx.params.id, "Appointment not found");
       await callRoute(app, ctx, 'PATCH', `/api/appointments/${encodeURIComponent(ctx.params.id)}`, { locationId: loc.id, body: { status } });
       return appointmentOut(one(`${APPOINTMENT_SELECT} WHERE a.id = ?`, ctx.params.id), namesOf(ctx));
     });
@@ -381,25 +389,15 @@ export const mobileModule: Module = {
       let ai: any = null;
       if (app.services.aiRun && app.services.aiReady?.(loc.id) === null) {
         try {
-          const today = new Intl.DateTimeFormat('de-DE', { timeZone: tz, weekday: 'long', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date());
+          const today = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'long', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date());
           const r = await app.services.aiRun({
             locationId: loc.id,
             purpose: 'mobile_capture',
             userId: ctx.user!.id,
             maxTokens: 800,
             schema: CAPTURE_SCHEMA,
-            system: [
-              {
-                text:
-                  'Du sortierst kurze Diktate aus einer CRM-App. Antworte nur im verlangten JSON. ' +
-                  'kind = "note" nur, wenn der Text klar eine Information über eine namentlich genannte Person/Firma festhält (z. B. "Herr Meier will das Angebot erst im März"); ' +
-                  'sonst kind = "task" (etwas ist zu tun). title: kurzer Aufgaben-Titel im Imperativ (max. 80 Zeichen). description: weitere Details oder leer. ' +
-                  'due_date/due_time nur, wenn ein Zeitpunkt genannt oder klar gemeint ist ("morgen", "Freitag 10 Uhr"), sonst leer. ' +
-                  'contact_name: der genannte Kontakt (Vor- und/oder Nachname, Firma) oder leer. note: bei kind "note" der Notiztext, sonst leer.',
-                cache: true,
-              },
-            ],
-            user: `Jetzt ist ${today} (Zeitzone ${tz}).\n\nDiktat:\n${text}`,
+            system: [{ text: MOBILE_CAPTURE_SYSTEM_PROMPT, cache: true }],
+            user: `Current date and time: ${today} (timezone ${tz}).\n\nVoice note:\n${text}`,
           });
           ai = JSON.parse(String(r.text ?? '').replace(/^```(json)?|```$/g, '').trim());
         } catch {
@@ -451,7 +449,7 @@ export const mobileModule: Module = {
       ).changes;
     };
     app.services.mobileFeed = feed;
-    const who = (c: any, fallback = 'Unbekannt') => (c ? contactName(c) : '') || fallback;
+    const who = (c: any, fallback = "Unknown") => (c ? contactName(c) : '') || fallback;
     const contactOf = (locationId: string, contactId?: string | null) => (contactId ? db.get('SELECT * FROM contacts WHERE id = ? AND location_id = ?', contactId, locationId) : undefined);
 
     const lastConv = new Map<string, number>();
@@ -463,39 +461,39 @@ export const mobileModule: Module = {
         lastConv.set(conv, Date.now());
         if (lastConv.size > 5000) lastConv.clear();
       }
-      const label = m.channel === 'email' ? 'Neue E-Mail' : m.channel === 'sms' ? 'Neue SMS' : m.channel === 'chat' ? 'Neue Chat-Nachricht' : m.channel === 'whatsapp' ? 'Neue WhatsApp' : 'Neue Nachricht';
+      const label = m.channel === 'email' ? 'New email' : m.channel === 'sms' ? 'New SMS' : m.channel === 'chat' ? 'New chat message' : m.channel === 'whatsapp' ? 'New WhatsApp message' : "New message";
       // An assigned conversation (Team-Posteingang) goes to its assignee's feed only.
       const audience = conv ? (app.services.inboxAudience?.(e.locationId, conv) as string[] | undefined) : undefined;
-      feed({ locationId: e.locationId, type: 'message', area: 'conversations', ...(audience ? { userId: audience[0] } : {}), title: `${label} von ${who(e.data.contact)}`, body: [m.subject, m.body].filter(Boolean).join(' – '), link: conv ? `/app/conversations?c=${conv}` : '/app/conversations', ref: m.id ? `message:${m.id}` : undefined });
+      feed({ locationId: e.locationId, type: 'message', area: 'conversations', ...(audience ? { userId: audience[0] } : {}), title: `${label} from ${who(e.data.contact)}`, body: [m.subject, m.body].filter(Boolean).join(' – '), link: conv ? `/app/conversations?c=${conv}` : '/app/conversations', ref: m.id ? `message:${m.id}` : undefined });
     });
     app.events.on('call.missed', (e) => {
       const c = contactOf(e.locationId, e.data.contactId);
-      feed({ locationId: e.locationId, type: 'call_missed', area: 'calls', title: `Verpasster Anruf: ${who(c, e.data.from || 'Nummer unterdrückt')}`, body: e.data.from ? `von ${e.data.from}` : '', link: '/app/calls', ref: `call_missed:${e.data.callId}` });
+      feed({ locationId: e.locationId, type: 'call_missed', area: 'calls', title: `Missed call: ${who(c, e.data.from || 'Unknown number')}`, body: e.data.from ? `from ${e.data.from}` : '', link: '/app/calls', ref: `call_missed:${e.data.callId}` });
     });
     app.events.on('contact.created', (e) => {
       const c = e.data.contact ?? contactOf(e.locationId, e.data.contactId);
       if (!c) return;
-      feed({ locationId: e.locationId, type: 'lead', area: 'contacts', title: `Neuer Lead: ${who(c)}`, body: [c.source, c.email, c.phone].filter(Boolean).join(' · '), link: `/app/contacts/${c.id}`, ref: `lead:${c.id}` });
+      feed({ locationId: e.locationId, type: 'lead', area: 'contacts', title: `New lead: ${who(c)}`, body: [c.source, c.email, c.phone].filter(Boolean).join(' · '), link: `/app/contacts/${c.id}`, ref: `lead:${c.id}` });
     });
     app.events.on('invoice.paid', (e) => {
       const i = e.data.invoice ?? {};
       if (!i.id) return;
       const c = contactOf(e.locationId, i.contact_id);
-      feed({ locationId: e.locationId, type: 'payment', area: 'payments', title: `Zahlung erhalten: ${centsToMoney(Number(i.total_cents ?? 0), i.currency || 'EUR')}`, body: [i.number ? `Rechnung ${i.number}` : '', c ? who(c) : '', e.data.via ? `via ${e.data.via}` : ''].filter(Boolean).join(' · '), link: `/app/invoices/${i.id}`, ref: `payment:${i.id}` });
+      feed({ locationId: e.locationId, type: 'payment', area: 'payments', title: `Payment received: ${centsToMoney(Number(i.total_cents ?? 0), i.currency || 'EUR')}`, body: [i.number ? `Invoice ${i.number}` : '', c ? who(c) : '', e.data.via ? `via ${e.data.via}` : ''].filter(Boolean).join(' · '), link: `/app/invoices/${i.id}`, ref: `payment:${i.id}` });
     });
     const site = (down: boolean) => (e: { locationId: string; data: Record<string, any> }) => {
-      const name = app.location(e.locationId)?.name ?? 'Projekt';
-      feed({ locationId: e.locationId, type: down ? 'website_down' : 'website_up', area: 'project', title: down ? `${name} ist nicht erreichbar` : `${name} ist wieder online`, body: `${e.data.website ?? ''} – Status ${e.data.status || 'keine Antwort'}`, link: '/app/project' });
+      const name = app.location(e.locationId)?.name ?? "Project";
+      feed({ locationId: e.locationId, type: down ? 'website_down' : 'website_up', area: 'project', title: down ? `${name} is unreachable` : `${name} is back online`, body: `${e.data.website ?? ''} – status ${e.data.status || "no reply"}`, link: '/app/project' });
     };
     app.events.on('website.down', site(true));
     app.events.on('website.up', site(false));
     app.events.on('review.received', (e) => {
       const c = contactOf(e.locationId, e.data.contactId);
       const n = Math.max(0, Math.min(5, Number(e.data.rating) || 0));
-      feed({ locationId: e.locationId, type: 'review', area: 'reviews', title: `Neue Bewertung: ${'★'.repeat(n)}${c ? ` von ${who(c)}` : ''}`, body: e.data.comment ?? '', link: '/app/reviews' });
+      feed({ locationId: e.locationId, type: 'review', area: 'reviews', title: `New review: ${'★'.repeat(n)}${c ? ` from ${who(c)}` : ''}`, body: e.data.comment ?? '', link: '/app/reviews' });
     });
     app.events.on('google_review.received', (e) => {
-      feed({ locationId: e.locationId, type: 'review', area: 'reviews', title: `Neue Google-Bewertung: ${Number(e.data.rating) || 0}★ von ${e.data.author || 'Google-Nutzer'}`, body: e.data.text ?? '', link: '/app/reviews', ref: e.data.reviewId ? `review:${e.data.reviewId}` : undefined });
+      feed({ locationId: e.locationId, type: 'review', area: 'reviews', title: `New Google review: ${Number(e.data.rating) || 0}★ from ${e.data.author || 'Google user'}`, body: e.data.text ?? '', link: '/app/reviews', ref: e.data.reviewId ? `review:${e.data.reviewId}` : undefined });
     });
 
     /** Tasks become due: timed ones at their time, date-only ones at 8:00 local time on the day. */
@@ -512,7 +510,7 @@ export const mobileModule: Module = {
         const dateOnly = /T00:00:00(\.000)?Z$/.test(t.due_at);
         const when = dateOnly ? zonedToUtc(t.due_at.slice(0, 10), '08:00', t.timezone || 'Europe/Berlin').getTime() : Date.parse(t.due_at);
         if (!(when <= at.getTime() && when > at.getTime() - 864e5)) continue;
-        n += feed({ locationId: t.location_id, type: 'task_due', area: 'tasks', title: `Fällig: ${t.title}`, body: t.description ?? '', link: '/app/tasks', ref: `task_due:${t.id}:${t.due_at}`, userId: t.assigned_to || null });
+        n += feed({ locationId: t.location_id, type: 'task_due', area: 'tasks', title: `Due: ${t.title}`, body: t.description ?? '', link: '/app/tasks', ref: `task_due:${t.id}:${t.due_at}`, userId: t.assigned_to || null });
       }
       return n;
     };

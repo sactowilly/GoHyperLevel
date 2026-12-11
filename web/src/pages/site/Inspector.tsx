@@ -9,7 +9,7 @@ import { useT } from '../../i18n';
 
 type Patch = Record<string, any>;
 /** German labels (message ids of the sites catalog), shown through t(). */
-const DEVICES: [string, string][] = [['desktop', 'Desktop'], ['tablet', 'Tablet'], ['phone', 'Handy']];
+const DEVICES: [string, string][] = [['desktop', 'Desktop'], ['tablet', 'Tablet'], ['phone', "Phone"]];
 
 /** A number that may be empty (= not set). */
 function Num({ value, onChange, min, max, placeholder, label }: { value: unknown; onChange: (v: number | undefined) => void; min?: number; max?: number; placeholder?: string; label?: string }) {

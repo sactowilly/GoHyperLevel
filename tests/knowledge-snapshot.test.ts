@@ -49,7 +49,7 @@ describe('Wissens-Snapshot: agents, memory, wiki, help centre and learnings trav
     // the personal note of the default assistant stays behind
     expect(snap.summary).toMatchObject({ agents: 1, memories: 2, wiki_pages: 2, kb_articles: 1, learnings: 1 });
     const data = JSON.parse(db().get('SELECT data FROM snapshots WHERE id = ?', snap.id)!.data);
-    expect(data.knowledge_learnings[0].body).toContain('## Lead-Quellen');
+    expect(data.knowledge_learnings[0].body).toContain('## Lead sources: where customers come from');
     expect(data.knowledge_learnings[0].body).toContain('Instagram');
 
     const dst = (await t.api.post('/api/agency/clients', { name: 'Goodnight Books UK' })).data.location.id;

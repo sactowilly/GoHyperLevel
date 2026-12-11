@@ -4,6 +4,7 @@ import { apiError, buildBody, costMicros, headersFor } from '../server/services/
 import {
   BOT_SCHEMA,
   botActive,
+  botTask,
   budgetProblem,
   buildSystem,
   cleanSettings,
@@ -14,9 +15,11 @@ import {
   isOpenAt,
   knowledgeBlock,
   missingLead,
+  nowLine,
   parseBotOutput,
   parseSummary,
   redactSecrets,
+  suggestTask,
   transcript,
   type BotOutput,
 } from '../server/services/ai-context.js';
@@ -64,10 +67,10 @@ describe('request body (Claude Messages API)', () => {
     expect(costMicros('unknown-model', { input_tokens: 1000, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0 }, 'claude-haiku-4-5')).toBe(1000);
   });
 
-  it('turns API errors into German messages', () => {
-    expect(apiError(401, '').message).toContain('API-Schlüssel ist ungültig');
+  it('turns API errors into English messages', () => {
+    expect(apiError(401, '').message).toContain('API key is invalid');
     expect(apiError(429, '').status).toBe(429);
-    expect(apiError(529, '').message).toContain('überlastet');
+    expect(apiError(529, '').message).toContain('overloaded');
     expect(apiError(500, '').status).toBe(503);
   });
 });
@@ -83,7 +86,7 @@ describe('secrets never reach the model', () => {
     expect(s).not.toContain('4111 1111');
     expect(s).not.toContain('pghl_abcdefghijklmnop1234');
     expect(s).toContain('+49 170 1234567');
-    expect(s).toContain('Passwort: [entfernt]');
+    expect(s).toContain('Passwort: [removed]');
     expect(redactSecrets('Rechnung 2026-0042 über 1.234,56 €')).toBe('Rechnung 2026-0042 über 1.234,56 €');
   });
 });
@@ -92,7 +95,7 @@ describe('context building', () => {
   it('puts persona, facts, Q&A, profile and website FAQ into the knowledge block', () => {
     const s = { ...defaultSettings(), persona: 'Locker, per du.', facts: 'Gegründet 2019 in Leipzig.', knowledge: [{ q: 'Was kostet eine Website?', a: 'Ab 990 €.' }], knowledge_text: 'Wir arbeiten remote.' };
     const k = knowledgeBlock({ locationName: 'Malerei Muster', website: 'https://maler.example', settings: s, profile: { tagline: 'Farbe für Leipzig', description: 'Malerbetrieb' }, faqs: [{ q: 'Wie lange dauert es?', a: 'Zwei Wochen.' }] });
-    for (const part of ['Malerei Muster', 'Locker, per du.', 'Gegründet 2019', 'F: Was kostet eine Website?', 'A: Ab 990 €.', 'Wir arbeiten remote.', 'Farbe für Leipzig', 'Wie lange dauert es?']) expect(k).toContain(part);
+    for (const part of ['Malerei Muster', 'Locker, per du.', 'Gegründet 2019', 'Q: Was kostet eine Website?', 'A: Ab 990 €.', 'Wir arbeiten remote.', 'Farbe für Leipzig', 'Wie lange dauert es?']) expect(k).toContain(part);
     const off = knowledgeBlock({ locationName: 'X', settings: { ...s, use_project_profile: false, use_faq_blocks: false }, profile: { tagline: 'Farbe für Leipzig' }, faqs: [{ q: 'Wie lange dauert es?', a: 'x' }] });
     expect(off).not.toContain('Farbe für Leipzig');
     expect(off).not.toContain('Wie lange dauert es?');
@@ -100,15 +103,25 @@ describe('context building', () => {
 
   it('describes the contact without credential-like fields', () => {
     const block = contactBlock({ first_name: 'Anna', last_name: 'Beispiel', email: 'anna@example.com', tags: ['lead', 'vip'], custom: { budget: '5000', passwort: 'geheim123', api_key: 'x' }, created_at: '2026-01-02T10:00:00Z' }, { opportunities: ['Website (Vertrieb, 990 €)'] });
-    expect(block).toContain('Vorname: Anna');
+    expect(block).toContain("First name: Anna");
     expect(block).toContain('Tags: lead, vip');
-    expect(block).toContain('Feld budget: 5000');
+    expect(block).toContain('Field budget: 5000');
     expect(block).toContain('Website (Vertrieb, 990 €)');
     expect(block).not.toContain('geheim123');
     expect(block).not.toContain('api_key');
     expect(contactBlock({ first_name: 'Website-Besucher' })).not.toContain('Website-Besucher');
-    expect(missingLead({ first_name: 'Website-Besucher', email: '' })).toEqual(['Name', 'E-Mail']);
+    expect(missingLead({ first_name: 'Website-Besucher', email: '' })).toEqual(['Name', 'Email']);
+    expect(contactBlock({ first_name: 'Website', last_name: 'visitor' })).not.toContain('Website: Website');
+    expect(missingLead({ first_name: 'Website', last_name: 'visitor', email: '' })).toEqual(['Name', 'Email']);
     expect(missingLead({ first_name: 'Anna', email: 'a@b.de' })).toEqual([]);
+  });
+
+  it('states the task and availability in English while preserving established prompt tags and time zones', () => {
+    expect(nowLine('Europe/Berlin', false, new Date('2026-12-02T15:30:00Z'))).toContain('Wednesday');
+    expect(nowLine('Europe/Berlin', false, new Date('2026-12-02T15:30:00Z'))).toContain('unavailable (outside business hours)');
+    expect(suggestTask('sms', 'Example', 'Bitte zuerst nachfragen')).toContain('<hinweis>Bitte zuerst nachfragen</hinweis>');
+    expect(suggestTask('sms', 'Example', '')).toContain('Limit the message to 300 characters');
+    expect(botTask(defaultSettings(), ['Email'])).toContain('Reply in English');
   });
 
   it('keeps the last 20 real messages, labels who wrote and drops drafts', () => {
@@ -119,10 +132,10 @@ describe('context building', () => {
     expect(t).toContain('Nachricht 6.');
     expect(t).toContain('Nachricht 25.');
     expect(t).not.toContain('Entwurf!');
-    expect(t).toContain('· Chat · Kunde]');
+    expect(t).toContain('· Chat · Customer]');
     expect(t).toContain('· Chat · Team]');
-    expect(t).toContain('· Chat · Assistent (KI)]');
-    expect(transcript([{ direction: 'in', channel: 'email', subject: 'Hi', body: '<p>Hallo<br>Welt</p>', created_at: '2026-10-01T10:00:00Z' }], 'Europe/Berlin')).toContain('Betreff: Hi\nHallo\nWelt');
+    expect(t).toContain('· Chat · AI assistant]');
+    expect(transcript([{ direction: 'in', channel: 'email', subject: 'Hi', body: '<p>Hallo<br>Welt</p>', created_at: '2026-10-01T10:00:00Z' }], 'Europe/Berlin')).toContain('Subject: Hi\nHallo\nWelt');
   });
 });
 
@@ -153,21 +166,30 @@ describe('bot gating, business hours and handoff', () => {
 
   it('hands over when a person is wanted, on keywords and after too many replies', () => {
     const o = { keywords: ['beschwerde', 'anwalt'], botReplies: 0, maxReplies: 8 };
-    expect(handoffBefore('Kann ich bitte mit einem Mitarbeiter sprechen?', o)).toContain('Menschen');
-    expect(handoffBefore('Ich will einen echten Menschen!', o)).toContain('Menschen');
+    expect(handoffBefore('Kann ich bitte mit einem Mitarbeiter sprechen?', o)).toContain('speak to a person');
+    expect(handoffBefore('Ich will einen echten Menschen!', o)).toContain('speak to a person');
     expect(handoffBefore('Ruft mich bitte zurück', o)).not.toBeNull();
     expect(handoffBefore('Can I talk to a human?', o)).not.toBeNull();
-    expect(handoffBefore('Ich habe eine Beschwerde.', o)).toBe('Stichwort „beschwerde“');
+    expect(handoffBefore('Ich habe eine Beschwerde.', o)).toBe('Keyword “beschwerde”');
     expect(handoffBefore('Wie viele Mitarbeiter habt ihr?', o)).toBeNull();
     expect(handoffBefore('Was kostet eine Website?', o)).toBeNull();
     expect(handoffBefore('Beschwerdemanagement als Leistung?', o)).toBeNull();
-    expect(handoffBefore('Was kostet das?', { ...o, botReplies: 8 })).toContain('8 Antworten');
+    expect(handoffBefore('Was kostet das?', { ...o, botReplies: 8 })).toContain('8 replies');
   });
 
   it('hands over when the model is unsure or asks for it', () => {
     expect(handoffAfter(valid, 0.6)).toBeNull();
-    expect(handoffAfter({ ...valid, confidence: 0.4 }, 0.6)).toContain('40 %');
-    expect(handoffAfter({ ...valid, handoff: true, handoff_reason: 'Individuelles Angebot' }, 0.6)).toBe('KI: Individuelles Angebot');
+    expect(handoffAfter({ ...valid, confidence: 0.4 }, 0.6)).toContain('40%');
+    expect(handoffAfter({ ...valid, handoff: true, handoff_reason: 'Individuelles Angebot' }, 0.6)).toBe('AI: Individuelles Angebot');
+  });
+
+  it('hands off English complaints with the default keywords', () => {
+    const { handoff_keywords: keywords, max_bot_replies: maxReplies } = defaultSettings();
+    expect(handoffBefore('I have a complaint.', { keywords, botReplies: 0, maxReplies })).toBe('Keyword “complaint”');
+  });
+
+  it('hands off an English callback request without a configured keyword', () => {
+    expect(handoffBefore('Could someone call me back?', { keywords: [], botReplies: 0, maxReplies: 8 })).toBe('Visitor wants to speak to a person');
   });
 });
 
@@ -180,22 +202,22 @@ describe('strict parsing of the bot JSON (lead capture)', () => {
 
   it('rejects anything else', () => {
     const bad: [unknown, string][] = [
-      ['not json', 'Kein gültiges JSON'],
-      ['```json\n' + j(valid) + '\n```', 'Kein gültiges JSON'],
-      [j([valid]), 'JSON-Objekt erwartet'],
-      [j({ ...valid, extra: 1 }), 'unbekanntes Feld extra'],
-      [j({ ...valid, lead: undefined }), 'Feld lead fehlt'],
+      ['not json', 'Not valid JSON'],
+      ['```json\n' + j(valid) + '\n```', 'Not valid JSON'],
+      [j([valid]), 'A JSON object is expected'],
+      [j({ ...valid, extra: 1 }), 'unknown field extra'],
+      [j({ ...valid, lead: undefined }), 'field lead is missing'],
       [j({ ...valid, confidence: 1.5 }), 'confidence'],
       [j({ ...valid, confidence: '0.9' }), 'confidence'],
       [j({ ...valid, handoff: 'nein' }), 'handoff'],
       [j({ ...valid, buying_intent: 1 }), 'buying_intent'],
-      [j({ ...valid, reply: '' }), 'reply leer'],
+      [j({ ...valid, reply: '' }), 'reply is empty'],
       [j({ ...valid, reply: 'x'.repeat(1501) }), 'reply'],
       [j({ ...valid, lead: { ...valid.lead, email: 'keine-mail' } }), 'lead.email'],
       [j({ ...valid, lead: { ...valid.lead, phone: 'ruf mich an' } }), 'lead.phone'],
       [j({ ...valid, lead: { ...valid.lead, first_name: '<script>' } }), 'lead.first_name'],
-      [j({ ...valid, lead: { ...valid.lead, company: 'X' } }), 'unbekanntes Feld company'],
-      [j({ ...valid, lead: { first_name: 'Mia', last_name: '', email: '' } }), 'Feld phone fehlt'],
+      [j({ ...valid, lead: { ...valid.lead, company: 'X' } }), 'unknown field company'],
+      [j({ ...valid, lead: { first_name: 'Mia', last_name: '', email: '' } }), 'field phone is missing'],
     ];
     for (const [raw, err] of bad) {
       const r = parseBotOutput(raw as string);
@@ -214,10 +236,10 @@ describe('strict parsing of the bot JSON (lead capture)', () => {
 describe('settings and budget', () => {
   it('validates settings', () => {
     const s = defaultSettings();
-    expect(() => cleanSettings({ model: 'gpt-4' }, s)).toThrow('Unbekanntes Modell');
-    expect(() => cleanSettings({ monthly_limit_usd: 0 }, s)).toThrow('Monatslimit');
+    expect(() => cleanSettings({ model: 'gpt-4' }, s)).toThrow("Unknown model");
+    expect(() => cleanSettings({ monthly_limit_usd: 0 }, s)).toThrow('Monthly limit');
     expect(() => cleanSettings({ business_hours: { mon: { open: true, from: '9', to: '17:00' } } }, s)).toThrow('HH:MM');
-    expect(() => cleanSettings({ bot_mode: 'sometimes' }, s)).toThrow('Bot-Modus');
+    expect(() => cleanSettings({ bot_mode: 'sometimes' }, s)).toThrow('bot mode');
     const next = cleanSettings({ model: 'claude-haiku-4-5', handoff_keywords: [' Anwalt ', 'anwalt', ''], knowledge: [{ q: 'A?', a: 'B' }, { q: '', a: 'leer' }] }, s);
     expect(next.model).toBe('claude-haiku-4-5');
     expect(next.handoff_keywords).toEqual(['anwalt']);
@@ -227,8 +249,8 @@ describe('settings and budget', () => {
   it('stops at the monthly cost or token limit', () => {
     const s = { ...defaultSettings(), monthly_limit_usd: 5, monthly_token_limit: 0 };
     expect(budgetProblem(s, { cost_micros: 4_990_000, tokens: 1e9 })).toBeNull();
-    expect(budgetProblem(s, { cost_micros: 5_000_000, tokens: 0 })).toContain('Monatslimit');
-    expect(budgetProblem({ ...s, monthly_token_limit: 1000 }, { cost_micros: 0, tokens: 1000 })).toContain('Token-Limit');
+    expect(budgetProblem(s, { cost_micros: 5_000_000, tokens: 0 })).toContain('Monthly limit');
+    expect(budgetProblem({ ...s, monthly_token_limit: 1000 }, { cost_micros: 0, tokens: 1000 })).toContain('Token limit');
   });
 
   it('maps the routes to permission areas', () => {

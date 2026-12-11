@@ -19,7 +19,7 @@ export const workflowErrorsModule: Module = {
   name: 'workflow-errors',
   register(app) {
     const { db, router } = app;
-    Object.assign(PUSH_KINDS, { workflows: { label: 'Workflow-Fehler: ein Schritt ist fehlgeschlagen', perm: 'workflows' } });
+    Object.assign(PUSH_KINDS, { workflows: { label: 'Workflow error: a step failed', perm: 'workflows' } });
     // Steps may carry "Fehler ignorieren und weiter" (continue_on_error): kept as a plain boolean, dropped otherwise.
     const cleaners = app.services.workflowStepCleaners ?? {};
     app.services.workflowStepCleaners = {
@@ -53,10 +53,10 @@ export const workflowErrorsModule: Module = {
 
       // Bell and e-mail: one notice with everything needed to find the problem.
       if ((s.error_bell || s.error_email) && allowed(wf.id)) {
-        const title = `Workflow-Fehler: „${wf.name}“`;
-        const lines = [`Schritt: ${f.step}`, `Fehler: ${f.message}`, who ? `Kontakt: ${who}${contact?.email && who !== contact.email ? ` (${contact.email})` : ''}` : '', f.stopped ? 'Der Ablauf wurde angehalten – er lässt sich im Verlauf ab diesem Schritt wiederholen.' : 'Der Ablauf läuft mit dem nächsten Schritt weiter.'].filter(Boolean);
+        const title = `Workflow error: “${wf.name}”`;
+        const lines = [`Step: ${f.step}`, `Error: ${f.message}`, who ? `Contact: ${who}${contact?.email && who !== contact.email ? ` (${contact.email})` : ''}` : '', f.stopped ? 'The workflow stopped. You can retry it from this step in the run history.' : 'The workflow continued with the next step.'].filter(Boolean);
         if (s.error_bell) await Promise.resolve(app.services.pushNotify?.({ locationId: e.locationId, kind: 'workflows', title, body: `${f.step}: ${f.message}`, url: `/app/workflows/${wf.id}`, tag: `wf-error-${wf.id}` })).catch(() => undefined);
-        if (s.error_email) await notifyTeam(app, e.locationId, title, `${lines.join('\n')}\n\nZum Workflow: ${app.baseUrl()}/app/workflows/${wf.id}`).catch(() => undefined);
+        if (s.error_email) await notifyTeam(app, e.locationId, title, `${lines.join('\n')}\n\nOpen workflow: ${app.baseUrl()}/app/workflows/${wf.id}`).catch(() => undefined);
       }
 
       // Another workflow for the same contact. A run that is itself an error handler never starts one (no chains, no loops).

@@ -1,0 +1,73 @@
+{
+  "name": "HyperLevel: Form → Opportunity",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gohigh-form",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "b02859ac-619e-47f3-a1a2-27b7b7a83cc8",
+      "name": "Form submitted",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "9af871ce-1f58-444c-ac12-916f26d1bd71",
+      "notes": "Subscribe with template 01: event \"form.submitted\" (optional filters.form_id).",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-DOMAIN/api/hooks/actions/create_opportunity",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contact_id: $json.body.contact_id, pipeline: \"Sales\", stage: \"New Lead\", name: \"Inquiry: \" + ($json.body.contact?.first_name || $json.body.contact?.email || \"Lead\"), source: \"n8n\" }) }}",
+        "options": {}
+      },
+      "id": "1934860a-25d7-4494-abd8-0bd9eff73a02",
+      "name": "Create opportunity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "HyperLevel API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Form submitted": {
+      "main": [
+        [
+          {
+            "node": "Create opportunity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Each form submission creates a deal in the “Sales” pipeline."
+  },
+  "tags": []
+}

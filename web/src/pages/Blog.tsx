@@ -16,7 +16,7 @@ import { MoreFields } from '../areas/fields';
 const STATUS: Record<string, [string, 'gray' | 'yellow' | 'green']> = {
   draft: ['Entwurf', 'gray'],
   scheduled: ['Geplant', 'yellow'],
-  published: ['Veröffentlicht', 'green'],
+  published: ["Published", 'green'],
 };
 
 export function StatusBadge({ p }: { p: any }) {

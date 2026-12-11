@@ -84,14 +84,14 @@ data class SettingsState(
     val now: Long = System.currentTimeMillis(),
 )
 
-/** Einstellungen → Diagnose: what helps when the web view stays blank. */
+/** Settings → Diagnostics: what helps when the web view stays blank. */
 data class DiagState(
     /** Package and version of the system WebView. */
     val webView: String = "",
     val webViewTooOld: Boolean = false,
     val minWebView: Int = MIN_WEBVIEW_MAJOR,
     val server: String = "",
-    /** Last load of the web app, e.g. "Geladen · vor 3 Min.". */
+    /** Last web app load, such as "Loaded · 3 min ago". */
     val status: String = "",
     val statusFailed: Boolean = false,
     /** Newest console / HTTP errors of the web view, newest last. */
@@ -135,8 +135,8 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
         Box(modifier = Modifier.fillMaxWidth().background(Brand.Gradient)) {
             Column(modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(start = 8.dp, end = 20.dp, bottom = 22.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = a::back) { Icon(painterResource(R.drawable.ic_close), "Schließen", tint = Color.White) }
-                    Text("Einstellungen", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                    IconButton(onClick = a::back) { Icon(painterResource(R.drawable.ic_close), "Close", tint = Color.White) }
+                    Text("Settings", style = MaterialTheme.typography.titleLarge, color = Color.White)
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(modifier = Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -145,7 +145,7 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(s.user?.name?.ifBlank { null } ?: "Nicht angemeldet", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                        Text(s.user?.name?.ifBlank { null } ?: "Signed out", style = MaterialTheme.typography.titleMedium, color = Color.White)
                         Text(s.user?.email?.ifBlank { null } ?: s.server.removePrefix("https://"), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f))
                         Spacer(Modifier.height(6.dp))
                         StatusPill(s)
@@ -155,20 +155,20 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
         }
 
         if (s.auth != AuthStatus.ACTIVE) {
-            Section("Anmeldung") {
+            Section("Sign in") {
                 SettingRow(
                     R.drawable.ic_lock,
-                    if (s.auth == AuthStatus.EXPIRED) "Neu anmelden" else "In der App anmelden",
-                    "Einmal im HyperLevel-Login anmelden – dann verbindet sich die App von selbst.",
+                    if (s.auth == AuthStatus.EXPIRED) "Sign in again" else "Sign in to the app",
+                    "Sign in to HyperLevel to connect the app automatically.",
                     onClick = a::signIn,
                 )
             }
         }
 
-        Section("Konto") {
+        Section("Account") {
             SettingRow(R.drawable.ic_account_circle, s.user?.name?.ifBlank { null } ?: "–", listOfNotNull(s.user?.email, s.user?.role?.let { roleLabel(it) }).joinToString(" · ").ifBlank { null })
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingRow(R.drawable.ic_devices, "Geräte (App)", "Verwalten auch im Web unter Einstellungen → Mein Konto → Geräte (App).", onClick = a::openDevicesInWeb, trailing = {
+            SettingRow(R.drawable.ic_devices, "App devices", "You can also manage app devices on the web under Settings → My account → App devices.", onClick = a::openDevicesInWeb, trailing = {
                 Icon(painterResource(R.drawable.ic_open_in_new), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             })
             s.devices?.forEach { d ->
@@ -176,18 +176,18 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
                     Icon(painterResource(R.drawable.ic_smartphone), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(d.label + if (d.current) " (dieses Gerät)" else "", style = MaterialTheme.typography.bodyMedium, fontWeight = if (d.current) FontWeight.SemiBold else FontWeight.Normal)
-                        val used = Fmt.parseInstant(d.lastUsedAt)?.let { "zuletzt " + Fmt.ago(it.toEpochMilli(), s.now) }
+                        Text(d.label + if (d.current) " (this device)" else "", style = MaterialTheme.typography.bodyMedium, fontWeight = if (d.current) FontWeight.SemiBold else FontWeight.Normal)
+                        val used = Fmt.parseInstant(d.lastUsedAt)?.let { "last seen " + Fmt.ago(it.toEpochMilli(), s.now) }
                         Text(listOfNotNull(d.appVersion?.ifBlank { null }?.let { "App $it" }, used).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (!d.current) TextButton(onClick = { a.revokeDevice(d) }) { Text("Abmelden") }
+                    if (!d.current) TextButton(onClick = { a.revokeDevice(d) }) { Text("Sign out") }
                 }
             }
         }
 
-        Section("Benachrichtigungen") {
+        Section("Notifications") {
             if (!s.notifyPermission) {
-                SettingRow(R.drawable.ic_notifications, "Mitteilungen erlauben", "Ohne Erlaubnis kann HyperLevel nichts anzeigen.", onClick = a::requestNotifyPermission, tint = MaterialTheme.colorScheme.error)
+                SettingRow(R.drawable.ic_notifications, "Allow notifications", "Allow notifications to see alerts from HyperLevel.", onClick = a::requestNotifyPermission, tint = MaterialTheme.colorScheme.error)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
             NotifyCategory.entries.forEach { c ->
@@ -196,7 +196,7 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
                 })
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingRow(R.drawable.ic_settings, "Töne & Kanäle im System", "Klingelton, Vibration, Wichtigkeit", onClick = a::openSystemNotifications)
+            SettingRow(R.drawable.ic_settings, "System sounds and channels", "Ringtone, vibration and importance", onClick = a::openSystemNotifications)
         }
 
         Section("Widgets") {
@@ -205,19 +205,19 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
                     Icon(painterResource(R.drawable.ic_timer), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(14.dp))
                     Column {
-                        Text("Aktualisieren alle", style = MaterialTheme.typography.bodyLarge)
-                        Text(if (s.widgetCount > 0) "${s.widgetCount} Widget${if (s.widgetCount == 1) "" else "s"} auf dem Startbildschirm" else "Noch keine Widgets platziert", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Refresh every", style = MaterialTheme.typography.bodyLarge)
+                        Text(if (s.widgetCount > 0) "${s.widgetCount} widget${if (s.widgetCount == 1) "" else "s"} on the home screen" else "No widgets added yet", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
                 FlowRow(modifier = Modifier.padding(start = 36.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(15 to "15 Min.", 30 to "30 Min.", 60 to "1 Std.", 120 to "2 Std.").forEach { (m, label) ->
+                    listOf(15 to "15 min", 30 to "30 min", 60 to "1 hr", 120 to "2 hr").forEach { (m, label) ->
                         FilterChip(selected = s.refreshMinutes == m, onClick = { a.setRefresh(m) }, label = { Text(label) })
                     }
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingRow(R.drawable.ic_sync, "Jetzt aktualisieren", "Holt sofort neue Daten für alle Widgets", onClick = a::refreshNow)
+            SettingRow(R.drawable.ic_sync, "Refresh now", "Fetch new data for all widgets now", onClick = a::refreshNow)
             if (s.locations.size > 1) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -225,8 +225,8 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
                         Icon(painterResource(R.drawable.ic_folder), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                         Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Standard-Projekt", style = MaterialTheme.typography.bodyLarge)
-                            Text("Für neue Aufgaben, Kontakte und Sprach-Notizen", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Default project", style = MaterialTheme.typography.bodyLarge)
+                            Text("For new tasks, contacts and voice notes", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -235,24 +235,24 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
             }
         }
 
-        Section("Darstellung") {
-            SettingRow(R.drawable.ic_palette, "Farben vom Hintergrundbild", "Material You statt HyperLevel-Blau (ab Android 12)", onClick = { a.setDynamicColor(!s.dynamicColor) }, trailing = {
+        Section("Appearance") {
+            SettingRow(R.drawable.ic_palette, "Wallpaper colours", "Use Material You colours (Android 12 and later)", onClick = { a.setDynamicColor(!s.dynamicColor) }, trailing = {
                 Switch(checked = s.dynamicColor, onCheckedChange = a::setDynamicColor)
             })
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingRow(R.drawable.ic_bolt, "Schnellmenü-Knopf", "Runder Knopf unten links in der App", onClick = { a.setShowMenuButton(!s.showMenuButton) }, trailing = {
+            SettingRow(R.drawable.ic_bolt, "Quick menu button", "Round button at the bottom left of the app", onClick = { a.setShowMenuButton(!s.showMenuButton) }, trailing = {
                 Switch(checked = s.showMenuButton, onCheckedChange = a::setShowMenuButton)
             })
         }
 
-        Section("Hilfe & Feedback") {
-            SettingRow(R.drawable.ic_bug_report, "Fehler melden", "Mit Screenshot, Gerät und App-Version – an das HyperLevel-Team", onClick = a::reportBug)
+        Section("Help & feedback") {
+            SettingRow(R.drawable.ic_bug_report, "Report a bug", "Send the HyperLevel team a screenshot, device details and your app version", onClick = a::reportBug)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingRow(R.drawable.ic_inbox, "Meine Meldungen", "Status und Antworten des Teams", onClick = a::openMyReports)
+            SettingRow(R.drawable.ic_inbox, "My reports", "Status updates and replies from the team", onClick = a::openMyReports)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingRow(R.drawable.ic_thumb_up, "Wunschliste", "Für neue Funktionen abstimmen oder selbst etwas vorschlagen", onClick = a::openWishes)
+            SettingRow(R.drawable.ic_thumb_up, "Feature requests", "Vote for features or suggest one of your own", onClick = a::openWishes)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingRow(R.drawable.ic_smartphone, "Schütteln zum Melden", "Handy in der App schütteln öffnet „Fehler melden“", onClick = { a.setShakeToReport(!s.shakeToReport) }, trailing = {
+            SettingRow(R.drawable.ic_smartphone, "Shake to report a bug", "Shake your phone in the app to open Report a bug", onClick = { a.setShakeToReport(!s.shakeToReport) }, trailing = {
                 Switch(checked = s.shakeToReport, onCheckedChange = a::setShakeToReport)
             })
         }
@@ -260,14 +260,14 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
         Section("App") {
             SettingRow(R.drawable.ic_info, "Version", s.version, onClick = a::versionTapped)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingRow(R.drawable.ic_update, "Nach Updates suchen", "Lädt neue Versionen direkt von deinem Server", onClick = a::checkUpdate)
+            SettingRow(R.drawable.ic_update, "Check for updates", "Downloads new versions directly from your server", onClick = a::checkUpdate)
         }
 
-        Section("Diagnose") {
+        Section("Diagnostics") {
             SettingRow(
                 R.drawable.ic_language,
                 "WebView",
-                s.diag.webView.ifBlank { "unbekannt" } + if (s.diag.webViewTooOld) " – zu alt, mindestens ${s.diag.minWebView} nötig. Bitte „Android System WebView“ aktualisieren." else "",
+                s.diag.webView.ifBlank { "unknown" } + if (s.diag.webViewTooOld) " – version ${s.diag.minWebView} or later is required. Update Android System WebView." else "",
                 tint = if (s.diag.webViewTooOld) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -275,20 +275,20 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             SettingRow(
                 R.drawable.ic_info,
-                "Letzter Start der Web-Ansicht",
-                s.diag.status.ifBlank { "Noch nichts geladen" },
+                "Last web view start",
+                s.diag.status.ifBlank { "No page loaded yet" },
                 tint = if (s.diag.statusFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
             )
             if (s.diag.errors.isNotEmpty()) {
                 Column(modifier = Modifier.fillMaxWidth().padding(start = 52.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("Letzte Fehler", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Recent errors", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     s.diag.errors.forEach { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingRow(R.drawable.ic_bug_report, "Diagnose senden", "Schickt diese Angaben als Meldung an das Team (oder zum Teilen)", onClick = a::sendDiagnostics)
+            SettingRow(R.drawable.ic_bug_report, "Send diagnostics", "Send these details to the team or share them", onClick = a::sendDiagnostics)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SettingRow(R.drawable.ic_refresh, "App zurücksetzen (Web-Daten)", "Löscht Cache, Offline-Daten und die Web-Anmeldung dieser App", onClick = { confirmReset = true }, tint = MaterialTheme.colorScheme.error)
+            SettingRow(R.drawable.ic_refresh, "Reset app web data", "Clears the cache, offline data and app web sign-in", onClick = { confirmReset = true }, tint = MaterialTheme.colorScheme.error)
         }
 
         if (s.debugUnlocked) DebugSection(s, a)
@@ -302,12 +302,12 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
             ) {
                 Icon(painterResource(R.drawable.ic_logout), null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Abmelden")
+                Text("Sign out")
             }
         }
         Spacer(Modifier.height(24.dp))
         Text(
-            "HyperLevel für Android · Daten bleiben auf deinem Server",
+            "HyperLevel for Android · Data stays on your server",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -318,23 +318,23 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text("Web-Daten löschen?") },
-            text = { Text("Löscht den Cache, die Offline-Daten und die Anmeldung in der Web-Ansicht. Du meldest dich danach dort neu an. Widgets und Mitteilungen bleiben verbunden, deine Daten auf dem Server bleiben.") },
+            title = { Text("Clear web data?") },
+            text = { Text("This clears the cache, offline data and web view sign-in. Sign in to the web view again afterwards. Widgets and notifications stay connected and data on your server stays intact.") },
             confirmButton = {
-                Button(onClick = { confirmReset = false; a.resetWebData() }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Zurücksetzen") }
+                Button(onClick = { confirmReset = false; a.resetWebData() }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Reset") }
             },
-            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } },
         )
     }
     if (confirmLogout) {
         AlertDialog(
             onDismissRequest = { confirmLogout = false },
-            title = { Text("Abmelden?") },
-            text = { Text("Die App wird von deinem Konto getrennt, Widgets und Mitteilungen pausieren. Deine Daten auf dem Server bleiben.") },
+            title = { Text("Sign out?") },
+            text = { Text("This disconnects the app from your account and pauses widgets and notifications. Your server data stays intact.") },
             confirmButton = {
-                Button(onClick = { confirmLogout = false; a.logout() }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Abmelden") }
+                Button(onClick = { confirmLogout = false; a.logout() }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Sign out") }
             },
-            dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text("Cancel") } },
         )
     }
 }
@@ -342,10 +342,10 @@ fun SettingsScreen(s: SettingsState, a: SettingsActions) {
 @Composable
 private fun StatusPill(s: SettingsState) {
     val (label, color) = when {
-        s.demo -> "Demo-Daten" to Color(0xFFFDE68A)
-        s.auth == AuthStatus.ACTIVE -> "Verbunden" to Color(0xFFBBF7D0)
-        s.auth == AuthStatus.EXPIRED -> "Neu anmelden" to Color(0xFFFECACA)
-        else -> "Nicht verbunden" to Color(0xFFE2E8F0)
+        s.demo -> "Demo data" to Color(0xFFFDE68A)
+        s.auth == AuthStatus.ACTIVE -> "Connected" to Color(0xFFBBF7D0)
+        s.auth == AuthStatus.EXPIRED -> "Sign in again" to Color(0xFFFECACA)
+        else -> "Disconnected" to Color(0xFFE2E8F0)
     }
     Row(
         modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.18f)).padding(horizontal = 10.dp, vertical = 3.dp),
@@ -360,35 +360,35 @@ private fun StatusPill(s: SettingsState) {
 @Composable
 private fun DebugSection(s: SettingsState, a: SettingsActions) {
     var server by remember(s.server) { mutableStateOf(s.server) }
-    Section("Entwickler") {
+    Section("Developer") {
         Column(modifier = Modifier.padding(16.dp)) {
             OutlinedTextField(
                 value = server,
                 onValueChange = { server = it },
-                label = { Text("Server-Adresse") },
+                label = { Text("Server address") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
             Row {
-                Button(onClick = { a.setServer(server) }, enabled = server.isNotBlank() && server != s.server) { Text("Übernehmen") }
+                Button(onClick = { a.setServer(server) }, enabled = server.isNotBlank() && server != s.server) { Text("Apply") }
                 Spacer(Modifier.width(8.dp))
-                TextButton(onClick = { a.setServer("") }) { Text("Standard") }
+                TextButton(onClick = { a.setServer("") }) { Text("Default") }
             }
-            Text("Beim Wechsel wird die App abgemeldet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Changing servers signs you out of the app.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        SettingRow(R.drawable.ic_bug_report, "Demo-Daten", "Widgets und Dialoge mit Beispieldaten – ohne Server", onClick = { a.setDemo(!s.demo) }, trailing = {
+        SettingRow(R.drawable.ic_bug_report, "Demo data", "Show sample data in widgets and dialogs without a server", onClick = { a.setDemo(!s.demo) }, trailing = {
             Switch(checked = s.demo, onCheckedChange = a::setDemo)
         })
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        SettingRow(R.drawable.ic_notifications, "Mitteilungs-Zeiger zurücksetzen", "Nächster Abruf startet ohne alte Ereignisse", onClick = a::resetFeed)
+        SettingRow(R.drawable.ic_notifications, "Reset notification cursor", "The next refresh skips past events", onClick = a::resetFeed)
     }
 }
 
 private fun roleLabel(role: String) = when (role) {
-    "admin" -> "Agentur-Admin"
-    "user", "member" -> "Mitglied"
+    "admin" -> "Agency admin"
+    "user", "member" -> "Member"
     else -> role
 }
 
@@ -405,14 +405,14 @@ private fun categoryIcon(c: NotifyCategory) = when (c) {
 }
 
 private fun categoryHint(c: NotifyCategory) = when (c) {
-    NotifyCategory.MESSAGES -> "Neue E-Mails, SMS, WhatsApp, Chat"
-    NotifyCategory.CHAT -> "Direktnachrichten und Erwähnungen im Team-Chat"
-    NotifyCategory.CALLS -> "Verpasste Anrufe"
-    NotifyCategory.LEADS -> "Neue Kontakte aus Formularen & Co."
-    NotifyCategory.PAYMENTS -> "Bezahlte Rechnungen"
-    NotifyCategory.WEBSITES -> "Website offline / wieder online"
-    NotifyCategory.TASKS -> "Wenn Aufgaben fällig werden"
-    NotifyCategory.REVIEWS -> "Neue Bewertungen"
-    NotifyCategory.FEEDBACK -> "Antworten und Status deiner Meldungen"
+    NotifyCategory.MESSAGES -> "New email, SMS, WhatsApp and chat messages"
+    NotifyCategory.CHAT -> "Direct messages and mentions in team chat"
+    NotifyCategory.CALLS -> "Missed calls"
+    NotifyCategory.LEADS -> "New contacts from forms and other sources"
+    NotifyCategory.PAYMENTS -> "Paid invoices"
+    NotifyCategory.WEBSITES -> "Website goes offline or comes back online"
+    NotifyCategory.TASKS -> "When tasks are due"
+    NotifyCategory.REVIEWS -> "New reviews"
+    NotifyCategory.FEEDBACK -> "Replies and status updates for your reports"
 }
 

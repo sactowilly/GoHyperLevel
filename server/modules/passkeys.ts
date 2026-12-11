@@ -72,9 +72,9 @@ export const passkeysModule: Module = {
     function useCredential(cred: CredentialJSON, ch: any, rp: Rp, o: { userId?: string; requireUV?: boolean }) {
       const credId = typeof cred?.id === 'string' ? cred.id.replace(/=+$/, '') : '';
       const row = credId ? db.get('SELECT * FROM webauthn_credentials WHERE credential_id = ? AND rp_id = ?', credId, rp.id) : undefined;
-      if (!row || (o.userId && row.user_id !== o.userId)) throw new WebAuthnError('Dieser Passkey ist hier nicht bekannt');
+      if (!row || (o.userId && row.user_id !== o.userId)) throw new WebAuthnError('This passkey is not recognized here');
       const r = verifyAssertion(cred, { challenge: ch.challenge, origins: [rp.origin], rpId: rp.id, jwk: JSON.parse(row.public_key), alg: row.alg, storedSignCount: row.sign_count, requireUV: o.requireUV });
-      if (r.userHandle && r.userHandle !== row.user_id) throw new WebAuthnError('Passkey gehört zu einem anderen Konto');
+      if (r.userHandle && r.userHandle !== row.user_id) throw new WebAuthnError('This passkey belongs to a different account');
       db.run('UPDATE webauthn_credentials SET sign_count = ?, backed_up = ?, last_used_at = ? WHERE id = ?', r.signCount, r.backedUp ? 1 : 0, now(), row.id);
       return { row, uv: r.uv };
     }
@@ -118,11 +118,11 @@ export const passkeysModule: Module = {
       return credsOf(ctx.user!.id).map((c) => ({ id: c.id, name: c.name, created_at: c.created_at, last_used_at: c.last_used_at, backed_up: !!c.backed_up, rp_id: c.rp_id, here: c.rp_id === here }));
     });
     router.post('/api/me/passkeys/options', 'user', (ctx) => {
-      if (ctx.via !== 'session') throw new HttpError(403, 'Passkeys gehen nur angemeldet im Browser');
-      if (!lp().get().passkey) throw new HttpError(403, 'Passkeys sind von der Agentur ausgeschaltet');
+      if (ctx.via !== 'session') throw new HttpError(403, "Passkeys only work when signed in to the browser");
+      if (!lp().get().passkey) throw new HttpError(403, "Passkeys are turned off by the agency");
       const u = ctx.user!;
       const rp = rpOf(ctx);
-      if (credsOf(u.id).length >= MAX_PER_USER) throw bad(`Höchstens ${MAX_PER_USER} Passkeys je Konto`);
+      if (credsOf(u.id).length >= MAX_PER_USER) throw bad(`At most ${MAX_PER_USER} passkeys per account`);
       const ch = newChallenge('register', rp, u.id);
       return {
         challenge_id: ch.challenge_id,
@@ -142,15 +142,15 @@ export const passkeysModule: Module = {
       const u = ctx.user!;
       const rp = rpOf(ctx);
       const ch = takeChallenge(ctx.body.challenge_id, 'register', rp);
-      if (!ch || ch.user_id !== u.id) throw bad('Die Anfrage ist abgelaufen – bitte noch einmal');
+      if (!ch || ch.user_id !== u.id) throw bad("The request has expired; please try again");
       let r;
       try {
         r = verifyRegistration(ctx.body.credential, { challenge: ch.challenge, origins: [rp.origin], rpId: rp.id });
       } catch (e) {
         throw bad((e as Error).message);
       }
-      if (db.get('SELECT id FROM webauthn_credentials WHERE credential_id = ?', r.credentialId)) throw bad('Dieser Passkey ist schon registriert');
-      const name = str(ctx.body.name, 'Name', { max: 60 }) || (r.backedUp ? 'Passkey (synchronisiert)' : 'Sicherheitsschlüssel');
+      if (db.get('SELECT id FROM webauthn_credentials WHERE credential_id = ?', r.credentialId)) throw bad("This passkey is already registered");
+      const name = str(ctx.body.name, 'Name', { max: 60 }) || (r.backedUp ? 'Passkey (synced)' : 'Security key');
       const row = { id: id(), credential_id: r.credentialId, user_id: u.id, name, public_key: JSON.stringify(r.jwk), alg: r.alg, sign_count: r.signCount, transports: JSON.stringify(r.transports), rp_id: rp.id, backed_up: r.backedUp ? 1 : 0, created_at: now() };
       db.insert('webauthn_credentials', row);
       app.services.audit?.({ ctx, action: 'passkey.create', summary: `${name} (${rp.id})` });
@@ -172,7 +172,7 @@ export const passkeysModule: Module = {
       } catch {
         identities = 0;
       }
-      if (!u?.password_set && !identities && credsOf(uid).length <= 1) throw bad('Das ist deine einzige Anmeldeart – lege erst ein Passwort fest');
+      if (!u?.password_set && !identities && credsOf(uid).length <= 1) throw bad("This is your only way to sign in; set a password first");
       db.run('DELETE FROM webauthn_credentials WHERE id = ?', row.id);
       app.services.audit?.({ ctx, action: 'passkey.delete', summary: row.name });
       return { ok: true };
@@ -191,13 +191,13 @@ export const passkeysModule: Module = {
       list.push(t);
       hits.set(ip, list);
       if (hits.size > 20_000) hits.clear();
-      if (list.length > 60) throw new HttpError(429, 'Zu viele Versuche – bitte kurz warten');
+      if (list.length > 60) throw new HttpError(429, 'Too many attempts. Please try again shortly.');
     };
     const methodOn = (ctx: Ctx) => {
       const m = app.services.loginPolicy.get();
       const h = lp().hostInfo(ctx);
       const c = h.locationId ? m.clients[h.locationId] : undefined;
-      if (!m.passkey || (c && !c.passkey)) throw new HttpError(403, 'Anmelden mit Passkey ist hier ausgeschaltet');
+      if (!m.passkey || (c && !c.passkey)) throw new HttpError(403, "Signing in with a passkey is turned off here");
     };
     router.post('/api/auth/passkey/options', 'public', (ctx) => {
       throttle(ctx.ip);
@@ -211,7 +211,7 @@ export const passkeysModule: Module = {
       methodOn(ctx);
       const rp = rpOf(ctx);
       const ch = takeChallenge(ctx.body.challenge_id, 'login', rp);
-      if (!ch) throw new HttpError(400, 'Die Anfrage ist abgelaufen – bitte noch einmal');
+      if (!ch) throw new HttpError(400, "The request has expired; please try again");
       let used;
       try {
         used = useCredential(ctx.body.credential, ch, rp, {});
@@ -220,7 +220,7 @@ export const passkeysModule: Module = {
         throw new HttpError(401, (e as Error).message);
       }
       const u = db.get('SELECT * FROM users WHERE id = ?', used.row.user_id);
-      if (!u) throw new HttpError(401, 'Konto nicht gefunden');
+      if (!u) throw new HttpError(401, "Account not found");
       // With user verification (PIN/biometrics) a passkey alone is two factors.
       return lp().finish(ctx, u, { method: 'passkey', mfa: used.uv, next: ctx.body.next });
     });

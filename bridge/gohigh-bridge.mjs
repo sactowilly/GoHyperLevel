@@ -18,7 +18,7 @@
  *
  * It reconnects on its own after network trouble or a restart of the server (waiting 1 s, then longer, up to a minute), and keeps waiting
  * while an agency admin has switched the bridge off. It only works while this computer is on and the bridge is running.
- * The model is chosen in HyperLevel (Einstellungen → KI-Anbieter → your computer) and passed to the CLI as --model / -m.
+ * Choose the model in HyperLevel (Settings → AI providers → your computer); it is passed to the CLI as --model / -m.
  *
  * Environment: GOHIGH_BRIDGE_CONFIG (config file, default ~/.gohigh-bridge.json), GOHIGH_CODEX_BIN,
  * GOHIGH_CLAUDE_BIN (paths to the CLIs), GOHIGH_CODEX_ARGS / GOHIGH_CLAUDE_ARGS (extra arguments).
@@ -60,7 +60,7 @@ export function saveConfig(cfg, file = CONFIG) {
 export function checkServerUrl(raw) {
   const u = new URL(raw);
   const local = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(u.hostname);
-  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local)) throw new Error('Bitte die https://-Adresse deines HyperLevel angeben.');
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local)) throw new Error('Enter your HyperLevel URL with https://.');
   return u.origin;
 }
 
@@ -135,10 +135,10 @@ export function normalizeLine(cli, line) {
     if (d.type === 'assistant' && Array.isArray(d.message?.content)) {
       for (const b of d.message.content) {
         if (b.type === 'text' && b.text) out.push({ kind: 'text', text: b.text });
-        else if (b.type === 'tool_use') out.push({ kind: 'status', text: `Werkzeug: ${String(b.name).replace(/^mcp__gohigh__/, '')}` });
+        else if (b.type === 'tool_use') out.push({ kind: 'status', text: `Tool: ${String(b.name).replace(/^mcp__gohigh__/, '')}` });
       }
     } else if (d.type === 'result') {
-      if (d.is_error || (d.subtype && d.subtype !== 'success')) out.push({ kind: 'error', text: String(d.result || d.subtype || 'Fehler in Claude Code') });
+      if (d.is_error || (d.subtype && d.subtype !== 'success')) out.push({ kind: 'error', text: String(d.result || d.subtype || 'Error in Claude Code') });
       else out.push({ kind: 'result', text: String(d.result ?? '') });
     }
     return out;
@@ -146,10 +146,10 @@ export function normalizeLine(cli, line) {
   // Codex: newer "item.*"/"turn.*" events and the older {msg: {type}} format.
   const item = d.item ?? {};
   if (d.type === 'item.completed' && (item.type === 'agent_message' || item.item_type === 'assistant_message') && (item.text || item.message)) out.push({ kind: 'text', text: String(item.text ?? item.message) });
-  else if (d.type === 'item.started' && (item.type === 'mcp_tool_call' || item.item_type === 'mcp_tool_call')) out.push({ kind: 'status', text: `Werkzeug: ${item.tool ?? item.name ?? ''}` });
-  else if (d.type === 'turn.failed' || d.type === 'error') out.push({ kind: 'error', text: String(d.error?.message ?? d.message ?? 'Fehler in Codex') });
+  else if (d.type === 'item.started' && (item.type === 'mcp_tool_call' || item.item_type === 'mcp_tool_call')) out.push({ kind: 'status', text: `Tool: ${item.tool ?? item.name ?? ''}` });
+  else if (d.type === 'turn.failed' || d.type === 'error') out.push({ kind: 'error', text: String(d.error?.message ?? d.message ?? 'Codex error') });
   else if (d.msg?.type === 'agent_message' && d.msg.message) out.push({ kind: 'text', text: String(d.msg.message) });
-  else if (d.msg?.type === 'error') out.push({ kind: 'error', text: String(d.msg.message ?? 'Fehler in Codex') });
+  else if (d.msg?.type === 'error') out.push({ kind: 'error', text: String(d.msg.message ?? 'Codex error') });
   return out;
 }
 
@@ -182,7 +182,7 @@ export async function pair(url, code, opts = {}) {
     body: JSON.stringify({ code, name: opts.name || hostname(), clis, version: VERSION }),
   });
   const data = await r.json().catch(() => null);
-  if (!r.ok) throw new Error(data?.error || `Koppeln fehlgeschlagen (HTTP ${r.status})`);
+  if (!r.ok) throw new Error(data?.error || `Pairing failed (HTTP ${r.status})`);
   const cfg = { url: origin, token: data.token, device_id: data.device_id, user: data.user, location: data.location, cli: data.cli || clis[0] || 'claude' };
   if (opts.save !== false) saveConfig(cfg, opts.configFile);
   return cfg;
@@ -209,7 +209,7 @@ export async function runJob(cfg, jobIn, opts = {}) {
     await new Promise((resolve) => {
       const child = spawn(bin, args, { cwd: dir, env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'pipe'], shell: process.platform === 'win32' });
       const timer = setTimeout(() => {
-        error = 'Zeitlimit erreicht.';
+        error = 'Timed out.';
         child.kill('SIGTERM');
       }, Math.min(Number(job.timeout_ms) || 600_000, 900_000));
       const ticker = setInterval(async () => {
@@ -226,12 +226,12 @@ export async function runJob(cfg, jobIn, opts = {}) {
         }
       });
       child.on('error', (e) => {
-        error = e.code === 'ENOENT' ? `${cli === 'codex' ? 'Codex CLI' : 'Claude Code'} ist nicht installiert (Befehl „${bin}“ nicht gefunden).` : e.message;
+        error = e.code === 'ENOENT' ? `${cli === 'codex' ? 'Codex CLI' : 'Claude Code'} is not installed (command “${bin}” not found).` : e.message;
       });
       child.on('close', (code) => {
         clearTimeout(timer);
         clearInterval(ticker);
-        if (code && !error && !stop) error = stderr.trim().split('\n').pop() || `Beendet mit Code ${code}`;
+        if (code && !error && !stop) error = stderr.trim().split('\n').pop() || `Exited with code ${code}`;
         resolve();
       });
       child.stdin.end(job.prompt);
@@ -248,9 +248,9 @@ export async function runJob(cfg, jobIn, opts = {}) {
 export async function pollOnce(cfg, opts = {}) {
   const r = await api(cfg, 'GET', `/api/agent/bridge/poll${opts.wait !== undefined ? `?wait=${opts.wait}` : ''}`, undefined, opts);
   if (!r?.job) return null;
-  opts.log?.(`Auftrag ${r.job.id} (${r.job.cli}) …`);
+  opts.log?.(`Job ${r.job.id} (${r.job.cli}) …`);
   const out = await runJob(cfg, r.job, opts);
-  opts.log?.(out.error ? `  Fehler: ${out.error}` : '  fertig.');
+  opts.log?.(out.error ? `  Error: ${out.error}` : '  Done.');
   return out;
 }
 
@@ -258,25 +258,25 @@ export async function main(argv = process.argv.slice(2)) {
   const [cmd, ...rest] = argv;
   if (cmd === 'pair') {
     const [url, code] = rest;
-    if (!url || !code) throw new Error('Aufruf: gohigh-bridge pair <https://dein-gohigh> <CODE>');
+    if (!url || !code) throw new Error('Usage: gohigh-bridge pair <https://your-hyperlevel> <CODE>');
     const cfg = await pair(url, code);
-    console.log(`Gekoppelt mit ${cfg.url} (${cfg.user}, ${cfg.location}). CLI: ${cfg.cli}. Jetzt „gohigh-bridge“ starten.`);
+    console.log(`Paired with ${cfg.url} (${cfg.user}, ${cfg.location}). CLI: ${cfg.cli}. Start “gohigh-bridge” now.`);
     return;
   }
   if (cmd === 'unpair') {
     rmSync(CONFIG, { force: true });
-    console.log('Kopplung entfernt (in HyperLevel unter KI-Agenten → Bridge kannst du das Gerät auch löschen).');
+    console.log('Pairing removed. You can also delete the device in HyperLevel under AI Agents → Bridge.');
     return;
   }
   const cfg = loadConfig();
-  if (!cfg) throw new Error('Noch nicht gekoppelt: gohigh-bridge pair <https://dein-gohigh> <CODE>');
+  if (!cfg) throw new Error('Not paired yet: gohigh-bridge pair <https://your-hyperlevel> <CODE>');
   if (cmd === 'status') {
     // A short poll tells HyperLevel this computer is there and shows whether the pairing and the agency switch are fine.
-    const connection = await api(cfg, 'GET', '/api/agent/bridge/poll?wait=0').then(() => 'verbunden', (e) => (e.status === 401 ? 'nicht mehr gekoppelt – bitte neu koppeln' : e.status === 403 ? 'von der Agentur ausgeschaltet' : `nicht erreichbar (${e.message})`));
+    const connection = await api(cfg, 'GET', '/api/agent/bridge/poll?wait=0').then(() => 'connected', (e) => (e.status === 401 ? 'pairing expired; pair again' : e.status === 403 ? 'disabled by the agency' : `unreachable (${e.message})`));
     console.log(JSON.stringify({ url: cfg.url, user: cfg.user, location: cfg.location, cli: cfg.cli, installed: detectClis(), version: VERSION, connection }, null, 2));
     return;
   }
-  console.log(`HyperLevel Bridge ${VERSION} – verbunden mit ${cfg.url} als ${cfg.user}. Läuft auf deinem Rechner mit deinem eigenen Abo – nur für dich selbst. Strg+C beendet.`);
+  console.log(`HyperLevel Bridge ${VERSION} – connected to ${cfg.url} as ${cfg.user}. Runs on your computer with your own subscription, for your use only. Press Ctrl+C to exit.`);
   let backoff = 1000;
   for (;;) {
     try {
@@ -284,9 +284,9 @@ export async function main(argv = process.argv.slice(2)) {
       backoff = 1000;
     } catch (e) {
       // Unpaired (device removed in HyperLevel): nothing to wait for. Switched off by the agency: keep waiting, it may come back.
-      if (e.status === 401) throw new Error('Diese Bridge ist nicht (mehr) gekoppelt – in HyperLevel einen neuen Code erzeugen und „gohigh-bridge pair …“ ausführen.');
+      if (e.status === 401) throw new Error('This bridge is no longer paired. Generate a new code in HyperLevel and run “gohigh-bridge pair …”.');
       if (e.status === 403) backoff = Math.max(backoff, 30_000);
-      console.error(e.status === 403 ? `Die Bridge ist für diese Agentur ausgeschaltet – ich warte (neuer Versuch in ${Math.round(backoff / 1000)} s)` : `Verbindung unterbrochen (${e.message}) – neuer Versuch in ${Math.round(backoff / 1000)} s`);
+      console.error(e.status === 403 ? `The agency has disabled this bridge; waiting (retry in ${Math.round(backoff / 1000)} s)` : `Connection interrupted (${e.message}); retrying in ${Math.round(backoff / 1000)} s`);
       await new Promise((r) => setTimeout(r, backoff));
       backoff = Math.min(backoff * 2, 60_000);
     }

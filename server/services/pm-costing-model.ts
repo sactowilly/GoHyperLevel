@@ -6,7 +6,7 @@
 
 export const ROLLOVERS = ['none', 'capped', 'unlimited'] as const;
 export type Rollover = (typeof ROLLOVERS)[number];
-export const ROLLOVER_LABEL: Record<Rollover, string> = { none: 'Verfallen', capped: 'Übertrag bis zu N Stunden', unlimited: 'Unbegrenzter Übertrag' };
+export const ROLLOVER_LABEL: Record<Rollover, string> = { none: 'Unused hours expire', capped: "Carry over up to N hours", unlimited: "Unlimited carry-over" };
 
 export const round2 = (n: number): number => Math.round((Number(n) || 0) * 100) / 100;
 export const round1 = (n: number): number => Math.round((Number(n) || 0) * 10) / 10;
@@ -29,7 +29,7 @@ export function monthDays(ym: string): [string, string] {
   return [`${ym}-01`, `${ym}-${String(last).padStart(2, '0')}`];
 }
 
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const monthLabel = (ym: string): string => `${MONTHS[Number(ym.slice(5, 7)) - 1] ?? ''} ${ym.slice(0, 4)}`.trim();
 
 // --- budgets --------------------------------------------------------------------------------------------------------------------
@@ -41,7 +41,7 @@ export function cleanThresholds(v: unknown): number[] {
   if (v === undefined || v === null || v === '') return [...DEFAULT_THRESHOLDS];
   const list = Array.isArray(v) ? v : String(v).split(/[,;\s]+/);
   const out = [...new Set(list.map((x) => Math.round(Number(x))).filter((n) => Number.isFinite(n) && n >= 1 && n <= 500))].sort((a, b) => a - b);
-  if (out.length > 5) throw new Error('Höchstens fünf Schwellen');
+  if (out.length > 5) throw new Error("At most five thresholds");
   return out.length ? out : [...DEFAULT_THRESHOLDS];
 }
 
@@ -113,18 +113,18 @@ export interface RetainerLine {
   unit?: string;
 }
 
-const hoursText = (h: number) => `${round2(h).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} Std.`;
+const hoursText = (h: number) => `${round2(h).toLocaleString('en-GB', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} hours`;
 
 /** The lines of a month's invoice: the retainer fee and – if hours went over and there is a rate – the overage. */
 export function retainerLines(r: { name: string; price_cents: number; overage_rate_cents: number }, p: PeriodResult, ym: string): RetainerLine[] {
   const label = monthLabel(ym);
-  const parts = [`Kontingent ${hoursText(p.included_hours)}`];
-  if (p.carry_in_hours > 0) parts.push(`Übertrag ${hoursText(p.carry_in_hours)}`);
-  parts.push(`genutzt ${hoursText(p.used_hours)}`);
-  if (p.carry_out_hours > 0) parts.push(`Übertrag in den Folgemonat ${hoursText(p.carry_out_hours)}`);
+  const parts = [`Allowance: ${hoursText(p.included_hours)}`];
+  if (p.carry_in_hours > 0) parts.push(`Rollover: ${hoursText(p.carry_in_hours)}`);
+  parts.push(`Used: ${hoursText(p.used_hours)}`);
+  if (p.carry_out_hours > 0) parts.push(`Rollover to next month: ${hoursText(p.carry_out_hours)}`);
   const lines: RetainerLine[] = [{ name: `Retainer „${r.name}“ – ${label}`.slice(0, 300), description: parts.join(' · '), qty: 1, price_cents: Math.max(0, Math.round(r.price_cents)) }];
   if (p.overage_hours > 0 && r.overage_rate_cents > 0) {
-    lines.push({ name: `Mehrstunden ${label}`.slice(0, 300), description: `${hoursText(p.overage_hours)} über dem Kontingent`, qty: round2(p.overage_hours), price_cents: Math.round(r.overage_rate_cents), unit: 'HUR' });
+    lines.push({ name: `Overage hours ${label}`.slice(0, 300), description: `${hoursText(p.overage_hours)} above the allowance`, qty: round2(p.overage_hours), price_cents: Math.round(r.overage_rate_cents), unit: 'HUR' });
   }
   return lines;
 }

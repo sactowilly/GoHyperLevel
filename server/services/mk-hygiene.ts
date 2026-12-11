@@ -55,7 +55,7 @@ export function suppress(app: App, locationId: string, contactIds: string[], why
   let n = 0;
   for (const cid of contactIds) {
     if (!app.db.run('UPDATE contacts SET dnd = 1, updated_at = ? WHERE id = ? AND location_id = ? AND dnd = 0', now(), cid, locationId).changes) continue;
-    logActivity(app, locationId, cid, 'contact.dnd', `„Nicht stören“: ${why}`);
+    logActivity(app, locationId, cid, 'contact.dnd', `Do not contact: ${why}`);
     n++;
   }
   return n;
@@ -65,20 +65,20 @@ export function suppress(app: App, locationId: string, contactIds: string[], why
 export function suppressSoftBounces(app: App, locationId: string, only?: string[]): { suppressed: number; limit: number } {
   const limit = getSettings(app, locationId).hygiene.soft_bounce_limit;
   const list = softBounceSuspects(app, locationId, limit).filter((s) => !only || only.includes(s.contact_id));
-  return { suppressed: suppress(app, locationId, list.map((s) => s.contact_id), `${limit} Zustellversuche in Folge fehlgeschlagen (Soft Bounce)`), limit };
+  return { suppressed: suppress(app, locationId, list.map((s) => s.contact_id), `${limit} consecutive delivery attempts failed (soft bounce)`), limit };
 }
 
 /** Segment definition of the sunset list: mail for N months, nothing opened or clicked. */
 export const sunsetDefinition = (months: number): Group => cleanDefinition({ type: 'group', op: 'and', items: [{ type: 'engagement', state: 'inactive', days: Math.round(months * 30), min_received: 3 }, { type: 'dnd', value: false }] });
 
-export const SUNSET_NAME = 'Sunset: lange nicht geöffnet';
+export const SUNSET_NAME = 'Sunset: no recent opens';
 
 /** Creates (or updates) the saved segment of contacts who have not engaged for N months. */
 export function ensureSunsetSegment(app: App, locationId: string, months: number): { id: string; count: number } {
   const def = sunsetDefinition(months);
   const count = countMembers(app, locationId, def);
   const row = app.db.get<{ id: string }>('SELECT id FROM mk_segments WHERE location_id = ? AND name = ?', locationId, SUNSET_NAME);
-  const description = `Automatisch angelegt: bekommen seit ${months} Monaten Mails, öffnen oder klicken aber nie. Vor dem Entfernen eine Re-Engagement-Mail senden.`;
+  const description = `Created automatically: contacts who have received emails for ${months} months but never open or click. Send a re-engagement email before removing them.`;
   if (row) {
     app.db.run('UPDATE mk_segments SET definition = ?, description = ?, count = ?, counted_at = ?, updated_at = ? WHERE id = ?', JSON.stringify(def), description, count, now(), now(), row.id);
     return { id: row.id, count };
@@ -161,18 +161,18 @@ export function addressBlocks(app: App, locationId: string, contacts: { id: stri
     if (s.exclude_invalid) {
       const err = st.issues.find((i) => i.level === 'error');
       if (err) {
-        out.set(c.id, `E-Mail-Adresse ungültig: ${err.text}`);
+        out.set(c.id, `Invalid email address: ${err.text}`);
         continue;
       }
       const row = stored.get(c.id);
       if (row && row.email === c.email && row.verdict === 'invalid') {
         const issues: Check['issues'] = JSON.parse(row.issues || '[]');
-        out.set(c.id, `E-Mail-Adresse ungültig: ${issues.find((i) => i.level === 'error')?.text ?? 'kann keine E-Mails empfangen'}`);
+        out.set(c.id, `Invalid email address: ${issues.find((i) => i.level === 'error')?.text ?? 'cannot receive email'}`);
         continue;
       }
     }
-    if (s.exclude_disposable && st.disposable) out.set(c.id, 'E-Mail-Adresse ist eine Wegwerf-Adresse');
-    else if (s.exclude_role && st.role) out.set(c.id, 'E-Mail-Adresse ist eine Funktionsadresse (z. B. info@)');
+    if (s.exclude_disposable && st.disposable) out.set(c.id, 'Email address is disposable');
+    else if (s.exclude_role && st.role) out.set(c.id, 'Email address is a role address (e.g. info@)');
   }
   return out;
 }

@@ -129,19 +129,19 @@ export function todoistClient(app: App, token: string) {
       try {
         res = await transport(`${TODOIST_API}${path}`, init);
       } catch (e) {
-        throw new TodoistError(`Todoist nicht erreichbar: ${(e as Error).message}`, 0);
+        throw new TodoistError(`Todoist is unreachable: ${(e as Error).message}`, 0);
       }
       if ((res.status === 429 || res.status === 503) && attempt < 4) {
         await sleep(retryDelayMs(res, attempt));
         continue;
       }
-      if (res.status === 401 || res.status === 403) throw new TodoistError('Todoist lehnt den Token ab (401/403) – bitte neuen API-Token eintragen', res.status);
-      if (res.status === 429) throw new TodoistError('Todoist: zu viele Anfragen (429) – der nächste Abgleich versucht es erneut', 429);
+      if (res.status === 401 || res.status === 403) throw new TodoistError('Todoist rejected the token (401/403). Enter a new API token.', res.status);
+      if (res.status === 429) throw new TodoistError('Todoist: too many requests (429). The next sync will try again.', 429);
       if (res.status >= 300) throw new TodoistError(`Todoist ${method} ${path}: HTTP ${res.status} ${res.text.slice(0, 200)}`, res.status);
       try {
         return res.text ? JSON.parse(res.text) : {};
       } catch {
-        throw new TodoistError(`Todoist ${path}: ungültige Antwort`, res.status);
+        throw new TodoistError(`Todoist ${path}: invalid response`, res.status);
       }
     }
   }
@@ -172,7 +172,7 @@ export function todoistClient(app: App, token: string) {
     async read(syncToken: string): Promise<SyncResult> {
       const body = new URLSearchParams({ sync_token: syncToken || '*', resource_types: JSON.stringify(['projects', 'sections', 'items']) });
       const r = await request('POST', '/sync', body);
-      if (typeof r.sync_token !== 'string') throw new TodoistError('Todoist /sync: kein sync_token in der Antwort', 200);
+      if (typeof r.sync_token !== 'string') throw new TodoistError('Todoist /sync: response did not include a sync_token', 200);
       return { sync_token: r.sync_token, full_sync: !!r.full_sync, full_sync_date_utc: r.full_sync_date_utc ?? undefined, items: r.items ?? [], projects: r.projects ?? [], sections: r.sections ?? [] };
     },
 
@@ -213,7 +213,7 @@ export function isLimit(s: CommandStatus | undefined): boolean {
   if (!s || s === 'ok') return false;
   return /LIMIT|MAX_|QUOTA|EXCEED/i.test(String(s.error_tag ?? '')) || /limit|maximum|quota|exceeded|upgrade/i.test(String(s.error ?? ''));
 }
-export const commandError = (s: CommandStatus | undefined) => (!s ? 'keine Antwort' : s === 'ok' ? '' : `${s.error_tag ?? s.error_code ?? ''} ${s.error ?? ''}`.trim());
+export const commandError = (s: CommandStatus | undefined) => (!s ? "no reply" : s === 'ok' ? '' : `${s.error_tag ?? s.error_code ?? ''} ${s.error ?? ''}`.trim());
 
 // --- due dates ---------------------------------------------------------------------------------
 

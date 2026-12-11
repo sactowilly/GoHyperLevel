@@ -87,6 +87,8 @@ describe('board model', () => {
   it('cleans accents: names, hex and nothing else', () => {
     expect(cleanAccent('blau')).toBe('#2563eb');
     expect(cleanAccent('Grün')).toBe('#16a34a');
+    expect(cleanAccent('green')).toBe('#16a34a');
+    expect(cleanAccent('teal')).toBe('#0891b2');
     expect(cleanAccent('#ABCDEF')).toBe('#abcdef');
     expect(cleanAccent('')).toBe('');
     expect(cleanAccent('javascript:alert(1)')).toBeNull();
@@ -118,17 +120,17 @@ describe('widget registry and config', () => {
 
   it('rejects bad registrations and keeps the built-in types', () => {
     const r = new WidgetRegistry();
-    expect(() => r.register({ type: 'Bad Type', label: 'x', description: 'y', icon: 'x', category: 'zahlen', size: { w: 2, h: 2 }, fields: [] })).toThrow(/ungültig/);
-    expect(() => r.register({ type: 'ok_type', label: 'x', description: 'y', icon: 'x', category: 'nope', size: { w: 2, h: 2 }, fields: [] })).toThrow(/Kategorie/);
+    expect(() => r.register({ type: 'Bad Type', label: 'x', description: 'y', icon: 'x', category: 'zahlen', size: { w: 2, h: 2 }, fields: [] })).toThrow(/invalid/i);
+    expect(() => r.register({ type: 'ok_type', label: 'x', description: 'y', icon: 'x', category: 'nope', size: { w: 2, h: 2 }, fields: [] })).toThrow(/unknown category/);
     expect(() => r.register({ type: 'ok_type', label: 'x', description: 'y', icon: 'x', category: 'zahlen', size: { w: 20, h: 2 }, fields: [] })).toThrow(/size/);
     expect(() => r.register({ type: 'ok_type', label: 'x', description: 'y', icon: 'x', category: 'zahlen', size: { w: 2, h: 2 }, fields: [{ key: 's', label: 'S', type: 'select' }] })).toThrow(/options/);
-    r.register({ type: 'mine', label: 'Mein', description: 'Eigenes Widget', icon: 'puzzle', category: 'zahlen', size: { w: 3, h: 2 }, fields: [], source: 'my-module', data: () => ({ kind: 'number', value: 1 }) });
+    r.register({ type: 'mine', label: 'My widget', description: 'A custom widget', icon: 'puzzle', category: 'zahlen', size: { w: 3, h: 2 }, fields: [], source: 'my-module', data: () => ({ kind: 'number', value: 1 }) });
     // another module cannot take the type, the same one may re-register
-    expect(() => r.register({ type: 'mine', label: 'Anderes', description: 'Anderes Widget', icon: 'puzzle', category: 'zahlen', size: { w: 3, h: 2 }, fields: [], source: 'other' })).toThrow(/vergeben/);
-    r.register({ type: 'mine', label: 'Mein neu', description: 'Eigenes Widget', icon: 'puzzle', category: 'zahlen', size: { w: 3, h: 2 }, fields: [], source: 'my-module' });
-    expect(r.get('mine')?.label).toBe('Mein neu');
+    expect(() => r.register({ type: 'mine', label: 'Another', description: 'Another widget', icon: 'puzzle', category: 'zahlen', size: { w: 3, h: 2 }, fields: [], source: 'other' })).toThrow(/already taken/);
+    r.register({ type: 'mine', label: 'My new widget', description: 'A custom widget', icon: 'puzzle', category: 'zahlen', size: { w: 3, h: 2 }, fields: [], source: 'my-module' });
+    expect(r.get('mine')?.label).toBe('My new widget');
     registerCoreWidgets(r);
-    expect(() => r.register({ type: 'kpi', label: 'Gekapert', description: 'Gekaperte Kennzahl', icon: 'x', category: 'zahlen', size: { w: 2, h: 2 }, fields: [], source: 'my-module' })).toThrow(/vergeben/);
+    expect(() => r.register({ type: 'kpi', label: 'Hijacked', description: 'Hijacked metric', icon: 'x', category: 'zahlen', size: { w: 2, h: 2 }, fields: [], source: 'my-module' })).toThrow(/already taken/);
     expect(r.catalogue().find((d) => d.type === 'kpi')?.size).toMatchObject({ w: 3, h: 2, minW: 2, maxW: 6 });
   });
 
@@ -137,13 +139,13 @@ describe('widget registry and config', () => {
     const ok = cleanConfig(list, { entity: 'deals', min_value: '5000', limit: 8 }, { strict: true });
     expect(ok.errors).toEqual([]);
     expect(ok.config).toMatchObject({ entity: 'deals', min_value: 5000, status: 'open', limit: 8 });
-    expect(cleanConfig(list, { entity: 'nope' }, { strict: true }).errors[0]).toMatch(/nicht erlaubt/);
-    expect(cleanConfig(list, { limit: 500 }, { strict: true }).errors[0]).toMatch(/zwischen 3 und 30/);
+    expect(cleanConfig(list, { entity: 'nope' }, { strict: true }).errors[0]).toMatch(/not allowed/i);
+    expect(cleanConfig(list, { limit: 500 }, { strict: true }).errors[0]).toMatch(/must be between 3 and 30/);
     expect(cleanConfig(list, { limit: 500 }).config.limit).toBe(30);
-    expect(cleanConfig(list, { foo: 1 }, { strict: true }).errors[0]).toMatch(/unbekanntes Feld/);
+    expect(cleanConfig(list, { foo: 1 }, { strict: true }).errors[0]).toMatch(/unknown field/);
     expect(cleanConfig(list, { foo: 1 }).errors).toEqual([]);
-    expect(cleanConfig(list, { pipeline_id: 'x'.repeat(200) }, { strict: true }).errors[0]).toMatch(/keine gültige ID/);
-    expect(cleanConfig(reg.get('actions')!, { actions: Array.from({ length: 20 }, () => ({ label: 'x', kind: 'task' })) }, { strict: true }).errors[0]).toMatch(/höchstens 8/);
+    expect(cleanConfig(list, { pipeline_id: 'x'.repeat(200) }, { strict: true }).errors[0]).toMatch(/not a valid ID/);
+    expect(cleanConfig(reg.get('actions')!, { actions: Array.from({ length: 20 }, () => ({ label: 'x', kind: 'task' })) }, { strict: true }).errors[0]).toMatch(/at most 8/);
     expect(nonDefault(list, ok.config)).toEqual({ min_value: 5000 });
   });
 
@@ -188,7 +190,7 @@ describe('board patch', () => {
     expect(note.layout.lg.y).toBe(0);
     for (const w of r.state.spec.widgets) expect(w.layout.md && w.layout.sm).toBeTruthy();
     expect(r.changes.map((c) => c.kind)).toEqual(['add', 'add', 'add']);
-    expect(r.summary).toContain('Neu: „Kennzahl“');
+    expect(r.summary).toContain('Added: “Metric”');
     expect(r.risk).toBe('normal');
   });
 
@@ -235,29 +237,29 @@ describe('board patch', () => {
       expect(r.ok).toBe(false);
       return r.errors.join(' | ');
     };
-    expect(err([])).toMatch(/Keine Änderungen/);
-    expect(err('nope')).toMatch(/Keine Änderungen/);
-    expect(err(Array.from({ length: 26 }, () => ({ op: 'rename', name: 'x' })))).toMatch(/Höchstens 25/);
-    expect(err([{ op: 'explode' }])).toMatch(/Unbekannte Änderung/);
-    expect(err([{ op: 'add', type: 'hologramm' }])).toMatch(/Unbekanntes Widget „hologramm“/);
-    expect(err([{ op: 'add', type: 'kpi', color: 'red' }])).toMatch(/kennt das Feld „color“ nicht/);
-    expect(err([{ op: 'add', type: 'kpi', config: { preset: 'gibt_es_nicht' } }])).toMatch(/nicht erlaubt/);
-    expect(err([{ op: 'add', type: 'kpi', config: { magic: 1 } }])).toMatch(/unbekanntes Feld/);
-    expect(err([{ op: 'add', type: 'kpi', placement: 'beside:nirgends' }])).toMatch(/gibt es nicht/);
+    expect(err([])).toMatch(/No changes/);
+    expect(err('nope')).toMatch(/No changes/);
+    expect(err(Array.from({ length: 26 }, () => ({ op: 'rename', name: 'x' })))).toMatch(/Maximum 25/);
+    expect(err([{ op: 'explode' }])).toMatch(/Unknown operation/);
+    expect(err([{ op: 'add', type: 'hologramm' }])).toMatch(/Unknown widget “hologramm”/);
+    expect(err([{ op: 'add', type: 'kpi', color: 'red' }])).toMatch(/does not accept the field “color”/);
+    expect(err([{ op: 'add', type: 'kpi', config: { preset: 'gibt_es_nicht' } }])).toMatch(/not allowed/i);
+    expect(err([{ op: 'add', type: 'kpi', config: { magic: 1 } }])).toMatch(/unknown field/);
+    expect(err([{ op: 'add', type: 'kpi', placement: 'beside:nirgends' }])).toMatch(/was not found/);
     expect(err([{ op: 'add', type: 'kpi', placement: 'irgendwo' }])).toMatch(/placement/);
-    expect(err([{ op: 'add', type: 'embed', config: { url: 'https://evil.example.com/' } }])).toMatch(/nicht freigegeben/);
-    expect(err([{ op: 'remove', id: 'wNichtDa123' }])).toMatch(/gibt es nicht/);
-    expect(err([{ op: 'move', id }])).toMatch(/x\/y oder placement/);
-    expect(err([{ op: 'resize', id }])).toMatch(/w\/h oder dw\/dh/);
-    expect(err([{ op: 'resize', id, w: 3, bp: 'xl' }])).toMatch(/bp muss/);
-    expect(err([{ op: 'configure', id }])).toMatch(/config oder title/);
-    expect(err([{ op: 'configure', id, config: { nope: 1 } }])).toMatch(/kennt das Feld „nope“ nicht/);
-    expect(err([{ op: 'rename', name: '   ' }])).toMatch(/nicht leer/);
-    expect(err([{ op: 'theme', accent: 'hässlich' }])).toMatch(/Unbekannte Farbe/);
+    expect(err([{ op: 'add', type: 'embed', config: { url: 'https://evil.example.com/' } }])).toMatch(/not allowed/i);
+    expect(err([{ op: 'remove', id: 'wNichtDa123' }])).toMatch(/was not found/);
+    expect(err([{ op: 'move', id }])).toMatch(/requires x\/y or placement/);
+    expect(err([{ op: 'resize', id }])).toMatch(/requires w\/h or dw\/dh/);
+    expect(err([{ op: 'resize', id, w: 3, bp: 'xl' }])).toMatch(/bp must/);
+    expect(err([{ op: 'configure', id }])).toMatch(/requires config or title/);
+    expect(err([{ op: 'configure', id, config: { nope: 1 } }])).toMatch(/has no field “nope”/);
+    expect(err([{ op: 'rename', name: '   ' }])).toMatch(/cannot be empty/);
+    expect(err([{ op: 'theme', accent: 'ugly' }])).toMatch(/Unknown color/);
     // one bad step spoils the whole patch: the state it returns is the untouched original
     const mixed = patch(s, [{ op: 'rename', name: 'Gut' }, { op: 'remove', id: 'wNichtDa123' }]);
     expect(mixed.ok).toBe(false);
-    expect(mixed.errors[0]).toMatch(/^Schritt 2:/);
+    expect(mixed.errors[0]).toMatch(/^Step 2:/);
     expect(s.name).toBe('Mein Board');
   });
 
@@ -273,8 +275,8 @@ describe('board patch', () => {
     const r = patch(s, [{ op: 'configure', id, config: { min_value: 5000, mine: null } }]);
     expect(r.ok, r.errors.join('|')).toBe(true);
     expect(r.state.spec.widgets[0].config).toMatchObject({ min_value: 5000, mine: false, entity: 'deals' });
-    expect(r.changes[0].text).toContain('Mindestwert (€): 5.000');
-    expect(r.changes[0].text).toContain('Nur meine: Nein');
+    expect(r.changes[0].text).toContain('Minimum value (€): 5,000');
+    expect(r.changes[0].text).toContain('Mine only: No');
   });
 
   it('moves and resizes at the tablet and phone breakpoints and remembers they were arranged by hand', () => {
@@ -304,14 +306,14 @@ describe('board patch', () => {
     let big = many.state;
     big = patch(big, Array.from({ length: 15 }, () => ({ op: 'add', type: 'notes' }))).state;
     expect(big.spec.widgets).toHaveLength(LIMITS.widgets);
-    expect(patch(big, [{ op: 'add', type: 'notes' }]).errors[0]).toMatch(/höchstens 40/);
+    expect(patch(big, [{ op: 'add', type: 'notes' }]).errors[0]).toMatch(/at most 40/);
   });
 
   it('renames the board, sets the symbol and the accent', () => {
     const r = patch(base(), [{ op: 'rename', name: '  Vertrieb   heute ', icon: 'deal' }, { op: 'theme', accent: 'Violett' }]);
     expect(r.ok).toBe(true);
     expect(r.state).toMatchObject({ name: 'Vertrieb heute', icon: 'deal', accent: '#7c3aed' });
-    expect(patch(base(), [{ op: 'rename', name: 'x', icon: 'bombe' }]).errors[0]).toMatch(/Unbekanntes Symbol/);
+    expect(patch(base(), [{ op: 'rename', name: 'x', icon: 'bombe' }]).errors[0]).toMatch(/Unknown icon/);
     expect(patch(r.state, [{ op: 'theme', accent: '' }]).state.accent).toBe('');
   });
 });

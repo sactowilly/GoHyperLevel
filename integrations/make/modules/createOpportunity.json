@@ -1,7 +1,7 @@
 {
   "name": "createOpportunity",
-  "label": "Opportunity anlegen",
-  "description": "Legt einen Deal für einen Kontakt an.",
+  "label": "Create an opportunity",
+  "description": "Creates a deal for a contact.",
   "type": "action",
   "typeId": 4,
   "connection": "gohigh",
@@ -17,32 +17,32 @@
   "expect": [
     {
       "name": "contact_id",
-      "label": "Kontakt-ID",
+      "label": "Contact ID",
       "required": false,
-      "help": "Oder E-Mail/Telefon angeben",
+      "help": "Or provide an email or phone",
       "type": "text"
     },
     {
       "name": "email",
-      "label": "E-Mail",
+      "label": "Email",
       "required": false,
       "type": "text"
     },
     {
       "name": "phone",
-      "label": "Telefon",
+      "label": "Phone",
       "required": false,
       "type": "text"
     },
     {
       "name": "first_name",
-      "label": "Vorname (falls neu)",
+      "label": "First name (for new contacts)",
       "required": false,
       "type": "text"
     },
     {
       "name": "last_name",
-      "label": "Nachname (falls neu)",
+      "label": "Last name (for new contacts)",
       "required": false,
       "type": "text"
     },
@@ -56,9 +56,9 @@
     },
     {
       "name": "stage",
-      "label": "Stufe",
+      "label": "Stage",
       "required": false,
-      "help": "ID oder Name der Stufe",
+      "help": "Stage ID or name",
       "type": "select",
       "options": "rpc://listStages",
       "mode": "edit"
@@ -71,7 +71,7 @@
     },
     {
       "name": "value",
-      "label": "Wert (€)",
+      "label": "Value (€)",
       "required": false,
       "type": "number"
     },
@@ -82,19 +82,19 @@
       "type": "select",
       "options": [
         {
-          "label": "Offen",
+          "label": "Open",
           "value": "open"
         },
         {
-          "label": "Gewonnen",
+          "label": "Won",
           "value": "won"
         },
         {
-          "label": "Verloren",
+          "label": "Lost",
           "value": "lost"
         },
         {
-          "label": "Aufgegeben",
+          "label": "Abandoned",
           "value": "abandoned"
         }
       ]

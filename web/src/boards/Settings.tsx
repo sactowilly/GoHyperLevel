@@ -45,12 +45,12 @@ function Choice({ f, value, onChange, values }: { f: FieldDef; value: string; on
   const query = [dep, searchable && search ? `q=${encodeURIComponent(search)}` : ''].filter(Boolean).join('&');
   const { options, error, loading } = useOptions(f.optionsFrom, query ? `?${query}` : '', !!f.optionsFrom);
   if (!f.optionsFrom) return <Select value={value} onChange={onChange} options={f.options ?? []} />;
-  const list = options.some((o) => o.value === value) || !value ? options : [{ value, label: `${value} (aktuell gewählt)` }, ...options];
+  const list = options.some((o) => o.value === value) || !value ? options : [{ value, label: `${value} (currently selected)` }, ...options];
   return (
     <>
-      {searchable && <Input value={search} onChange={setSearch} placeholder="Seite suchen …" aria-label="Seite suchen" />}
+      {searchable && <Input value={search} onChange={setSearch} placeholder="Search pages …" aria-label="Search pages" />}
       <select value={value} onChange={(e) => onChange(e.target.value)} disabled={!!error} aria-busy={loading}>
-        <option value="">{loading ? 'Lädt …' : error ? 'Nicht verfügbar' : '– nichts gewählt –'}</option>
+        <option value="">{loading ? "Loading …" : error ? "Not available" : '– none selected –'}</option>
         {list.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -142,7 +142,7 @@ function JsonControl({ value, set }: { value: unknown; set: (v: unknown) => void
             set(JSON.parse(e.target.value));
             setBad('');
           } catch {
-            setBad('Das ist kein gültiges JSON.');
+            setBad('This is not valid JSON.');
           }
         }}
       />
@@ -164,13 +164,13 @@ function ListControl({ f, rows, set }: { f: FieldDef; rows: Values[]; set: (v: V
             {f.label} {n + 1}
           </legend>
           <span className="bd-entry-tools">
-            <button type="button" className="bd-iconbtn" disabled={n === 0} onClick={() => set(swap(rows, n, n - 1))} aria-label={`Eintrag ${n + 1} nach oben`}>
+              <button type="button" className="bd-iconbtn" disabled={n === 0} onClick={() => set(swap(rows, n, n - 1))} aria-label={`Move item ${n + 1} up`}>
               <Icon name="up" size={14} />
             </button>
-            <button type="button" className="bd-iconbtn" disabled={n === rows.length - 1} onClick={() => set(swap(rows, n, n + 1))} aria-label={`Eintrag ${n + 1} nach unten`}>
+              <button type="button" className="bd-iconbtn" disabled={n === rows.length - 1} onClick={() => set(swap(rows, n, n + 1))} aria-label={`Move item ${n + 1} down`}>
               <Icon name="down" size={14} />
             </button>
-            <button type="button" className="bd-iconbtn danger" onClick={() => set(rows.filter((_, i) => i !== n))} aria-label={`Eintrag ${n + 1} entfernen`}>
+            <button type="button" className="bd-iconbtn danger" onClick={() => set(rows.filter((_, i) => i !== n))} aria-label={`Remove item ${n + 1}`}>
               <Icon name="trash" size={14} />
             </button>
           </span>
@@ -185,7 +185,7 @@ function ListControl({ f, rows, set }: { f: FieldDef; rows: Values[]; set: (v: V
       ))}
       {rows.length < (f.maxItems ?? 20) && (
         <button type="button" className="btn secondary small" onClick={() => set([...rows, blank()])}>
-          <Icon name="plus" size={14} /> {f.label} hinzufügen
+          <Icon name="plus" size={14} /> Add {f.label}
         </button>
       )}
     </div>
@@ -224,7 +224,7 @@ export function SettingsPanel({ widget, type, canEdit, onSave, onRemove, onClose
   return (
     <>
       <div className="bd-scrim" onMouseDown={onClose} />
-      <aside ref={box} className="bd-drawer" role="dialog" aria-modal="true" aria-label={`Einstellungen: ${type?.label ?? widget.type}`} data-tour="board-settings">
+      <aside ref={box} className="bd-drawer" role="dialog" aria-modal="true" aria-label={`Settings: ${type?.label ?? widget.type}`} data-tour="board-settings">
         <header>
           <span className="bd-pick-icon">
             <Icon name={widgetIcon(type)} size={18} />
@@ -233,15 +233,15 @@ export function SettingsPanel({ widget, type, canEdit, onSave, onRemove, onClose
             <h3>{type?.label ?? widget.type}</h3>
             <p className="muted small">{type?.description}</p>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Schließen">
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
             ✕
           </button>
         </header>
         <div className="bd-drawer-body">
-          {!type && <p className="bd-callout">Dieses Widget ist nicht mehr verfügbar (das Modul ist nicht aktiv). Du kannst es entfernen.</p>}
+          {!type && <p className="bd-callout">This widget is no longer available because its module is inactive. You can remove it.</p>}
           {type && (
             <>
-              <Field label="Titel" hint={`Leer lassen für „${type.label}“`}>
+              <Field label="Title" hint={`Leave blank to use “${type.label}”`}>
                 <Input value={title} onChange={setTitle} maxLength={80} disabled={!canEdit} />
               </Field>
               {fields
@@ -251,21 +251,21 @@ export function SettingsPanel({ widget, type, canEdit, onSave, onRemove, onClose
                     <Control f={f} values={values} set={(v) => setValues((s) => ({ ...s, [f.key]: v }))} />
                   </Row>
                 ))}
-              {!fields.some((f) => !f.hidden) && <p className="muted small">Dieses Widget hat keine weiteren Einstellungen.</p>}
-              {type.access_label && <p className="muted small">Sichtbar nur für Personen mit dem Recht „{type.access_label}“. Jede Person sieht nur, was sie auch auf der eigenen Seite sehen dürfte.</p>}
+              {!fields.some((f) => !f.hidden) && <p className="muted small">This widget has no other settings.</p>}
+              {type.access_label && <p className="muted small">Visible only to people with the “{type.access_label}” permission. Each person sees only the data they can access on their own pages.</p>}
             </>
           )}
         </div>
         <footer>
           <button type="button" className="btn ghost danger-text" onClick={onRemove} disabled={!canEdit}>
-            <Icon name="trash" size={14} /> Entfernen
+            <Icon name="trash" size={14} /> Remove
           </button>
           <span className="grow" />
           <button type="button" className="btn secondary bd-cancel" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button type="button" className="btn" onClick={save} disabled={!canEdit || !dirty || busy || !type}>
-            Speichern
+            Save
           </button>
         </footer>
       </aside>

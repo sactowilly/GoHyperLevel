@@ -47,11 +47,11 @@ function rng(seed: number) {
 
 const FIRST = ['Anna', 'Ben', 'Clara', 'David', 'Emma', 'Felix', 'Greta', 'Hannes', 'Ida', 'Jonas', 'Klara', 'Leon', 'Mia', 'Noah', 'Olivia', 'Paul', 'Quinn', 'Rosa', 'Samuel', 'Tilda', 'Uwe', 'Vera', 'Willi', 'Xenia', 'Yusuf', 'Zoe'];
 const LAST = ['Adler', 'Berg', 'Conrad', 'Dietz', 'Engel', 'Fuchs', 'Graf', 'Haas', 'Imhof', 'Jung', 'Kraus', 'Lenz', 'Moser', 'Nagel', 'Ott', 'Pohl', 'Quast', 'Rieger', 'Sommer', 'Thiel', 'Ulrich', 'Voss', 'Wagner', 'Xander', 'Yilmaz', 'Zeller'];
-const COMPANIES = ['Beispiel GmbH', 'Muster AG', 'Testhaus', 'Demo & Söhne', 'Fiktiv Consulting', 'Platzhalter UG', 'Sample Studio', 'Nordlicht Medien', 'Alpenblick Treuhand', 'Kieselstein Handwerk'];
-const CITIES = ['Berlin', 'Hamburg', 'München', 'Köln', 'Frankfurt', 'Stuttgart', 'Leipzig', 'Dresden', 'Wien', 'Zürich'];
-const SOURCES = ['Website', 'Formular', 'Empfehlung', 'Messe', 'Anzeige', 'Import'];
-const TAGS = ['lead', 'kunde', 'newsletter', 'vip', 'messe-2026', 'webinar', 'partner'];
-const WORDS = 'Hallo danke für Ihre Anfrage wir melden uns Termin Angebot Rechnung Rückfrage Lieferung morgen heute gerne bitte Unterlagen Projekt Preis Start Woche Besprechung'.split(' ');
+const COMPANIES = ['Example LLC', 'Patternworks Inc.', 'Test House', 'Sample & Sons', 'Fictional Consulting', 'Placeholder Group', 'Sample Studio', 'Northstar Media', 'Alpine View Partners', 'Stonecraft Services'];
+const CITIES = ['London', 'New York', 'Los Angeles', 'Chicago', 'Toronto', 'Vancouver', 'Sydney', 'Dublin', 'Singapore', 'Auckland'];
+const SOURCES = ['Website', 'Form', 'Referral', 'Trade show', 'Advertisement', 'Import'];
+const TAGS = ['lead', 'customer', 'newsletter', 'vip', 'trade-show-2026', 'webinar', 'partner'];
+const WORDS = 'Hello thanks for your inquiry we will follow up appointment proposal invoice question delivery tomorrow today gladly please documents project price kickoff week meeting'.split(' ');
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
@@ -86,13 +86,13 @@ export async function seedPerfData(app: App, scale = 1, log: (m: string) => void
   const passwordHash = hashPassword(PERF_PASSWORD);
   app.db.insert('users', { id: id(), email: PERF_EMAIL, name: 'Perf Admin', password_hash: passwordHash, role: 'admin', locations: [], created_at: iso(nowMs) });
   const locs = Array.from({ length: want.locations }, (_, i) => {
-    const l = createLocation(app.db, `Beispiel ${String(i + 1).padStart(2, '0')} ${pick(COMPANIES)}`, 'Europe/Berlin');
+    const l = createLocation(app.db, `Example ${String(i + 1).padStart(2, '0')} ${pick(COMPANIES)}`, 'Europe/Berlin');
     const pipeline = app.db.get('SELECT id, stages FROM pipelines WHERE location_id = ?', l.id)!;
     return { id: l.id as string, pipeline: pipeline.id as string, stages: (JSON.parse(pipeline.stages) as { id: string }[]).map((s) => s.id), contacts: [] as string[], invoiceNo: 0 };
   });
   // A few client logins (members), one per ten sub-accounts.
   for (let i = 0; i < locs.length; i += 10) {
-    app.db.insert('users', { id: id(), email: `kunde${i / 10 + 1}@example.test`, name: `Kunde ${i / 10 + 1}`, password_hash: passwordHash, role: 'member', locations: locs.slice(i, i + 10).map((l) => l.id), created_at: iso(nowMs) });
+    app.db.insert('users', { id: id(), email: `customer${i / 10 + 1}@example.test`, name: `Customer ${i / 10 + 1}`, password_hash: passwordHash, role: 'member', locations: locs.slice(i, i + 10).map((l) => l.id), created_at: iso(nowMs) });
   }
   // Skewed sizes: the first sub-accounts are much bigger than the last (weight 1/sqrt(rank)).
   const weights = locs.map((_, i) => 1 / Math.sqrt(i + 1));
@@ -154,7 +154,7 @@ export async function seedPerfData(app: App, scale = 1, log: (m: string) => void
       const status = r < 0.7 ? 'open' : r < 0.9 ? 'won' : 'lost';
       const created = nowMs - rnd() * YEAR;
       const upd = iso(created + rnd() * (nowMs - created));
-      return [id(), l.id, l.pipeline, status === 'won' ? l.stages[l.stages.length - 1] : pick(l.stages), pick(l.contacts), `Projekt ${i + 1} ${pick(COMPANIES)}`, Math.round(rnd() * 20_000) * 100, status, pick(SOURCES), iso(created), upd, upd, status === 'open' ? null : upd];
+      return [id(), l.id, l.pipeline, status === 'won' ? l.stages[l.stages.length - 1] : pick(l.stages), pick(l.contacts), `Project ${i + 1} ${pick(COMPANIES)}`, Math.round(rnd() * 20_000) * 100, status, pick(SOURCES), iso(created), upd, upd, status === 'open' ? null : upd];
     },
   );
 
@@ -197,7 +197,7 @@ export async function seedPerfData(app: App, scale = 1, log: (m: string) => void
       const tax = Math.round(net * 0.19);
       const status = pick(['draft', 'sent', 'sent', 'paid', 'paid', 'paid', 'overdue']);
       l.invoiceNo++;
-      return [id(), l.id, 'invoice', `RE-${String(l.invoiceNo).padStart(5, '0')}`, pick(l.contacts), `Leistung ${pick(WORDS)}`, JSON.stringify([{ name: `Leistung ${pick(WORDS)}`, qty: 1, price_cents: net, tax_rate: 19 }]), net, tax, net + tax, status, id(24), iso(issued), iso(issued + 14 * 864e5), status === 'paid' ? iso(issued + 9 * 864e5) : null, iso(issued), iso(issued)];
+      return [id(), l.id, 'invoice', `INV-${String(l.invoiceNo).padStart(5, '0')}`, pick(l.contacts), `Service ${pick(WORDS)}`, JSON.stringify([{ name: `Service ${pick(WORDS)}`, qty: 1, price_cents: net, tax_rate: 19 }]), net, tax, net + tax, status, id(24), iso(issued), iso(issued + 14 * 864e5), status === 'paid' ? iso(issued + 9 * 864e5) : null, iso(issued), iso(issued)];
     },
   );
 

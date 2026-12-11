@@ -7,24 +7,24 @@ import type { PlanKey } from './demo-seed-data.js';
 
 /** Invented businesses for the many deals and customers of the history (no real companies). */
 export const CUSTOMER_POOL = [
-  'Bäckerei Kornfeld', 'Fahrschule Lindner', 'Zahnarztpraxis Dr. Brandt', 'Blumenhaus Frühling', 'Tischlerei Wiedemann', 'Steuerbüro Hartwig',
-  'Pflegedienst Sonnenhof', 'Gasthaus Zur Linde', 'Fliesenleger Krause', 'Autowerkstatt Brückner', 'Yogastudio Lotos', 'Weingut Sonnenhang',
-  'Kita Regenbogen', 'Malerbetrieb Fuchs', 'Reisebüro Fernweh', 'Tierarztpraxis Dr. Ahlers', 'Buchhandlung Seitenweise', 'Eiscafé Dolce Nord',
-  'Sanitär Reinhardt', 'Hausverwaltung Lenz', 'Fotostudio Blende 8', 'Friseursalon Schnittpunkt', 'Optiker Klarblick', 'Schreinerei Vollmer',
-  'Dachdecker Heller', 'Ingenieurbüro Maibaum', 'Kosmetikstudio Glanzzeit', 'Eventagentur Funkenflug', 'Bio-Hofladen Wiesengrund', 'Anwaltskanzlei Roth & Kern',
-  'Taxi Nordstern', 'Metzgerei Haselbach', 'Kletterhalle Gipfelstürmer', 'Musikschule Taktgefühl', 'Gärtnerei Immergrün', 'Apotheke am Rosenplatz',
-  'Elektrohandel Funke', 'Hotel Seeblick', 'Segelschule Windrose', 'Brauerei Hopfenglück', 'Immobilien Lindenhof', 'Druckerei Farbpunkt',
-  'Physio Bewegungsraum', 'Tanzschule Schwung', 'Catering Löffelweise', 'Umzüge Kistenkönig', 'Reinigung Blitzblank', 'Schlüsseldienst Sicher & Fix',
+  'Kornfield Bakery', 'Lindner Driving School', 'Dr. Brandt Dental Practice', 'Springtime Florist', 'Wiedemann Woodworks', 'Hartwig Tax Services',
+  'Sunfield Home Care', 'The Linden Inn', 'Krause Tileworks', 'Bridgeway Auto Repair', 'Lotus Yoga Studio', 'Sunrise Vineyard',
+  'Rainbow Daycare', 'Fox Painting Co.', 'Faraway Travel', 'Dr. Ahlers Veterinary Clinic', 'Between the Pages Bookshop', 'Northside Gelato',
+  'Reinhardt Plumbing', 'Lenz Property Management', 'Aperture 8 Photo Studio', 'Cut & Style Salon', 'Clearview Optics', 'Vollmer Cabinetry',
+  'Heller Roofing', 'Maytree Engineering', 'Radiance Skin Care', 'Firefly Events', 'Meadowfield Farm Shop', 'Roth & Kern Law Office',
+  'North Star Taxi', 'Haselbach Butcher Shop', 'Summit Climbing Gym', 'Perfect Pitch Music School', 'Evergreen Garden Center', 'Rose Square Pharmacy',
+  'Funke Electric Supply', 'Lakeside Hotel', 'Windrose Sailing School', 'Hops & Happiness Brewery', 'Linden Court Realty', 'Colorpoint Print Shop',
+  'Motion Room Physiotherapy', 'Momentum Dance School', 'Spoonful Catering', 'King Crate Movers', 'Bright & Clean Services', 'Lock & Key Express',
 ];
 
 /** Deal kinds per business: title, lowest and highest value in euros. */
 export const DEAL_KINDS: Record<PlanKey, [kind: string, min: number, max: number][]> = {
-  agency: [['Website-Relaunch', 4800, 9800], ['SEO-Paket', 2400, 4800], ['Onlineshop', 8900, 16500], ['Landingpage', 1200, 2400], ['Logo + Corporate Design', 2200, 4200], ['Google-Ads-Betreuung', 1800, 3600], ['Wartungsvertrag', 890, 1600], ['Social-Media-Paket', 2600, 4400], ['Newsletter-Setup', 700, 1400], ['CRM-Einrichtung', 2400, 5200]],
-  physio: [['Firmenfitness', 3200, 7400], ['Präventionskurs', 900, 1800], ['Vereinsbetreuung', 1800, 3200], ['Massage-Gutscheine', 400, 1100], ['Rückenschule', 1400, 2600], ['Laufanalyse', 450, 900], ['Betriebliche Gesundheitstage', 2400, 4600]],
-  craft: [['PV-Anlage', 14500, 24800], ['Wallbox-Installation', 2400, 5200], ['E-Check', 450, 1400], ['Elektroinstallation Neubau', 16000, 38000], ['Smart-Home-Nachrüstung', 3800, 8200], ['Zählerschrank-Erneuerung', 1800, 3600], ['LED-Beleuchtung', 2200, 5800], ['Wartungsvertrag', 2400, 8800], ['Sprechanlage', 1400, 3200]],
-  coach: [['1:1-Coaching 3 Monate', 1290, 1690], ['Jahresmitgliedschaft', 490, 690], ['Firmen-Challenge', 2400, 5200], ['Workshop Gesund im Homeoffice', 900, 1800], ['Personal Training 10er-Karte', 650, 950], ['Retreat-Wochenende', 1900, 2900]],
+  agency: [['Website redesign', 4800, 9800], ['SEO package', 2400, 4800], ['Online store', 8900, 16500], ['Landing page', 1200, 2400], ['Logo + brand identity', 2200, 4200], ['Google Ads management', 1800, 3600], ['Maintenance contract', 890, 1600], ['Social media package', 2600, 4400], ['Newsletter setup', 700, 1400], ['CRM setup', 2400, 5200]],
+  physio: [['Corporate fitness', 3200, 7400], ['Preventive care course', 900, 1800], ['Sports club support', 1800, 3200], ['Massage gift cards', 400, 1100], ['Back care classes', 1400, 2600], ['Running analysis', 450, 900], ['Corporate wellness days', 2400, 4600]],
+  craft: [['Solar panel system', 14500, 24800], ['EV charger installation', 2400, 5200], ['Electrical safety inspection', 450, 1400], ['New-build wiring', 16000, 38000], ['Smart home upgrade', 3800, 8200], ['Meter cabinet upgrade', 1800, 3600], ['LED lighting', 2200, 5800], ['Maintenance contract', 2400, 8800], ['Intercom system', 1400, 3200]],
+  coach: [['1:1 coaching for 3 months', 1290, 1690], ['Annual membership', 490, 690], ['Company challenge', 2400, 5200], ['Healthy work-from-home workshop', 900, 1800], ['10-session personal training card', 650, 950], ['Weekend retreat', 1900, 2900]],
   saas: [['Business', 3800, 5800], ['Team', 1100, 1300], ['Starter', 500, 700]],
-  shop: [['Kaffee-Abo', 900, 2200], ['Belieferung', 3200, 8400], ['Firmengeschenke', 1100, 2600], ['Barista-Workshop', 450, 900], ['Röstkurs Teamevent', 600, 1400]],
+  shop: [['Coffee subscription', 900, 2200], ['Wholesale delivery', 3200, 8400], ['Corporate gifts', 1100, 2600], ['Barista workshop', 450, 900], ['Team coffee-roasting event', 600, 1400]],
 };
 
 /** Deals created in the oldest month (the number grows 8 % per month). */
@@ -32,21 +32,21 @@ export const DEAL_RATE: Record<PlanKey, number> = { agency: 4, physio: 3, craft:
 
 /** Invoices in the oldest month (growing 7.5 % per month), the quantity range and – instead of the products – own line items in cents. */
 export const REVENUE: Record<PlanKey, { perMonth: number; qtyMax: number; custom?: [name: string, cents: number][] }> = {
-  agency: { perMonth: 2, qtyMax: 1, custom: [['Website-Relaunch', 680000], ['Website-Paket S', 249000], ['SEO-Audit', 69000], ['Logo + Corporate Design', 320000], ['Google-Ads-Einrichtung', 89000], ['Social-Media-Paket (Quartal)', 180000], ['Wartung & Hosting (Jahr)', 106800], ['Newsletter-Vorlagen', 95000]] },
+  agency: { perMonth: 2, qtyMax: 1, custom: [['Website redesign', 680000], ['Website package S', 249000], ['SEO audit', 69000], ['Logo + brand identity', 320000], ['Google Ads setup', 89000], ['Social media package (quarterly)', 180000], ['Annual maintenance & hosting', 106800], ['Newsletter templates', 95000]] },
   physio: { perMonth: 4, qtyMax: 6 },
-  craft: { perMonth: 2, qtyMax: 2, custom: [['PV-Anlage 9,8 kWp', 1890000], ['Elektroinstallation Neubau (Abschlag)', 2460000], ['Smart-Home-Nachrüstung', 630000], ['Wallbox 11 kW inkl. Montage', 149000], ['Zählerschrank-Erneuerung', 280000], ['E-Check Mehrfamilienhaus', 189000], ['Wartung Elektroanlage', 72000]] },
-  coach: { perMonth: 3, qtyMax: 3, custom: [['Firmen-Challenge Hafenlogistik', 390000], ['Retreat-Wochenende Ostsee', 240000], ['Workshop Gesund im Homeoffice', 120000]] },
-  saas: { perMonth: 1, qtyMax: 1, custom: [['Onboarding & Datenübernahme', 29000], ['Schulung Schichtplanung (2 Std.)', 34000], ['Individuelle Schnittstelle', 120000]] },
-  shop: { perMonth: 4, qtyMax: 10, custom: [['Belieferung Café Kompass', 186000], ['Kaffee-Abo Bürogemeinschaft Förde (Quartal)', 43200], ['Firmengeschenke Weihnachten', 92500]] },
+  craft: { perMonth: 2, qtyMax: 2, custom: [['9.8 kWp solar panel system', 1890000], ['New-build wiring (deposit)', 2460000], ['Smart home upgrade', 630000], ['11 kW EV charger with installation', 149000], ['Meter cabinet upgrade', 280000], ['Apartment building safety inspection', 189000], ['Electrical system maintenance', 72000]] },
+  coach: { perMonth: 3, qtyMax: 3, custom: [['Harbor logistics company challenge', 390000], ['Baltic Sea weekend retreat', 240000], ['Healthy work-from-home workshop', 120000]] },
+  saas: { perMonth: 1, qtyMax: 1, custom: [['Onboarding & data migration', 29000], ['Shift-planning training (2 hours)', 34000], ['Custom integration', 120000]] },
+  shop: { perMonth: 4, qtyMax: 10, custom: [['Kompass Cafe wholesale delivery', 186000], ['Office coffee subscription (quarterly)', 43200], ['Holiday corporate gifts', 92500]] },
 };
 
 /** Subscriptions besides the SaaS book: product name, how many customers, quantity. */
 export const SUBSCRIPTIONS: Partial<Record<PlanKey, { product: string; n: number; qty?: number }>> = {
-  agency: { product: 'Wartung (monatlich)', n: 12 },
-  physio: { product: 'Prävention Flatrate (Monat)', n: 9 },
-  craft: { product: 'Wartungsvertrag Elektroanlage (Monat)', n: 8 },
-  coach: { product: '1:1-Coaching (Monat)', n: 8 },
-  shop: { product: 'Hafenbohne Espresso (500 g)', n: 9, qty: 4 },
+  agency: { product: 'Monthly maintenance', n: 12 },
+  physio: { product: 'Monthly preventive care pass', n: 9 },
+  craft: { product: 'Monthly electrical system maintenance', n: 8 },
+  coach: { product: 'Monthly 1:1 coaching', n: 8 },
+  shop: { product: 'Harbor Bean espresso (500 g)', n: 9, qty: 4 },
 };
 
 /** A course: modules with lessons [title, text, minutes], a quiz on the first lesson of the second module, enrolments and reviews. */
@@ -60,83 +60,83 @@ export interface CoursePlan {
 }
 const L = (title: string, text: string, minutes = 8): [string, string, number] => [title, text, minutes];
 const GOOD: [number, string, string][] = [
-  [5, 'Sehr klar aufgebaut', 'Kurze Lektionen, die man wirklich im Alltag umsetzen kann.'],
-  [5, 'Genau das, was ich gebraucht habe', 'Endlich ein Kurs ohne Fachchinesisch – danke!'],
-  [4, 'Gut und praxisnah', 'Ein, zwei Beispiele mehr wären schön, sonst top.'],
-  [5, 'Klare Empfehlung', 'Habe schon nach der ersten Woche Ergebnisse gesehen.'],
+  [5, 'Very clearly structured', 'Short lessons with ideas I can actually use in everyday life.'],
+  [5, 'Exactly what I needed', 'Finally, a course without jargon. Thank you!'],
+  [4, 'Useful and practical', 'One or two more examples would be nice, but otherwise excellent.'],
+  [5, 'Highly recommended', 'I saw results after the first week.'],
 ];
 
 export const COURSE_PLANS: Record<PlanKey, CoursePlan[]> = {
   agency: [
     {
-      title: 'Online-Marketing für lokale Betriebe',
-      description: 'Die Kunden-Academy von Nordlicht Digital: sichtbar werden, Anfragen gewinnen, Bewertungen sammeln – in kurzen Lektionen.',
+      title: 'Online marketing for local businesses',
+      description: 'Northern Lights Digital’s customer academy: build visibility, win inquiries, and collect reviews through short lessons.',
       modules: [
-        ['Sichtbar werden', [L('Das Google-Unternehmensprofil einrichten', 'Name, Kategorie, Öffnungszeiten und Fotos: So füllst du das Profil vollständig aus – und warum Aktualität mehr zählt als Perfektion.'), L('Lokale Suchbegriffe finden', 'Mit drei einfachen Fragen findest du heraus, wonach deine Kunden in deiner Stadt wirklich suchen.'), L('Die Website in fünf Minuten prüfen', 'Ladezeit, Handy-Ansicht, klarer Kontaktweg: Die Checkliste für den Schnelltest.', 12)]],
-        ['Anfragen gewinnen', [L('Ein Kontaktformular, das ausgefüllt wird', 'Weniger Felder, klarer Nutzen, schnelle Antwort: Drei Stellschrauben für mehr Anfragen.'), L('Newsletter mit Plan', 'Wie oft, worüber und mit welchem Betreff – ein Jahresplan zum Abschreiben.'), L('Bewertungen systematisch sammeln', 'Der beste Zeitpunkt, die richtige Frage und eine Vorlage für die Nachricht.', 10)]],
+        ['Build visibility', [L('Set up your Google Business Profile', 'Name, category, opening hours, and photos: complete your profile and learn why keeping it current matters more than making it perfect.'), L('Find local search terms', 'Three simple questions can reveal what customers in your area are really searching for.'), L('Review your website in five minutes', 'Loading speed, mobile layout, and a clear way to get in touch: a quick-check checklist.', 12)]],
+        ['Win inquiries', [L('A contact form people complete', 'Fewer fields, a clear benefit, and a quick reply: three ways to get more inquiries.'), L('Plan your newsletter', 'How often to send, what to write about, and which subject line to use: a year-long plan you can adapt.'), L('Collect reviews consistently', 'Choose the right moment, ask the right question, and use a message template.', 10)]],
       ],
-      quiz: { title: 'Wissens-Check: Anfragen gewinnen', questions: [{ text: 'Was gehört in ein vollständiges Google-Unternehmensprofil?', options: [['Öffnungszeiten, Kategorie und Fotos', true], ['Nur der Firmenname', false], ['Ein Foto vom Logo reicht', false]] }, { text: 'Warum sind aktuelle Öffnungszeiten wichtig?', options: [['Kunden verlassen sich darauf – falsche Angaben kosten Vertrauen', true], ['Sie haben keinen Einfluss', false]] }] },
+      quiz: { title: 'Knowledge check: Win inquiries', questions: [{ text: 'What belongs in a complete Google Business Profile?', options: [['Opening hours, category, and photos', true], ['Only the business name', false], ['A logo photo is enough', false]] }, { text: 'Why do current opening hours matter?', options: [['Customers rely on them; incorrect details damage trust', true], ['They make no difference', false]] }] },
       enroll: 22,
       reviews: GOOD,
     },
   ],
   physio: [
     {
-      title: 'Rückenfit im Alltag',
-      description: 'Zehn Minuten am Tag: Übungen und Tipps aus der Praxis für Büro, Haushalt und Freizeit.',
+      title: 'Everyday back health',
+      description: 'Ten minutes a day: practical exercises and tips for work, home, and your free time.',
       modules: [
-        ['Grundlagen', [L('Wie der Rücken funktioniert', 'Wirbelsäule, Bandscheiben und Muskeln – kurz erklärt, damit du verstehst, warum Bewegung hilft.', 6), L('Richtig sitzen – und öfter aufstehen', 'Die beste Sitzhaltung ist die nächste. Mit drei Mini-Pausen pro Stunde entlastest du den Rücken.', 7), L('Aufwärmen in zwei Minuten', 'Schultern, Becken, Brustwirbelsäule: Die kleine Routine für den Morgen.', 5)]],
-        ['Kräftigen', [L('Die Plank-Variationen', 'Von der Einsteiger- bis zur Fortgeschrittenen-Version – mit typischen Fehlern.', 9), L('Mobilisation der Brustwirbelsäule', 'Sanfte Drehungen, die Verspannungen im oberen Rücken lösen.', 8), L('Dein 4-Wochen-Plan', 'Wann du was trainierst und woran du Fortschritte erkennst.', 6)]],
+        ['The basics', [L('How your back works', 'A short guide to the spine, discs, and muscles—and why movement helps.', 6), L('Sit well and stand up more often', 'The best sitting position is your next one. Three short breaks each hour can ease back strain.', 7), L('Warm up in two minutes', 'A short morning routine for your shoulders, hips, and upper back.', 5)]],
+        ['Build strength', [L('Plank variations', 'Move from beginner to advanced versions while avoiding common mistakes.', 9), L('Mobilize your upper back', 'Gentle rotations can release tension in your upper back.', 8), L('Your four-week plan', 'What to train and when, plus ways to track your progress.', 6)]],
       ],
-      quiz: { title: 'Quiz: Rückengesund arbeiten', questions: [{ text: 'Wie oft solltest du im Büro kurz aufstehen?', options: [['Mehrmals pro Stunde', true], ['Einmal pro Tag', false]] }] },
+      quiz: { title: 'Quiz: Keep your back healthy at work', questions: [{ text: 'How often should you get up briefly at the office?', options: [['Several times an hour', true], ['Once a day', false]] }] },
       enroll: 26,
       reviews: GOOD,
     },
   ],
   craft: [
     {
-      title: 'Photovoltaik verstehen',
-      description: 'Der Kurs für Bauherren und Vermieter: Wie eine PV-Anlage funktioniert, was sie kostet und welche Förderung es gibt.',
+      title: 'Understanding solar power',
+      description: 'A course for homeowners and property managers: learn how solar systems work, what they cost, and which incentives may be available.',
       modules: [
-        ['Grundlagen', [L('So funktioniert eine PV-Anlage', 'Module, Wechselrichter, Zähler: Der Weg vom Sonnenlicht zur Steckdose.', 9), L('Wie groß darf die Anlage sein?', 'Dachfläche, Ausrichtung und Verbrauch bestimmen die passende Größe.', 8), L('Speicher: ja oder nein?', 'Wann sich ein Batteriespeicher lohnt und wann nicht.', 10)]],
-        ['Planung & Betrieb', [L('Von der Anfrage bis zur Inbetriebnahme', 'Ablauf, Fristen und Anmeldung beim Netzbetreiber im Überblick.', 9), L('Wartung und Monitoring', 'Was du selbst prüfen kannst und wann der Fachbetrieb kommt.', 7), L('Förderung und Steuer', 'Kurzer Überblick – bitte immer mit dem Steuerberater abstimmen.', 8)]],
+        ['The basics', [L('How a solar system works', 'Solar panels, an inverter, and a meter: how sunlight becomes usable electricity.', 9), L('How large should the system be?', 'Roof area, orientation, and energy use determine the right size.', 8), L('Battery storage: yes or no?', 'When battery storage may be worthwhile—and when it may not be.', 10)]],
+        ['Planning and operation', [L('From inquiry to installation', 'An overview of the process, timing, and utility registration.', 9), L('Maintenance and monitoring', 'What you can check yourself and when to call a specialist.', 7), L('Incentives and taxes', 'A brief overview—always confirm the details with your tax adviser.', 8)]],
       ],
-      quiz: { title: 'Quiz: Photovoltaik-Basics', questions: [{ text: 'Was wandelt den Gleichstrom der Module in Wechselstrom um?', options: [['Der Wechselrichter', true], ['Der Zähler', false], ['Der Speicher', false]] }] },
+      quiz: { title: 'Quiz: Solar power basics', questions: [{ text: 'What converts the panels’ direct current into alternating current?', options: [['The inverter', true], ['The meter', false], ['The battery', false]] }] },
       enroll: 18,
       reviews: GOOD,
     },
   ],
   coach: [
     {
-      title: 'Fit in 30 Tagen',
-      description: 'Vier Wochen, zwölf Videos, ein Plan – für Einsteiger.',
+      title: 'Get fit in 30 days',
+      description: 'Four weeks, twelve videos, and one beginner-friendly plan.',
       modules: [
-        ['Woche 1: Grundlagen', [L('Willkommen & dein Plan', 'So nutzt du den Kurs: Wochenplan, Trainingstage und dein Startfoto.', 6), L('Richtig aufwärmen', 'Fünf Minuten, die Verletzungen vorbeugen.', 7), L('Ganzkörper-Basics (15 Min.)', 'Kniebeuge, Liegestütz, Rudern: die Grundübungen mit Technik-Tipps.', 15)]],
-        ['Woche 2: Kraft aufbauen', [L('Ganzkörper-Workout (20 Min.)', 'Dein erstes volles Workout – mit Varianten für Einsteiger und Fortgeschrittene.', 20), L('Mobilität am Morgen', 'Sanfte Bewegung für einen geschmeidigen Start in den Tag.', 10), L('Ernährung: einfache Wochenplanung', 'Eine Einkaufsliste, drei Basisrezepte und ein Wochenplan zum Abhaken.', 12)]],
-        ['Woche 3: Ausdauer', [L('Intervalle für Einsteiger', 'Kurze, harte Phasen und lockere Pausen – so steigerst du die Ausdauer.', 14), L('Schlaf und Erholung', 'Warum Fortschritt in der Pause passiert.', 8), L('Motivation halten', 'Kleine Rituale gegen den inneren Schweinehund.', 7)]],
-        ['Woche 4: Dranbleiben', [L('Dein Abschluss-Test', 'Wiederhole die Basics aus Woche 1 und vergleiche mit deinem Startwert.', 18), L('Wie es weitergeht', 'Dein Plan für die nächsten 90 Tage.', 6)]],
+        ['Week 1: Foundations', [L('Welcome and your plan', 'Learn how to use the course: your weekly schedule, training days, and starting photo.', 6), L('Warm up properly', 'Five minutes that can help prevent injuries.', 7), L('Full-body basics (15 min)', 'Squats, push-ups, and rows: foundational moves with technique tips.', 15)]],
+        ['Week 2: Build strength', [L('Full-body workout (20 min)', 'Your first complete workout, with options for beginners and advanced trainees.', 20), L('Morning mobility', 'Gentle movement for a comfortable start to the day.', 10), L('Nutrition: a simple weekly plan', 'A shopping list, three basic recipes, and a weekly checklist.', 12)]],
+        ['Week 3: Endurance', [L('Intervals for beginners', 'Short, challenging efforts and easy recovery periods to build endurance.', 14), L('Sleep and recovery', 'Why progress happens while you rest.', 8), L('Stay motivated', 'Small routines to help you keep going.', 7)]],
+        ['Week 4: Keep it going', [L('Your final check-in', 'Repeat the basics from week one and compare them with your starting point.', 18), L('What comes next', 'Your plan for the next 90 days.', 6)]],
       ],
-      quiz: { title: 'Quiz: Training und Aufwärmen', questions: [{ text: 'Warum wärmst du dich vor dem Training auf?', options: [['Um Verletzungen vorzubeugen', true], ['Weil es Pflicht ist', false]] }, { text: 'Wie lange sollte eine Aufwärm-Routine mindestens dauern?', options: [['Etwa fünf Minuten', true], ['Eine Stunde', false]] }] },
+      quiz: { title: 'Quiz: Training and warm-ups', questions: [{ text: 'Why should you warm up before training?', options: [['To help prevent injuries', true], ['Because it is mandatory', false]] }, { text: 'How long should a warm-up routine last at minimum?', options: [['About five minutes', true], ['One hour', false]] }] },
       enroll: 34,
       reviews: GOOD,
     },
     {
-      title: 'Ernährung einfach gemacht',
-      description: 'Ohne Verbote und Kalorienzählen: Essgewohnheiten Schritt für Schritt verbessern.',
+      title: 'Nutrition made simple',
+      description: 'Improve your eating habits step by step, without strict rules or calorie counting.',
       modules: [
-        ['Basics', [L('Was dein Körper wirklich braucht', 'Eiweiß, Kohlenhydrate, Fette – verständlich und ohne Dogma.', 9), L('Der Teller als Faustregel', 'So viel von allem – ohne Waage.', 6)]],
-        ['Alltag', [L('Meal-Prep für Berufstätige', 'Zwei Stunden am Sonntag, fünf entspannte Tage.', 14), L('Snacks und Heißhunger', 'Was hilft, wenn der Magen knurrt.', 8), L('Auswärts essen', 'Kantine, Restaurant, Dienstreise: Tipps für unterwegs.', 7)]],
-        ['Dranbleiben', [L('Rückschläge einplanen', 'Ein Ausrutscher ist kein Scheitern – so gehst du damit um.', 7)]],
+        ['The basics', [L('What your body really needs', 'Protein, carbohydrates, and fats explained clearly and without dogma.', 9), L('Use your plate as a guide', 'Build a balanced plate without weighing your food.', 6)]],
+        ['Everyday habits', [L('Meal prep for busy people', 'Two hours on Sunday can make for five easier days.', 14), L('Snacks and cravings', 'What can help when hunger strikes.', 8), L('Eating away from home', 'Tips for cafeterias, restaurants, and business trips.', 7)]],
+        ['Stay on track', [L('Plan for setbacks', 'One slip is not failure—here is how to move forward.', 7)]],
       ],
       enroll: 21,
       reviews: GOOD,
     },
     {
-      title: 'Mobility & Rücken',
-      description: 'Beweglich und schmerzfrei: tägliche Routinen für Hüfte, Schultern und Wirbelsäule.',
+      title: 'Mobility and back care',
+      description: 'Daily routines for comfortable movement in your hips, shoulders, and spine.',
       modules: [
-        ['Beweglichkeit', [L('Hüfte öffnen', 'Fünf Übungen gegen steife Hüften.', 10), L('Schultern und Nacken', 'Gegen Verspannungen am Bildschirm.', 9)]],
-        ['Stabilität', [L('Rumpfkraft ohne Geräte', 'Eine 12-Minuten-Routine für den Core.', 12), L('Dein Wochenplan', 'Drei kurze Einheiten pro Woche genügen.', 6)]],
+        ['Mobility', [L('Open up your hips', 'Five exercises for stiff hips.', 10), L('Shoulders and neck', 'Ease tension from working at a screen.', 9)]],
+        ['Stability', [L('Core strength without equipment', 'A 12-minute routine for your core.', 12), L('Your weekly plan', 'Three short sessions a week are enough.', 6)]],
       ],
       enroll: 16,
       reviews: GOOD,
@@ -144,27 +144,27 @@ export const COURSE_PLANS: Record<PlanKey, CoursePlan[]> = {
   ],
   saas: [
     {
-      title: 'Taktwerk-Akademie: Schichtplanung meistern',
-      description: 'Der Onboarding-Kurs für neue Kunden: vom ersten Plan bis zur Tauschbörse und zum Export für die Lohnabrechnung.',
+      title: 'ShiftWorks Academy: Master shift planning',
+      description: 'An onboarding course for new customers: from your first schedule to shift swaps and payroll exports.',
       modules: [
-        ['Erste Schritte', [L('Team und Standorte anlegen', 'Mitarbeitende importieren, Rollen vergeben und Standorte einrichten.', 7), L('Schichtvorlagen bauen', 'Früh-, Spät- und Nachtschicht als Vorlage – einmal anlegen, immer wieder nutzen.', 9), L('Der erste Wochenplan', 'Vom leeren Plan zur Veröffentlichung in zehn Minuten.', 10)]],
-        ['Für Fortgeschrittene', [L('Tauschbörse und Urlaubsanträge', 'Wie dein Team Schichten selbst tauscht – mit Freigabe durch die Leitung.', 8), L('Regeln und Ruhezeiten', 'Mindestruhezeit, Höchstarbeitszeit und Warnungen im Plan.', 9), L('Auswertungen und Export', 'Stunden pro Person, Zuschläge und der Export für die Lohnabrechnung.', 8)]],
-        ['Schnittstellen', [L('Kalender-Abo und Erinnerungen', 'Schichten im Handy-Kalender und Erinnerungen per E-Mail.', 6), L('Sicher arbeiten: Rechte und Datenschutz', 'Wer sieht was – und wie du Zugriffe nachvollziehst.', 8)]],
+        ['Getting started', [L('Add your team and locations', 'Import employees, assign roles, and set up locations.', 7), L('Build shift templates', 'Create morning, evening, and overnight shift templates once and reuse them.', 9), L('Create your first weekly schedule', 'Go from a blank schedule to a published plan in ten minutes.', 10)]],
+        ['Advanced features', [L('Shift swaps and time-off requests', 'Let your team swap shifts, with approval from a manager.', 8), L('Rules and rest periods', 'Set minimum rest periods, maximum hours, and schedule alerts.', 9), L('Reports and exports', 'Review hours and premiums by employee and export payroll data.', 8)]],
+        ['Integrations', [L('Calendar subscriptions and reminders', 'Add shifts to a mobile calendar and get reminders by email.', 6), L('Work securely: permissions and privacy', 'See who can access each item and how to review access.', 8)]],
       ],
-      quiz: { title: 'Quiz: Dein erster Schichtplan', questions: [{ text: 'Wofür nutzt du Schichtvorlagen?', options: [['Wiederkehrende Schichten schnell einzutragen', true], ['Um Mitarbeitende zu löschen', false]] }, { text: 'Wer gibt einen Schichttausch aus der Tauschbörse frei?', options: [['Die Leitung', true], ['Niemand', false]] }] },
+      quiz: { title: 'Quiz: Your first shift schedule', questions: [{ text: 'What are shift templates for?', options: [['Quickly adding recurring shifts', true], ['Deleting employees', false]] }, { text: 'Who approves a shift swap?', options: [['A manager', true], ['No one', false]] }] },
       enroll: 30,
       reviews: GOOD,
     },
   ],
   shop: [
     {
-      title: 'Kaffee-Wissen: Von der Bohne zur Tasse',
-      description: 'Röstung, Mahlgrad, Zubereitung: der Barista-Kurs für zu Hause.',
+      title: 'Coffee know-how: From bean to cup',
+      description: 'Roasting, grind size, and brewing in a barista course for home.',
       modules: [
-        ['Die Bohne', [L('Sorten und Anbau', 'Arabica und Robusta, Höhenlagen und was das mit dem Geschmack zu tun hat.', 9), L('Wie Röstung schmeckt', 'Hell, mittel, dunkel – eine Verkostung zum Mitmachen.', 10), L('Frisch halten und lagern', 'Licht, Luft und Wärme sind die Feinde – so lagerst du richtig.', 6)]],
-        ['Zubereitung', [L('Mahlgrad verstehen', 'Warum der Mahlgrad die wichtigste Stellschraube ist.', 8), L('Handfilter wie im Café', 'Wassertemperatur, Ziehzeit und Gießtechnik Schritt für Schritt.', 12), L('Espresso aus der Siebträgermaschine', 'Dosierung, Tampen und Extraktion.', 14)]],
+        ['The coffee bean', [L('Varieties and growing regions', 'Arabica and Robusta, growing altitude, and how they affect flavor.', 9), L('How roast level affects flavor', 'A hands-on tasting of light, medium, and dark roasts.', 10), L('Keep coffee fresh', 'Light, air, and heat work against freshness—learn how to store coffee well.', 6)]],
+        ['Brewing', [L('Understand grind size', 'Why grind size is one of the most important variables.', 8), L('Brew with a pour-over dripper', 'Step by step: water temperature, brew time, and pouring technique.', 12), L('Espresso with a portafilter machine', 'Learn dosing, tamping, and extraction.', 14)]],
       ],
-      quiz: { title: 'Quiz: Kaffee-Basics', questions: [{ text: 'Was beeinflusst den Geschmack am stärksten?', options: [['Der Mahlgrad', true], ['Die Farbe der Tasse', false]] }] },
+      quiz: { title: 'Quiz: Coffee basics', questions: [{ text: 'What has the greatest effect on flavor?', options: [['Grind size', true], ['The color of the cup', false]] }] },
       enroll: 24,
       reviews: GOOD,
     },
@@ -184,39 +184,39 @@ export interface SitePlan {
 }
 const hero = (heading: string, subheading: string, extra: Record<string, any> = {}) => ({ type: 'hero', heading, subheading, align: 'center', ...extra });
 const webinar = (title: string, sub: string, thanks: string, replay: string): NonNullable<SitePlan['pages']> => [
-  { name: 'Anmeldung', slug: 'anmeldung', blocks: [hero(title, sub, { button_text: 'Platz sichern', button_url: '#anmeldung' }), { type: 'form', form_id: '', heading: 'Jetzt anmelden' }] },
-  { name: 'Danke', slug: 'danke', blocks: [hero('Du bist dabei! 🎉', thanks)] },
-  { name: 'Replay', slug: 'replay', blocks: [hero('Das Replay', replay)] },
+  { name: 'Registration', slug: 'anmeldung', blocks: [hero(title, sub, { button_text: 'Save my spot', button_url: '#anmeldung' }), { type: 'form', form_id: '', heading: 'Sign up now' }] },
+  { name: 'Thank you', slug: 'danke', blocks: [hero('You are in! 🎉', thanks)] },
+  { name: 'Replay', slug: 'replay', blocks: [hero('Watch the replay', replay)] },
 ];
 export const SITE_PLANS: Record<PlanKey, SitePlan[]> = {
   agency: [
-    { name: 'Buchungsseite Erstgespräch', template: 'booking', traffic: 9, flow: [1], conversion: 'booking' },
-    { name: 'Landingpage SEO-Check', template: 'leadmagnet', traffic: 14, flow: [0.34, 1], conversion: 'form' },
-    { name: 'Webinar: Mehr Anfragen über Google', template: 'blank', traffic: 11, flow: [0.42, 0.7, 0.5], conversion: 'form', pages: webinar('Mehr Anfragen über Google', 'Live-Webinar: In 45 Minuten zum besseren Google-Profil.', 'Den Link zum Webinar bekommst du per E-Mail.', 'Aufzeichnung und Folien zum Download.') },
+    { name: 'Introductory call booking page', template: 'booking', traffic: 9, flow: [1], conversion: 'booking' },
+    { name: 'SEO check landing page', template: 'leadmagnet', traffic: 14, flow: [0.34, 1], conversion: 'form' },
+    { name: 'Webinar: Get more inquiries from Google', template: 'blank', traffic: 11, flow: [0.42, 0.7, 0.5], conversion: 'form', pages: webinar('Get more inquiries from Google', 'Live webinar: Improve your Google profile in 45 minutes.', 'We will email you the webinar link.', 'Download the recording and slides.') },
   ],
   physio: [
-    { name: 'Online-Terminbuchung', template: 'booking', traffic: 18, flow: [1], conversion: 'booking' },
-    { name: 'Landingpage Präventionskurs', template: 'leadmagnet', traffic: 12, flow: [0.3, 1], conversion: 'form' },
-    { name: 'Webinar: Rückenschmerzen im Büro', template: 'blank', traffic: 8, flow: [0.4, 0.65, 0.45], conversion: 'form', pages: webinar('Rückenschmerzen im Büro?', 'Kostenloses Live-Webinar mit unseren Physiotherapeuten.', 'Wir schicken dir den Zugangslink per E-Mail.', 'Replay und Übungsblatt zum Nachmachen.') },
+    { name: 'Online appointment booking', template: 'booking', traffic: 18, flow: [1], conversion: 'booking' },
+    { name: 'Preventive care course landing page', template: 'leadmagnet', traffic: 12, flow: [0.3, 1], conversion: 'form' },
+    { name: 'Webinar: Office back pain', template: 'blank', traffic: 8, flow: [0.4, 0.65, 0.45], conversion: 'form', pages: webinar('Back pain at the office?', 'Free live webinar with our physiotherapists.', 'We will email you the access link.', 'Watch the replay and download the exercise sheet.') },
   ],
   craft: [
-    { name: 'Terminbuchung Vor-Ort-Beratung', template: 'booking', traffic: 8, flow: [1], conversion: 'booking' },
-    { name: 'Landingpage Wallbox-Aktion', template: 'leadmagnet', traffic: 12, flow: [0.28, 1], conversion: 'form' },
-    { name: 'Webinar: Photovoltaik für Hausbesitzer', template: 'blank', traffic: 7, flow: [0.38, 0.6, 0.4], conversion: 'form', pages: webinar('Photovoltaik für Hausbesitzer', 'Kosten, Förderung, Ablauf – live erklärt vom Elektromeister.', 'Der Link kommt per E-Mail.', 'Aufzeichnung und Checkliste zum Download.') },
+    { name: 'On-site consultation booking', template: 'booking', traffic: 8, flow: [1], conversion: 'booking' },
+    { name: 'EV charger offer landing page', template: 'leadmagnet', traffic: 12, flow: [0.28, 1], conversion: 'form' },
+    { name: 'Webinar: Solar power for homeowners', template: 'blank', traffic: 7, flow: [0.38, 0.6, 0.4], conversion: 'form', pages: webinar('Solar power for homeowners', 'A licensed electrician explains costs, incentives, and the process live.', 'We will email you the link.', 'Download the recording and checklist.') },
   ],
   coach: [
-    { name: 'Bewerbungsseite 1:1-Coaching', template: 'booking', traffic: 16, flow: [1], conversion: 'booking' },
-    { name: 'Landingpage Gratis-Trainingsplan', template: 'leadmagnet', traffic: 26, flow: [0.36, 1], conversion: 'form' },
-    { name: 'Webinar-Funnel: Masterclass', template: 'blank', traffic: 20, flow: [0.45, 0.72, 0.5], conversion: 'purchase', pages: webinar('Masterclass: Fit trotz Bürojob', 'Live-Webinar mit Fragerunde und Bonus für alle Teilnehmer.', 'Alle Infos stehen in deinem Postfach.', 'Replay und Sonderangebot: „Fit in 30 Tagen“ nur 48 Stunden mit Rabatt.') },
+    { name: '1:1 coaching application page', template: 'booking', traffic: 16, flow: [1], conversion: 'booking' },
+    { name: 'Free workout plan landing page', template: 'leadmagnet', traffic: 26, flow: [0.36, 1], conversion: 'form' },
+    { name: 'Webinar funnel: Masterclass', template: 'blank', traffic: 20, flow: [0.45, 0.72, 0.5], conversion: 'purchase', pages: webinar('Masterclass: Get fit despite a desk job', 'Live webinar with Q&A and a bonus for every attendee.', 'Check your inbox for all the details.', 'Watch the replay and get 48 hours of savings on “Get fit in 30 days.”') },
   ],
   saas: [
-    { name: 'Landingpage Testphase', template: 'leadmagnet', traffic: 38, flow: [0.34, 1], conversion: 'form' },
-    { name: 'Buchungsseite Produkt-Demo', template: 'booking', traffic: 14, flow: [1], conversion: 'booking' },
-    { name: 'Webinar: Schichtplanung ohne Excel', template: 'blank', traffic: 22, flow: [0.44, 0.7, 0.48], conversion: 'form', pages: webinar('Schichtplanung ohne Excel', 'Live-Demo mit Fragerunde: So planst du dein Team in zehn Minuten.', 'Wir sehen uns im Webinar – der Link ist unterwegs.', 'Aufzeichnung, Folien und Testphasen-Gutschein.') },
+    { name: 'Free trial landing page', template: 'leadmagnet', traffic: 38, flow: [0.34, 1], conversion: 'form' },
+    { name: 'Product demo booking page', template: 'booking', traffic: 14, flow: [1], conversion: 'booking' },
+    { name: 'Webinar: Shift planning without spreadsheets', template: 'blank', traffic: 22, flow: [0.44, 0.7, 0.48], conversion: 'form', pages: webinar('Shift planning without spreadsheets', 'Live demo with Q&A: Schedule your team in ten minutes.', 'We will see you at the webinar—the link is on its way.', 'Download the recording, slides, and free-trial voucher.') },
   ],
   shop: [
-    { name: 'Landingpage Kaffee-Probierpaket', template: 'leadmagnet', traffic: 16, flow: [0.32, 1], conversion: 'purchase' },
-    { name: 'Buchung Barista-Kurs', template: 'booking', traffic: 8, flow: [1], conversion: 'booking' },
-    { name: 'Online-Verkostung', template: 'blank', traffic: 9, flow: [0.4, 0.66, 0.45], conversion: 'form', pages: webinar('Online-Verkostung', 'Drei Röstungen, ein Abend – das Probierset kommt vorab per Post.', 'Dein Probierset ist auf dem Weg.', 'Die Verkostung zum Nachschauen.') },
+    { name: 'Coffee sampler landing page', template: 'leadmagnet', traffic: 16, flow: [0.32, 1], conversion: 'purchase' },
+    { name: 'Barista course booking', template: 'booking', traffic: 8, flow: [1], conversion: 'booking' },
+    { name: 'Online coffee tasting', template: 'blank', traffic: 9, flow: [0.4, 0.66, 0.45], conversion: 'form', pages: webinar('Online coffee tasting', 'Three roasts, one evening—the sampler will arrive by mail first.', 'Your sampler is on its way.', 'Watch the tasting replay.') },
   ],
 };

@@ -61,7 +61,7 @@ describe('boards: catalogue and creation', () => {
     expect(empty.status).toBe(200);
     expect(empty.data).toMatchObject({ name: 'Leer', scope: 'personal', version: 1, widgets: 0, access: 'owner', mine: true, can_undo: false, can_redo: false });
     const starter = await t.api.post('/api/boards', { template: 'solo-cockpit' });
-    expect(starter.data.name).toBe('Solo-Cockpit');
+    expect(starter.data.name).toBe('Solo dashboard');
     expect(starter.data.widgets).toBe(10);
     expect(starter.data.template_key).toBe('solo-cockpit');
     const copy = await t.api.post('/api/boards', { name: 'Kopie', copy_of: starter.data.id });
@@ -94,7 +94,7 @@ describe('boards: access, personal and shared', () => {
     expect(seen.data.access).toBe('view');
     const w = await api(member, 'POST', `/api/boards/${shared.id}/patch`, { ops: [{ op: 'add', type: 'notes' }] });
     expect(w.status).toBe(403);
-    expect(w.data.error).toMatch(/nur lesbar/);
+    expect(w.data.error).toMatch(/read-only/i);
     expect((await api(member, 'PATCH', `/api/boards/${shared.id}`, { name: 'Gekapert' })).status).toBe(403);
     expect((await api(member, 'DELETE', `/api/boards/${shared.id}`)).status).toBe(403);
     // opening a personal board of somebody else never confirms it exists
@@ -141,7 +141,7 @@ describe('boards: patch, versions, undo, redo, restore', () => {
     const r = await t.api.post(`/api/boards/${b.id}/patch`, { ops: [{ op: 'add', type: 'kpi', ref: 'a', config: { preset: 'new_contacts' } }, { op: 'add', type: 'chart', placement: 'beside:a' }] });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data).toMatchObject({ ok: true, version: 2, risk: 'normal' });
-    expect(r.data.summary).toContain('Neu: „Kennzahl“');
+    expect(r.data.summary).toContain('Added: “Metric”');
     expect(r.data.created).toHaveLength(2);
     expect(r.data.board).toMatchObject({ version: 2, widgets: 2, can_undo: true, can_redo: false });
     b = r.data.board;
@@ -150,7 +150,7 @@ describe('boards: patch, versions, undo, redo, restore', () => {
   it('refuses a bad patch with the reasons and changes nothing', async () => {
     const r = await t.api.post(`/api/boards/${b.id}/patch`, { ops: [{ op: 'add', type: 'hologramm' }] });
     expect(r.status).toBe(400);
-    expect(r.data.error).toMatch(/Unbekanntes Widget/);
+    expect(r.data.error).toMatch(/Unknown widget/);
     expect((await t.api.get(`/api/boards/${b.id}`)).data.version).toBe(2);
     expect((await t.api.post(`/api/boards/${b.id}/patch`, { ops: [] })).status).toBe(400);
   });
@@ -158,10 +158,10 @@ describe('boards: patch, versions, undo, redo, restore', () => {
   it('checks without saving (dry run) and says what it would do', async () => {
     const r = await t.api.post(`/api/boards/${b.id}/patch`, { ops: [{ op: 'add', type: 'embed', config: { url: 'https://docs.google.com/document/d/1' } }], dry_run: true });
     expect(r.data).toMatchObject({ ok: true, risk: 'high', version: 2 });
-    expect(r.data.changes[0].text).toContain('Neu: „Einbettung“');
+    expect(r.data.changes[0].text).toContain('Added: “Embed”');
     const bad = await t.api.post(`/api/boards/${b.id}/patch`, { ops: [{ op: 'remove', id: 'wNichtDa123' }], dry_run: true });
     expect(bad.data.ok).toBe(false);
-    expect(bad.data.errors[0]).toMatch(/gibt es nicht/);
+    expect(bad.data.errors[0]).toMatch(/was not found/);
     expect((await t.api.get(`/api/boards/${b.id}`)).data.version).toBe(2);
   });
 
@@ -183,7 +183,7 @@ describe('boards: patch, versions, undo, redo, restore', () => {
     expect(reset.status).toBe(200);
     expect(reset.data.spec.custom).toBeUndefined();
     expect(reset.data.version).toBe(moved.data.version + 1);
-    expect((await t.api.get(`/api/boards/${own.id}/versions`)).data.versions[0].summary).toBe('Anordnung für Tablet zurückgesetzt');
+    expect((await t.api.get(`/api/boards/${own.id}/versions`)).data.versions[0].summary).toBe('Reset layout for tablet');
     // nothing to reset: no new version
     expect((await t.api.post(`/api/boards/${own.id}/reset-layout`, { bp: 'md' })).data.version).toBe(reset.data.version);
     // undo goes back to the hand-made arrangement
@@ -210,7 +210,7 @@ describe('boards: patch, versions, undo, redo, restore', () => {
   it('detects a change made in between (expected_version)', async () => {
     const r = await t.api.post(`/api/boards/${b.id}/patch`, { ops: [{ op: 'rename', name: 'Neu' }], expected_version: 1 });
     expect(r.status).toBe(409);
-    expect(r.data.error).toMatch(/Version 2/);
+    expect(r.data.error).toMatch(/version 2/i);
   });
 
   it('undo, redo and restore walk the history; a new change clears redo', async () => {
@@ -288,11 +288,11 @@ describe('boards: widget data with the viewer’s rights', () => {
     expect(r.status).toBe(200);
     expect(byType(r, 'notes')).toMatchObject({ kind: 'markdown', text: '**Hallo** Team' });
     const kpi = byType(r, 'kpi');
-    expect(kpi).toMatchObject({ kind: 'report', viz: 'kpi', title: 'Offener Pipeline-Wert' });
+    expect(kpi).toMatchObject({ kind: 'report', viz: 'kpi', title: 'Open pipeline value' });
     expect(kpi.result.rows[0].v[0]).toBe(12800);
     const deals = byType(r, 'list', 0);
     expect(deals).toMatchObject({ kind: 'list', total: 1 });
-    expect(deals.rows[0]).toMatchObject({ title: 'Großer Auftrag', meta: expect.stringContaining('12.000') });
+    expect(deals.rows[0]).toMatchObject({ title: 'Großer Auftrag', meta: '€12,000' });
     expect(byType(r, 'list', 1).rows[0].title).toBe('Anna Berger');
     const kanban = byType(r, 'pipeline');
     expect(kanban.kind).toBe('kanban');
@@ -314,7 +314,7 @@ describe('boards: widget data with the viewer’s rights', () => {
     for (const [type, nth] of [['list', 0], ['list', 1], ['pipeline', 0], ['tasks', 0], ['agenda', 0], ['inbox', 0]] as const) {
       const v = byType(r, type, nth);
       expect(v.kind, `${type} ${nth}`).toBe('locked');
-      expect(v.reason).toMatch(/Kein Zugriff|fehlt/);
+      expect(v.reason).toMatch(/permission|no access/i);
     }
     // a report over deals needs the area of the source too
     expect(byType(r, 'kpi').kind).toBe('locked');
@@ -323,7 +323,7 @@ describe('boards: widget data with the viewer’s rights', () => {
     // buttons for areas the person lacks come back disabled with the reason
     const actions = byType(r, 'actions');
     expect(actions.actions.map((a: any) => a.enabled)).toEqual([false, false]);
-    expect(actions.actions[0].why).toMatch(/Recht/);
+    expect(actions.actions[0].why).toMatch(/permission|access/i);
   });
 
   it('a colleague with the rights of the data sees it – with their own view of "mine"', async () => {
@@ -351,7 +351,7 @@ describe('boards: widget data with the viewer’s rights', () => {
     await t.api.put('/api/boards/embed-hosts', { hosts: [] });
     const gone = byType(await t.api.get(`/api/boards/${board.id}/data`), 'embed', 1);
     expect(gone).toMatchObject({ kind: 'locked' });
-    expect(gone.reason).toMatch(/nicht freigegeben/);
+    expect(gone.reason).toMatch(/not allowed/);
     // members cannot change the list
     expect((await api(member, 'PUT', '/api/boards/embed-hosts', { hosts: ['x.example.org'] })).status).toBe(403);
     expect((await t.api.put('/api/boards/embed-hosts', { hosts: ['kein host'] })).status).toBe(400);
@@ -372,7 +372,7 @@ describe('boards: widget data with the viewer’s rights', () => {
     // switched off: a message with the way to the Marktplatz, never an error
     await t.api.post(`/api/plugins/${inst.data.id}/toggle`, { enabled: false });
     const off = Object.values((await t.api.get(`/api/boards/${mine.id}/data`)).data.data as Record<string, any>)[0].view;
-    expect(off).toMatchObject({ kind: 'message', tone: 'yellow', action: { url: '/app/marktplatz' } });
+    expect(off).toMatchObject({ kind: 'message', tone: 'yellow', action: { url: '/app/marketplace' } });
   });
 
   it('answers the options of the settings panel from the viewer’s own data', async () => {

@@ -87,14 +87,14 @@ describe('per workflow: notices and the error workflow', () => {
     expect(mails).toHaveLength(1);
     expect(pushes).toHaveLength(1);
     expect(mails[0].to).toBe('team@example.com');
-    expect(mails[0].subject).toBe('Workflow-Fehler: „Meldet Fehler“');
-    expect(mails[0].text).toContain('Schritt: SMS senden');
-    expect(mails[0].text).toContain('Fehler: ');
-    expect(mails[0].text).toContain('Kontakt: Fehler Fall');
-    expect(mails[0].text).toContain('läuft mit dem nächsten Schritt weiter');
+    expect(mails[0].subject).toBe('Workflow error: “Meldet Fehler”');
+    expect(mails[0].text).toContain('Step: Send SMS');
+    expect(mails[0].text).toContain('Error: ');
+    expect(mails[0].text).toContain('Contact: Fehler Fall');
+    expect(mails[0].text).toContain('The workflow continued with the next step');
     expect(mails[0].text).toContain(`/app/workflows/${wf.id}`);
-    expect(pushes[0]).toMatchObject({ locationId: loc, kind: 'workflows', title: 'Workflow-Fehler: „Meldet Fehler“', url: `/app/workflows/${wf.id}` });
-    expect(pushes[0].body).toContain('SMS senden');
+    expect(pushes[0]).toMatchObject({ locationId: loc, kind: 'workflows', title: 'Workflow error: “Meldet Fehler”', url: `/app/workflows/${wf.id}` });
+    expect(pushes[0].body).toContain('Send SMS');
   });
 
   it('reaches the people of the sub-account through the real push service (log entry per user, own kind)', async () => {
@@ -102,11 +102,11 @@ describe('per workflow: notices and the error workflow', () => {
     try {
       const wf = await create('Echte Glocke', [boom()], { error_bell: true });
       await enroll(wf, (await contactOf()).id);
-      const row = t.app.db.get<any>(`SELECT kind, title, body, url FROM push_log WHERE title = ?`, 'Workflow-Fehler: „Echte Glocke“');
+      const row = t.app.db.get<any>(`SELECT kind, title, body, url FROM push_log WHERE title = ?`, 'Workflow error: “Echte Glocke”');
       expect(row).toMatchObject({ kind: 'workflows', url: `/app/workflows/${wf.id}` });
-      expect(row.body).toContain('Webhook aufrufen');
+      expect(row.body).toContain('Call webhook');
       const kinds = (await t.api.get('/api/push')).data.kinds;
-      expect(kinds.workflows).toMatch(/Workflow-Fehler/);
+      expect(kinds.workflows).toMatch(/Workflow error/);
     } finally {
       t.app.services.pushNotify = async (input: any) => void pushes.push(input);
     }
@@ -120,8 +120,8 @@ describe('per workflow: notices and the error workflow', () => {
     expect(run.status).toBe('failed');
     expect(pushes).toHaveLength(0);
     expect(mails).toHaveLength(1);
-    expect(mails[0].text).toContain('Schritt: Webhook aufrufen („Meine Schnittstelle“)');
-    expect(mails[0].text).toContain('Der Ablauf wurde angehalten');
+    expect(mails[0].text).toContain('Step: Call webhook („Meine Schnittstelle“)');
+    expect(mails[0].text).toContain('The workflow stopped');
     expect(stepLabel(t.app, { type: 'unbekannt-xyz' })).toBe('unbekannt-xyz');
   });
 
@@ -157,11 +157,11 @@ describe('per workflow: notices and the error workflow', () => {
     const h = readRun(t, handler.id, c.id);
     expect(h.run.status).toBe('completed');
     expect(h.run.event.errorOf).toBe(run.id);
-    expect(h.run.event.error).toMatchObject({ workflow: 'Quelle', step: 'Webhook aufrufen', run_id: run.id, stopped: true });
+    expect(h.run.event.error).toMatchObject({ workflow: 'Quelle', step: 'Call webhook', run_id: run.id, stopped: true });
     expect(tagsOf(c.id)).toContain('fehler-behandelt');
     const note = t.app.db.get<any>('SELECT body FROM notes WHERE contact_id = ?', c.id)!;
-    expect(note.body).toContain('Fehler in „Quelle“ bei Webhook aufrufen:');
-    expect(note.body).toContain('Webhook-URL fehlt');
+    expect(note.body).toContain('Fehler in „Quelle“ bei Call webhook:');
+    expect(note.body).toContain('Webhook URL is missing');
     // a repeated run that fails again is announced again and starts its own handler run, even for the same contact
     await t.api.post(`/api/workflow-runs/${run.id}/retry`);
     await t.app.events.flush();
@@ -192,8 +192,8 @@ describe('per workflow: notices and the error workflow', () => {
     await enroll(wf, c.id);
     const e = events.find((x) => x.type === 'workflow.step_failed' && x.data.failure?.workflowId === wf.id);
     expect(e.data.contactId).toBe(c.id);
-    expect(e.data.failure).toMatchObject({ workflowName: 'Ereignis', stepType: 'webhook', step: 'Webhook aufrufen', stopped: false });
-    expect(e.data.failure.message).toContain('Webhook-URL fehlt');
+    expect(e.data.failure).toMatchObject({ workflowName: 'Ereignis', stepType: 'webhook', step: 'Call webhook', stopped: false });
+    expect(e.data.failure.message).toContain('Webhook URL is missing');
   });
 });
 
@@ -204,7 +204,7 @@ describe('settings checks', () => {
     expect((await t.api.patch(`/api/workflows/${wf.id}`, { settings: { on_error_workflow_id: wf.id } })).status).toBe(400);
     const nope = await t.api.patch(`/api/workflows/${wf.id}`, { settings: { on_error_workflow_id: 'gibtsnicht' } });
     expect(nope.status).toBe(400);
-    expect(nope.data.error).toMatch(/Fehler-Workflow/);
+    expect(nope.data.error).toMatch(/Error workflow/);
     expect((await t.api.post('/api/workflows', { name: 'Neu', settings: { on_error_workflow_id: 'gibtsnicht' } })).status).toBe(400);
     const ok = await t.api.patch(`/api/workflows/${wf.id}`, { settings: { on_error_workflow_id: other.id, error_bell: 'true', error_email: 1 } });
     expect(ok.data.settings).toMatchObject({ on_error_workflow_id: other.id, error_bell: true, error_email: true });
@@ -264,7 +264,7 @@ describe('repeat a stopped run from the failed step', () => {
     await t.api.patch(`/api/workflows/${wf.id}`, { status: 'paused' });
     const paused = await t.api.post(`/api/workflow-runs/${run.id}/retry`);
     expect(paused.status).toBe(400);
-    expect(paused.data.error).toMatch(/nicht aktiv/);
+    expect(paused.data.error).toMatch(/not active/);
     await t.api.patch(`/api/workflows/${wf.id}`, { status: 'active' });
     expect((await t.api.post('/api/workflow-runs/gibtsnicht/retry')).status).toBe(404);
     const second = (await t.api.post('/api/locations', { name: 'Zweit 2' })).data.id;

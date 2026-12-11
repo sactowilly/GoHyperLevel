@@ -1,11 +1,11 @@
-# Voice (Stimme): bring your own speech providers
+# Voice: bring your own speech providers
 
-**Settings → Stimme** puts one voice layer on top of the [AI providers (BYOK)](ai-providers.md): text to speech (TTS) and speech to text (STT) with your own keys, used by
+**Settings → Voice** puts one voice layer on top of the [AI providers (BYOK)](ai-providers.md): text to speech (TTS) and speech to text (STT) with your own keys, used by
 
-- the **AI phone agent** (KI-Telefonagent) – answers calls with *your* voice instead of Twilio's, live or in recorded turns,
+- the **AI phone agent** – answers calls with *your* voice instead of Twilio's, live or in recorded turns,
 - the **HyperLevel Agent** – a microphone button (push-to-talk) and spoken replies,
 - **voicemails** – transcribed (and summarised) with your speech recognition,
-- the **KI-Studio**, the workflow action *Text in Sprache* and the MCP tools – they use the same adapters, so every provider below works there too.
+- **AI Studio**, the workflow action *Text to speech* and the MCP tools – they use the same adapters, so every provider below works there too.
 
 Nothing changes until you pick a provider: without one, the phone agent keeps using Twilio's voices and the Agent panel keeps the browser's own speech input.
 
@@ -23,33 +23,33 @@ Keys are sealed in the registry and never shown again; costs run on your account
 | Azure Speech | `azure_speech` | Neural voices (`de-DE-KatjaNeural`, SSML), live voice list | Fast transcription | TTS: yes (µ-law directly) · STT: per sentence. Address from the Azure portal, e.g. `https://germanywestcentral.api.cognitive.microsoft.com` |
 | Google Cloud Speech | `google_speech` | Text-to-Speech (Neural2, WaveNet …), voice list per language | Speech-to-Text (latest_long / latest_short) | TTS: yes (MULAW) · STT: per sentence. Enable both Cloud APIs for the key |
 | Google Gemini | `gemini` | gemini-2.5-flash-preview-tts (30 voices) | via generateContent | TTS: yes (WAV converted here) · STT: per sentence |
-| Local server | `speech_local` | Kokoro-FastAPI, openedai-speech (Piper), LocalAI … (`/v1/audio/speech`) | Speaches / faster-whisper-server, whisper.cpp … (`/v1/audio/transcriptions`) | TTS: yes · STT: per sentence. No key needed; a local address needs an agency admin's "Lokales Netz erlauben" |
+| Local server | `speech_local` | Kokoro-FastAPI, openedai-speech (Piper), LocalAI … (`/v1/audio/speech`) | Speaches / faster-whisper-server, whisper.cpp … (`/v1/audio/transcriptions`) | TTS: yes · STT: per sentence. No key needed; a local address needs an agency admin's "Allow local network" setting |
 | Groq, Mistral, Azure OpenAI, LiteLLM | existing presets | OpenAI wire format | Whisper / Voxtral | per sentence |
 | Custom (HTTP) | `custom_http` | via a request template | – | recorded turns only |
 
 "**Live**" providers can stream into a call. Everything else is cut into sentences by a voice activity detector and sent to the provider's normal file API – a little slower, but it works with every provider. In the connection form, cards of live providers carry a green *Live* badge.
 
-**Voices.** *Stimmen laden* asks the provider for its list (ElevenLabs, Cartesia, Azure, Google; Deepgram, OpenAI and Gemini have built-in lists, Kokoro lists its own). You can always type any voice id, for example a cloned voice. The list can be filtered by language.
+**Voices.** *Load voices* asks the provider for its list (ElevenLabs, Cartesia, Azure, Google; Deepgram, OpenAI and Gemini have built-in lists, Kokoro lists its own). You can always type any voice id, for example a cloned voice. The list can be filtered by language.
 
 ## Set up
 
-1. **Settings → KI-Anbieter:** add the provider(s) and tick the capabilities *Sprachausgabe* and/or *Transkription*. Under *Wofür welches Modell?* the usages *Sprachausgabe (TTS)* and *Transkription* choose the default connection per sub-account or for the whole agency.
-2. **Settings → Stimme:** choose provider, voice, language, speed; press **Abspielen** (*Stimme testen*) and **Mikrofon testen**.
-3. For the phone agent: set *Stimme und Zuhören am Telefon* to **Eigener Anbieter**. Twilio and the AI phone agent are set up as before ([self-hosting](self-hosting.md#ai-phone-agent)); nothing changes in Twilio's console.
+1. **Settings → AI providers:** add the provider(s) and tick the capabilities *Text to speech* and/or *Transcription*. Under *Which model for what?* the uses *Text to speech (TTS)* and *Transcription* choose the default connection per sub-account or for the whole agency.
+2. **Settings → Voice:** choose provider, voice, language, speed; press **Play** (*Test voice*) and **Test microphone**.
+3. For the phone agent: set *Voice and listening on the phone* to **Custom provider**. Twilio and the AI phone agent are set up as before ([self-hosting](self-hosting.md#ai-phone-agent)); nothing changes in Twilio's console.
 
 | Setting | Meaning |
 | --- | --- |
-| Sprachausgabe: Anbieter, Modell, Stimme, Sprache, Tempo, Stil-Anweisung | Defaults for the Agent, the test and the phone. Speed is passed on where the provider supports it (OpenAI tts-1, ElevenLabs, Cartesia Sonic 3, Azure, Google); *Stil-Anweisung* is OpenAI gpt-4o-mini-tts only |
-| Spracherkennung: Anbieter, Modell, Sprache | Defaults for push-to-talk, voicemail and the phone |
-| Telefon: Engine | *Twilio (Standard)* or *Eigener Anbieter* |
-| Telefon: Übertragung | *Automatisch* (live stream when the TTS provider can and the server has a public https address, otherwise recorded turns), *Live-Stream*, *Aufnahme-Runden* |
-| Telefon: eigene Anbieter, Stimme, Modelle | Optional – a different voice or provider on the phone than elsewhere |
-| Pause bis zur Antwort | 300–2500 ms of silence that end the caller's turn |
-| Unterbrechen erlauben | Barge-in on/off |
-| „Einen Moment bitte“ | Say it once when the agent needs longer than 3 seconds |
-| ElevenLabs über WebSocket | `stream-input` instead of the HTTP stream |
-| HyperLevel Agent: Vorlesen / sofort senden | Sub-account defaults; every person can override them in the Agent panel |
-| Voicemails transkribieren / Zusammenfassung | After a voicemail is stored |
+| Text to speech: provider, model, voice, language, speed, style instruction | Defaults for the Agent, the test and the phone. Speed is passed on where the provider supports it (OpenAI tts-1, ElevenLabs, Cartesia Sonic 3, Azure, Google); *Style instruction* is OpenAI gpt-4o-mini-tts only |
+| Speech recognition: provider, model, language | Defaults for push-to-talk, voicemail and the phone |
+| Phone: engine | *Twilio (default)* or *Custom provider* |
+| Phone: transport | *Automatic* (live stream when the TTS provider can and the server has a public https address, otherwise recorded turns), *Live stream*, *Recorded turns* |
+| Phone: custom providers, voice, models | Optional – a different voice or provider on the phone than elsewhere |
+| Pause before response | 300–2500 ms of silence that end the caller's turn |
+| Allow interruption | Barge-in on/off |
+| "One moment, please" | Say it once when the agent needs longer than 3 seconds |
+| ElevenLabs over WebSocket | `stream-input` instead of the HTTP stream |
+| HyperLevel Agent: read aloud / send immediately | Sub-account defaults; every person can override them in the Agent panel |
+| Transcribe voicemails / summary | After a voicemail is stored |
 
 ## The phone agent with its own voice
 
@@ -64,15 +64,15 @@ caller ──µ-law 8 kHz──▶ Twilio ──wss──▶ HyperLevel ──�
 **Live stream (Twilio Media Streams).** The answer to an incoming call is `<Connect><Stream>`; Twilio opens a WebSocket to `wss://<your-address>/hooks/twilio/stream/<sub-account>` and sends 20 ms µ-law frames as JSON (`start`, `media`, `mark`, `stop`). HyperLevel feeds them to live STT, speaks the agent's answer as soon as the TTS's first bytes arrive (sent in 20 ms multiples; a `mark` tells when Twilio played everything) and answers `clear` when the caller breaks in. The server speaks WebSocket itself (RFC 6455, no npm package): `server/services/voice-ws.ts`; the µ-law/PCM/WAV/resampling/VAD toolkit is `server/services/voice-audio.ts`.
 
 - **Barge-in:** our own voice activity detection on the caller's audio (independent of the STT provider; ≥ 250 ms of speech) or a recognised word while the agent talks → Twilio's buffer is cleared, the TTS request is cancelled, the caller's turn is taken. Speech in the first 300 ms of an answer is ignored (trailing words of the caller). Switch it off in the settings if a line echoes.
-- **Latency** is measured per turn – caller stopped talking → STT text (*Erkennen*), text → answer (*KI*), answer → first audio (*Stimme*), and the total the caller feels – and shown on the settings page (median, 95 %). Use the numbers to compare providers – live STT and a streaming TTS with a low-latency model (Deepgram, ElevenLabs Flash, Cartesia Turbo) are the usual levers. The greeting and "Einen Moment bitte" are kept in memory, so they start without a provider round trip.
-- **Fallback:** whenever the own voice fails – STT cannot connect (a dropped recogniser is reconnected twice first), the TTS errors, the agent does not answer, the stream breaks – HyperLevel closes the stream and the call carries on with **Twilio's voices** (`<Gather>` + `<Say>`, the classic loop). The line that was meant to be said is spoken by Twilio instead; the call never goes silent. The reason is written to the call's actions (*Eigene Stimme ausgefallen …*). A greeting that is already cached (for up to an hour) is played even if the provider is down.
+- **Latency** is measured per turn – caller stopped talking → STT text (*Transcription*), text → answer (*AI*), answer → first audio (*Voice*), and the total the caller feels – and shown on the settings page (median, 95 %). Use the numbers to compare providers – live STT and a streaming TTS with a low-latency model (Deepgram, ElevenLabs Flash, Cartesia Turbo) are the usual levers. The greeting and "One moment, please" are kept in memory, so they start without a provider round trip.
+- **Fallback:** whenever the own voice fails – STT cannot connect (a dropped recogniser is reconnected twice first), the TTS errors, the agent does not answer, the stream breaks – HyperLevel closes the stream and the call carries on with **Twilio's voices** (`<Gather>` + `<Say>`, the classic loop). The line that was meant to be said is spoken by Twilio instead; the call never goes silent. The reason is written to the call's actions (*Custom voice failed …*). A greeting that is already cached (for up to an hour) is played even if the provider is down.
 - **Hang-up, transfer, voicemail:** after the goodbye was played (the `mark`), the stream ends and Twilio's `action` URL (`/hooks/twilio/voice-ai-stream-end/<sub-account>`) is asked what to do next; it answers `<Hangup/>`, the `<Dial>` of the transfer or the voicemail recorder.
 
-**Recorded turns.** `<Record>` (ends after 2 s of silence, max 30 s, no beep) → HyperLevel fetches the recording from Twilio with your account's credentials (only recordings of *your* Twilio account, only from `api.twilio.com`), deletes it at Twilio, transcribes it, asks the agent and plays the answer with `<Play>` (a short-lived, unguessable link, kept in memory for 10 minutes). Slower (a second or two per turn more) and the caller cannot interrupt, but it works with **every** TTS provider (mp3) and without WebSocket support on your proxy. If the agent needs more than ~9 s, Twilio's voice says *Einen Moment bitte* and Twilio asks again.
+**Recorded turns.** `<Record>` (ends after 2 s of silence, max 30 s, no beep) → HyperLevel fetches the recording from Twilio with your account's credentials (only recordings of *your* Twilio account, only from `api.twilio.com`), deletes it at Twilio, transcribes it, asks the agent and plays the answer with `<Play>` (a short-lived, unguessable link, kept in memory for 10 minutes). Slower (a second or two per turn more) and the caller cannot interrupt, but it works with **every** TTS provider (mp3) and without WebSocket support on your proxy. If the agent needs more than ~9 s, Twilio's voice says *One moment, please* and Twilio asks again.
 
 **Requirements for the live stream**
 
-- A public `https://` base address (*Agency → Basis-Adresse*). The settings page tells you when it is missing; *Automatisch* then uses recorded turns.
+- A public `https://` base address (*Agency → Base address*). The settings page tells you when it is missing; *Automatic* then uses recorded turns.
 - Your reverse proxy must pass WebSocket upgrades on `/hooks/twilio/stream/…`. Caddy does it by default; nginx needs `proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";`.
 - A TTS provider that can answer in µ-law (ElevenLabs, Cartesia, Deepgram, Azure, Google), in PCM (OpenAI, local servers) or in WAV (Gemini, Groq, Mistral, Azure OpenAI). Providers that only deliver mp3 use recorded turns.
 
@@ -81,46 +81,46 @@ caller ──µ-law 8 kHz──▶ Twilio ──wss──▶ HyperLevel ──�
 ## HyperLevel Agent: push-to-talk and spoken replies
 ## Outbound AI calls
 
-The phone agent can also **call contacts itself** – with the workflow action **„KI-Anruf starten (Voice AI)“** (`voice_ai_call`), from *Einstellungen → Telefonie → Ausgehende KI-Anrufe* (*KI-Anruf starten*) or over the API/MCP.
+The phone agent can also **call contacts itself** – with the workflow action **"Start AI call (Voice AI)"** (`voice_ai_call`), from *Settings → Telephony → Outbound AI calls* (*Start AI call*) or over the API/MCP.
 
 | Setting of the step | |
 | --- | --- |
-| Ziel | **Qualifizieren** (need, time frame, budget, decision maker – noted as a message or opportunity), **Termin vereinbaren** (free times and booking as for inbound calls) or **Termin-Erinnerung** (the contact's next appointment is in the prompt; a new time can be booked) |
-| Leitfaden / Prompt | What the agent should ask, offer or avoid (merge fields allowed). It goes into the agent's prompt next to the goal; the persona, knowledge, tools and limits of the KI-Telefonagent apply |
-| Erster Satz | Optional opening line; the default per goal says honestly that a KI-Assistent is calling |
-| Mailbox-Nachricht | Spoken when an answering machine picks up (otherwise hang up) |
-| Absendernummer | A Twilio number or a [verified own number](telephony.md#your-own-number-as-caller-id); empty = the default |
+| Goal | **Qualify** (need, time frame, budget, decision maker – noted as a message or opportunity), **Book appointment** (free times and booking as for inbound calls) or **Appointment reminder** (the contact's next appointment is in the prompt; a new time can be booked) |
+| Script / prompt | What the agent should ask, offer or avoid (merge fields allowed). It goes into the agent's prompt next to the goal; the persona, knowledge, tools and limits of the AI phone agent apply |
+| First line | Optional opening line; the default per goal says honestly that an AI assistant is calling |
+| Voicemail message | Spoken when an answering machine picks up (otherwise hang up) |
+| Caller ID | A Twilio number or a [verified own number](telephony.md#your-own-number-as-caller-id); empty = the default |
 
-**The gate – checked on the server before anything is dialled:** the power dialer's verdict (number, *Nicht stören*, channel do-not-disturb, consent, calling days and hours, public holidays of the chosen state – [telephony.md](telephony.md#power-dialer)) and a **daily limit** per sub-account (default 50, *Höchstens Anrufe pro Tag*). An AI call is an **automated call** under § 7 Abs. 2 UWG: for *Qualifizieren* and *Termin vereinbaren* only a **confirmed phone consent** in the ledger counts, whatever the dialer's consent rule says; a *Termin-Erinnerung* about a booked appointment is a service call and follows the sub-account's rule. A contact who may not be called is not called – the step says why („Nicht angerufen: …“), the contact's timeline too. At most one AI call per contact runs at a time.
+**The gate – checked on the server before anything is dialled:** the power dialer's verdict (number, *Do not disturb*, channel do-not-disturb, consent, calling days and hours, public holidays of the chosen state – [telephony.md](telephony.md#power-dialer)) and a **daily limit** per sub-account (default 50, *Maximum calls per day*). An AI call is an **automated call** under § 7 Abs. 2 UWG: for *Qualify* and *Book appointment* only a **confirmed phone consent** in the ledger counts, whatever the dialer's consent rule says; an *Appointment reminder* about a booked appointment is a service call and follows the sub-account's rule. A contact who may not be called is not called – the step says why ("Not called: …"), the contact's timeline too. At most one AI call per contact runs at a time.
 
-**The call:** Twilio places it with **answering machine detection** (`MachineDetection`; `DetectMessageEnd` when there is a mailbox message, so it is spoken after the beep). A **person** gets the agent – over `<Connect><Stream>` with your own voice and speech recognition when *Stimme und Zuhören am Telefon* is set to *Eigener Anbieter* (the live pipeline above), otherwise with Twilio's voices. The agent knows it placed the call (“DU rufst an”) and that someone who does not want calls gets an apology and the end of the call.
+**The call:** Twilio places it with **answering machine detection** (`MachineDetection`; `DetectMessageEnd` when there is a mailbox message, so it is spoken after the beep). A **person** gets the agent – over `<Connect><Stream>` with your own voice and speech recognition when *Voice and listening on the phone* is set to *Custom provider* (the live pipeline above), otherwise with Twilio's voices. The agent knows it placed the call (“You are making the call”) and that someone who does not want calls gets an apology and the end of the call.
 
-**Results** – one per call, each a workflow trigger: *KI-Anruf: angenommen* (`voice_ai_call.answered`), *KI-Anruf: Termin gebucht* (`voice_ai_call.booked`), *KI-Anruf: nicht erreicht* (`voice_ai_call.no_answer` – no answer, busy, rejected, failed) and *KI-Anruf: Mailbox* (`voice_ai_call.voicemail`), with `{{event.goal}}`, `{{event.summary}}`, `{{event.outcome}}`, `{{event.appointmentId}}`. As for inbound AI calls, the **transcript and the summary** go to the contact as a note and a timeline entry, the call appears in the call log and the inbox; *KI-Anruf beendet* (`voice_ai.completed`) fires too.
+**Results** – one per call, each a workflow trigger: *AI call: answered* (`voice_ai_call.answered`), *AI call: appointment booked* (`voice_ai_call.booked`), *AI call: no answer* (`voice_ai_call.no_answer` – no answer, busy, rejected, failed) and *AI call: voicemail* (`voice_ai_call.voicemail`), with `{{event.goal}}`, `{{event.summary}}`, `{{event.outcome}}`, `{{event.appointmentId}}`. As for inbound AI calls, the **transcript and the summary** go to the contact as a note and a timeline entry, the call appears in the call log and the inbox; *AI call ended* (`voice_ai.completed`) fires too.
 
-API (area *Konversationen*; the settings *Einstellungen*): `POST /api/voice-ai/outbound` `{contact_id, goal, script?, greeting?, voicemail_text?, from?}` → `{id, status: ringing|blocked, reason?}`, `GET /api/voice-ai/outbound` (latest calls, settings, counts of today and the last 30 days), `PUT /api/voice-ai/outbound/settings` `{daily_limit, caller_id, voicemail_text}`. Twilio webhooks (signed): `/hooks/twilio/voice-ai-out/<sub-account>`, `/hooks/twilio/voice-ai-out-status/<sub-account>`. MCP: `ghl_voice_ai_call` (calls for real – the same gate applies).
+API (area *Conversations*; settings area *Settings*): `POST /api/voice-ai/outbound` `{contact_id, goal, script?, greeting?, voicemail_text?, from?}` → `{id, status: ringing|blocked, reason?}`, `GET /api/voice-ai/outbound` (latest calls, settings, counts of today and the last 30 days), `PUT /api/voice-ai/outbound/settings` `{daily_limit, caller_id, voicemail_text}`. Twilio webhooks (signed): `/hooks/twilio/voice-ai-out/<sub-account>`, `/hooks/twilio/voice-ai-out-status/<sub-account>`. MCP: `ghl_voice_ai_call` (calls for real – the same gate applies).
 
 ## HyperLevel Agent: push-to-talk and spoken replies
 
 The microphone button in the Agent panel:
 
 1. **Tap** to start, tap again to stop – or **hold** and release (touch screens too). Esc cancels.
-2. The recording (MediaRecorder: WebM/Opus, MP4 in Safari; up to 90 s) goes to `POST /api/voice/transcribe` and comes back as text in the message box – editable. With *sofort senden* (per person or sub-account default) it is sent as it is.
+2. The recording (MediaRecorder: WebM/Opus, MP4 in Safari; up to 90 s) goes to `POST /api/voice/transcribe` and comes back as text in the message box – editable. With *Send immediately* (per person or sub-account default) it is sent as it is.
 3. **Voice never confirms anything.** Changes still wait for the confirmation card; nothing in the voice path can approve an action.
 4. The speaker button reads the agent's answers aloud with your voice (code, links and markup are skipped, the first ~700 characters are read).
 
 Google Cloud Speech derives the voice's `languageCode` from its name (`en-GB-Neural2-B` → `en-GB`, `cmn-CN-…` → `cmn-CN`); only a voice without a locale prefix uses the language setting.
 
-The **Fokus-Modus mit Companion** uses the same speech to text and voice – by default with a native Google Chirp 3 HD voice in the app's language – `de-DE-Chirp3-HD-Iapetus` / `en-US-Chirp3-HD-Iapetus`, no accent ([living-boards.md](living-boards.md#the-companions-voice)): its microphone (tap = hands-free, it ends when you pause; hold = push to talk), the edge button and Alt+J on every page, an optional wake word with the browser's own recognition, and one voice for every answer with barge-in – see [living-boards.md](living-boards.md#fokus-modus-mit-companion). Since 1.0.54 it holds a conversation ([Jarvis live](living-boards.md#jarvis-live)): a follow-up window with voice-activity detection in the browser, barge-in on the open microphone, answers spoken sentence by sentence while the agent writes, and – optionally – the realtime voice through the **Gemini Live API** (a *Google Gemini* connection; the server relays the audio over a WebSocket, the key stays on the server).
+**Focus mode with Companion** uses the same speech to text and voice – by default with a native Google Chirp 3 HD voice in the app's language – `de-DE-Chirp3-HD-Iapetus` / `en-US-Chirp3-HD-Iapetus`, no accent ([living-boards.md](living-boards.md#the-companions-voice)): its microphone (tap = hands-free, it ends when you pause; hold = push to talk), the edge button and Alt+J on every page, an optional wake word with the browser's own recognition, and one voice for every answer with barge-in – see [living-boards.md](living-boards.md#fokus-modus-mit-companion). Since 1.0.54 it holds a conversation ([Jarvis live](living-boards.md#jarvis-live)): a follow-up window with voice-activity detection in the browser, barge-in on the open microphone, answers spoken sentence by sentence while the agent writes, and – optionally – the realtime voice through the **Gemini Live API** (a *Google Gemini* connection; the server relays the audio over a WebSocket, the key stays on the server).
 
 Without a speech recognition connection the panel falls back to the browser's Web Speech API (where it exists), as before. In the **Android app** (a WebView) the microphone permission and autoplay are already handled for the browser phone; the web app only needs https. Limits: 15 MB per recording (a few minutes), 40 recordings / 40 spoken replies / 15 tests per person per minute.
 
 ## Voicemail and summaries
 
-With *Voicemails transcribieren*, a stored voicemail is fetched from Twilio, transcribed with your STT connection and written to the call (and thereby the inbox and the contact timeline). *Zusammenfassung* adds two lines – who, what, next step – written by the AI assistant (counts towards its monthly limit). Turn off Twilio's own transcription (Settings → Telefonie) to avoid two transcripts.
+With *Transcribe voicemails*, a stored voicemail is fetched from Twilio, transcribed with your STT connection and written to the call (and thereby the inbox and the contact timeline). *Summary* adds two lines – who, what, next step – written by the AI assistant (counts towards its monthly limit). Turn off Twilio's own transcription (Settings → Telephony) to avoid two transcripts.
 
 ## API
 
-All under the sub-account (login with `x-location-id`, sub-account API key or agency key). Settings, voices, test and latency need the area *Einstellungen*; push-to-talk, spoken replies and the own preferences need no extra area.
+All under the sub-account (login with `x-location-id`, sub-account API key or agency key). Settings, voices, test and latency need the *Settings* area; push-to-talk, spoken replies and personal preferences need no extra area.
 
 | Endpoint | |
 | --- | --- |
@@ -141,7 +141,7 @@ All under the sub-account (login with `x-location-id`, sub-account API key or ag
 
 | File | What |
 | --- | --- |
-| `server/services/voice-adapters.ts` | KI-Studio adapters for Deepgram, Cartesia, AssemblyAI, Azure Speech, Google Cloud Speech and OpenAI-compatible servers (registered with `registerAdapter` from `genmedia/index.ts`) |
+| `server/services/voice-adapters.ts` | AI Studio adapters for Deepgram, Cartesia, AssemblyAI, Azure Speech, Google Cloud Speech and OpenAI-compatible servers (registered with `registerAdapter` from `genmedia/index.ts`) |
 | `server/services/voice-stream-tts.ts`, `voice-stream-stt.ts` | streaming TTS (µ-law chunks, abortable) and live STT openers per provider; `BatchLiveStt` cuts any provider into utterances |
 | `server/services/voice-engine.ts` | `synthesize`, `transcribe`, `listVoices`, `liveTts`, `openLiveStt`, `phonePlan` over the BYOK registry |
 | `server/services/voice-phone.ts` | the Media Stream session (protocol, turn loop, barge-in, fallbacks) – pure, driven by a fake socket in tests |
@@ -165,15 +165,15 @@ Everything above is covered by tests with fake providers, a fake Twilio and a re
 2. **Each provider's live endpoints**: Deepgram `listen` (WebSocket with the `token` sub-protocol), AssemblyAI streaming v3 (token endpoint), ElevenLabs `stream-input`.
 3. **Recorded turns** need Twilio's recording URL to be fetchable right after the `<Record>` action (HyperLevel retries on 404).
 4. **Proxy:** WebSocket upgrades through your reverse proxy.
-5. **The assistant's voice:** a kie.ai connection (ElevenLabs Turbo 2.5, voice *Brian*, told the app's language – [living-boards.md](living-boards.md#the-companions-voice)) or Google Cloud Text-to-Speech `de-DE-Chirp3-HD-Iapetus` (German UI) / `en-US-Chirp3-HD-Iapetus` (English UI) with your own key (Text-to-Speech API enabled) and the browser fallback (a natural male voice of the language, e.g. *Microsoft Conrad Online (Natural)* in Edge) in focus mode.
+5. **The assistant's voice:** a kie.ai connection (ElevenLabs Turbo 2.5, voice *Brian*, told the app's language – [living-boards.md](living-boards.md#the-companions-voice)) or Google Cloud Text-to-Speech `en-US-Chirp3-HD-Iapetus` with your own key (Text-to-Speech API enabled) and the browser fallback (a natural English voice, e.g. *Microsoft Conrad Online (Natural)* in Edge) in focus mode.
 
 ## Troubleshooting
 
 | Symptom | Likely cause |
 | --- | --- |
-| Settings page: "Twilio erreicht den Server nur über eine öffentliche https-Adresse" | Set the base address under *Agency*; use *Aufnahme-Runden* meanwhile |
-| Call starts with Twilio's voice although *Eigener Anbieter* is on | The call's actions say why (*Twilio-Stimme statt eigener Stimme*): missing STT/TTS connection or no key |
-| Greeting is spoken by Twilio, then the call goes on | The provider failed (quota, key, network): *Eigene Stimme ausgefallen …* in the call's actions |
-| The agent cuts itself off | Echo on the caller's line – switch *Unterbrechen erlauben* off or raise the pause |
-| *Mikrofon testen* says the browser may not use the microphone | Allow the microphone in the site settings (needs https or localhost) |
-| 409 "Für die Sprachausgabe fehlt ein Anbieter" | No connection with the capability *Sprachausgabe* – add one under KI-Anbieter |
+| Settings page: "Twilio can reach the server only through a public https address" | Set the base address under *Agency*; use *Recorded turns* meanwhile |
+| Call starts with Twilio's voice although *Custom provider* is on | The call's actions say why (*Twilio voice instead of custom voice*): missing STT/TTS connection or no key |
+| Greeting is spoken by Twilio, then the call goes on | The provider failed (quota, key, network): *Custom voice failed …* in the call's actions |
+| The agent cuts itself off | Echo on the caller's line – switch *Allow interruption* off or raise the pause |
+| *Test microphone* says the browser may not use the microphone | Allow the microphone in the site settings (needs https or localhost) |
+| 409 "A speech provider is missing" | No connection with the *Text to speech* capability – add one under AI providers |

@@ -1,0 +1,110 @@
+{
+  "name": "HyperLevel: Missed call → Callback task",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gohigh-missed-call",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "0f2fc966-8ba9-4d95-afad-a9d1a876964c",
+      "name": "Missed call",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "2fd804a9-64d7-40ed-a7ca-389c1a047cb5",
+      "notes": "Subscribe with template 01: event \"call.missed\".",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-DOMAIN/api/hooks/actions/create_task",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contact_id: $json.body.contact_id, title: \"Callback: \" + ($json.body.data.from || \"unknown\"), due_at: new Date(Date.now() + 2 * 3600e3).toISOString() }) }}",
+        "options": {}
+      },
+      "id": "653ff9f4-0646-496e-aef6-92920cabf00f",
+      "name": "Callback task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "HyperLevel API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-DOMAIN/api/hooks/actions/send_message",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contact_id: $(\"Missed call\").item.json.body.contact_id, channel: \"sms\", body: \"Sorry, we missed your call. We will get back to you shortly.\" }) }}",
+        "options": {}
+      },
+      "id": "7dc69d2c-05dc-4801-af69-8b2ba8afd10a",
+      "name": "Send follow-up SMS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "HyperLevel API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Missed call": {
+      "main": [
+        [
+          {
+            "node": "Callback task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Callback task": {
+      "main": [
+        [
+          {
+            "node": "Send follow-up SMS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Missed calls create a callback task due in two hours and send an SMS to the caller."
+  },
+  "tags": []
+}

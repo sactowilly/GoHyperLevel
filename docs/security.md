@@ -64,10 +64,10 @@ network (SSRF), app origin ↔ owner code (funnels are sandboxed).
   the login (`x-location-id` must be one of the user's) or from the key (a sub-account key is bound to one).
   Every query filters by that sub-account.
 - Member areas (`server/core/permissions.ts`) are enforced by a guard on every request; SaaS plans the same way.
-- <a id="roles"></a>**Own roles** (*Einstellungen → Team → Rollen*, `server/modules/role-templates.ts`): a role is a named set of areas plus
-  the areas its members may only **read** – a second guard refuses every non-GET request to a read-only area ("Nur Lesezugriff auf …").
-  Presets: Vertrieb, Marketing, Kundenservice, Buchhaltung, Assistenz (nur lesen). Assigning a role sets the members' areas; editing the
-  role updates everyone who has it; editing a member's areas by hand (Team → Bearbeiten) takes them out of the role; deleting a role
+- <a id="roles"></a>**Own roles** (*Settings → Team → Roles*, `server/modules/role-templates.ts`): a role is a named set of areas plus
+  the areas its members may only **read** – a second guard refuses every non-GET request to a read-only area ("Read-only access to …").
+  Presets: Sales, Marketing, Customer Service, Accounting, Assistant (read-only). Assigning a role sets the members' areas; editing the
+  role updates everyone who has it; editing a member's areas by hand (Team → Edit) takes them out of the role; deleting a role
   keeps everyone's current areas. Admins are never restricted. API (admin): `GET|POST /api/role-templates`, `PATCH|DELETE
   /api/role-templates/:id`, `POST /api/role-templates/:id/assign` `{user_ids}`, `POST /api/role-templates/unassign`; MCP `ghl_role_templates`.
   Roles are changed only with a login: agency keys and OAuth connections may read them but every write is refused (keys manage data, not people).
@@ -162,13 +162,13 @@ your proxy (`PGHL_PROXY_HOPS`), never one a client made up.
 - Every authenticated write is logged (who, how – session, API key, agency key, MCP, app – from where, which
   sub-account), plus logins, failed logins, lockouts, failed 2FA, rights changes (with the changed fields) and
   every export/download/backup. Entries are kept for one year.
-- GDPR: **DSGVO-Auskunft** (`GET /api/contacts/:id/privacy-export`) exports everything about one person;
-  **DSGVO-Löschung** (`POST /api/contacts/:id/erase`) removes them from every module (files on disk included: form
+- GDPR: **GDPR data export** (`GET /api/contacts/:id/privacy-export`) exports everything about one person;
+  **GDPR erasure** (`POST /api/contacts/:id/erase`) removes them from every module (files on disk included: form
   uploads, community pictures and videos, course hand-ins, task attachments, cached certificate PDFs, call-analysis audio,
   and call recordings and voicemails at Twilio);
   invoices, signed contracts and sent payment reminders are kept for legal retention without the link, and so are
   the agency's own records about the client (projects, retainers, payment plans). Audit entries about the person or naming
-  them (e-mail, full name, phone) keep the action but lose the summary, and other records' timelines say `[gelöscht]`
+  them (e-mail, full name, phone) keep the action but lose the summary, and other records' timelines say `[deleted]`
   instead of the name. Agency-wide by e-mail:
   `/api/agency/privacy/export|erase`. MCP: `ghl_contact_privacy_export`, `ghl_contact_erase`.
 - **Deleting a login** (a team member, a cloud team member or the logins of a deleted client account) also removes what was
@@ -177,17 +177,17 @@ your proxy (`PGHL_PROXY_HOPS`), never one a client made up.
   places as task assignee and watcher (`server/services/user-erase.ts`). Sessions, passkeys, devices, presence settings, push
   subscriptions, OAuth connections and personal mailboxes go through their foreign keys. What the person did for the team
   (messages, notes, comments, tasks, time entries, the audit log) stays with the name on it.
-- The **Wissensgedächtnis (Cognee)** ([docs/cognee.md](cognee.md)) sends data to a Cognee server only for sub-accounts that
+- The **Knowledge memory (Cognee)** ([docs/cognee.md](cognee.md)) sends data to a Cognee server only for sub-accounts that
   opted in, per data type, into datasets named after the sub-account (a dataset of another sub-account is refused in code
-  before a request is made); e-mail addresses, phone numbers and IBANs can be redacted first. **DSGVO-Löschung** queues the
+  before a request is made); e-mail addresses, phone numbers and IBANs can be redacted first. **GDPR erasure** queues the
   deletion of the contact's data items in Cognee in the same transaction; record deletions, switching a type off and deleting a
   sub-account follow. Logins to Cognee are sealed at rest and never returned; every push, search and deletion is audited
   (counts only). HyperLevel warns about, and by default does not feed, a server without access control.
-- The **undo journal** (Rückgängig, Verlauf, Papierkorb – [docs/undo.md](undo.md)) keeps copies of changed and deleted
+- The **undo journal** (Undo, history, trash – [docs/undo.md](undo.md)) keeps copies of changed and deleted
   records for 30 days (setting 1–365, daily cleanup). People undo their own changes, admins anyone's within their
   sub-accounts, and a member sees only entries of areas they may use; entries never cross sub-accounts. Credentials of a
-  deleted person (portal sessions, login links) are not copied; **DSGVO-Löschung** removes the contact's journal entries
-  too. Deleted records stay restorable for the retention time unless an admin uses *Endgültig löschen*.
+  deleted person (portal sessions, login links) are not copied; **GDPR erasure** removes the contact's journal entries
+  too. Deleted records stay restorable for the retention time unless an admin uses *Delete permanently*.
 - Private channels and direct messages of the Team-Chat are readable by their members only – agency admins,
   API keys and MCP connections included (they reach public channels of one sub-account); the retention setting
   deletes old messages and their files.
@@ -209,7 +209,7 @@ all capabilities. CI workflows should pin third-party actions by commit SHA.
       the setup page first becomes admin.
 - [ ] Turn on 2FA for every admin; give client logins only the areas they need.
 - [ ] Give AI agents and automations **read-only** agency keys or sub-account keys, one per tool, and revoke
-      unused ones (Agentur → API & MCP).
+      unused ones (Agency → API & MCP).
 - [ ] Protect the data folder: `data/secret` and `data/data.key` decrypt your stored credentials. Back them up
       separately from database backups, never commit them, keep backups encrypted and off-site.
 - [ ] After a suspected leak of a backup or the data folder: rotate integration credentials at the providers, then
@@ -218,6 +218,6 @@ all capabilities. CI workflows should pin third-party actions by commit SHA.
       `docker compose run --rm -u root crm chown -R node:node /data` once.
 - [ ] Leave `PGHL_ALLOW_PRIVATE_FETCH` unset unless the install is LAN-only.
 - [ ] Keep Node.js 22 and the image up to date; run `npm audit --omit=dev` after updates.
-- [ ] Review the audit log (Agentur → Protokoll) for failed logins, lockouts and exports.
+- [ ] Review the audit log (Agency → Audit log) for failed logins, lockouts and exports.
 - [ ] Set up SPF/DKIM/DMARC for the sending domains you configure.
 - [ ] The optional domain agent runs privileged on the host – only enable it on a server you dedicate to HyperLevel.

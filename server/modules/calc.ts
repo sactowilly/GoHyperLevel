@@ -6,12 +6,12 @@ import { PRESETS, presetByKey, presetInput } from '../services/calc-presets.js';
 import { METRIC_KEYS, breakevenReport, compactRun, compare, kpisOf, type Kpis } from '../services/calc-summary.js';
 
 /**
- * Gewinnrechner: "What do I earn at which price and how many customers, after all costs, fees and taxes?"
+ * Profit calculator: "What do I earn at which price and how many customers, after all costs, fees and taxes?"
  *
  * The maths is a pure engine (services/calc-engine.ts) that also runs in the browser; this module is the
  * API around it – a stateless run/break-even endpoint and the sub-account's saved scenarios. Everything is
  * a plain JSON input (GET /api/calc/schema), so agents and scripts calculate exactly what people see.
- * Rights: the area "Rechnungen & Produkte" (permissions.ts, `/api/calc`); scenarios belong to one sub-account.
+ * Rights: the area "Invoices & Products" (permissions.ts, `/api/calc`); scenarios belong to one sub-account.
  * A calculation changes nothing, so it is not a write (no audit entry); saving, changing and deleting a scenario is.
  */
 
@@ -32,12 +32,12 @@ interface ScenarioRow {
   updated_at: string;
 }
 
-/** Engine input errors are the caller's mistake: 400 with the German list of problems. */
+/** Engine input errors are the caller's mistake: 400 with the list of problems. */
 function guarded<T>(fn: () => T): T {
   try {
     return fn();
   } catch (e) {
-    if (e instanceof CalcInputError) throw bad(`Ungültige Eingabe: ${e.message}`);
+    if (e instanceof CalcInputError) throw bad(`Invalid input: ${e.message}`);
     throw e;
   }
 }
@@ -49,7 +49,7 @@ function storedInput(row: ScenarioRow): CalcInput {
   try {
     return resolveInput(JSON.parse(row.input));
   } catch {
-    throw new HttpError(409, 'Dieses Szenario passt nicht mehr zum Rechner – bitte neu anlegen');
+    throw new HttpError(409, "This scenario no longer fits the calculator; please create it again");
   }
 }
 
@@ -57,12 +57,12 @@ function runOptions(body: any): RunOptions {
   const o: RunOptions = {};
   if (body.customers !== undefined && body.customers !== null && body.customers !== '') {
     const n = Number(body.customers);
-    if (!Number.isFinite(n) || n < 0 || n > MAX_CUSTOMERS) throw bad('customers: Zahl zwischen 0 und 100.000.000 erwartet');
+    if (!Number.isFinite(n) || n < 0 || n > MAX_CUSTOMERS) throw bad("customers: a number between 0 and 100,000,000 expected");
     o.customers = n;
   }
   if (body.column !== undefined && body.column !== null && body.column !== '') {
     const c = Number(body.column);
-    if (!Number.isInteger(c) || c < -1 || c > 11) throw bad('column: ganze Zahl von -1 (aktuelle Preise) bis 11 erwartet');
+    if (!Number.isInteger(c) || c < -1 || c > 11) throw bad("column: a whole number from -1 (current prices) to 11 expected");
     o.column = c;
   }
   o.sensitivity = body.sensitivity === true;
@@ -71,11 +71,11 @@ function runOptions(body: any): RunOptions {
 
 const metricOf = (v: unknown) => {
   if (v === undefined || v === null || v === '') return undefined;
-  if (!(METRIC_KEYS as string[]).includes(String(v))) throw bad(`metric: einer von ${METRIC_KEYS.join(', ')} erwartet`);
+  if (!(METRIC_KEYS as string[]).includes(String(v))) throw bad(`metric: one of ${METRIC_KEYS.join(', ')} expected`);
   return String(v) as (typeof METRIC_KEYS)[number];
 };
 
-export const actorOf = (ctx: Ctx) => ctx.user?.name || (ctx.via === 'mcp' ? 'MCP' : ctx.viaApiKey ? 'API-Schlüssel' : '');
+export const actorOf = (ctx: Ctx) => ctx.user?.name || (ctx.via === 'mcp' ? 'MCP' : ctx.viaApiKey ? 'API key' : '');
 
 const summaryOf = (r: ScenarioRow): Kpis | null => {
   try {
@@ -118,7 +118,7 @@ export const calcModule: Module = {
 
     const scenario = (loc: string, sid: string): ScenarioRow => {
       const r = db.get<ScenarioRow>('SELECT * FROM calc_scenarios WHERE id = ? AND location_id = ?', sid, loc);
-      if (!r) throw notFound('Szenario nicht gefunden');
+      if (!r) throw notFound("Scenario not found");
       return r;
     };
 
@@ -133,10 +133,10 @@ export const calcModule: Module = {
         base = storedInput(row);
       } else if (b.preset) {
         base = presetInput(String(b.preset)) ?? undefined;
-        if (!base) throw bad(`Vorlage „${String(b.preset).slice(0, 40)}“ gibt es nicht (gültig: ${PRESETS.map((p) => p.key).join(', ')})`);
+        if (!base) throw bad(`Template “${String(b.preset).slice(0, 40)}” does not exist (valid: ${PRESETS.map((p) => p.key).join(', ')})`);
       }
       const patch = b.input ?? b.overrides;
-      if (patch !== undefined && patch !== null && !isObj(patch)) throw bad('input: Objekt erwartet');
+      if (patch !== undefined && patch !== null && !isObj(patch)) throw bad("input: an object expected");
       return { input: guarded(() => resolveInput(patch ?? {}, base)), row };
     };
 
@@ -158,7 +158,7 @@ export const calcModule: Module = {
     router.get('/api/calc/presets', 'location', () => PRESETS.map((p) => ({ key: p.key, name: p.name, description: p.description })));
     router.get('/api/calc/presets/:key', 'location', (ctx) => {
       const p = presetByKey(ctx.params.key);
-      if (!p) throw notFound('Vorlage nicht gefunden');
+      if (!p) throw notFound("Template not found");
       return { key: p.key, name: p.name, description: p.description, input: guarded(() => presetInput(p.key)) };
     });
 
@@ -176,7 +176,7 @@ export const calcModule: Module = {
       let target: number | undefined;
       if (b.target_net_profit_month !== undefined && b.target_net_profit_month !== null && b.target_net_profit_month !== '') {
         target = Number(b.target_net_profit_month);
-        if (!Number.isFinite(target) || target < 0 || target > 1e9) throw bad('target_net_profit_month: Betrag in € pro Monat (0 bis 1 Mrd.) erwartet');
+        if (!Number.isFinite(target) || target < 0 || target > 1e9) throw bad("target_net_profit_month: amount in € per month (0 to 1 billion) expected");
       }
       return breakevenReport(input, o.customers ?? input.customers.count, target);
     });
@@ -187,8 +187,8 @@ export const calcModule: Module = {
     router.post('/api/calc/scenarios', 'location', (ctx) => {
       const b = isObj(ctx.body) ? ctx.body : {};
       const name = str(b.name, 'Name', { required: true, max: 80 });
-      const note = str(b.note, 'Notiz', { max: 500 });
-      if ((db.get<{ n: number }>('SELECT COUNT(*) AS n FROM calc_scenarios WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= MAX_SCENARIOS) throw bad(`Höchstens ${MAX_SCENARIOS} Szenarien pro Sub-Account – bitte alte löschen`);
+      const note = str(b.note, "Note", { max: 500 });
+      if ((db.get<{ n: number }>('SELECT COUNT(*) AS n FROM calc_scenarios WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= MAX_SCENARIOS) throw bad(`At most ${MAX_SCENARIOS} scenarios per sub-account; please delete old ones`);
       const { input } = inputOf(ctx.locationId, { preset: b.preset, input: b.input });
       const preset = b.preset && presetByKey(String(b.preset)) ? String(b.preset) : null;
       const row: ScenarioRow = {
@@ -213,7 +213,7 @@ export const calcModule: Module = {
       const cur = scenario(ctx.locationId, ctx.params.id);
       const b = isObj(ctx.body) ? ctx.body : {};
       const name = b.name !== undefined ? str(b.name, 'Name', { required: true, max: 80 }) : cur.name;
-      const note = b.note !== undefined ? str(b.note, 'Notiz', { max: 500 }) : cur.note;
+      const note = b.note !== undefined ? str(b.note, "Note", { max: 500 }) : cur.note;
       let input = cur.input;
       let summary = cur.summary;
       if (b.input !== undefined) {
@@ -226,7 +226,7 @@ export const calcModule: Module = {
     });
 
     router.delete('/api/calc/scenarios/:id', 'location', (ctx) => {
-      if (!db.run('DELETE FROM calc_scenarios WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound('Szenario nicht gefunden');
+      if (!db.run('DELETE FROM calc_scenarios WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound("Scenario not found");
       return { ok: true };
     });
 
@@ -239,7 +239,7 @@ export const calcModule: Module = {
     router.post('/api/calc/compare', 'location', (ctx) => {
       ctx.skipAfterWrite = true;
       const ids = Array.isArray(ctx.body?.ids) ? [...new Set<string>(ctx.body.ids.map(String))] : [];
-      if (ids.length < 2 || ids.length > MAX_COMPARE) throw bad(`ids: zwei bis ${MAX_COMPARE} Szenarien zum Vergleichen angeben`);
+      if (ids.length < 2 || ids.length > MAX_COMPARE) throw bad(`ids: give two to ${MAX_COMPARE} scenarios to compare`);
       // Recalculated, not read from the stored key figures: the comparison always matches the current engine.
       const items = ids.map((sid) => {
         const row = scenario(ctx.locationId, sid);
@@ -252,7 +252,7 @@ export const calcModule: Module = {
     router.get('/api/calc/scenarios/:id/export.csv', 'location', (ctx) => {
       const row = scenario(ctx.locationId, ctx.params.id);
       const csv = csvDe(exportRows(run(storedInput(row))));
-      return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="gewinnrechner-${slugify(row.name) || 'szenario'}.csv"` }, body: csv };
+      return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="profit-calculator-${slugify(row.name) || 'scenario'}.csv"` }, body: csv };
     });
   },
 };

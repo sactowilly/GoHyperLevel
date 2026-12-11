@@ -48,27 +48,27 @@ export function detailOf(body: any): string {
 
 export function errorFor(status: number, body: any, what = ''): CogneeError {
   const detail = detailOf(body);
-  const tail = detail ? `: ${detail}` : '';
+  const tail = detail ? ` (HTTP ${status})` : '';
   switch (status) {
     case 400:
-      if (/LOGIN_BAD_CREDENTIALS/.test(detail)) return new CogneeError('E-Mail oder Passwort bei Cognee stimmen nicht.', 502, status);
-      return new CogneeError(`Cognee hat die Anfrage abgelehnt${tail}`, 502, status);
+      if (/LOGIN_BAD_CREDENTIALS/.test(detail)) return new CogneeError('The Cognee email or password is incorrect.', 502, status);
+      return new CogneeError(`Cognee rejected the request${tail}`, 502, status);
     case 401:
-      return new CogneeError('Cognee lehnt die Anmeldung ab – Zugangsdaten prüfen.', 502, status);
+      return new CogneeError('Cognee rejected the sign-in. Check the credentials.', 502, status);
     case 402:
-      return new CogneeError('Das Token-Budget des Cognee-Servers ist aufgebraucht.', 502, status, true);
+      return new CogneeError('The Cognee server token budget has been exhausted.', 502, status, true);
     case 403:
-      return new CogneeError('Cognee verweigert den Zugriff – dem Cognee-Nutzer fehlen Rechte auf das Dataset.', 502, status);
+      return new CogneeError('Cognee denied access. The Cognee user may not have permission to access the dataset.', 502, status);
     case 404:
-      return new CogneeError(`Bei Cognee nicht gefunden${what ? ` (${what})` : ''}.`, 502, status);
+      return new CogneeError(`Not found in Cognee${what ? ` (${what})` : ''}.`, 502, status);
     case 409:
-      return new CogneeError(`Cognee meldet einen Konflikt${tail}`, 502, status);
+      return new CogneeError(`Cognee reported a conflict${tail}`, 502, status);
     case 422:
-      return new CogneeError(`Cognee hat die Daten abgelehnt${tail}`, 502, status);
+      return new CogneeError(`Cognee rejected the data${tail}`, 502, status);
     case 429:
-      return new CogneeError('Cognee ist ausgelastet (zu viele Anfragen) – später erneut.', 429, status, true);
+      return new CogneeError('Cognee is busy (too many requests). Try again later.', 429, status, true);
     default:
-      return status >= 500 ? new CogneeError(`Cognee hat gerade ein Problem (${status})${tail}`, 502, status, true) : new CogneeError(`Fehler von Cognee (${status})${tail}`, 502, status);
+      return status >= 500 ? new CogneeError(`Cognee encountered a problem (${status})${tail}`, 502, status, true) : new CogneeError(`Cognee returned an error (${status})${tail}`, 502, status);
   }
 }
 
@@ -171,7 +171,7 @@ export class CogneeClient {
     if (!force && cached && cached.until > this.now()) return cached.token;
     const r = await this.send('POST', '/api/v1/auth/login', { form: { username: this.o.email, password: this.o.secret }, auth: 'none', timeoutMs: 20_000 });
     const token = String(r.data?.access_token ?? '');
-    if (!token) throw new CogneeError('Cognee hat beim Anmelden kein Token geliefert.', 502, r.status);
+    if (!token) throw new CogneeError('Cognee did not return a sign-in token.', 502, r.status);
     TOKENS.set(this.key, { token, until: Math.min(jwtExpiry(token) ?? Infinity, this.now() + 3_600_000) - 60_000 });
     return token;
   }
@@ -207,13 +207,13 @@ export class CogneeClient {
         // The API key never follows a redirect to another origin (safeFetch drops it there, like the Authorization header).
         res = await this.fetchImpl(url, { method, headers: h, body, timeoutMs: c.timeoutMs ?? 30_000, maxBytes: 8 * 1024 * 1024, allowPrivate: this.o.allowPrivate, secretHeaders: ['x-api-key'] });
       } catch (e) {
-        const msg = (e as Error).message || 'Netzwerkfehler';
+        const msg = (e as Error).message || 'Network error';
         if (attempt < retries) {
           await this.sleep(400 * 2 ** attempt);
           continue;
         }
-        const hint = /intern|EPRIVATE/i.test(msg) ? ' – für einen Server im eigenen Netz „Internes Netz erlauben“ ankreuzen.' : '';
-        throw new CogneeError(`Cognee ist nicht erreichbar: ${clip(msg, 140)}${hint}`, 502, 0, !/intern|EPRIVATE|Ungültige URL|Nur http/i.test(msg));
+        const hint = /intern|EPRIVATE/i.test(msg) ? ' Enable “Allow internal network” for a server on your private network.' : '';
+        throw new CogneeError(`Cognee is not reachable.${hint}`, 502, 0, !/intern|EPRIVATE|Invalid URL|Only http/i.test(msg));
       }
       const text = await res.text();
       let data: any = text;
@@ -258,11 +258,11 @@ export class CogneeClient {
   async probeOpen(): Promise<{ state: 'closed' | 'open' | 'unknown'; reason: string }> {
     try {
       const r = await this.send('GET', '/api/v1/datasets', { auth: 'none', timeoutMs: 15_000, retries: 0, accept: [200, 401, 403] });
-      if (r.status === 200) return { state: 'open', reason: 'Der Server beantwortet Anfragen ohne Anmeldung.' };
+      if (r.status === 200) return { state: 'open', reason: 'The server accepts requests without authentication.' };
       const posture = /auth posture: ([^)]+)\)/.exec(detailOf(r.data))?.[1] ?? '';
       // Authentication was asked for explicitly, which does not say whether per-dataset isolation is on.
-      if (/^explicit REQUIRE_AUTHENTICATION/i.test(posture)) return { state: 'unknown', reason: 'Anmeldung ist Pflicht, ob die Zugriffskontrolle je Dataset aktiv ist, lässt sich nicht erkennen.' };
-      return { state: 'closed', reason: 'Der Server verlangt eine Anmeldung.' };
+      if (/^explicit REQUIRE_AUTHENTICATION/i.test(posture)) return { state: 'unknown', reason: 'Authentication is required, but access control for each dataset could not be verified.' };
+      return { state: 'closed', reason: 'The server requires authentication.' };
     } catch (e) {
       return { state: 'unknown', reason: (e as Error).message };
     }
@@ -283,7 +283,7 @@ export class CogneeClient {
   /** POST /api/v1/datasets {name}: creates the dataset or returns the existing one of that name. */
   async createDataset(name: string): Promise<{ id: string; name: string }> {
     const r = await this.send('POST', '/api/v1/datasets', { json: { name } });
-    if (!isUuid(r.data?.id)) throw new CogneeError('Cognee hat das Dataset ohne Kennung zurückgegeben.', 502, r.status);
+    if (!isUuid(r.data?.id)) throw new CogneeError('Cognee returned a dataset without an ID.', 502, r.status);
     return { id: String(r.data.id), name: String(r.data.name ?? name) };
   }
 
@@ -306,7 +306,7 @@ export class CogneeClient {
     // The answer carried no id (an older server): find the item by the reference stored with it.
     const found = await this.findByRef(datasetId, ref);
     if (found) return found;
-    throw new CogneeError('Cognee hat das Dokument angenommen, aber keine Kennung genannt.', 502, r.status);
+    throw new CogneeError('Cognee accepted the document but did not return an ID.', 502, r.status);
   }
 
   /** GET /api/v1/datasets/{id}/data (paged): used only to find an item by its reference. */
@@ -326,7 +326,7 @@ export class CogneeClient {
     const r = await this.send('POST', '/api/v1/cognify', { json: { datasetIds: [datasetId], runInBackground: true }, timeoutMs: 60_000 });
     const runs = r.data && typeof r.data === 'object' ? Object.values(r.data) : [];
     const bad = runs.find((x: any) => /Errored/i.test(String(x?.status ?? '')));
-    if (bad) throw new CogneeError(`Cognee konnte den Wissensgraphen nicht bauen${(bad as any).payload ? `: ${clip((bad as any).payload, 160)}` : '.'}`, 502, r.status);
+    if (bad) throw new CogneeError(`Cognee could not build the knowledge graph (HTTP ${r.status}).`, 502, r.status);
   }
 
   /** GET /api/v1/datasets/status?dataset=<id>&pipeline=cognify_pipeline → `{<id>: "DATASET_PROCESSING_COMPLETED" | …}`. */
@@ -385,7 +385,7 @@ export class LocationClient {
 
   private guard(ds: OwnedDataset): OwnedDataset {
     if (!ds || ds.locationId !== this.locationId || ds.name !== datasetName(this.locationId, ds.type) || !isUuid(ds.id)) {
-      throw new CogneeError('Dataset gehört nicht zu diesem Sub-Account – Zugriff verweigert.', 403);
+      throw new CogneeError('Dataset does not belong to this sub-account. Access denied.', 403);
     }
     return ds;
   }
@@ -400,7 +400,7 @@ export class LocationClient {
     const made = found ?? (create ? await this.c.createDataset(name) : null);
     if (!made) return null;
     if (!found) list.push(made);
-    if (made.name !== name) throw new CogneeError('Cognee hat ein anderes Dataset als erwartet geliefert.', 502);
+    if (made.name !== name) throw new CogneeError('Cognee returned a different dataset than expected.', 502);
     const ds = ownedDataset(this.locationId, type, made.id);
     this.known.set(name, ds);
     return ds;
@@ -427,7 +427,7 @@ export class LocationClient {
     return this.c.cognifyStatus(this.guard(ds).id);
   }
   async deleteData(ds: OwnedDataset, dataId: string) {
-    if (!isUuid(dataId)) throw new CogneeError('Ungültige Datenkennung.', 400);
+    if (!isUuid(dataId)) throw new CogneeError('Invalid data ID.', 400);
     return this.c.deleteData(this.guard(ds).id, dataId);
   }
   async deleteDataset(ds: OwnedDataset) {

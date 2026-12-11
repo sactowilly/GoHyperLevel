@@ -42,24 +42,24 @@ export function validEan(v: string): boolean {
 const TOOLS: Tool[] = [
   {
     name: 'ghl_stock_levels',
-    title: 'Lagerbestand',
-    description: 'Bestände der Artikel im Lager (Menge gesamt und je Lagerort, Mindestbestand, Einheit, Warnung bei Unterschreitung). query sucht in Artikelnummer, Name und EAN; low_only=true nur Artikel am oder unter dem Mindestbestand.',
+    title: 'Inventory stock levels',
+    description: 'Lists item stock (total and by storage location), minimum stock, unit, and low-stock warning. query searches item number, name, and EAN; low_only=true returns only items at or below minimum stock.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, query: { type: 'string' }, low_only: { type: 'boolean' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/inventory/stock?${new URLSearchParams({ ...(a.query ? { q: a.query } : {}), ...(a.low_only ? { low: '1' } : {}) })}`, { location: a.location_id }),
   },
   {
     name: 'ghl_low_stock',
-    title: 'Mindestbestand unterschritten',
-    description: 'Artikel, deren Bestand den Mindestbestand erreicht oder unterschreitet – mit Fehlmenge, Nachbestellmenge und Lieferant.',
+    title: 'Items at or below minimum stock',
+    description: 'Lists items at or below minimum stock, including the shortage, reorder quantity, and supplier.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', '/api/inventory/low-stock', { location: a.location_id }),
   },
   {
     name: 'ghl_stock_movement',
-    title: 'Lagerbewegung buchen',
-    description: 'Bucht einen Wareneingang (receipt, optional unit_cost_cents), Warenausgang (issue) oder eine Korrektur (correction, auch negativ) für einen Artikel (article_id oder sku). Ändert den Bestand.',
+    title: 'Record an inventory movement',
+    description: 'Records a goods receipt (receipt, optional unit_cost_cents), goods issue (issue), or stock correction (correction, including negative adjustments) for an item (article_id or sku). Updates stock levels.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -81,7 +81,7 @@ const TOOLS: Tool[] = [
         const list: any[] = await call.api('GET', `/api/inventory/stock?q=${encodeURIComponent(a.sku)}`, { location: a.location_id });
         articleId = list.find((x) => String(x.sku).toLowerCase() === String(a.sku).toLowerCase())?.id;
       }
-      if (!articleId) throw new Error('Artikel nicht gefunden (article_id oder sku angeben)');
+      if (!articleId) throw new Error("Item not found (give article_id or sku)");
       return call.api('POST', '/api/inventory/movements', { location: a.location_id, body: { article_id: articleId, type: a.type, qty: a.qty, unit_cost_cents: a.unit_cost_cents, note: a.note } });
     },
   },
@@ -97,7 +97,7 @@ CREATE TABLE inv_places (
 );
 CREATE TABLE inv_articles (
   id TEXT PRIMARY KEY, location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE, sku TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
-  ean TEXT NOT NULL DEFAULT '', unit TEXT NOT NULL DEFAULT 'Stk', product_id TEXT, parent_id TEXT, variant TEXT NOT NULL DEFAULT '',
+  ean TEXT NOT NULL DEFAULT '', unit TEXT NOT NULL DEFAULT 'pcs', product_id TEXT, parent_id TEXT, variant TEXT NOT NULL DEFAULT '',
   min_stock REAL NOT NULL DEFAULT 0, reorder_qty REAL NOT NULL DEFAULT 0, avg_cost_cents INTEGER NOT NULL DEFAULT 0, last_cost_cents INTEGER NOT NULL DEFAULT 0,
   supplier_contact_id TEXT, supplier_name TEXT NOT NULL DEFAULT '', supplier_sku TEXT NOT NULL DEFAULT '',
   track INTEGER NOT NULL DEFAULT 1, auto_issue INTEGER NOT NULL DEFAULT 1, default_place_id TEXT, low_notified INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1,
@@ -178,7 +178,7 @@ export const inventoryModule: Module = {
     const userId = (ctx: Ctx) => (ctx.user && ctx.via !== 'agency_key' && ctx.via !== 'mcp' ? ctx.user.id : null);
     const contactOf = (loc: string, cid: unknown): string | null => {
       if (!cid) return null;
-      if (!db.get('SELECT 1 FROM contacts WHERE id = ? AND location_id = ?', String(cid), loc)) throw bad('Kontakt nicht gefunden');
+      if (!db.get('SELECT 1 FROM contacts WHERE id = ? AND location_id = ?', String(cid), loc)) throw bad("Contact not found");
       return String(cid);
     };
 
@@ -200,7 +200,7 @@ export const inventoryModule: Module = {
     router.put('/api/inventory/settings', 'location', (ctx) => {
       const cur = getInvSettings(app, ctx.locationId);
       const b = ctx.body ?? {};
-      if (b.auto_issue_on !== undefined && !['paid', 'sent', 'off'].includes(b.auto_issue_on)) throw bad('Automatischer Warenausgang: paid, sent oder off');
+      if (b.auto_issue_on !== undefined && !['paid', 'sent', 'off'].includes(b.auto_issue_on)) throw bad("Automatic goods issue: paid, sent or off");
       const next = { auto_issue_on: b.auto_issue_on ?? cur.auto_issue_on, allow_negative: b.allow_negative === undefined ? cur.allow_negative : !!b.allow_negative };
       db.run(`INSERT INTO inv_settings (location_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(location_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`, ctx.locationId, JSON.stringify(next), now());
       return next;
@@ -216,23 +216,23 @@ export const inventoryModule: Module = {
     });
     router.post('/api/inventory/places', 'location', (ctx) => {
       const name = str(ctx.body?.name, 'Name', { required: true, max: 80 });
-      if (db.get('SELECT 1 FROM inv_places WHERE location_id = ? AND name = ?', ctx.locationId, name)) throw bad('Diesen Lagerort gibt es schon');
+      if (db.get('SELECT 1 FROM inv_places WHERE location_id = ? AND name = ?', ctx.locationId, name)) throw bad("This storage location already exists");
       const first = !db.get('SELECT 1 FROM inv_places WHERE location_id = ?', ctx.locationId);
-      const row = { id: id(), location_id: ctx.locationId, name, code: str(ctx.body?.code, 'Kürzel', { max: 20 }), is_default: first ? 1 : 0, active: 1, created_at: now() };
+      const row = { id: id(), location_id: ctx.locationId, name, code: str(ctx.body?.code, 'Code', { max: 20 }), is_default: first ? 1 : 0, active: 1, created_at: now() };
       db.insert('inv_places', row);
       return row;
     });
     router.patch('/api/inventory/places/:id', 'location', (ctx) => {
       const p = db.get<PlaceRow>('SELECT * FROM inv_places WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!p) throw notFound('Lagerort nicht gefunden');
+      if (!p) throw notFound("Storage location not found");
       const patch: Record<string, any> = {};
       if (ctx.body?.name !== undefined) {
         patch.name = str(ctx.body.name, 'Name', { required: true, max: 80 });
-        if (db.get('SELECT 1 FROM inv_places WHERE location_id = ? AND name = ? AND id != ?', ctx.locationId, patch.name, p.id)) throw bad('Diesen Lagerort gibt es schon');
+        if (db.get('SELECT 1 FROM inv_places WHERE location_id = ? AND name = ? AND id != ?', ctx.locationId, patch.name, p.id)) throw bad("This storage location already exists");
       }
-      if (ctx.body?.code !== undefined) patch.code = str(ctx.body.code, 'Kürzel', { max: 20 });
+      if (ctx.body?.code !== undefined) patch.code = str(ctx.body.code, 'Code', { max: 20 });
       if (ctx.body?.active !== undefined) {
-        if (!ctx.body.active && db.get('SELECT 1 FROM inv_stock WHERE place_id = ? AND qty != 0', p.id)) throw bad('Im Lagerort liegt noch Ware – bitte erst umlagern');
+        if (!ctx.body.active && db.get('SELECT 1 FROM inv_stock WHERE place_id = ? AND qty != 0', p.id)) throw bad("There is still stock in this location; please move it first");
         patch.active = ctx.body.active ? 1 : 0;
       }
       db.tx(() => {
@@ -247,8 +247,8 @@ export const inventoryModule: Module = {
     });
     router.delete('/api/inventory/places/:id', 'location', (ctx) => {
       const p = db.get<PlaceRow>('SELECT * FROM inv_places WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!p) throw notFound('Lagerort nicht gefunden');
-      if (db.get('SELECT 1 FROM inv_movements WHERE place_id = ? LIMIT 1', p.id)) throw bad('Der Lagerort hat Bewegungen – bitte deaktivieren statt löschen');
+      if (!p) throw notFound("Storage location not found");
+      if (db.get('SELECT 1 FROM inv_movements WHERE place_id = ? LIMIT 1', p.id)) throw bad("The storage location has movements; please deactivate it instead of deleting");
       db.run('DELETE FROM inv_places WHERE id = ?', p.id);
       return { ok: true };
     });
@@ -291,42 +291,42 @@ export const inventoryModule: Module = {
     const cleanArticle = (loc: string, b: any, cur?: ArticleRow) => {
       const out: Record<string, any> = {};
       if (b.sku !== undefined || !cur) {
-        const sku = str(b.sku, 'Artikelnummer', { required: !cur, max: 40 });
+        const sku = str(b.sku, "Item number", { required: !cur, max: 40 });
         if (sku) {
-          if (!/^[\w.\-/ ]+$/.test(sku)) throw bad('Artikelnummer: Buchstaben, Ziffern und . - _ / erlaubt');
-          if (db.get('SELECT 1 FROM inv_articles WHERE location_id = ? AND lower(sku) = lower(?) AND id != ?', loc, sku, cur?.id ?? '')) throw bad(`Artikelnummer ${sku} gibt es schon`);
+          if (!/^[\w.\-/ ]+$/.test(sku)) throw bad("Item number: letters, digits and . - _ / allowed");
+          if (db.get('SELECT 1 FROM inv_articles WHERE location_id = ? AND lower(sku) = lower(?) AND id != ?', loc, sku, cur?.id ?? '')) throw bad(`Item number ${sku} already exists`);
           out.sku = sku;
         }
       }
       if (b.name !== undefined || !cur) out.name = str(b.name, 'Name', { required: true, max: 200 });
       for (const [k, max] of [['description', 2000], ['variant', 80], ['supplier_name', 200], ['supplier_sku', 60]] as const) if (b[k] !== undefined) out[k] = str(b[k], k, { max });
-      if (b.unit !== undefined) out.unit = str(b.unit, 'Einheit', { max: 12 }) || 'Stk';
+      if (b.unit !== undefined) out.unit = str(b.unit, "Unit", { max: 12 }) || 'pcs';
       if (b.ean !== undefined) {
         const ean = str(b.ean, 'EAN', { max: 14 }).replace(/\s+/g, '');
-        if (ean && !validEan(ean)) throw bad('Die EAN ist nicht gültig (8, 12, 13 oder 14 Ziffern mit korrekter Prüfziffer)');
+        if (ean && !validEan(ean)) throw bad("The EAN is not valid (8, 12, 13 or 14 digits with a correct check digit)");
         out.ean = ean;
       }
       for (const k of ['min_stock', 'reorder_qty'] as const)
         if (b[k] !== undefined) {
           const n = num(b[k], NaN);
-          if (!Number.isFinite(n) || n < 0 || n > 1e9) throw bad(k === 'min_stock' ? 'Mindestbestand ungültig' : 'Nachbestellmenge ungültig');
+          if (!Number.isFinite(n) || n < 0 || n > 1e9) throw bad(k === 'min_stock' ? "Invalid minimum stock" : "Invalid reorder quantity");
           out[k] = q3(n);
         }
       for (const k of ['track', 'auto_issue', 'active'] as const) if (b[k] !== undefined) out[k] = b[k] ? 1 : 0;
       if (b.product_id !== undefined) {
-        if (b.product_id && !db.get('SELECT 1 FROM products WHERE id = ? AND location_id = ?', String(b.product_id), loc)) throw bad('Produkt nicht gefunden');
+        if (b.product_id && !db.get('SELECT 1 FROM products WHERE id = ? AND location_id = ?', String(b.product_id), loc)) throw bad("Product not found");
         out.product_id = b.product_id ? String(b.product_id) : null;
       }
       if (b.parent_id !== undefined) {
         if (b.parent_id) {
-          if (cur && b.parent_id === cur.id) throw bad('Ein Artikel kann nicht seine eigene Variante sein');
-          if (!db.get('SELECT 1 FROM inv_articles WHERE id = ? AND location_id = ?', String(b.parent_id), loc)) throw bad('Hauptartikel nicht gefunden');
+          if (cur && b.parent_id === cur.id) throw bad("An item cannot be its own variant");
+          if (!db.get('SELECT 1 FROM inv_articles WHERE id = ? AND location_id = ?', String(b.parent_id), loc)) throw bad("Main item not found");
         }
         out.parent_id = b.parent_id ? String(b.parent_id) : null;
       }
       if (b.supplier_contact_id !== undefined) out.supplier_contact_id = contactOf(loc, b.supplier_contact_id);
       if (b.default_place_id !== undefined) {
-        if (b.default_place_id && !db.get('SELECT 1 FROM inv_places WHERE id = ? AND location_id = ?', String(b.default_place_id), loc)) throw bad('Lagerort nicht gefunden');
+        if (b.default_place_id && !db.get('SELECT 1 FROM inv_places WHERE id = ? AND location_id = ?', String(b.default_place_id), loc)) throw bad("Storage location not found");
         out.default_place_id = b.default_place_id ? String(b.default_place_id) : null;
       }
       return out;
@@ -340,9 +340,9 @@ export const inventoryModule: Module = {
 
     router.post('/api/inventory/articles', 'location', (ctx) => {
       const b = { ...(ctx.body ?? {}) };
-      if (!str(b.sku, 'Artikelnummer')) b.sku = nextSku(ctx.locationId);
+      if (!str(b.sku, "Item number")) b.sku = nextSku(ctx.locationId);
       const f = cleanArticle(ctx.locationId, b);
-      const row = { id: id(), location_id: ctx.locationId, description: '', ean: '', unit: 'Stk', variant: '', min_stock: 0, reorder_qty: 0, avg_cost_cents: 0, last_cost_cents: 0, supplier_name: '', supplier_sku: '', track: 1, auto_issue: 1, active: 1, low_notified: 0, created_at: now(), updated_at: now(), ...f };
+      const row = { id: id(), location_id: ctx.locationId, description: '', ean: '', unit: 'pcs', variant: '', min_stock: 0, reorder_qty: 0, avg_cost_cents: 0, last_cost_cents: 0, supplier_name: '', supplier_sku: '', track: 1, auto_issue: 1, active: 1, low_notified: 0, created_at: now(), updated_at: now(), ...f };
       const initial = q3(num(b.initial_qty, 0));
       db.tx(() => {
         db.insert('inv_articles', row);
@@ -352,11 +352,11 @@ export const inventoryModule: Module = {
     });
     router.post('/api/inventory/articles/from-product', 'location', (ctx) => {
       const p = db.get<{ id: string; name: string; description: string }>('SELECT id, name, description FROM products WHERE id = ? AND location_id = ?', String(ctx.body?.product_id ?? ''), ctx.locationId);
-      if (!p) throw notFound('Produkt nicht gefunden');
+      if (!p) throw notFound("Product not found");
       const existing = db.get<{ id: string }>('SELECT id FROM inv_articles WHERE location_id = ? AND product_id = ?', ctx.locationId, p.id);
       if (existing) return articleOut(getArticle(app, ctx.locationId, existing.id));
-      const f = cleanArticle(ctx.locationId, { sku: str(ctx.body?.sku, 'Artikelnummer') || nextSku(ctx.locationId), name: p.name, description: p.description, product_id: p.id });
-      const row = { id: id(), location_id: ctx.locationId, description: '', ean: '', unit: 'Stk', variant: '', min_stock: 0, reorder_qty: 0, avg_cost_cents: 0, last_cost_cents: 0, supplier_name: '', supplier_sku: '', track: 1, auto_issue: 1, active: 1, low_notified: 0, created_at: now(), updated_at: now(), ...f };
+      const f = cleanArticle(ctx.locationId, { sku: str(ctx.body?.sku, "Item number") || nextSku(ctx.locationId), name: p.name, description: p.description, product_id: p.id });
+      const row = { id: id(), location_id: ctx.locationId, description: '', ean: '', unit: 'pcs', variant: '', min_stock: 0, reorder_qty: 0, avg_cost_cents: 0, last_cost_cents: 0, supplier_name: '', supplier_sku: '', track: 1, auto_issue: 1, active: 1, low_notified: 0, created_at: now(), updated_at: now(), ...f };
       db.insert('inv_articles', row);
       return articleOut(getArticle(app, ctx.locationId, row.id));
     });
@@ -376,8 +376,8 @@ export const inventoryModule: Module = {
     });
     router.delete('/api/inventory/articles/:id', 'location', (ctx) => {
       const a = getArticle(app, ctx.locationId, ctx.params.id);
-      if (db.get('SELECT 1 FROM inv_movements WHERE article_id = ? LIMIT 1', a.id)) throw bad('Der Artikel hat Lagerbewegungen – bitte deaktivieren statt löschen');
-      if (db.get('SELECT 1 FROM inv_order_lines WHERE article_id = ? LIMIT 1', a.id)) throw bad('Der Artikel steht in einer Bestellung – bitte deaktivieren statt löschen');
+      if (db.get('SELECT 1 FROM inv_movements WHERE article_id = ? LIMIT 1', a.id)) throw bad("The item has stock movements; please deactivate it instead of deleting");
+      if (db.get('SELECT 1 FROM inv_order_lines WHERE article_id = ? LIMIT 1', a.id)) throw bad("The item is in a purchase order; please deactivate it instead of deleting");
       db.run('DELETE FROM inv_articles WHERE id = ?', a.id);
       return { ok: true };
     });
@@ -407,7 +407,7 @@ export const inventoryModule: Module = {
     });
     router.post('/api/inventory/movements', 'location', (ctx) => {
       const b = ctx.body ?? {};
-      if (!['receipt', 'issue', 'correction'].includes(b.type)) throw bad('Art: receipt (Wareneingang), issue (Warenausgang) oder correction (Korrektur)');
+      if (!['receipt', 'issue', 'correction'].includes(b.type)) throw bad("Type: receipt (goods receipt), issue (goods issue) or correction");
       const settings = getInvSettings(app, ctx.locationId);
       const r = applyMovement(app, ctx.locationId, {
         article_id: String(b.article_id ?? ''),
@@ -416,7 +416,7 @@ export const inventoryModule: Module = {
         qty: num(b.qty, NaN),
         unit_cost_cents: b.unit_cost_cents === undefined || b.unit_cost_cents === null || b.unit_cost_cents === '' ? undefined : num(b.unit_cost_cents, NaN),
         ref_type: 'manual',
-        note: str(b.note, 'Notiz', { max: 300 }),
+        note: str(b.note, "Note", { max: 300 }),
         user_id: userId(ctx),
         allowNegative: settings.allow_negative || b.type === 'correction',
       });
@@ -424,18 +424,18 @@ export const inventoryModule: Module = {
     });
     router.post('/api/inventory/transfers', 'location', (ctx) => {
       const b = ctx.body ?? {};
-      const r = transferStock(app, ctx.locationId, { article_id: String(b.article_id ?? ''), from_place_id: String(b.from_place_id ?? ''), to_place_id: String(b.to_place_id ?? ''), qty: num(b.qty, NaN), note: str(b.note, 'Notiz', { max: 300 }), user_id: userId(ctx) });
+      const r = transferStock(app, ctx.locationId, { article_id: String(b.article_id ?? ''), from_place_id: String(b.from_place_id ?? ''), to_place_id: String(b.to_place_id ?? ''), qty: num(b.qty, NaN), note: str(b.note, "Note", { max: 300 }), user_id: userId(ctx) });
       return { transfer_id: r.transfer_id, article: articleOut(getArticle(app, ctx.locationId, String(b.article_id))) };
     });
 
     // --- valuation ------------------------------------------------------------------------------------------------------------------
     router.get('/api/inventory/valuation', 'location', (ctx) => {
       const asof = ctx.query.get('asof') || undefined;
-      if (asof && !/^\d{4}-\d{2}-\d{2}$/.test(asof)) throw bad('Stichtag als JJJJ-MM-TT angeben');
+      if (asof && !/^\d{4}-\d{2}-\d{2}$/.test(asof)) throw bad("Give the reference date as YYYY-MM-DD");
       const v = valuation(app, ctx.locationId, asof);
       if (ctx.query.get('format') === 'csv') {
         app.services.audit?.({ ctx, action: 'export:inventory/valuation', route: 'GET /api/inventory/valuation', summary: asof ?? 'aktuell' });
-        return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="Lagerbewertung_${asof ?? today(app, ctx.locationId)}.csv"`, 'cache-control': 'no-store' }, body: semicolonCsv([['Artikelnummer', 'Bezeichnung', 'Einheit', 'Bestand', 'Ø Einkaufspreis', 'Wert'], ...v.rows.map((r) => [r.sku, r.name, r.unit, String(r.qty).replace('.', ','), moneyDe(r.avg_cost_cents), moneyDe(r.value_cents)]), ['', 'Summe', '', '', '', moneyDe(v.total_cents)]]) };
+        return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="Lagerbewertung_${asof ?? today(app, ctx.locationId)}.csv"`, 'cache-control': 'no-store' }, body: semicolonCsv([["Item number", "Description", "Unit", 'Bestand', 'Ø Einkaufspreis', "Value"], ...v.rows.map((r) => [r.sku, r.name, r.unit, String(r.qty).replace('.', ','), moneyDe(r.avg_cost_cents), moneyDe(r.value_cents)]), ['', "Total", '', '', '', moneyDe(v.total_cents)]]) };
       }
       return v;
     });
@@ -450,20 +450,20 @@ export const inventoryModule: Module = {
     );
     router.post('/api/inventory/counts', 'location', (ctx) => {
       const name = str(ctx.body?.name, 'Name', { max: 120 }) || `Inventur ${today(app, ctx.locationId)}`;
-      const cid = startCount(app, ctx.locationId, { name, place_id: ctx.body?.place_id ? String(ctx.body.place_id) : null, user_id: userId(ctx), note: str(ctx.body?.note, 'Notiz', { max: 300 }) });
+      const cid = startCount(app, ctx.locationId, { name, place_id: ctx.body?.place_id ? String(ctx.body.place_id) : null, user_id: userId(ctx), note: str(ctx.body?.note, "Note", { max: 300 }) });
       return countReport(app, ctx.locationId, cid);
     });
     router.get('/api/inventory/counts/:id', 'location', (ctx) => countReport(app, ctx.locationId, ctx.params.id));
     router.put('/api/inventory/counts/:id/lines', 'location', (ctx) => {
       const c = db.get<any>('SELECT * FROM inv_counts WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!c) throw notFound('Inventur nicht gefunden');
-      if (c.status !== 'open') throw bad('Diese Inventur ist schon abgeschlossen');
+      if (!c) throw notFound("Stocktake not found");
+      if (c.status !== 'open') throw bad("This stocktake is already completed");
       const lines = ctx.body?.lines;
-      if (!Array.isArray(lines) || lines.length > 5000) throw bad('lines: Liste mit höchstens 5000 Zeilen');
+      if (!Array.isArray(lines) || lines.length > 5000) throw bad("lines: a list with at most 5000 rows");
       db.tx(() => {
         for (const l of lines) {
           const counted = l?.counted === null || l?.counted === '' ? null : q3(num(l?.counted, NaN));
-          if (counted !== null && (!Number.isFinite(counted) || counted < 0 || counted > 1e9)) throw bad('Gezählte Menge ungültig');
+          if (counted !== null && (!Number.isFinite(counted) || counted < 0 || counted > 1e9)) throw bad("Invalid counted quantity");
           db.run('UPDATE inv_count_lines SET counted = ? WHERE id = ? AND count_id = ? AND location_id = ?', counted, String(l?.id ?? ''), c.id, ctx.locationId);
         }
       });
@@ -472,8 +472,8 @@ export const inventoryModule: Module = {
     router.post('/api/inventory/counts/:id/close', 'location', (ctx) => closeCount(app, ctx.locationId, ctx.params.id, userId(ctx)));
     router.post('/api/inventory/counts/:id/cancel', 'location', (ctx) => {
       const c = db.get<any>('SELECT * FROM inv_counts WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!c) throw notFound('Inventur nicht gefunden');
-      if (c.status !== 'open') throw bad('Diese Inventur ist schon abgeschlossen');
+      if (!c) throw notFound("Stocktake not found");
+      if (c.status !== 'open') throw bad("This stocktake is already completed");
       db.run(`UPDATE inv_counts SET status = 'cancelled', closed_at = ? WHERE id = ?`, now(), c.id);
       return { ok: true };
     });
@@ -481,7 +481,7 @@ export const inventoryModule: Module = {
     // --- purchase orders -----------------------------------------------------------------------------------------------------------------
     const orderOut = (loc: string, oid: string) => {
       const o = db.get<any>('SELECT * FROM inv_orders WHERE id = ? AND location_id = ?', oid, loc);
-      if (!o) throw notFound('Bestellung nicht gefunden');
+      if (!o) throw notFound("Order not found");
       const lines = db.all<any>(`SELECT l.*, a.sku, a.name, a.unit FROM inv_order_lines l JOIN inv_articles a ON a.id = l.article_id WHERE l.order_id = ? AND l.location_id = ? ORDER BY a.sku`, oid, loc);
       const contact = o.contact_id ? db.get<any>('SELECT first_name, last_name, company, email FROM contacts WHERE id = ? AND location_id = ?', o.contact_id, loc) : undefined;
       return { ...o, contact_name: contact ? contact.company || [contact.first_name, contact.last_name].filter(Boolean).join(' ') : '', contact_email: contact?.email ?? '', lines, total_cents: lines.reduce((n: number, l: any) => n + Math.round(l.qty * l.unit_cost_cents), 0) };
@@ -491,14 +491,14 @@ export const inventoryModule: Module = {
       return `BE-${max + 1}`;
     };
     const cleanLines = (loc: string, input: unknown) => {
-      if (!Array.isArray(input) || !input.length) throw bad('Mindestens eine Position');
-      if (input.length > 200) throw bad('Höchstens 200 Positionen');
+      if (!Array.isArray(input) || !input.length) throw bad("At least one line item");
+      if (input.length > 200) throw bad("At most 200 line items");
       return input.map((l: any) => {
         const a = getArticle(app, loc, String(l?.article_id ?? ''));
         const qty = q3(num(l?.qty, NaN));
-        if (!Number.isFinite(qty) || qty <= 0 || qty > 1e9) throw bad(`Menge für ${a.sku} muss größer als 0 sein`);
+        if (!Number.isFinite(qty) || qty <= 0 || qty > 1e9) throw bad(`The quantity for ${a.sku} must be greater than 0`);
         const cost = l?.unit_cost_cents === undefined || l?.unit_cost_cents === '' ? a.last_cost_cents || a.avg_cost_cents : Math.round(num(l.unit_cost_cents, NaN));
-        if (!Number.isFinite(cost) || cost < 0) throw bad('Einkaufspreis ungültig');
+        if (!Number.isFinite(cost) || cost < 0) throw bad("Invalid purchase price");
         return { article_id: a.id, qty, unit_cost_cents: cost };
       });
     };
@@ -514,12 +514,12 @@ export const inventoryModule: Module = {
     router.post('/api/inventory/orders', 'location', (ctx) => {
       const b = ctx.body ?? {};
       const contact = contactOf(ctx.locationId, b.contact_id);
-      const supplier = str(b.supplier_name, 'Lieferant', { max: 200 });
-      if (!contact && !supplier) throw bad('Bitte einen Lieferanten angeben (Kontakt oder Name)');
+      const supplier = str(b.supplier_name, "Supplier", { max: 200 });
+      if (!contact && !supplier) throw bad("Please give a supplier (contact or name)");
       const lines = cleanLines(ctx.locationId, b.lines);
       const oid = id();
       db.tx(() => {
-        db.insert('inv_orders', { id: oid, location_id: ctx.locationId, number: nextOrderNumber(ctx.locationId), contact_id: contact, supplier_name: supplier, status: 'draft', expected_at: b.expected_at ? String(b.expected_at).slice(0, 10) : null, notes: str(b.notes, 'Hinweise', { max: 2000 }), created_by: userId(ctx), created_at: now(), updated_at: now() });
+        db.insert('inv_orders', { id: oid, location_id: ctx.locationId, number: nextOrderNumber(ctx.locationId), contact_id: contact, supplier_name: supplier, status: 'draft', expected_at: b.expected_at ? String(b.expected_at).slice(0, 10) : null, notes: str(b.notes, "Notes", { max: 2000 }), created_by: userId(ctx), created_at: now(), updated_at: now() });
         for (const l of lines) db.insert('inv_order_lines', { id: id(), order_id: oid, location_id: ctx.locationId, ...l, received: 0 });
       });
       return orderOut(ctx.locationId, oid);
@@ -527,14 +527,14 @@ export const inventoryModule: Module = {
     router.get('/api/inventory/orders/:id', 'location', (ctx) => orderOut(ctx.locationId, ctx.params.id));
     router.patch('/api/inventory/orders/:id', 'location', (ctx) => {
       const o = db.get<any>('SELECT * FROM inv_orders WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!o) throw notFound('Bestellung nicht gefunden');
-      if (o.status !== 'draft') throw bad('Nur Entwürfe lassen sich ändern');
+      if (!o) throw notFound("Order not found");
+      if (o.status !== 'draft') throw bad("Only drafts can be changed");
       const b = ctx.body ?? {};
       const patch: Record<string, any> = { updated_at: now() };
       if (b.contact_id !== undefined) patch.contact_id = contactOf(ctx.locationId, b.contact_id);
-      if (b.supplier_name !== undefined) patch.supplier_name = str(b.supplier_name, 'Lieferant', { max: 200 });
+      if (b.supplier_name !== undefined) patch.supplier_name = str(b.supplier_name, "Supplier", { max: 200 });
       if (b.expected_at !== undefined) patch.expected_at = b.expected_at ? String(b.expected_at).slice(0, 10) : null;
-      if (b.notes !== undefined) patch.notes = str(b.notes, 'Hinweise', { max: 2000 });
+      if (b.notes !== undefined) patch.notes = str(b.notes, "Notes", { max: 2000 });
       const lines = b.lines !== undefined ? cleanLines(ctx.locationId, b.lines) : null;
       db.tx(() => {
         db.update('inv_orders', o.id, patch, ctx.locationId);
@@ -547,43 +547,43 @@ export const inventoryModule: Module = {
     });
     router.post('/api/inventory/orders/:id/place', 'location', (ctx) => {
       const o = db.get<any>('SELECT * FROM inv_orders WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!o) throw notFound('Bestellung nicht gefunden');
-      if (o.status !== 'draft') throw bad('Die Bestellung ist schon aufgegeben');
+      if (!o) throw notFound("Order not found");
+      if (o.status !== 'draft') throw bad("The order has already been placed");
       db.run(`UPDATE inv_orders SET status = 'ordered', ordered_at = ?, updated_at = ? WHERE id = ?`, now(), now(), o.id);
       return orderOut(ctx.locationId, o.id);
     });
     router.post('/api/inventory/orders/:id/send', 'location', async (ctx) => {
       const o = orderOut(ctx.locationId, ctx.params.id);
-      if (!o.contact_id) throw bad('Für den E-Mail-Versand braucht die Bestellung einen Lieferanten aus den Kontakten');
-      if (!o.contact_email) throw bad('Der Lieferant hat keine E-Mail-Adresse');
-      if (o.status === 'cancelled' || o.status === 'received') throw bad('Diese Bestellung ist abgeschlossen');
+      if (!o.contact_id) throw bad("To send by email, the order needs a supplier from the contacts");
+      if (!o.contact_email) throw bad("The supplier has no email address");
+      if (o.status === 'cancelled' || o.status === 'received') throw bad("This order is completed");
       const loc = app.location(ctx.locationId)!;
-      const list = o.lines.map((l: any, i: number) => `${i + 1}. ${l.sku} – ${l.name}: ${q3(l.qty)} ${l.unit}${l.unit_cost_cents ? ` à ${centsToMoney(l.unit_cost_cents, 'EUR')}` : ''}`).join('\n');
-      const body = str(ctx.body?.body, 'Text', { max: 5000 }) || `Guten Tag,\n\nwir bestellen bei Ihnen (Bestellung ${o.number}):\n\n${list}\n${o.expected_at ? `\nGewünschter Liefertermin: ${o.expected_at}\n` : ''}${o.notes ? `\n${o.notes}\n` : ''}\nBitte bestätigen Sie die Bestellung kurz.\n\nViele Grüße\n${loc.name}`;
-      const m = await sendToContact(app, ctx.locationId, { contactId: o.contact_id, channel: 'email', subject: str(ctx.body?.subject, 'Betreff', { max: 200 }) || `Bestellung ${o.number} von ${loc.name}`, body, source: 'Bestellung', ignoreDnd: true, userId: userId(ctx) ?? undefined });
+      const list = o.lines.map((l: any, i: number) => `${i + 1}. ${l.sku} – ${l.name}: ${q3(l.qty)} ${l.unit}${l.unit_cost_cents ? ` at ${centsToMoney(l.unit_cost_cents, 'EUR')}` : ''}`).join('\n');
+      const body = str(ctx.body?.body, 'Text', { max: 5000 }) || `Hello,\n\nWe would like to place order ${o.number}:\n\n${list}\n${o.expected_at ? `\nRequested delivery date: ${o.expected_at}\n` : ''}${o.notes ? `\n${o.notes}\n` : ''}\nPlease confirm the order.\n\nBest regards,\n${loc.name}`;
+      const m = await sendToContact(app, ctx.locationId, { contactId: o.contact_id, channel: 'email', subject: str(ctx.body?.subject, "Subject", { max: 200 }) || `Order ${o.number} from ${loc.name}`, body, source: 'Purchase order', ignoreDnd: true, userId: userId(ctx) ?? undefined });
       if (m.status === 'failed') throw bad(m.error);
       if (o.status === 'draft') db.run(`UPDATE inv_orders SET status = 'ordered', ordered_at = ?, updated_at = ? WHERE id = ?`, now(), now(), o.id);
       return orderOut(ctx.locationId, o.id);
     });
     router.post('/api/inventory/orders/:id/receive', 'location', (ctx) => {
       const o = db.get<any>('SELECT * FROM inv_orders WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!o) throw notFound('Bestellung nicht gefunden');
-      if (!['ordered', 'partial', 'draft'].includes(o.status)) throw bad('Für diese Bestellung kann kein Wareneingang gebucht werden');
+      if (!o) throw notFound("Order not found");
+      if (!['ordered', 'partial', 'draft'].includes(o.status)) throw bad("Goods receipt cannot be booked for this order");
       const input = ctx.body?.lines;
-      if (!Array.isArray(input) || !input.length) throw bad('lines: Mindestens eine Position mit Menge');
+      if (!Array.isArray(input) || !input.length) throw bad("lines: at least one line item with a quantity");
       let booked = 0;
       db.tx(() => {
         for (const l of input) {
           const line = db.get<any>('SELECT * FROM inv_order_lines WHERE id = ? AND order_id = ? AND location_id = ?', String(l?.line_id ?? ''), o.id, ctx.locationId);
-          if (!line) throw notFound('Position nicht gefunden');
+          if (!line) throw notFound("Line item not found");
           const qty = q3(num(l?.qty, NaN));
           if (!Number.isFinite(qty) || qty <= 0) continue;
           const cost = l?.unit_cost_cents === undefined || l?.unit_cost_cents === '' ? line.unit_cost_cents : Math.round(num(l.unit_cost_cents, NaN));
-          applyMovement(app, ctx.locationId, { article_id: line.article_id, place_id: l?.place_id ? String(l.place_id) : null, type: 'receipt', qty, unit_cost_cents: cost, ref_type: 'po', ref_id: o.id, note: `Bestellung ${o.number}${ctx.body?.note ? `: ${str(ctx.body.note, 'Notiz', { max: 200 })}` : ''}`, user_id: userId(ctx) });
+          applyMovement(app, ctx.locationId, { article_id: line.article_id, place_id: l?.place_id ? String(l.place_id) : null, type: 'receipt', qty, unit_cost_cents: cost, ref_type: 'po', ref_id: o.id, note: `Purchase order ${o.number}${ctx.body?.note ? `: ${str(ctx.body.note, "Note", { max: 200 })}` : ''}`, user_id: userId(ctx) });
           db.run('UPDATE inv_order_lines SET received = ?, unit_cost_cents = ? WHERE id = ?', q3(line.received + qty), cost, line.id);
           booked++;
         }
-        if (!booked) throw bad('Keine Menge gebucht');
+        if (!booked) throw bad("No quantity booked");
         const open = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM inv_order_lines WHERE order_id = ? AND received < qty', o.id)?.n ?? 0;
         db.run('UPDATE inv_orders SET status = ?, received_at = ?, updated_at = ? WHERE id = ?', open ? 'partial' : 'received', open ? null : now(), now(), o.id);
       });
@@ -593,9 +593,9 @@ export const inventoryModule: Module = {
     });
     router.post('/api/inventory/orders/:id/cancel', 'location', (ctx) => {
       const o = db.get<any>('SELECT * FROM inv_orders WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!o) throw notFound('Bestellung nicht gefunden');
-      if (o.status === 'received' || o.status === 'cancelled') throw bad('Diese Bestellung ist schon abgeschlossen');
-      if (db.get('SELECT 1 FROM inv_order_lines WHERE order_id = ? AND received > 0', o.id)) throw bad('Es wurde schon Ware gebucht – die Bestellung lässt sich nicht mehr stornieren');
+      if (!o) throw notFound("Order not found");
+      if (o.status === 'received' || o.status === 'cancelled') throw bad("This order is already completed");
+      if (db.get('SELECT 1 FROM inv_order_lines WHERE order_id = ? AND received > 0', o.id)) throw bad("Goods have already been booked; the order can no longer be cancelled");
       db.run(`UPDATE inv_orders SET status = 'cancelled', updated_at = ? WHERE id = ?`, now(), o.id);
       return orderOut(ctx.locationId, o.id);
     });
@@ -624,8 +624,8 @@ export const inventoryModule: Module = {
     });
     router.post('/api/inventory/issue-from-invoice/:invoiceId', 'location', (ctx) => {
       const inv = db.get<any>('SELECT id, kind, status FROM invoices WHERE id = ? AND location_id = ?', ctx.params.invoiceId, ctx.locationId);
-      if (!inv) throw notFound('Rechnung nicht gefunden');
-      if (inv.kind !== 'invoice' || !['sent', 'paid'].includes(inv.status)) throw bad('Nur versendete oder bezahlte Rechnungen können ausgebucht werden');
+      if (!inv) throw notFound("Invoice not found");
+      if (inv.kind !== 'invoice' || !['sent', 'paid'].includes(inv.status)) throw bad("Only sent or paid invoices can be written off");
       return syncInvoice(ctx.locationId, inv.id, true) ?? { issued: [], unmatched: [] };
     });
   },

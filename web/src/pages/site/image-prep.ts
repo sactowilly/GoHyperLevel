@@ -93,7 +93,7 @@ export async function prepareImage(file: File, upload: (name: string, data: stri
       c.width = w;
       c.height = h;
       const ctx = c.getContext('2d');
-      if (!ctx) throw new Error('kein Canvas');
+      if (!ctx) throw new Error('Canvas is unavailable.');
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(bmp, 0, 0, w, h);
       return c.toDataURL(type, 0.82);

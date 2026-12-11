@@ -15,7 +15,7 @@ import { designFields } from './email-design.js';
 export const AB_KEYS = ['A', 'B', 'C', 'D'] as const;
 export const METRICS = ['opens', 'clicks', 'revenue'] as const;
 export type AbMetric = (typeof METRICS)[number];
-export const METRIC_LABEL: Record<AbMetric, string> = { opens: 'Öffnungen', clicks: 'Klicks', revenue: 'Umsatz' };
+export const METRIC_LABEL: Record<AbMetric, string> = { opens: "Opens", clicks: "Clicks", revenue: "Revenue" };
 
 export const MIN_TEST_PERCENT = 5;
 export const MAX_TEST_PERCENT = 50;
@@ -80,12 +80,12 @@ export const cleanSender = (v: unknown) => String(v ?? '').replace(/["\\<>\r\n\u
  */
 export function cleanAbConfig(input: unknown, campaign: { channel: string; subject?: string }): AbConfig | null {
   if (input === null || input === undefined || input === false) return null;
-  if (typeof input !== 'object') throw bad('A/B-Test: ungültige Angaben');
+  if (typeof input !== 'object') throw bad("A/B test: invalid details");
   const o = input as Record<string, any>;
   if (o.enabled === false) return null;
-  if (campaign.channel !== 'email') throw bad('A/B-Tests gibt es nur für E-Mail-Kampagnen');
+  if (campaign.channel !== 'email') throw bad("A/B tests only exist for email campaigns");
   const list = Array.isArray(o.variants) ? o.variants.slice(0, AB_KEYS.length) : [];
-  if (list.length < 2) throw bad('A/B-Test: mindestens zwei Varianten (A und B)');
+  if (list.length < 2) throw bad("A/B test: at least two variants (A and B)");
   const metric: AbMetric = METRICS.includes(o.metric) ? o.metric : 'opens';
   const variants: AbVariant[] = list.map((raw: any, i: number) => {
     const key = AB_KEYS[i];
@@ -107,7 +107,7 @@ export function cleanAbConfig(input: unknown, campaign: { channel: string; subje
   });
   for (const v of variants.slice(1)) {
     const same = (!v.subject || v.subject === (campaign.subject ?? '')) && !v.sender_name && !v.body;
-    if (same) throw bad(`A/B-Test: Variante ${v.key} unterscheidet sich nicht von A – Betreff, Absendername oder Inhalt ändern`);
+    if (same) throw bad(`A/B test: variant ${v.key} does not differ from A; change the subject, sender name or content`);
   }
   return {
     enabled: true,
@@ -136,8 +136,8 @@ export interface Split {
 export function planSplit(ids: string[], keys: string[], percent: number, seed: string): Split {
   const k = keys.length;
   const n = ids.length;
-  if (k < 2) return { test: new Map(), held: [], skipped: 'Weniger als zwei Varianten' };
-  if (n < k * 2) return { test: new Map(), held: [], skipped: `Zu wenige Empfänger für einen Test (mindestens ${k * 2})` };
+  if (k < 2) return { test: new Map(), held: [], skipped: 'Fewer than two variants' };
+  if (n < k * 2) return { test: new Map(), held: [], skipped: `Not enough recipients for a test (at least ${k * 2})` };
   const shuffled = ids.map((id) => [sha256(`${seed}:${id}`), id] as const).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map((x) => x[1]);
   const testCount = Math.min(n - 1, Math.max(k, Math.round((n * percent) / 100)));
   const test = new Map<string, string>();
@@ -275,12 +275,12 @@ export function abResults(app: App, campaign: { id: string; location_id: string;
   });
   const note =
     cfg.phase === 'winner'
-      ? `Gewinner: Variante ${cfg.winner}${cfg.decided_by === 'manual' ? ' (von dir gewählt)' : cfg.decided_by === 'fallback' ? ' (keine Daten – die Originalversion geht raus)' : ''}.`
+      ? `Winner: variant ${cfg.winner}${cfg.decided_by === 'manual' ? ' (chosen by you)' : cfg.decided_by === 'fallback' ? ' (no data — the original will be sent)' : ''}.`
       : cfg.phase === 'waiting'
-        ? `Testversand abgeschlossen – die Entscheidung fällt ${cfg.decide_at ? `am ${new Date(cfg.decide_at).toLocaleString('de-DE', { timeZone: app.location(campaign.location_id)?.timezone ?? 'Europe/Berlin' })}` : 'nach der Wartezeit'}.`
+        ? `Test send complete — a winner will be chosen ${cfg.decide_at ? `on ${new Date(cfg.decide_at).toLocaleString('en-GB', { timeZone: app.location(campaign.location_id)?.timezone ?? 'Europe/Berlin' })}` : "after the waiting period"}.`
         : cfg.skipped
           ? cfg.skipped
-          : 'Der Test startet mit dem Versand.';
+          : 'The test starts when the campaign is sent.';
   return {
     enabled: true,
     phase: cfg.phase ?? null,

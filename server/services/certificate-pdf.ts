@@ -27,9 +27,9 @@ export interface CertConfig {
 }
 
 export const DEFAULT_CERT: CertConfig = {
-  title: 'Zertifikat',
-  subtitle: 'Hiermit wird bestätigt, dass',
-  body: 'den Kurs erfolgreich abgeschlossen hat.',
+  title: 'Certificate of completion',
+  subtitle: 'This certifies that',
+  body: 'has successfully completed the course.',
   color: '#1e3a8a',
   accent: '#b45309',
   bg: '#ffffff',
@@ -41,7 +41,7 @@ export const DEFAULT_CERT: CertConfig = {
   footer: '',
   orientation: 'landscape',
   show_score: false,
-  number_prefix: 'ZERT',
+  number_prefix: 'CERT',
   send_email: true,
 };
 
@@ -66,7 +66,7 @@ export function cleanCertConfig(v: any, cur: CertConfig = DEFAULT_CERT): CertCon
     footer: text(b.footer ?? cur.footer, '', 200),
     orientation: (b.orientation ?? cur.orientation) === 'portrait' ? 'portrait' : 'landscape',
     show_score: b.show_score === undefined ? cur.show_score : !!b.show_score,
-    number_prefix: text(b.number_prefix ?? cur.number_prefix, 'ZERT', 12).replace(/[^A-Za-z0-9-]/g, '') || 'ZERT',
+    number_prefix: text(b.number_prefix ?? cur.number_prefix, 'CERT', 12).replace(/[^A-Za-z0-9-]/g, '') || 'CERT',
     send_email: b.send_email === undefined ? cur.send_email : !!b.send_email,
   };
 }
@@ -153,9 +153,9 @@ export function certificatePdf(i: CertInput): Buffer {
   if (c.signer_name) p.text(sx, base + 6, latin(c.signer_name), 14, { bold: true, font: 'serif' });
   if (c.signer_title || c.issuer) p.text(sx, base + 26, latin([c.signer_title, c.issuer].filter(Boolean).join(' · ').slice(0, 60)), 11.5, { color: '#475569', font: 'serif' });
   const rx = W - (land ? 110 : 90);
-  p.text(rx, base - 18, latin(`Ausgestellt am ${i.date}`), 14, { anchor: 'end', font: 'serif' });
-  p.text(rx, base + 6, latin(`Zertifikat-Nr. ${i.number}`), 12, { anchor: 'end', color: '#475569' });
-  p.text(rx, base + 24, latin(`Echtheit prüfen: ${i.verifyUrl}`.slice(0, 90)), 9.5, { anchor: 'end', color: '#64748b' });
+  p.text(rx, base - 18, latin(`Issued on ${i.date}`), 14, { anchor: 'end', font: 'serif' });
+  p.text(rx, base + 6, latin(`Certificate no. ${i.number}`), 12, { anchor: 'end', color: '#475569' });
+  p.text(rx, base + 24, latin(`Verify: ${i.verifyUrl}`.slice(0, 90)), 9.5, { anchor: 'end', color: '#64748b' });
   if (c.footer) p.text(cx, H - 78, latin(c.footer), 10, { anchor: 'middle', color: '#94a3b8' });
   return pdfOf([p], { images, title: latin(`${c.title} ${i.name}`) });
 }

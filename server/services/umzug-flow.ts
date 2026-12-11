@@ -9,7 +9,7 @@ import { clip } from './umzug-text.js';
 
 export type Json = Record<string, any>;
 
-export const noteStep = (vendor: string, what: string, original: unknown): Json => ({ type: 'add_note', body: `Nicht übernommen (${vendor}: ${what}). Original: ${clip(JSON.stringify(original), 3000)}` });
+export const noteStep = (vendor: string, what: string, original: unknown): Json => ({ type: 'add_note', body: `Not imported (${vendor}: ${what}). Original: ${clip(JSON.stringify(original), 3000)}` });
 
 /** "5 minute(s)" / "2 hours" / "3 days" / "1 week" → a wait step (never zero). */
 export function waitFor(value: unknown, unit: unknown): Json {
@@ -24,7 +24,7 @@ export function waitFor(value: unknown, unit: unknown): Json {
 
 /** A mail step; body falls back to a placeholder text that says where to take the content from. */
 export function mailStep(vendor: string, subject: string, html: string | undefined | null, convert: (s: string) => string = (s) => s): { step: Json; missing: boolean } {
-  const body = html ? convert(html) : `[Inhalt der E-Mail „${clip(subject, 80)}“ aus ${vendor} einfügen]`;
+  const body = html ? convert(html) : `[Add the content of the email “${clip(subject, 80)}” from ${vendor}]`;
   return { step: { type: 'send_email', subject: convert(subject), body, isHtml: /<[a-z][\s\S]*>/i.test(body) }, missing: !html };
 }
 

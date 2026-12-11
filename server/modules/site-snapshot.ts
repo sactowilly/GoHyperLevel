@@ -130,7 +130,7 @@ export const siteSnapshotModule: Module = {
           for (const c of Array.isArray(r.collections) ? r.collections : []) m.cols.set(c.id, id());
         }
         for (const c of fresh) {
-          db.insert('site_components', { id: m.comps.get(c.id), location_id: locationId, name: String(c.name ?? 'Komponente').slice(0, 120), blocks: rewrite(Array.isArray(c.blocks) ? c.blocks : [], m, ctx.maps), created_at: now(), updated_at: now() });
+          db.insert('site_components', { id: m.comps.get(c.id), location_id: locationId, name: String(c.name ?? "Component").slice(0, 120), blocks: rewrite(Array.isArray(c.blocks) ? c.blocks : [], m, ctx.maps), created_at: now(), updated_at: now() });
         }
 
         for (const r of recs) {
@@ -156,8 +156,8 @@ export const siteSnapshotModule: Module = {
               id: cid,
               location_id: locationId,
               funnel_id: nf,
-              name: String(c.name ?? 'Sammlung').slice(0, 120),
-              slug: slugify(String(c.slug ?? c.name ?? 'sammlung')),
+              name: String(c.name ?? "Collection").slice(0, 120),
+              slug: slugify(String(c.slug || c.name || 'collection')),
               singular: String(c.singular ?? '').slice(0, 120),
               fields: Array.isArray(c.fields) ? c.fields : [],
               settings: rewrite(c.settings && typeof c.settings === 'object' ? c.settings : {}, m, ctx.maps),
@@ -171,7 +171,7 @@ export const siteSnapshotModule: Module = {
                 location_id: locationId,
                 funnel_id: nf,
                 collection_id: cid,
-                slug: slugify(String(it.slug ?? `eintrag-${i + 1}`)) || `eintrag-${i + 1}`,
+                slug: slugify(String(it.slug || `entry-${i + 1}`)),
                 data: it.data && typeof it.data === 'object' ? it.data : {},
                 status: it.status === 'draft' ? 'draft' : 'published',
                 position: Number(it.position ?? i) || 0,

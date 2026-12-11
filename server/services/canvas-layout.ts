@@ -700,7 +700,7 @@ export function buildGraph(spec: GraphSpec, newId: () => string, origin: { x: nu
   return { elements, ids, box };
 }
 
-/** Graph of existing elements: shapes as nodes, bound arrows as edges (for "Layout aufräumen"). */
+/** Graph of existing elements: shapes as nodes, bound arrows as edges for arranging the layout. */
 export function graphOfElements(els: CanvasElement[]): { nodes: LNode[]; edges: LEdge[]; arrows: CanvasElement[] } {
   const nodes = els.filter((e) => e.type !== 'arrow' && e.type !== 'line' && e.type !== 'frame' && !e.locked).map((e) => ({ id: e.id, w: e.w, h: e.h }));
   const ids = new Set(nodes.map((n) => n.id));

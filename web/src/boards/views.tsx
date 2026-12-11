@@ -45,8 +45,8 @@ function NumberView({ v }: { v: Extract<View, { kind: 'number' }> }) {
         <b>{show(v.value, v.format)}</b>
         {v.label && <span className="bd-num-label">{v.label}</span>}
         {d !== null && d !== undefined && (
-          <span className={`bd-delta ${d > 0 ? 'up' : d < 0 ? 'down' : ''}`} title="Veränderung zur Vorperiode">
-            {d > 0 ? '▲' : d < 0 ? '▼' : '='} {Math.abs(d).toLocaleString('de-DE', { maximumFractionDigits: 1 })} %
+          <span className={`bd-delta ${d > 0 ? 'up' : d < 0 ? 'down' : ''}`} title="Change from the previous period">
+          {d > 0 ? '▲' : d < 0 ? '▼' : '='} {Math.abs(d).toLocaleString('en-US', { maximumFractionDigits: 1 })} %
           </span>
         )}
         {v.hint && <span className="bd-hint">{v.hint}</span>}
@@ -80,7 +80,7 @@ function Check({ row }: { row: ListRow }) {
       className="bd-check"
       checked={done}
       disabled={busy}
-      aria-label={`„${row.title}“ erledigt`}
+      aria-label={`Mark “${row.title}” as complete`}
       onChange={async (e) => {
         const next = e.target.checked;
         setDone(next);
@@ -99,7 +99,7 @@ function Check({ row }: { row: ListRow }) {
 }
 
 function ListView({ v }: { v: Extract<View, { kind: 'list' }> }) {
-  if (!v.rows.length) return <Quiet text={v.empty ?? 'Nichts zu zeigen.'} />;
+  if (!v.rows.length) return <Quiet text={v.empty ?? 'Nothing to show.'} />;
   return (
     <div className="bd-list">
       <ul>
@@ -121,7 +121,7 @@ function ListView({ v }: { v: Extract<View, { kind: 'list' }> }) {
       </ul>
       {v.total !== undefined && v.total > v.rows.length && (
         <Go url={v.url} className="bd-more">
-          Alle {v.total.toLocaleString('de-DE')} ansehen
+          View all {v.total.toLocaleString('en-US')}
         </Go>
       )}
     </div>
@@ -129,7 +129,7 @@ function ListView({ v }: { v: Extract<View, { kind: 'list' }> }) {
 }
 
 function TableView({ v }: { v: Extract<View, { kind: 'table' }> }) {
-  if (!v.rows.length) return <Quiet text={v.empty ?? 'Nichts zu zeigen.'} />;
+  if (!v.rows.length) return <Quiet text={v.empty ?? 'Nothing to show.'} />;
   return (
     <div className="bd-table-wrap">
       <table className="bd-table">
@@ -156,7 +156,7 @@ function TableView({ v }: { v: Extract<View, { kind: 'table' }> }) {
       </table>
       {v.total !== undefined && v.total > v.rows.length && (
         <Go url={v.url} className="bd-more">
-          Alle {v.total.toLocaleString('de-DE')} ansehen
+          View all {v.total.toLocaleString('en-US')}
         </Go>
       )}
     </div>
@@ -164,7 +164,7 @@ function TableView({ v }: { v: Extract<View, { kind: 'table' }> }) {
 }
 
 function KanbanView({ v }: { v: Extract<View, { kind: 'kanban' }> }) {
-  if (!v.columns.length) return <Quiet text={v.empty ?? 'Keine Phasen.'} />;
+  if (!v.columns.length) return <Quiet text={v.empty ?? 'No stages.'} />;
   return (
     <div className="bd-kanban">
       {v.columns.map((c) => (
@@ -182,7 +182,7 @@ function KanbanView({ v }: { v: Extract<View, { kind: 'kanban' }> }) {
                 {k.meta && <span className="bd-row-meta">{k.meta}</span>}
               </Go>
             ))}
-            {c.count > c.cards.length && <span className="bd-hint">+ {c.count - c.cards.length} weitere</span>}
+            {c.count > c.cards.length && <span className="bd-hint">+ {c.count - c.cards.length} more</span>}
           </div>
         </section>
       ))}
@@ -191,7 +191,7 @@ function KanbanView({ v }: { v: Extract<View, { kind: 'kanban' }> }) {
 }
 
 function AgendaView({ v }: { v: Extract<View, { kind: 'agenda' }> }) {
-  if (!v.days.length) return <Quiet text={v.empty ?? 'Keine Termine.'} />;
+  if (!v.days.length) return <Quiet text={v.empty ?? "No appointments."} />;
   return (
     <div className="bd-agenda">
       {v.days.map((d) => (
@@ -264,7 +264,7 @@ export function ViewBody({ view, title, height, onChanged }: { view: View; title
           <AgentMarkdown text={view.text} />
         </div>
       ) : (
-        <Quiet text="Die Notiz ist noch leer. Öffne die Einstellungen, um Text zu schreiben." />
+        <Quiet text="This note is empty. Open settings to add text." />
       );
     case 'embed':
       return <Embed url={view.url} title={title} />;
@@ -286,7 +286,7 @@ export function ViewBody({ view, title, height, onChanged }: { view: View; title
     case 'locked':
       return <Quiet text={view.reason} icon="lock" />;
     default:
-      return <Quiet text="Dieses Widget lässt sich hier nicht darstellen." />;
+      return <Quiet text="This widget cannot be displayed here." />;
   }
 }
 

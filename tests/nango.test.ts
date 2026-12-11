@@ -55,7 +55,7 @@ describe('Nango: pure helpers', () => {
     for (const bad of ['', 'user', '/a/../b', '//evil.example/x', '/a b', '/x?y=1', '/x#y', 'https://api.github.com/user', '/%2e%2e/x']) expect(() => cleanProxyPath(bad), bad).toThrow();
     expect(cleanQuery('a=1&b=zwei')).toEqual({ a: '1', b: 'zwei' });
     expect(cleanQuery({ per_page: 5, filter: { x: 1 } })).toEqual({ per_page: '5', filter: '{"x":1}' });
-    expect(() => cleanHeaders({ Authorization: 'Bearer x' })).toThrow(/nicht erlaubt/);
+    expect(() => cleanHeaders({ Authorization: 'Bearer x' })).toThrow(/not allowed/i);
     expect(() => cleanHeaders({ 'Connection-Id': 'other' })).toThrow();
     expect(() => cleanHeaders({ Accept: 'a\r\nX: y' })).toThrow();
     expect(cleanHeaders({ Accept: 'application/vnd.github+json' })).toEqual({ Accept: 'application/vnd.github+json' });
@@ -72,7 +72,7 @@ describe('Nango: pure helpers', () => {
     expect(endUserFor('loc1')).toBe('gohigh:loc1');
   });
 
-  it('verifies webhook signatures (X-Nango-Hmac-Sha256) and maps errors to German messages', () => {
+  it('verifies webhook signatures (X-Nango-Hmac-Sha256) and maps errors to English messages', () => {
     const body = '{"type":"auth"}';
     const sig = signWebhook(body, 'whkey');
     expect(verifyWebhook(body, sig, ['whkey'])).toBe(true);
@@ -80,7 +80,7 @@ describe('Nango: pure helpers', () => {
     expect(verifyWebhook(`${body} `, sig, ['whkey'])).toBe(false);
     expect(verifyWebhook(body, 'abc', ['whkey'])).toBe(false);
     expect(verifyWebhook(body, sig, [])).toBe(false);
-    expect(nangoErrorFor(401, {}).message).toMatch(/Secret-Key ist ungültig/);
+    expect(nangoErrorFor(401, {}).message).toMatch(/secret key is invalid/);
     expect(nangoErrorFor(400, { error: { code: 'invalid_body', errors: [{ path: ['allowed_integrations', 0], message: 'Integration does not exist' }] } }).message).toMatch(/allowed_integrations.0: Integration does not exist/);
     expect(nangoErrorFor(424, {}).status).toBe(409);
   });
@@ -136,7 +136,7 @@ describe('Nango: agency setup', () => {
     expect(nango.last('/integrations')!.headers.authorization).toBe('Bearer nango-secret-1234567890');
     // a wrong key gives a clear message
     await t.api.put('/api/agency/nango', { secret_key: 'nango-wrong-12345678901' });
-    expect((await t.api.post('/api/agency/nango/test')).data.error).toMatch(/Secret-Key ist ungültig/);
+    expect((await t.api.post('/api/agency/nango/test')).data.error).toMatch(/secret key is invalid/);
     await t.api.put('/api/agency/nango', { secret_key: 'nango-secret-1234567890' });
   });
 
@@ -192,7 +192,7 @@ describe('Nango: connect, sync, proxy', () => {
     expect(call.headers.authorization).toBe('Bearer nango-secret-1234567890');
     expect((await t.api.post('/api/nango/request', { integration: 'github', path: '/a/../b' })).status).toBe(400);
     expect((await t.api.post('/api/nango/request', { integration: 'github', path: '/user', headers: { Authorization: 'x' } })).status).toBe(400);
-    expect((await t.api.post('/api/nango/request', { integration: 'zendesk', path: '/x' })).data.error).toMatch(/nicht verbunden/);
+    expect((await t.api.post('/api/nango/request', { integration: 'zendesk', path: '/x' })).data.error).toMatch(/is not connected in this sub-account/);
     const calls = (await t.api.get('/api/nango/calls')).data;
     expect(calls[0]).toMatchObject({ integration: 'github', method: 'GET', path: '/user', status: 200, ok: true, source: 'ui' });
   });
@@ -217,7 +217,7 @@ describe('Nango: connect, sync, proxy', () => {
     expect(ok.result.isError).toBe(false);
     const denied = await mcp({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'ghl_nango_request', arguments: { location_id: locA, mode: 'request', integration: 'github', method: 'DELETE', path: '/user' } } });
     expect(denied.result.isError).toBe(true);
-    expect(denied.result.content[0].text).toMatch(/nicht freigegeben/);
+    expect(denied.result.content[0].text).toMatch(/not permitted/i);
     const foreign = await mcp({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'ghl_nango_request', arguments: { location_id: locB, mode: 'integrations' } } });
     expect(foreign.result.isError).toBe(true);
   });
@@ -239,7 +239,7 @@ describe('Nango: connect, sync, proxy', () => {
     const run = { id: 'run_n', location_id: locA, contact_id: c.id, event: {} as any };
     const step = { integration: 'github', method: 'POST', path: '/repos/{{event.repo}}/issues', body: '{"title":"Lead {{contact.first_name}}","body":"Mail: {{contact.email}}"}', map: [{ from: 'number', to: 'custom.issue_no' }] };
     const msg = await t.app.services.workflowActions.nango_request(run, step, { contact: { first_name: 'Erika', email: 'erika@example.com' }, event: { repo: 'acme/app' } });
-    expect(msg).toMatch(/github: POST \/repos\/acme\/app\/issues → 201 · übernommen: custom.issue_no/);
+    expect(msg).toMatch(/github: POST \/repos\/acme\/app\/issues → 201 · mapped: custom.issue_no/);
     expect(nango.last('/proxy/repos/acme/app/issues')!.body).toEqual({ title: 'Lead Erika', body: 'Mail: erika@example.com' });
     expect(run.event.nango_result).toMatchObject({ status: 201, data: { number: 7 } });
     expect((await t.api.get(`/api/contacts/${c.id}`)).data.custom.issue_no).toBe('7');

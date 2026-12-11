@@ -36,13 +36,13 @@ import { TOOLS } from './mcp.js';
  */
 
 const PRODUCT = 'HyperLevel';
-const STARS_API = 'https://api.github.com/repos/BAISESYSTEMS/GoHyperLevel';
+const STARS_API = 'https://api.github.com/repos/sactowilly/GoHyperLevel';
 const STARS_TTL = 6 * 3600_000;
 /** Screenshots (scripts/landing-assets.mjs makes them): the hero's crossfade and the spotlights' pictures, by key. */
 const SHOTS: Record<ShotKey, string> = {
   jarvis: 'shot-jarvis.webp',
   pipeline: 'shot-pipeline.webp',
-  inbox: 'shot-inbox.webp',
+  inbox: 'shot-inbox.png',
   workflow: 'shot-workflow.webp',
   funnel: 'shot-funnel.webp',
   academy: 'shot-academy.webp',
@@ -66,7 +66,7 @@ export function imageSize(b: Buffer): { w: number; h: number } | null {
 
 export const landingEnabled = () => process.env.PGHL_LANDING === '1';
 
-const ROUTES: [PageKind, Lang][] = (['home', 'compare', 'highlevel'] as PageKind[]).flatMap((k) => (['en', 'de'] as Lang[]).map((l) => [k, l] as [PageKind, Lang]));
+const ROUTES: [PageKind, Lang][] = (['home', 'compare', 'highlevel'] as PageKind[]).map((k) => [k, 'en']);
 
 export const landingModule: Module = {
   name: 'landing',
@@ -227,8 +227,11 @@ export const landingModule: Module = {
 
     for (const method of ['GET', 'HEAD']) {
       for (const [kind, lang] of ROUTES) router.add(method, pagePath(kind, lang), 'public', (ctx) => page(ctx, kind, lang));
-      // Old or guessed English addresses.
+      // Legacy language URLs remain available as redirects to their English pages.
       router.add(method, '/en', 'public', (ctx) => (onLandingHost(ctx) ? redirect('/', 301) : redirect('/app')));
+      router.add(method, '/de', 'public', (ctx) => (onLandingHost(ctx) ? redirect('/', 301) : redirect('/app')));
+      router.add(method, '/de/vergleich', 'public', (ctx) => (onLandingHost(ctx) ? redirect('/vergleich', 301) : redirect('/app')));
+      router.add(method, '/de/vergleich/highlevel', 'public', (ctx) => (onLandingHost(ctx) ? redirect('/vergleich/highlevel', 301) : redirect('/app')));
       router.add(method, '/sitemap.xml', 'public', (ctx) => {
         if (!onLandingHost(ctx)) throw notFound();
         const base = app.baseUrl().replace(/\/$/, '');

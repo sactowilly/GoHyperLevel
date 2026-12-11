@@ -26,7 +26,7 @@ export const reportsModule: Module = {
     const range = (q: URLSearchParams, loc: string) => {
       const year = q.get('year');
       if (year) {
-        if (!/^\d{4}$/.test(year)) throw bad('Jahr ungültig');
+        if (!/^\d{4}$/.test(year)) throw bad("Invalid year");
         return { from: `${year}-01-01`, to: `${year}-12-31` };
       }
       return cleanRange(q.get('from'), q.get('to'), localYear(loc));
@@ -38,7 +38,7 @@ export const reportsModule: Module = {
       const out = susa(app, ctx.locationId, r.from, r.to);
       if (ctx.query.get('format') === 'csv') {
         exported(ctx, 'reports/susa', `${r.from} bis ${r.to}`);
-        return file(`SuSa_${r.from}_${r.to}.csv`, 'text/csv; charset=utf-8', csv([['Konto', 'Bezeichnung', 'Anfangssaldo', 'Soll', 'Haben', 'Endsaldo'], ...out.rows.map((x) => [x.account, x.name, money(x.opening_cents), money(x.debit_cents), money(x.credit_cents), money(x.closing_cents)])]));
+        return file(`trial-balance_${r.from}_${r.to}.csv`, 'text/csv; charset=utf-8', csv([['Account', "Description", 'Opening balance', 'Debit', 'Credit', 'Closing balance'], ...out.rows.map((x) => [x.account, x.name, money(x.opening_cents), money(x.debit_cents), money(x.credit_cents), money(x.closing_cents)])]));
       }
       return out;
     });
@@ -74,9 +74,9 @@ export const reportsModule: Module = {
         ctx.locationId, r.from, r.to,
       );
       return file(
-        `Buchungsjournal_${r.from}_${r.to}.csv`,
+        `ledger_${r.from}_${r.to}.csv`,
         'text/csv; charset=utf-8',
-        csv([['Nr', 'Buchungsdatum', 'Belegdatum', 'Belegnummer', 'Text', 'Partner', 'Quelle', 'Konto', 'Kontoname', 'Soll', 'Haben', 'Steuerschlüssel'], ...rows.map((x) => [x.number, x.date, x.doc_date, x.doc_ref, x.text, x.party_name, x.source, x.account, chart.get(x.account)?.name ?? '', x.side === 'S' ? money(x.cents) : '', x.side === 'H' ? money(x.cents) : '', x.tax_code])]),
+        csv([['No.', 'Posting date', 'Document date', "Document number", 'Text', 'Counterparty', "Source", 'Account', 'Account name', 'Debit', 'Credit', 'Tax code'], ...rows.map((x) => [x.number, x.date, x.doc_date, x.doc_ref, x.text, x.party_name, x.source, x.account, chart.get(x.account)?.name ?? '', x.side === 'S' ? money(x.cents) : '', x.side === 'H' ? money(x.cents) : '', x.tax_code])]),
       );
     });
 
@@ -87,16 +87,16 @@ export const reportsModule: Module = {
     const datevCheck = (loc: string, from: string, to: string) => {
       const s = getSettings(app, loc);
       const warnings: string[] = [];
-      if (!s.datev.berater || !s.datev.mandant) warnings.push('Beraternummer und Mandantennummer fehlen (Einstellungen → DATEV) – ohne sie lehnt DATEV den Import ab.');
+      if (!s.datev.berater || !s.datev.mandant) warnings.push('The adviser number and client number are missing (Settings → DATEV); DATEV will reject the import without them.');
       const unlocked = db.get<{ n: number }>(
         `SELECT COUNT(DISTINCT e.period) AS n FROM acc_entries e WHERE e.location_id = ? AND e.date >= ? AND e.date <= ? AND NOT EXISTS (SELECT 1 FROM acc_periods p WHERE p.location_id = e.location_id AND p.period = e.period AND p.locked_at IS NOT NULL)`,
         loc, from, to,
       )?.n ?? 0;
-      if (unlocked) warnings.push(unlocked === 1 ? '1 Monat im Zeitraum ist noch nicht festgeschrieben.' : `${unlocked} Monate im Zeitraum sind noch nicht festgeschrieben.`);
+      if (unlocked) warnings.push(unlocked === 1 ? '1 month in this period has not been finalized.' : `${unlocked} months in this period have not been finalized.`);
       const inbox = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM acc_receipts WHERE location_id = ? AND status IN ('inbox', 'review')`, loc)?.n ?? 0;
-      if (inbox) warnings.push(inbox === 1 ? '1 Beleg im Eingang ist noch nicht gebucht.' : `${inbox} Belege im Eingang sind noch nicht gebucht.`);
+      if (inbox) warnings.push(inbox === 1 ? '1 receipt in the inbox has not been posted.' : `${inbox} receipts in the inbox have not been posted.`);
       const bank = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM acc_bank_txns WHERE location_id = ? AND status IN ('open', 'matched') AND booking_date >= ? AND booking_date <= ?`, loc, from, to)?.n ?? 0;
-      if (bank) warnings.push(bank === 1 ? '1 Bankumsatz im Zeitraum ist noch nicht gebucht.' : `${bank} Bankumsätze im Zeitraum sind noch nicht gebucht.`);
+      if (bank) warnings.push(bank === 1 ? '1 bank transaction in this period has not been posted.' : `${bank} bank transactions in this period have not been posted.`);
       return { settings: s, warnings };
     };
 
@@ -111,9 +111,9 @@ export const reportsModule: Module = {
     router.get('/api/accounting/datev/export', 'location', (ctx) => {
       const settings = requireEnabled(app, ctx.locationId);
       const r = cleanRange(ctx.query.get('from'), ctx.query.get('to'), localYear(ctx.locationId));
-      if (!settings.datev.berater || !settings.datev.mandant) throw bad('Bitte zuerst Beraternummer und Mandantennummer eintragen (Buchhaltung → Einstellungen → DATEV)');
+      if (!settings.datev.berater || !settings.datev.mandant) throw bad("Please enter the adviser number and client number first (Accounting → Settings → DATEV)");
       const entries = entriesIn(ctx.locationId, r.from, r.to);
-      if (!entries.length) throw bad('Im Zeitraum gibt es keine Buchungen');
+      if (!entries.length) throw bad("There are no bookings in this period");
       const built = buildExtf({
         entries,
         chart: chartMap(app, ctx.locationId),
@@ -130,9 +130,9 @@ export const reportsModule: Module = {
       });
       // Sanity check before the file leaves: every data row has exactly the 125 fields.
       const rows = parseExtf(built.text);
-      if (rows.slice(2).some((x) => x.length !== EXTF_FIELDS)) throw new Error('Interner Fehler: Zeilenlänge im DATEV-Export');
+      if (rows.slice(2).some((x) => x.length !== EXTF_FIELDS)) throw new Error("Internal error: line length in the DATEV export");
       const a = actor(ctx);
-      trail(app, ctx.locationId, a, 'datev.export', null, `${r.from} bis ${r.to}: ${entries.length} Buchungen, ${built.rows} Zeilen`);
+      trail(app, ctx.locationId, a, 'datev.export', null, `${r.from} through ${r.to}: ${entries.length} entries, ${built.rows} rows`);
       return file(`EXTF_Buchungsstapel_${r.from}_${r.to}.csv`, 'text/csv; charset=windows-1252', encodeCp1252(built.text));
     });
 
@@ -144,8 +144,8 @@ export const reportsModule: Module = {
       const r = cleanRange(ctx.query.get('from'), ctx.query.get('to'), localYear(ctx.locationId));
       const out = datevDocumentsArchive(app, ctx.locationId, r.from, r.to, { index: ctx.query.get('index') !== '0', process: ctx.query.get('process') === 'archive' ? 2 : 1 });
       exported(ctx, 'datev/documents', `${r.from} bis ${r.to}`);
-      trail(app, ctx.locationId, actor(ctx), 'datev.documents', null, `${r.from} bis ${r.to}: ${out.documents} Belege${out.missing ? `, ${out.missing} Dateien fehlen` : ''}`);
-      return file(`Belege_${r.from}_${r.to}.zip`, 'application/zip', out.zip);
+      trail(app, ctx.locationId, actor(ctx), 'datev.documents', null, `${r.from} through ${r.to}: ${out.documents} documents${out.missing ? `, ${out.missing} files missing` : ''}`);
+      return file(`documents_${r.from}_${r.to}.zip`, 'application/zip', out.zip);
     });
   },
 };

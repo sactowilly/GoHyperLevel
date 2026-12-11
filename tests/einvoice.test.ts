@@ -96,13 +96,13 @@ describe('XRechnung: tax treatments', () => {
     expect(x.vc.errors).toEqual([]);
     expect(x.vu.errors).toEqual([]);
     expect(x.cii).toContain('<ram:CategoryCode>E</ram:CategoryCode>');
-    expect(x.cii).toContain('Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.');
+    expect(x.cii).toContain(TAX_MODES.small_business.note);
     expect(x.cii).not.toContain('schemeID="VA"');
     expect(x.einvoice.totals).toMatchObject({ tax_cents: 0, grand_cents: 45000 });
     // no tax number at all → BR-DE-16
     const none = both(doc({ tax_mode: 'small_business', tax_note: TAX_MODES.small_business.note, seller: { ...SELLER, vat_id: '', tax_number: '' }, items: [{ name: 'X', qty: 1, price_cents: 1000, tax_rate: 0 }] }));
     expect(rules(none.vc)).toContain('BR-DE-16');
-    expect(none.problems.map((p) => p.message).join(' ')).toContain('Steuernummer');
+    expect(none.problems.map((p) => p.message).join(' ')).toContain('tax number');
   });
 
   it('intra-community supply: category K needs both IDs and a supply date (which defaults to the invoice date)', () => {
@@ -196,14 +196,14 @@ describe('XRechnung: payment terms', () => {
     expect(rules(validateEInvoice(broken))).toContain('BR-DE-18');
   });
 
-  it('refuses to write a file that would be rejected: what is missing is listed in German', () => {
+  it('refuses to write a file that would be rejected: lists missing fields in English', () => {
     const x = both(doc({ seller: { ...SELLER, phone: '', email: '', street: '' }, buyer: { ...BUYER, email: '' }, bank: { iban: '', bic: '', bank: '' } }));
     const msgs = x.problems.map((p) => p.message).join('\n');
-    expect(msgs).toContain('Telefonnummer');
-    expect(msgs).toContain('E-Mail');
-    expect(msgs).toContain('Straße');
+    expect(msgs).toContain('phone number');
+    expect(msgs).toContain('email address');
+    expect(msgs).toContain('street address');
     expect(msgs).toContain('IBAN');
-    expect(msgs).toContain('elektronische Adresse');
+    expect(msgs).toContain('electronic endpoint');
   });
 
   it('a Leitweg-ID is the buyer reference and, without an e-mail address, the buyer endpoint', () => {

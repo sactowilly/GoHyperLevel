@@ -11,24 +11,24 @@ import type { Platform } from './ads-store.js';
 
 export const GOALS = ['leads', 'traffic', 'conversions', 'reach'] as const;
 export type Goal = (typeof GOALS)[number];
-export const GOAL_LABEL: Record<Goal, string> = { leads: 'Leads gewinnen', traffic: 'Website-Besucher', conversions: 'Conversions / Verkäufe', reach: 'Reichweite' };
+export const GOAL_LABEL: Record<Goal, string> = { leads: 'Generate leads', traffic: 'Website traffic', conversions: 'Conversions / sales', reach: 'Reach' };
 export const KINDS = ['website', 'lead_form', 'search', 'pmax'] as const;
 export type Kind = (typeof KINDS)[number];
-export const KIND_LABEL: Record<Kind, string> = { website: 'Anzeige mit Link zur Website', lead_form: 'Lead-Anzeige mit Sofortformular', search: 'Suchnetzwerk (Responsive Suchanzeige)', pmax: 'Performance Max' };
+export const KIND_LABEL: Record<Kind, string> = { website: 'Website link ad', lead_form: 'Lead ad with instant form', search: 'Search network (responsive search ad)', pmax: 'Performance Max' };
 
 /** Call-to-action buttons offered for Meta (API names → label). */
 export const CTA_LABEL: Record<string, string> = {
-  LEARN_MORE: 'Mehr dazu',
-  SIGN_UP: 'Registrieren',
-  CONTACT_US: 'Kontakt',
-  GET_QUOTE: 'Angebot einholen',
-  APPLY_NOW: 'Jetzt bewerben',
-  DOWNLOAD: 'Herunterladen',
-  SUBSCRIBE: 'Abonnieren',
-  BOOK_TRAVEL: 'Jetzt buchen',
-  SHOP_NOW: 'Jetzt kaufen',
-  ORDER_NOW: 'Jetzt bestellen',
-  GET_OFFER: 'Angebot sichern',
+  LEARN_MORE: 'Learn more',
+  SIGN_UP: 'Sign up',
+  CONTACT_US: "Contact",
+  GET_QUOTE: 'Get a quote',
+  APPLY_NOW: 'Apply now',
+  DOWNLOAD: "Download",
+  SUBSCRIBE: 'Subscribe',
+  BOOK_TRAVEL: 'Book now',
+  SHOP_NOW: 'Shop now',
+  ORDER_NOW: 'Order now',
+  GET_OFFER: 'Get offer',
 };
 
 export const CONVERSION_EVENTS = ['PURCHASE', 'LEAD', 'COMPLETE_REGISTRATION', 'ADD_TO_CART', 'INITIATE_CHECKOUT', 'SCHEDULE', 'CONTACT'] as const;
@@ -108,8 +108,8 @@ const intIn = (v: unknown, min: number, max: number, fallback?: number) => {
 const date = (v: unknown) => {
   const s = String(v ?? '').trim();
   if (!s) return undefined;
-  if (!/^\d{4}-\d\d-\d\d(T\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)?)?$/.test(s)) throw bad(`Datum ungültig: ${s.slice(0, 30)}`);
-  if (Number.isNaN(Date.parse(s.length === 10 ? `${s}T00:00:00Z` : s))) throw bad(`Datum ungültig: ${s.slice(0, 30)}`);
+  if (!/^\d{4}-\d\d-\d\d(T\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)?)?$/.test(s)) throw bad(`Invalid date: ${s.slice(0, 30)}`);
+  if (Number.isNaN(Date.parse(s.length === 10 ? `${s}T00:00:00Z` : s))) throw bad(`Invalid date: ${s.slice(0, 30)}`);
   return s;
 };
 const ids = (v: unknown, max = 20) => (Array.isArray(v) ? [...new Set(v.map((x) => String(x ?? '').trim()).filter((x) => /^[\w-]{1,60}$/.test(x)))].slice(0, max) : []);
@@ -124,7 +124,7 @@ export function cleanSpec(raw: any, defaults: Partial<AdSpec> = {}): AdSpec {
     if (base && typeof base === 'object' && over && typeof over === 'object' && !Array.isArray(over)) r[k] = { ...base, ...over };
   }
   const platform: Platform = r.platform === 'google' ? 'google' : r.platform === 'meta' ? 'meta' : (defaults.platform as Platform);
-  if (platform !== 'meta' && platform !== 'google') throw bad('Plattform: meta oder google');
+  if (platform !== 'meta' && platform !== 'google') throw bad("Platform: meta or google");
   const goal: Goal = (GOALS as readonly string[]).includes(r.goal) ? r.goal : 'leads';
   let kind: Kind = (KINDS as readonly string[]).includes(r.kind) ? r.kind : platform === 'google' ? 'search' : goal === 'leads' ? 'lead_form' : 'website';
   // A kind of the other platform is a typo: fall back to the platform's default.
@@ -208,71 +208,71 @@ export function validateSpec(spec: AdSpec, o: { maxDailyCents: number; hasPixel?
   const errors: string[] = [];
   const warnings: string[] = [];
   const { audience: a, creative: c, budget } = spec;
-  if (!spec.name) errors.push('Name der Kampagne fehlt');
-  if (!budget.amount_cents) errors.push('Budget fehlt');
+  if (!spec.name) errors.push('Campaign name is required');
+  if (!budget.amount_cents) errors.push("Budget is missing");
   const daily = budget.type === 'daily' ? budget.amount_cents : spec.schedule.end ? Math.round(budget.amount_cents / days(spec.schedule.start ?? new Date().toISOString().slice(0, 10), spec.schedule.end)) : budget.amount_cents;
-  if (budget.amount_cents && daily > o.maxDailyCents) errors.push(`Das Budget liegt über dem Tageslimit dieses Sub-Accounts (${(o.maxDailyCents / 100).toLocaleString('de-DE')} €) – Limit unter Anzeigen → Verbindungen anpassen`);
+  if (budget.amount_cents && daily > o.maxDailyCents) errors.push(`The budget exceeds this sub-account's daily limit (${(o.maxDailyCents / 100).toLocaleString('en-US', { style: 'currency', currency: 'EUR' })}). Adjust it under Ads → Connections.`);
   if (budget.type === 'lifetime') {
-    if (!spec.schedule.end) errors.push('Ein Gesamtbudget braucht ein Enddatum');
-    else if (spec.schedule.start && spec.schedule.end <= spec.schedule.start) errors.push('Das Ende muss nach dem Start liegen');
-  } else if (spec.schedule.start && spec.schedule.end && spec.schedule.end < spec.schedule.start) errors.push('Das Ende liegt vor dem Start');
-  if (spec.schedule.end && Date.parse(spec.schedule.end.length === 10 ? `${spec.schedule.end}T23:59:59Z` : spec.schedule.end) < Date.now()) errors.push('Das Enddatum liegt in der Vergangenheit');
-  if (!o.link) errors.push('Link fehlt: Funnel-Seite wählen oder Adresse eintragen');
+    if (!spec.schedule.end) errors.push('A lifetime budget requires an end date');
+    else if (spec.schedule.start && spec.schedule.end <= spec.schedule.start) errors.push('The end date must be after the start date');
+  } else if (spec.schedule.start && spec.schedule.end && spec.schedule.end < spec.schedule.start) errors.push("The end is before the start");
+  if (spec.schedule.end && Date.parse(spec.schedule.end.length === 10 ? `${spec.schedule.end}T23:59:59Z` : spec.schedule.end) < Date.now()) errors.push('The end date is in the past');
+  if (!o.link) errors.push('Link is required: choose a funnel page or enter a URL');
 
   if (spec.platform === 'meta') {
-    if (!o.hasPage) errors.push('Facebook-Seite fehlt – unter Anzeigen → Verbindungen wählen (die Anzeige erscheint im Namen der Seite)');
-    if (spec.goal === 'leads' && spec.kind === 'website' && !o.hasPixel) errors.push('Website-Leads brauchen ein Meta-Pixel (Verbindungen) – oder wähle ein Sofortformular');
-    if (spec.goal === 'conversions' && !o.hasPixel) errors.push('Conversions brauchen ein Meta-Pixel (Anzeigen → Verbindungen)');
-    if (spec.kind === 'lead_form' && !o.hasLeadForm) errors.push('Sofortformular fehlt – eines wählen oder anlegen');
-    if (!a.countries?.length && !a.locations?.length) errors.push('Ort fehlt: mindestens ein Land oder eine Stadt');
-    if (!c.primary_text) errors.push('Haupttext fehlt');
-    if (!c.headline) errors.push('Überschrift fehlt');
-    if (!c.media?.length) errors.push('Bild oder Video fehlt');
-    if (c.primary_text && c.primary_text.length > 125) warnings.push('Der Haupttext wird nach etwa 125 Zeichen mit „… mehr“ gekürzt');
-    if (c.headline && c.headline.length > 40) warnings.push('Die Überschrift wird ab etwa 40 Zeichen abgeschnitten');
-    if (c.description && c.description.length > 30) warnings.push('Die Beschreibung wird ab etwa 30 Zeichen abgeschnitten');
-    if (c.cta && !(c.cta in CTA_LABEL)) errors.push(`Button „${c.cta}“ gibt es nicht`);
+    if (!o.hasPage) errors.push('Facebook page is required. Choose one under Ads → Connections; the ad appears in the page’s name.');
+    if (spec.goal === 'leads' && spec.kind === 'website' && !o.hasPixel) errors.push('Website lead campaigns need a Meta pixel under Connections, or choose an instant form');
+    if (spec.goal === 'conversions' && !o.hasPixel) errors.push('Conversion campaigns need a Meta pixel under Ads → Connections');
+    if (spec.kind === 'lead_form' && !o.hasLeadForm) errors.push('An instant form is required; choose or create one');
+    if (!a.countries?.length && !a.locations?.length) errors.push('Choose at least one country or city');
+    if (!c.primary_text) errors.push('Primary text is required');
+    if (!c.headline) errors.push('Headline is required');
+    if (!c.media?.length) errors.push("Image or video is missing");
+    if (c.primary_text && c.primary_text.length > 125) warnings.push('Meta truncates primary text after about 125 characters with “... more”');
+    if (c.headline && c.headline.length > 40) warnings.push('Meta truncates headlines after about 40 characters');
+    if (c.description && c.description.length > 30) warnings.push('Meta truncates descriptions after about 30 characters');
+    if (c.cta && !(c.cta in CTA_LABEL)) errors.push(`Button “${c.cta}” does not exist`);
     const eu = [...(a.countries ?? [])].some((x) => EU_COUNTRIES.includes(x)) || (a.locations ?? []).some((l) => l.type === 'country' && EU_COUNTRIES.includes(l.key.toUpperCase()));
-    if (eu && !spec.dsa?.beneficiary) warnings.push('Für die EU verlangt Meta Begünstigten und Zahler der Anzeige – ohne Angabe wird der Name der Seite genommen');
-    if (a.interests?.length && a.audience_ids?.length) warnings.push('Interessen und eigene Zielgruppen werden kombiniert (UND) – die Zielgruppe wird dadurch eng');
-    if (!a.audience_ids?.length && !a.interests?.length) warnings.push('Ohne Interessen oder Zielgruppen wählt Meta die Menschen allein (breit) – das ist oft gut, braucht aber mehr Budget');
-    if (spec.goal === 'reach' && spec.kind !== 'website') errors.push('Reichweite geht nur mit einer Website-Anzeige');
+    if (eu && !spec.dsa?.beneficiary) warnings.push('For EU ads, Meta requires the beneficiary and payer. If omitted, it uses the page name.');
+    if (a.interests?.length && a.audience_ids?.length) warnings.push('Interests and custom audiences are combined with AND, which narrows the audience');
+    if (!a.audience_ids?.length && !a.interests?.length) warnings.push('Without interests or custom audiences, Meta selects a broad audience. This can work well but may need more budget.');
+    if (spec.goal === 'reach' && spec.kind !== 'website') errors.push('Reach campaigns require a website ad');
   } else {
-    if (spec.goal === 'reach') errors.push('Reichweite gibt es nur bei Meta – für Google Traffic oder Leads wählen');
-    if (!a.locations?.length) errors.push('Ort fehlt: mindestens ein Zielgebiet (Google-Standort)');
+    if (spec.goal === 'reach') errors.push('Reach is available only on Meta; choose traffic or leads for Google');
+    if (!a.locations?.length) errors.push('Choose at least one target area (Google location)');
     if (spec.kind === 'search') {
-      if (!a.keywords?.length) errors.push('Keywords fehlen');
+      if (!a.keywords?.length) errors.push('Keywords are required');
       const h = (c.headlines ?? []).filter(Boolean);
       const d = (c.descriptions ?? []).filter(Boolean);
-      if (h.length < 3) errors.push('Mindestens 3 Überschriften (je höchstens 30 Zeichen)');
-      if (d.length < 2) errors.push('Mindestens 2 Beschreibungen (je höchstens 90 Zeichen)');
-      if (h.some((x) => x.length > 30)) errors.push('Eine Überschrift ist länger als 30 Zeichen');
-      if (d.some((x) => x.length > 90)) errors.push('Eine Beschreibung ist länger als 90 Zeichen');
-      if (h.length > 15) errors.push('Höchstens 15 Überschriften');
-      if (d.length > 4) errors.push('Höchstens 4 Beschreibungen');
-      if (c.path1 && c.path1.length > 15) errors.push('Pfad 1: höchstens 15 Zeichen');
-      if (c.path2 && c.path2.length > 15) errors.push('Pfad 2: höchstens 15 Zeichen');
-      if (h.length && new Set(h.map((x) => x.toLowerCase())).size < h.length) warnings.push('Einige Überschriften sind doppelt');
+      if (h.length < 3) errors.push('At least 3 headlines are required (up to 30 characters each)');
+      if (d.length < 2) errors.push('At least 2 descriptions are required (up to 90 characters each)');
+      if (h.some((x) => x.length > 30)) errors.push('A headline is longer than 30 characters');
+      if (d.some((x) => x.length > 90)) errors.push('A description is longer than 90 characters');
+      if (h.length > 15) errors.push('At most 15 headlines are allowed');
+      if (d.length > 4) errors.push('At most 4 descriptions are allowed');
+      if (c.path1 && c.path1.length > 15) errors.push('Path 1: at most 15 characters');
+      if (c.path2 && c.path2.length > 15) errors.push('Path 2: at most 15 characters');
+      if (h.length && new Set(h.map((x) => x.toLowerCase())).size < h.length) warnings.push('Some headlines are duplicates');
     } else if (spec.kind === 'pmax') {
       const h = (c.headlines ?? []).filter(Boolean);
       const lh = (c.long_headlines ?? []).filter(Boolean);
       const d = (c.descriptions ?? []).filter(Boolean);
-      if (h.length < 3) errors.push('Performance Max: mindestens 3 Überschriften (je höchstens 30 Zeichen)');
-      if (lh.length < 1) errors.push('Performance Max: mindestens 1 lange Überschrift (höchstens 90 Zeichen)');
-      if (d.length < 2) errors.push('Performance Max: mindestens 2 Beschreibungen (eine höchstens 60, die anderen 90 Zeichen)');
-      if (h.some((x) => x.length > 30)) errors.push('Eine Überschrift ist länger als 30 Zeichen');
-      if (lh.some((x) => x.length > 90)) errors.push('Eine lange Überschrift ist länger als 90 Zeichen');
-      if (d.some((x) => x.length > 90)) errors.push('Eine Beschreibung ist länger als 90 Zeichen');
-      if (!d.some((x) => x.length <= 60)) errors.push('Performance Max: eine Beschreibung muss höchstens 60 Zeichen haben');
-      if (!c.business_name) errors.push('Performance Max: Firmenname fehlt (höchstens 25 Zeichen)');
-      else if (c.business_name.length > 25) errors.push('Firmenname: höchstens 25 Zeichen');
+      if (h.length < 3) errors.push('Performance Max: at least 3 headlines are required (up to 30 characters each)');
+      if (lh.length < 1) errors.push('Performance Max: at least 1 long headline is required (up to 90 characters)');
+      if (d.length < 2) errors.push('Performance Max: at least 2 descriptions are required (one up to 60 characters, the others up to 90)');
+      if (h.some((x) => x.length > 30)) errors.push('A headline is longer than 30 characters');
+      if (lh.some((x) => x.length > 90)) errors.push('A long headline is longer than 90 characters');
+      if (d.some((x) => x.length > 90)) errors.push('A description is longer than 90 characters');
+      if (!d.some((x) => x.length <= 60)) errors.push('Performance Max: one description must be at most 60 characters');
+      if (!c.business_name) errors.push('Performance Max: business name is required (up to 25 characters)');
+      else if (c.business_name.length > 25) errors.push('Business name: at most 25 characters');
       const roles = new Set((c.media ?? []).map((m) => m.role));
-      if (!roles.has('marketing')) errors.push('Performance Max: ein Querformat-Bild (1,91:1) fehlt');
-      if (!roles.has('square')) errors.push('Performance Max: ein quadratisches Bild (1:1) fehlt');
-      if (!roles.has('logo')) errors.push('Performance Max: ein Logo (1:1) fehlt');
-      if (spec.goal === 'traffic') warnings.push('Performance Max optimiert auf Conversions – für reinen Traffic ist das Suchnetzwerk besser');
+      if (!roles.has('marketing')) errors.push('Performance Max: a landscape image (1.91:1) is required');
+      if (!roles.has('square')) errors.push('Performance Max: a square image (1:1) is required');
+      if (!roles.has('logo')) errors.push('Performance Max: a logo (1:1) is required');
+      if (spec.goal === 'traffic') warnings.push('Performance Max optimizes for conversions; Search is better for traffic only');
     }
-    if (spec.goal === 'conversions' && !o.hasPixel) warnings.push('Ohne eingerichtete Conversion-Erfassung in Google Ads kann „Conversions“ nicht optimieren – dann zuerst Conversions einrichten');
+    if (spec.goal === 'conversions' && !o.hasPixel) warnings.push('Google Ads cannot optimize for conversions without conversion tracking. Set up conversions first.');
   }
   return { errors, warnings };
 }
@@ -314,7 +314,7 @@ export function tracking(spec: AdSpec, link: string): { urlTags?: string; tracki
   if (spec.platform === 'meta') {
     return {
       urlTags: `utm_source=${source}&utm_medium=${medium}&utm_campaign={{campaign.name}}&utm_content={{ad.name}}&utm_term={{adset.name}}`,
-      example: withUtm(link, { utm_source: source, utm_medium: medium, utm_campaign: spec.name, utm_content: `${spec.name} – Anzeige`, utm_term: `${spec.name} – Anzeigengruppe` }),
+      example: withUtm(link, { utm_source: source, utm_medium: medium, utm_campaign: spec.name, utm_content: `${spec.name} – Ad`, utm_term: `${spec.name} – Ad group` }),
     };
   }
   return {
@@ -338,7 +338,7 @@ export const canonical = (v: unknown): string => {
 /** What the person looked at: publishing is bound to exactly this version of the spec (and this ad account). */
 export const reviewHash = (spec: AdSpec, account: string) => createHash('sha256').update(`${account}\n${canonical(spec)}`).digest('hex').slice(0, 32);
 
-const eur = (c: number, cur = 'EUR') => new Intl.NumberFormat('de-DE', { style: 'currency', currency: cur }).format((c || 0) / 100);
+const eur = (c: number, cur = 'EUR') => new Intl.NumberFormat('en-US', { style: 'currency', currency: cur }).format((c || 0) / 100);
 
 export interface Review {
   platform: Platform;
@@ -367,28 +367,28 @@ export function reviewOf(spec: AdSpec, o: { accountName: string; currency: strin
   };
   const a = spec.audience;
   const where = [...(a.countries ?? []), ...(a.locations ?? []).map((l) => l.name || l.key)].join(', ') || '–';
-  const budget = spec.budget.type === 'daily' ? `${eur(spec.budget.amount_cents, o.currency)} pro Tag` : `${eur(spec.budget.amount_cents, o.currency)} insgesamt`;
-  const span = spec.schedule.start || spec.schedule.end ? `${spec.schedule.start?.slice(0, 10) ?? 'ab Aktivierung'} bis ${spec.schedule.end?.slice(0, 10) ?? 'offen'}` : 'ab Aktivierung, ohne Ende';
-  const maxTotal = spec.budget.type === 'daily' && spec.schedule.end ? ` (höchstens ${eur(spec.budget.amount_cents * days(spec.schedule.start ?? new Date().toISOString().slice(0, 10), spec.schedule.end), o.currency)} in der Laufzeit)` : '';
+  const budget = spec.budget.type === 'daily' ? `${eur(spec.budget.amount_cents, o.currency)} per day` : `${eur(spec.budget.amount_cents, o.currency)} total`;
+  const span = spec.schedule.start || spec.schedule.end ? `${spec.schedule.start?.slice(0, 10) ?? 'on activation'} to ${spec.schedule.end?.slice(0, 10) ?? 'open-ended'}` : 'on activation, no end date';
+  const maxTotal = spec.budget.type === 'daily' && spec.schedule.end ? ` (up to ${eur(spec.budget.amount_cents * days(spec.schedule.start ?? new Date().toISOString().slice(0, 10), spec.schedule.end), o.currency)} over the campaign)` : '';
   const rows: { label: string; value: string }[] = [
-    { label: 'Plattform', value: `${spec.platform === 'meta' ? 'Meta (Facebook & Instagram)' : 'Google Ads'} · ${o.accountName}` },
-    { label: 'Art', value: KIND_LABEL[spec.kind] },
+    { label: "Platform", value: `${spec.platform === 'meta' ? 'Meta (Facebook & Instagram)' : 'Google Ads'} · ${o.accountName}` },
+    { label: 'Type', value: KIND_LABEL[spec.kind] },
     { label: 'Ziel', value: GOAL_LABEL[spec.goal] },
     { label: 'Budget', value: `${budget}${maxTotal}` },
-    { label: 'Zeitraum', value: span },
+    { label: "Period", value: span },
     { label: 'Orte', value: where },
   ];
   if (spec.platform === 'meta') {
-    rows.push({ label: 'Alter & Geschlecht', value: `${a.age_min ?? 18}–${a.age_max && a.age_max < 65 ? a.age_max : '65+'} Jahre · ${a.genders?.length === 1 ? (a.genders[0] === 'male' ? 'Männer' : 'Frauen') : 'alle'}` });
-    rows.push({ label: 'Interessen', value: (a.interests ?? []).map((i) => i.name).join(', ') || 'keine (breite Zielgruppe)' });
+    rows.push({ label: 'Age and gender', value: `${a.age_min ?? 18}–${a.age_max && a.age_max < 65 ? a.age_max : '65+'} years · ${a.genders?.length === 1 ? (a.genders[0] === 'male' ? 'Men' : 'Women') : 'All'}` });
+    rows.push({ label: 'Interests', value: (a.interests ?? []).map((i) => i.name).join(', ') || 'None (broad audience)' });
   } else {
     rows.push({ label: 'Keywords', value: (a.keywords ?? []).map((k) => (k.match === 'EXACT' ? `[${k.text}]` : k.match === 'PHRASE' ? `"${k.text}"` : k.text)).join(', ') || '–' });
-    rows.push({ label: 'Sprachen', value: (a.languages ?? []).join(', ') || 'alle' });
+    rows.push({ label: "Languages", value: (a.languages ?? []).join(', ') || 'All' });
   }
   if (o.audienceNames.length) rows.push({ label: 'Eigene Zielgruppen', value: o.audienceNames.join(', ') });
-  if (o.leadFormName) rows.push({ label: 'Sofortformular', value: o.leadFormName });
+  if (o.leadFormName) rows.push({ label: 'Instant form', value: o.leadFormName });
   rows.push({ label: 'Link', value: o.link || '–' });
-  rows.push({ label: 'Tracking', value: spec.creative.utm === false ? 'keine UTM-Parameter' : readable(t.example) });
+  rows.push({ label: 'Tracking', value: spec.creative.utm === false ? 'No UTM parameters' : readable(t.example) });
   const ready = !o.problems.errors.length;
   return {
     platform: spec.platform,
@@ -411,6 +411,6 @@ export function reviewOf(spec: AdSpec, o: { accountName: string; currency: strin
     warnings: o.problems.warnings,
     ready,
     hash: o.hash,
-    note: 'Die Kampagne wird pausiert angelegt – es wird nichts ausgegeben, bis du sie aktivierst (mit Bestätigung).',
+    note: 'The campaign is created paused and will not spend money until you activate it (with confirmation).',
   };
 }

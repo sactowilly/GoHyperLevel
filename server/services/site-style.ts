@@ -23,9 +23,9 @@ export const SHADOWS = ['none', 'sm', 'md', 'lg'] as const;
 export const FONT_STACKS: Record<string, { label: string; css: string }> = {
   system: { label: 'System (Standard)', css: `system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif` },
   modern: { label: 'Modern (neutral)', css: `Inter,Roboto,"Helvetica Neue","Arial Nova","Nimbus Sans",Arial,sans-serif` },
-  humanist: { label: 'Humanistisch', css: `Seravek,"Gill Sans Nova",Ubuntu,Calibri,"DejaVu Sans",source-sans-pro,sans-serif` },
-  geometric: { label: 'Geometrisch', css: `Avenir,Montserrat,Corbel,"URW Gothic",source-sans-pro,sans-serif` },
-  rounded: { label: 'Rund & freundlich', css: `ui-rounded,"Hiragino Maru Gothic ProN",Quicksand,Comfortaa,Manjari,"Arial Rounded MT","Arial Rounded MT Bold",Calibri,source-sans-pro,sans-serif` },
+  humanist: { label: "Humanist", css: `Seravek,"Gill Sans Nova",Ubuntu,Calibri,"DejaVu Sans",source-sans-pro,sans-serif` },
+  geometric: { label: "Geometric", css: `Avenir,Montserrat,Corbel,"URW Gothic",source-sans-pro,sans-serif` },
+  rounded: { label: "Rounded & friendly", css: `ui-rounded,"Hiragino Maru Gothic ProN",Quicksand,Comfortaa,Manjari,"Arial Rounded MT","Arial Rounded MT Bold",Calibri,source-sans-pro,sans-serif` },
   classic: { label: 'Klassisch (Serif)', css: `"Iowan Old Style","Palatino Linotype","URW Palladio L",P052,serif` },
   serif: { label: 'Serif (Georgia)', css: `Charter,"Bitstream Charter","Sitka Text",Cambria,serif` },
   slab: { label: 'Slab-Serif', css: `Rockwell,"Rockwell Nova","Roboto Slab","DejaVu Serif","Sitka Small",serif` },

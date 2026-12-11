@@ -1,5 +1,3 @@
-**English** · [Deutsch](bug-reports.de.md)
-
 # Bug reports & wishes
 
 Every login – agency admins as well as client logins that only see their own sub-account – can report

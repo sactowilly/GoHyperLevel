@@ -1,5 +1,3 @@
-**English** · [Deutsch](reports.de.md)
-
 # Reports & dashboards
 
 Your own analyses across all areas – like HubSpot's reporting: freely assembled reports, several dashboards with a grid you can drag and resize, templates, sharing, TV mode and regular e-mails. Menu **Reports** (right below *Dashboard*; from the dashboard also through **Custom dashboards**). It needs no credentials and no extra package – the app draws all charts itself.

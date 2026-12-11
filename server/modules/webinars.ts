@@ -94,11 +94,11 @@ export const webinarsModule: Module = {
   register(app) {
     const { db, router } = app;
     const dir = join(app.config.dataDir, 'webinars');
-    const actor = (ctx: Ctx) => ctx.user?.name || (ctx.via === 'mcp' ? 'MCP' : ctx.viaApiKey ? 'API-Schlüssel' : '');
+    const actor = (ctx: Ctx) => ctx.user?.name || (ctx.via === 'mcp' ? 'MCP' : ctx.viaApiKey ? 'API key' : '');
 
     const mine = (ctx: Ctx, wid = ctx.params.id): Webinar => {
       const w = getWebinar(app, { id: wid }, ctx.locationId);
-      if (!w) throw notFound('Webinar nicht gefunden');
+      if (!w) throw notFound("Webinar not found");
       return w;
     };
     const asInput = (w: Webinar): WebinarInput => ({ title: w.title, description: w.description, presenter_name: w.presenter_name, presenter_photo: w.presenter_photo, video: w.video, duration_s: w.duration_s, status: w.status, schedule: w.schedule, settings: w.settings });
@@ -106,13 +106,13 @@ export const webinarsModule: Module = {
     /** What the settings point at must exist in this sub-account (a product, a form, a video) – never in another one. */
     const checkRefs = (locationId: string, webinarId: string | undefined, input: WebinarInput) => {
       const o = input.settings.offer;
-      if (o.enabled && o.target.type === 'product' && !db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', o.target.product_id, locationId)) throw bad('Angebot: Das Produkt gibt es in diesem Sub-Account nicht');
-      if (o.enabled && o.target.type === 'form' && !db.get('SELECT id FROM forms WHERE id = ? AND location_id = ?', o.target.form_id, locationId)) throw bad('Angebot: Das Formular gibt es in diesem Sub-Account nicht');
+      if (o.enabled && o.target.type === 'product' && !db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', o.target.product_id, locationId)) throw bad("Offer: the product does not exist in this sub-account");
+      if (o.enabled && o.target.type === 'form' && !db.get('SELECT id FROM forms WHERE id = ? AND location_id = ?', o.target.form_id, locationId)) throw bad("Offer: the form does not exist in this sub-account");
       input.settings.registration.form_ids = input.settings.registration.form_ids.filter((f) => db.get('SELECT id FROM forms WHERE id = ? AND location_id = ?', f, locationId));
       const v = input.video;
-      if (v.type === 'upload' && !db.get(`SELECT id FROM webinar_uploads WHERE id = ? AND location_id = ? AND webinar_id = ? AND status = 'complete'`, v.upload_id, locationId, webinarId ?? '')) throw bad('Video: Der Upload gehört nicht zu diesem Webinar oder ist noch nicht fertig');
-      if (v.type === 'studio_clip' && !db.get(`SELECT id FROM video_clips WHERE id = ? AND location_id = ? AND status = 'ready'`, v.clip_id, locationId)) throw bad('Video: Den Clip gibt es im Video-Studio dieses Sub-Accounts nicht');
-      if (v.type === 'studio_upload' && !db.get(`SELECT id FROM video_uploads WHERE id = ? AND location_id = ? AND status IN ('complete', 'used')`, v.upload_id, locationId)) throw bad('Video: Das Video gibt es im Video-Studio dieses Sub-Accounts nicht');
+      if (v.type === 'upload' && !db.get(`SELECT id FROM webinar_uploads WHERE id = ? AND location_id = ? AND webinar_id = ? AND status = 'complete'`, v.upload_id, locationId, webinarId ?? '')) throw bad("Video: the upload does not belong to this webinar or is not finished yet");
+      if (v.type === 'studio_clip' && !db.get(`SELECT id FROM video_clips WHERE id = ? AND location_id = ? AND status = 'ready'`, v.clip_id, locationId)) throw bad("Video: the clip does not exist in this sub-account's video studio");
+      if (v.type === 'studio_upload' && !db.get(`SELECT id FROM video_uploads WHERE id = ? AND location_id = ? AND status IN ('complete', 'used')`, v.upload_id, locationId)) throw bad("Video: the video does not exist in this sub-account's video studio");
     };
 
     const removeFiles = (webinarId: string, keep?: string) => {
@@ -182,8 +182,8 @@ export const webinarsModule: Module = {
     router.post('/api/webinars', 'location', (ctx) => {
       const b = ctx.body ?? {};
       const input = cleanWebinar({ ...b, status: undefined }, { title: '', description: '', presenter_name: '', presenter_photo: '', video: NO_VIDEO, duration_s: 0, status: 'draft', schedule: DEFAULT_SCHEDULE, settings: defaultSettings() });
-      if (b.status === 'published') throw bad('Ein neues Webinar startet als Entwurf – veröffentlichen kannst du es, sobald Video, Dauer und Termine eingerichtet sind');
-      if (Number(db.get<{ n: number }>('SELECT COUNT(*) n FROM webinars WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= 200) throw new HttpError(429, 'Höchstens 200 Webinare je Sub-Account');
+      if (b.status === 'published') throw bad("A new webinar starts as a draft; you can publish it once the video, duration and dates are set up");
+      if (Number(db.get<{ n: number }>('SELECT COUNT(*) n FROM webinars WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= 200) throw new HttpError(429, "At most 200 webinars per sub-account");
       checkRefs(ctx.locationId, undefined, input);
       const row = { id: newId(), location_id: ctx.locationId, slug: uniqueSlug(String(b.slug || input.title), (s) => !!db.get('SELECT 1 FROM webinars WHERE slug = ?', s)), ...input, created_by: actor(ctx), created_at: now(), updated_at: now() };
       db.insert('webinars', row);
@@ -200,7 +200,7 @@ export const webinarsModule: Module = {
       if (b.slug !== undefined && String(b.slug).trim() && String(b.slug) !== w.slug) slug = uniqueSlug(String(b.slug), (s) => s !== w.slug && !!db.get('SELECT 1 FROM webinars WHERE slug = ?', s));
       if (input.status === 'published') {
         const problems = publishProblems(input);
-        if (problems.length) throw bad(`Noch nicht bereit zum Veröffentlichen: ${problems.join('; ')}`);
+        if (problems.length) throw bad(`Not ready to publish yet: ${problems.join('; ')}`);
       }
       checkRefs(ctx.locationId, w.id, input);
       // The video changed away from an upload: the file goes (and with it its disk space).
@@ -291,13 +291,13 @@ export const webinarsModule: Module = {
     router.post('/api/webinars/:id/registrations', 'location', (ctx) => {
       const w = mine(ctx);
       const b = ctx.body ?? {};
-      if (b.contact_id && !getContact(app, ctx.locationId, String(b.contact_id))) throw notFound('Kontakt nicht gefunden');
+      if (b.contact_id && !getContact(app, ctx.locationId, String(b.contact_id))) throw notFound("Contact not found");
       const r = registerContact(app, w, {
         contact_id: b.contact_id ? String(b.contact_id) : undefined,
         email: b.email ? normalizeEmail(b.email) : undefined,
-        first_name: str(b.first_name, 'Vorname', { max: 100 }),
-        last_name: str(b.last_name, 'Nachname', { max: 100 }),
-        phone: str(b.phone, 'Telefon', { max: 40 }),
+        first_name: str(b.first_name, "First name", { max: 100 }),
+        last_name: str(b.last_name, "Last name", { max: 100 }),
+        phone: str(b.phone, "Phone", { max: 40 }),
         session: b.session ? String(b.session) : undefined,
         tz: b.tz ? String(b.tz) : undefined,
         source: ctx.via === 'mcp' ? 'mcp' : ctx.via === 'app' ? 'app' : 'team',
@@ -310,7 +310,7 @@ export const webinarsModule: Module = {
     router.delete('/api/webinars/:id/registrations/:rid', 'location', (ctx) => {
       const w = mine(ctx);
       const reg = getRegistration(app, ctx.params.rid);
-      if (!reg || reg.webinar_id !== w.id || reg.location_id !== ctx.locationId) throw notFound('Anmeldung nicht gefunden');
+      if (!reg || reg.webinar_id !== w.id || reg.location_id !== ctx.locationId) throw notFound("Sign-up not found");
       cancelRegistration(app, w, reg, actor(ctx) || 'Team');
       return { ok: true, id: reg.id };
     });
@@ -347,16 +347,16 @@ export const webinarsModule: Module = {
 
     router.post('/api/webinars/:id/video/upload', 'location', (ctx) => {
       const w = mine(ctx);
-      const name = str(ctx.body?.name, 'Dateiname', { required: true, max: 200 });
+      const name = str(ctx.body?.name, "File name", { required: true, max: 200 });
       const size = Math.round(Number(ctx.body?.size));
-      if (!VIDEO_EXT.includes(extOf(name))) throw bad(`Nur Videodateien (${VIDEO_EXT.join(', ')})`);
-      if (!(size > 0)) throw bad('Dateigröße fehlt');
-      if (size > maxUploadMb() * 1024 * 1024) throw bad(`Datei größer als ${maxUploadMb()} MB (Grenze einstellbar mit PGHL_WEBINAR_MAX_MB)`);
-      if (Number(db.get<{ n: number }>(`SELECT COUNT(*) n FROM webinar_uploads WHERE location_id = ? AND status = 'open'`, ctx.locationId)?.n ?? 0) >= 3) throw new HttpError(429, 'Es laufen schon 3 Uploads – bitte warten');
+      if (!VIDEO_EXT.includes(extOf(name))) throw bad(`Only video files (${VIDEO_EXT.join(', ')})`);
+      if (!(size > 0)) throw bad("File size is missing");
+      if (size > maxUploadMb() * 1024 * 1024) throw bad(`File larger than ${maxUploadMb()} MB (limit adjustable with PGHL_WEBINAR_MAX_MB)`);
+      if (Number(db.get<{ n: number }>(`SELECT COUNT(*) n FROM webinar_uploads WHERE location_id = ? AND status = 'open'`, ctx.locationId)?.n ?? 0) >= 3) throw new HttpError(429, "3 uploads are already running; please wait");
       mkdirSync(dir, { recursive: true });
       try {
         const fs = statfsSync(dir);
-        if (fs.bavail * fs.bsize < size * 1.1 + 256 * 1024 * 1024) throw new HttpError(507, 'Nicht genug freier Speicher auf dem Server für diese Datei');
+        if (fs.bavail * fs.bsize < size * 1.1 + 256 * 1024 * 1024) throw new HttpError(507, "Not enough free storage on the server for this file");
       } catch (e) {
         if (e instanceof HttpError) throw e;
       }
@@ -374,21 +374,21 @@ export const webinarsModule: Module = {
     router.put('/api/webinars/:id/video/upload/:uid', 'location', (ctx) => {
       const w = mine(ctx);
       const up = db.get<any>('SELECT * FROM webinar_uploads WHERE id = ? AND webinar_id = ? AND location_id = ?', ctx.params.uid, w.id, ctx.locationId);
-      if (!up) throw notFound('Upload nicht gefunden');
+      if (!up) throw notFound("Upload not found");
       if (up.status !== 'open') return { id: up.id, received: up.received, complete: true };
       const buf = ctx.rawBuffer;
-      if (!buf?.length) throw bad('Daten fehlen (Teil der Datei als Rohdaten im Body)');
-      if (buf.length > CHUNK) throw bad(`Höchstens ${CHUNK / 1024 / 1024} MB pro Teil`);
+      if (!buf?.length) throw bad("Data is missing (part of the file as raw data in the body)");
+      if (buf.length > CHUNK) throw bad(`At most ${CHUNK / 1024 / 1024} MB per part`);
       const offset = Number(ctx.query.get('offset') ?? up.received);
       if (offset !== up.received) {
         if (offset + buf.length === up.received) return { id: up.id, received: up.received, complete: false };
-        throw new HttpError(409, `Erwartet wird der Teil ab Byte ${up.received}`);
+        throw new HttpError(409, `The part from byte ${up.received} is expected`);
       }
-      if (offset + buf.length > up.size) throw bad('Mehr Daten als angekündigt');
+      if (offset + buf.length > up.size) throw bad("More data than announced");
       if (offset === 0 && !looksLikeVideo(buf)) {
         rmSync(join(dir, up.file), { force: true });
         db.run('DELETE FROM webinar_uploads WHERE id = ?', up.id);
-        throw bad('Das ist keine Videodatei (MP4, MOV, WebM, MKV, Ogg)');
+        throw bad("That is not a video file (MP4, MOV, WebM, MKV, Ogg)");
       }
       appendFileSync(join(dir, up.file), buf);
       const received = offset + buf.length;

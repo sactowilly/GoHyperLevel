@@ -139,6 +139,6 @@ export interface CommunityKit {
 
 export const kitOf = (app: App): CommunityKit => {
   const k = app.services.communityKit as CommunityKit | undefined;
-  if (!k) throw new Error('Community-Mitgliederbereich nicht verfügbar');
+  if (!k) throw new Error("Community members' area not available");
   return k;
 };

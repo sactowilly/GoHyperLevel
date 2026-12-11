@@ -27,7 +27,7 @@ describe('figures and reasons', () => {
     // single line 25 %; variant B: (2500 + 40000) / 460000 = 9.2 %
     expect(f.max_discount_percent).toBe(25);
     const rule = { ...DEFAULT_RULE, enabled: true, min_net_cents: 400000, max_discount_percent: 20 };
-    expect(approvalReasons(rule, f)).toEqual(['Netto-Summe 4.175,00 € über 4.000,00 €', 'Rabatt 25 % über 20 %']);
+    expect(approvalReasons(rule, f)).toEqual(['Net amount 4,175.00 € exceeds 4,000.00 €', 'Discount 25% exceeds 20%']);
     expect(approvalReasons({ ...rule, enabled: false }, f)).toEqual([]);
     expect(approvalReasons({ ...rule, min_net_cents: 500000, max_discount_percent: null }, f)).toEqual([]);
   });
@@ -103,15 +103,15 @@ describe('the gate', () => {
 
     const big = await newQuote(vera, [item('Groß', 600000)]);
     const st = (await vera('GET', `/api/quote-approvals/quotes/${big.id}`)).data;
-    expect(st).toMatchObject({ required: true, may_send: false, approved: false, reasons: ['Netto-Summe 6.000,00 € über 5.000,00 €'] });
+    expect(st).toMatchObject({ required: true, may_send: false, approved: false, reasons: ['Net amount 6,000.00 € exceeds 5,000.00 €'] });
     // web, key, MCP and a direct call of the service – all refused
     const web = await vera('POST', `/api/quotes/${big.id}/send`, { deliver: false });
     expect(web.status).toBe(409);
     expect(web.data).toMatchObject({ approval_required: true });
     expect((await viaKey('POST', `/api/quotes/${big.id}/send`, { deliver: true })).status).toBe(409);
     const tool = await mcp('ghl_quote_send', { quote_id: big.id, deliver: false });
-    expect(JSON.stringify(tool)).toContain('Genehmigung');
-    await expect(sendQuote(t.app, loc, getQuote(t.app, loc, big.id)!, { deliver: false })).rejects.toThrow(/Genehmigung/);
+    expect(JSON.stringify(tool)).toContain('approval');
+    await expect(sendQuote(t.app, loc, getQuote(t.app, loc, big.id)!, { deliver: false })).rejects.toThrow(/approval/i);
     expect(statusOf(big.id)).toBe('draft');
     expect(mails).toHaveLength(0);
     expect(t.app.db.get<any>(`SELECT COUNT(*) AS n FROM audit_log WHERE action = 'quote.approval.blocked' AND entity_id = ?`, big.id).n).toBeGreaterThanOrEqual(4);
@@ -124,7 +124,7 @@ describe('the gate', () => {
     expect((await vera('POST', `/api/quote-approvals/quotes/${big.id}/request`, {})).status).toBe(409);
     const note = t.app.db.get<any>(`SELECT * FROM pm_notifications WHERE user_id = ? AND kind = 'approval'`, leaId);
     expect(note).toMatchObject({ link: `/app/sales/angebote?quote=${big.id}` });
-    expect(note.title).toContain('Genehmigung angefragt');
+    expect(note.title).toContain('Approval requested');
     expect((await vera('POST', `/api/quote-approvals/${aid}/approve`, {})).status).toBe(403);
     expect((await viaKey('POST', `/api/quote-approvals/${aid}/approve`, {})).status).toBe(403);
     expect((await vera('POST', `/api/quotes/${big.id}/send`, { deliver: false })).status).toBe(409);
@@ -136,7 +136,7 @@ describe('the gate', () => {
     expect(ok.data).toMatchObject({ status: 'approved', decided_by: leaId, decision_comment: 'Passt so', decided_by_name: 'Lea Leitung' });
     expect((await lea('POST', `/api/quote-approvals/${aid}/reject`, { comment: 'doch nicht' })).status).toBe(409);
     expect(t.app.db.get<any>(`SELECT * FROM audit_log WHERE action = 'quote.approval.approved' AND entity_id = ?`, big.id)).toMatchObject({ user_id: leaId });
-    expect(t.app.db.get<any>(`SELECT * FROM pm_notifications WHERE user_id = ? AND kind = 'approval'`, veraId).title).toContain('genehmigt');
+    expect(t.app.db.get<any>(`SELECT * FROM pm_notifications WHERE user_id = ? AND kind = 'approval'`, veraId).title).toContain('approved');
 
     // changed after the approval: the approval no longer covers it
     expect((await vera('PATCH', `/api/quotes/${big.id}`, { items: [item('Groß', 700000)] })).status).toBe(200);
@@ -144,7 +144,7 @@ describe('the gate', () => {
     expect(stale).toMatchObject({ approved: false, may_send: false, current: { status: 'approved', stale: true } });
     const again = await viaKey('POST', `/api/quotes/${big.id}/send`, { deliver: false });
     expect(again.status).toBe(409);
-    expect(again.data.error).toContain('nach der Genehmigung geändert');
+    expect(again.data.error).toContain('changed after approval');
 
     // a rejection needs a reason and keeps the gate shut
     const req2 = (await vera('POST', `/api/quote-approvals/quotes/${big.id}/request`, {})).data.current.id;
@@ -167,7 +167,7 @@ describe('the gate', () => {
 
   it('discounts above the limit need approval; approvers do not approve their own quotes unless allowed', async () => {
     const q = await newQuote(lea, [item('Paket', 100000, { discount_type: 'percent', discount_value: 20 })]);
-    expect((await lea('GET', `/api/quote-approvals/quotes/${q.id}`)).data.reasons).toEqual(['Rabatt 20 % über 15 %']);
+    expect((await lea('GET', `/api/quote-approvals/quotes/${q.id}`)).data.reasons).toEqual(['Discount 20% exceeds 15%']);
     const aid = (await lea('POST', `/api/quote-approvals/quotes/${q.id}/request`, {})).data.current.id;
     expect((await lea('POST', `/api/quote-approvals/${aid}/approve`, {})).status).toBe(403);
     expect((await lea('PUT', '/api/quote-approvals/settings', { self_approve: true })).status).toBe(200);

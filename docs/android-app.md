@@ -1,5 +1,3 @@
-**English** · [Deutsch](android-app.de.md)
-
 # Android app “HyperLevel”
 
 A native app for Android 8 (API 26) and newer. It shows the complete web app and puts everything important on the
@@ -47,6 +45,9 @@ Since version 1.0.1. The same tickets as in the web app (see [Bug reports & wish
   back), “+ Wish” submits a new wish. The names of other users are not visible.
 - **Crashes**: if the app crashes, it sends the error message and stack trace to
   `/api/mobile/client-errors` on the next start. The server keeps them only if “Report errors automatically” is on for the user.
+
+<a id="wenn-die-seite-leer-bleibt-fehlersuche"></a>
+<a id="blank-page-troubleshooting"></a>
 
 ## If the page stays blank (troubleshooting)
 
@@ -188,7 +189,7 @@ sha256sum app/build/outputs/apk/release/app-release.apk
 # upload (agency key with write access, or signed in as admin)
 curl -X PUT https://gohyperlevel.com/api/mobile/app \
   -H "Authorization: Bearer pghla_…" -H "content-type: application/vnd.android.package-archive" \
-  -H "x-version-code: 4" -H "x-version-name: 1.0.3" -H "x-changelog: Ausgehende%20Anrufe%20zeigen%20die%20Nummer" \
+  -H "x-version-code: 4" -H "x-version-name: 1.0.3" -H "x-changelog: Show%20outgoing%20caller%20ID" \
   --data-binary @app/build/outputs/apk/release/app-release.apk
 ```
 

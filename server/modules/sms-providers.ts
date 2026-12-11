@@ -25,7 +25,7 @@ export const smsProvidersModule: Module = {
     const { db, router } = app;
     const fetcher = () => channelFetch(app);
     const providerOf = (ctx: Ctx): SmsProvider => {
-      if (!isSmsProvider(ctx.params.provider)) throw notFound('Unbekannter Anbieter');
+      if (!isSmsProvider(ctx.params.provider)) throw notFound("Unknown provider");
       return ctx.params.provider;
     };
     const path = (p: SmsProvider, loc: string, a: ChannelAccount) => `/hooks/sms/${p}/${loc}/${a.hook_key}`;
@@ -66,7 +66,7 @@ export const smsProvidersModule: Module = {
         if (b[f.key] === null) secrets[f.key] = null;
         else if (b[f.key] !== undefined && b[f.key] !== '' && b[f.key] !== '••••••') {
           const v = str(b[f.key], f.label, { max: 300 }).replace(/\s+/g, '');
-          if (f.pattern && !f.pattern.test(v)) throw bad(`${f.label} sieht ungültig aus`);
+          if (f.pattern && !f.pattern.test(v)) throw bad(`${f.label} looks invalid`);
           secrets[f.key] = v;
         }
       }
@@ -74,12 +74,12 @@ export const smsProvidersModule: Module = {
       for (const f of spec.config) {
         if (b[f.key] === undefined) continue;
         const v = str(b[f.key], f.label, { max: 100 });
-        if (v && f.pattern && !f.pattern.test(v)) throw bad(`${f.label} sieht ungültig aus${f.hint ? ` (z. B. ${f.hint})` : ''}`);
+        if (v && f.pattern && !f.pattern.test(v)) throw bad(`${f.label} looks invalid${f.hint ? ` (z. B. ${f.hint})` : ''}`);
         config[f.key] = v;
       }
       const a = saveAccount(app, ctx.locationId, chan(p), { config, secrets, regenerateKey: !!b.regenerate_webhook });
       if (b.activate) {
-        if (!smsConfigured(p, a)) throw bad(`${spec.label}: bitte alle Pflichtfelder ausfüllen`);
+        if (!smsConfigured(p, a)) throw bad(`${spec.label}: please fill in all required fields`);
         writeSmsSettings(ctx.locationId, { provider: p });
       }
       return out(p, ctx.locationId, a);
@@ -95,7 +95,7 @@ export const smsProvidersModule: Module = {
     router.post('/api/settings/channels/sms/:provider/test', 'location', async (ctx) => {
       const p = providerOf(ctx);
       const a = getAccount(app, ctx.locationId, chan(p));
-      if (!smsConfigured(p, a)) throw bad(`${SMS_PROVIDERS[p].label} ist noch nicht vollständig eingerichtet`);
+      if (!smsConfigured(p, a)) throw bad(`${SMS_PROVIDERS[p].label} is not fully set up yet`);
       try {
         const info = await testSms(p, { secrets: a.secrets, config: a.config }, fetcher());
         noteError(app, ctx.locationId, chan(p), null);
@@ -108,7 +108,7 @@ export const smsProvidersModule: Module = {
     // --- sending: plugs into deliverSms -----------------------------------------------------------
     const transport = (p: SmsProvider) => async (loc: LocationRow, to: string, body: string) => {
       const a = getAccount(app, loc.id, chan(p));
-      if (!smsConfigured(p, a)) throw new Error(`${SMS_PROVIDERS[p].label} ist nicht eingerichtet (Einstellungen → E-Mail & SMS)`);
+      if (!smsConfigured(p, a)) throw new Error(`${SMS_PROVIDERS[p].label} is not set up (Settings → Email & SMS)`);
       const r = await sendSms(p, { secrets: a.secrets, config: a.config }, to, body, fetcher(), `${app.baseUrl()}${path(p, loc.id, a)}`);
       return { status: 'sent' as const, providerId: r.providerId || undefined };
     };
@@ -126,19 +126,19 @@ export const smsProvidersModule: Module = {
       let w: SmsWebhook = { events: [], inbound: [] };
       switch (p) {
         case 'seven':
-          if (a.secrets.signing_secret && !verifySeven({ timestamp: h('x-timestamp'), nonce: h('x-nonce'), method: ctx.method, url, body: ctx.rawBody, signature: h('x-signature') }, a.secrets.signing_secret)) throw new HttpError(401, 'Signatur ungültig');
+          if (a.secrets.signing_secret && !verifySeven({ timestamp: h('x-timestamp'), nonce: h('x-nonce'), method: ctx.method, url, body: ctx.rawBody, signature: h('x-signature') }, a.secrets.signing_secret)) throw new HttpError(401, "Invalid signature");
           w = parseSeven(ctx.body);
           break;
         case 'bird':
-          if (a.secrets.signing_key && !verifyBird(h('messagebird-request-timestamp'), url, ctx.rawBody, h('messagebird-signature'), a.secrets.signing_key)) throw new HttpError(401, 'Signatur ungültig');
+          if (a.secrets.signing_key && !verifyBird(h('messagebird-request-timestamp'), url, ctx.rawBody, h('messagebird-signature'), a.secrets.signing_key)) throw new HttpError(401, "Invalid signature");
           w = parseBird(ctx.body);
           break;
         case 'vonage':
-          if (a.secrets.signature_secret && !verifyVonageJwt(h('authorization'), a.secrets.signature_secret, ctx.rawBody)) throw new HttpError(401, 'Signatur ungültig');
+          if (a.secrets.signature_secret && !verifyVonageJwt(h('authorization'), a.secrets.signature_secret, ctx.rawBody)) throw new HttpError(401, "Invalid signature");
           w = parseVonage(ctx.body);
           break;
         case 'plivo':
-          if (!verifyPlivo(url, h('x-plivo-signature-v2-nonce'), h('x-plivo-signature-v2'), a.secrets.auth_token)) throw new HttpError(401, 'Signatur ungültig');
+          if (!verifyPlivo(url, h('x-plivo-signature-v2-nonce'), h('x-plivo-signature-v2'), a.secrets.auth_token)) throw new HttpError(401, "Invalid signature");
           w = parsePlivo(ctx.body);
           break;
       }
@@ -151,7 +151,7 @@ export const smsProvidersModule: Module = {
       }
       for (const m of w.inbound) {
         if (m.id && !firstSeen(app, loc, chan(p), `in:${m.id}`)) continue;
-        receiveMessage(app, loc, { channel: 'sms', from: m.from, body: m.text || '(leer)', to: m.to });
+        receiveMessage(app, loc, { channel: 'sms', from: m.from, body: m.text || "(empty)", to: m.to });
         inbound++;
       }
       // Plivo's message URL may expect XML; an empty <Response/> sends no auto-reply.
@@ -164,13 +164,13 @@ export const smsProvidersModule: Module = {
       {
         entry: {
           key: 'sms_providers',
-          name: 'SMS-Anbieter (seven.io, Bird, Vonage, Plivo)',
-          category: 'Kommunikation',
+          name: 'SMS providers (seven.io, Bird, Vonage, Plivo)',
+          category: 'Communication',
           icon: 'sms',
           scope: 'location',
           setup: { location: 'settings/messaging' },
-          description: 'SMS über europäische und weltweite Anbieter statt Twilio – mit Zustellberichten und eingehenden SMS.',
-          credentials: 'API-Zugang des Anbieters und Absender unter Einstellungen → E-Mail & SMS; Webhook-Adresse beim Anbieter eintragen.',
+          description: 'Send SMS through European and global providers instead of Twilio, with delivery reports and inbound messages.',
+          credentials: 'Add the provider API credentials and sender under Settings → Email & SMS, then register the webhook URL with the provider.',
           docs: 'docs/channels.md#sms-providers',
         },
         location: (_ctx: Ctx, loc: string) => probe(app, loc),
@@ -181,9 +181,9 @@ export const smsProvidersModule: Module = {
 
 function probe(app: App, loc: string) {
   const p = app.location(loc)?.settings.sms?.provider;
-  if (!isSmsProvider(p)) return { status: 'info' as const, detail: p === 'twilio' ? 'Twilio aktiv' : p === 'http' ? 'HTTP-Gateway aktiv' : 'Kein API-Anbieter gewählt' };
+  if (!isSmsProvider(p)) return { status: 'info' as const, detail: p === 'twilio' ? 'Twilio is active' : p === 'http' ? 'HTTP gateway is active' : 'No API provider selected' };
   const a = getAccount(app, loc, chan(p));
-  if (!smsConfigured(p, a)) return { status: 'partial' as const, detail: `${SMS_PROVIDERS[p].label} unvollständig` };
+  if (!smsConfigured(p, a)) return { status: 'partial' as const, detail: `${SMS_PROVIDERS[p].label} is not fully configured` };
   if (a.last_error) return { status: 'partial' as const, detail: `${SMS_PROVIDERS[p].label}: ${a.last_error.slice(0, 80)}` };
   return { status: 'ok' as const, detail: SMS_PROVIDERS[p].label };
 }

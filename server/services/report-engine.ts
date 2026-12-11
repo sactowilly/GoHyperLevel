@@ -32,7 +32,7 @@ export interface ReportField {
   empty?: string;
   /** Key of the source join this field needs. */
   join?: string;
-  /** Heading in the field picker ("Kontakt"). */
+  /** Heading in the field picker ("Contact"). */
   group?: string;
   /** Free text that makes no sense as a group (still filterable). */
   noGroup?: boolean;
@@ -172,22 +172,22 @@ export const OPS: Record<FieldType, string[]> = {
 // --- date ranges --------------------------------------------------------------------------------
 
 export const RANGE_PRESETS: Record<string, string> = {
-  today: 'Heute',
-  yesterday: 'Gestern',
-  this_week: 'Diese Woche',
-  last_week: 'Letzte Woche',
-  last_7_days: 'Letzte 7 Tage',
-  last_30_days: 'Letzte 30 Tage',
-  last_90_days: 'Letzte 90 Tage',
-  last_365_days: 'Letzte 365 Tage',
-  this_month: 'Dieser Monat',
-  last_month: 'Letzter Monat',
-  this_quarter: 'Dieses Quartal',
-  last_quarter: 'Letztes Quartal',
-  this_year: 'Dieses Jahr',
-  last_year: 'Letztes Jahr',
-  last_12_months: 'Letzte 12 Monate',
-  all: 'Gesamter Zeitraum',
+  today: "Today",
+  yesterday: "Yesterday",
+  this_week: "This week",
+  last_week: "Last week",
+  last_7_days: "Last 7 days",
+  last_30_days: "Last 30 days",
+  last_90_days: "Last 90 days",
+  last_365_days: "Last 365 days",
+  this_month: "This month",
+  last_month: "Last month",
+  this_quarter: "This quarter",
+  last_quarter: "Last quarter",
+  this_year: "This year",
+  last_year: "Last year",
+  last_12_months: "Last 12 months",
+  all: "All time",
 };
 
 export interface RangeInfo {
@@ -215,13 +215,13 @@ function toUtcArgs(ymd: string): [number, number, number] {
   return [y, m - 1, d];
 }
 const isoDow = (ymd: string) => ((new Date(Date.UTC(...toUtcArgs(ymd))).getUTCDay() + 6) % 7) + 1;
-const deDate = (ymd: string) => {
+const enDate = (ymd: string) => {
   const [y, m, d] = ymdParts(ymd);
-  return `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`;
+  return `${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}/${y}`;
 };
 
 function info(fromYmd: string | null, toYmd: string | null, tz: string, label: string): RangeInfo {
-  const dates = fromYmd && toYmd ? (daysBetween(fromYmd, toYmd) <= 1 ? deDate(fromYmd) : `${deDate(fromYmd)} – ${deDate(addDaysYmd(toYmd, -1))}`) : 'alle Daten';
+  const dates = fromYmd && toYmd ? (daysBetween(fromYmd, toYmd) <= 1 ? enDate(fromYmd) : `${enDate(fromYmd)} – ${enDate(addDaysYmd(toYmd, -1))}`) : 'All data';
   return {
     from: fromYmd ? zonedToUtc(fromYmd, '00:00', tz).toISOString() : null,
     to: toYmd ? zonedToUtc(toYmd, '00:00', tz).toISOString() : null,
@@ -238,20 +238,20 @@ export function resolveRange(spec: RangeSpec | undefined, tz: string, now = new 
   const tomorrow = addDaysYmd(today, 1);
   const shift = (from: string, to: string, prevFrom: string, prevTo: string, label: string) => ({
     current: info(from, to, tz, label),
-    previous: info(prevFrom, prevTo, tz, 'Vorperiode'),
+    previous: info(prevFrom, prevTo, tz, "Previous period"),
   });
   if (spec && typeof spec === 'object') {
     const from = String(spec.from ?? '');
     const to = String(spec.to ?? '');
-    if (!YMD.test(from) || !YMD.test(to) || from > to) throw new ReportError('Zeitraum: von/bis als JJJJ-MM-TT');
+    if (!YMD.test(from) || !YMD.test(to) || from > to) throw new ReportError('Date range: from/to must use YYYY-MM-DD');
     const end = addDaysYmd(to, 1);
     const len = daysBetween(from, end);
-    if (len > 366 * 20) throw new ReportError('Zeitraum ist zu lang');
-    return shift(from, end, addDaysYmd(from, -len), from, `${deDate(from)} – ${deDate(to)}`);
+    if (len > 366 * 20) throw new ReportError('Date range is too long');
+    return shift(from, end, addDaysYmd(from, -len), from, `${enDate(from)} – ${enDate(to)}`);
   }
   const key = spec || 'last_30_days';
   const label = RANGE_PRESETS[key];
-  if (!label) throw new ReportError(`Unbekannter Zeitraum: ${key}`);
+  if (!label) throw new ReportError(`Unknown date range: ${key}`);
   const [y, m] = ymdParts(today);
   const monthStart = fmtYmd(y, m, 1);
   const qStart = fmtYmd(y, Math.floor((m - 1) / 3) * 3 + 1, 1);
@@ -304,8 +304,8 @@ export function resolveRange(spec: RangeSpec | undefined, tz: string, now = new 
 
 // --- buckets ------------------------------------------------------------------------------------
 
-const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
-export const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** Bucket key of a local wall-clock moment. Keys sort chronologically. */
 export function bucketKey(y: number, m: number, d: number, h: number, unit: Bucket): string {
@@ -340,10 +340,10 @@ export function isoWeek(ymd: string): { week: number; year: number } {
 export function bucketLabel(key: string, unit: Bucket): string {
   switch (unit) {
     case 'day':
-      return deDate(key);
+      return enDate(key);
     case 'week': {
       const w = isoWeek(key);
-      return `KW ${w.week}/${w.year}`;
+      return `Wk ${w.week}, ${w.year}`;
     }
     case 'month':
       return `${MONTHS[Number(key.slice(5, 7)) - 1] ?? key} ${key.slice(0, 4)}`;
@@ -354,7 +354,7 @@ export function bucketLabel(key: string, unit: Bucket): string {
     case 'weekday':
       return WEEKDAYS[Number(key) - 1] ?? key;
     case 'hour':
-      return `${Number(key)} Uhr`;
+      return `${Number(key)}:00`;
   }
 }
 
@@ -435,7 +435,7 @@ function guarded<T>(timeoutMs: number, fn: () => T, today = ''): T {
   try {
     return fn();
   } catch (e) {
-    if (String((e as Error).message).includes('RPT_TIMEOUT')) throw new ReportError('Der Bericht dauert zu lange – bitte Zeitraum oder Filter einschränken.');
+    if (String((e as Error).message).includes('RPT_TIMEOUT')) throw new ReportError('The report is taking too long. Narrow the date range or add filters.');
     throw e;
   } finally {
     deadline = Infinity;
@@ -464,7 +464,7 @@ export function usableFields(db: Db, src: ReportSource): ReportField[] {
 
 export function findSource(sources: ReportSource[], key: string): ReportSource {
   const s = sources.find((x) => x.key === key);
-  if (!s) throw new ReportError(`Unbekannte Datenquelle: ${key}`);
+  if (!s) throw new ReportError(`Unknown data source: ${key}`);
   return s;
 }
 
@@ -472,12 +472,12 @@ const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefine
 
 /** Validates and completes a query from the API/MCP (strings like "sum:value" or "created_at:month" accepted). */
 export function normalizeQuery(input: any, sources: ReportSource[], db: Db): ReportQuery {
-  if (!input || typeof input !== 'object') throw new ReportError('Bericht fehlt');
+  if (!input || typeof input !== 'object') throw new ReportError("Report is missing");
   const src = findSource(sources, String(input.source ?? ''));
   const fields = new Map(usableFields(db, src).map((f) => [f.key, f]));
   const measures = asList(input.measures).map(String).filter(Boolean);
   if (!measures.length) measures.push('count');
-  if (measures.length > MAX_MEASURES) throw new ReportError(`Höchstens ${MAX_MEASURES} Kennzahlen`);
+  if (measures.length > MAX_MEASURES) throw new ReportError(`No more than ${MAX_MEASURES} metrics are allowed`);
   for (const m of measures) measureOf(src, fields, m);
   const groupBy = asList(input.group_by ?? input.groupBy).map((g: any): GroupBy => {
     if (typeof g === 'string') {
@@ -486,24 +486,24 @@ export function normalizeQuery(input: any, sources: ReportSource[], db: Db): Rep
     }
     return { field: String(g?.field ?? ''), bucket: g?.bucket };
   });
-  if (groupBy.length > MAX_GROUPS) throw new ReportError(`Höchstens ${MAX_GROUPS} Gruppierungen`);
+  if (groupBy.length > MAX_GROUPS) throw new ReportError(`No more than ${MAX_GROUPS} groupings are allowed`);
   for (const g of groupBy) {
     const f = fields.get(g.field);
-    if (!f || f.noGroup || f.type === 'tags' || f.type === 'number') throw new ReportError(`Nach „${f?.label ?? g.field}“ kann nicht gruppiert werden`);
+    if (!f || f.noGroup || f.type === 'tags' || f.type === 'number') throw new ReportError(`Cannot group by “${f?.label ?? g.field}”`);
     if (f.type === 'date') {
       g.bucket = g.bucket || 'month';
-      if (!BUCKETS.includes(g.bucket)) throw new ReportError(`Unbekannte Zeiteinheit: ${g.bucket}`);
+      if (!BUCKETS.includes(g.bucket)) throw new ReportError(`Unknown time bucket: ${g.bucket}`);
     } else delete g.bucket;
   }
   const filters = asList(input.filters).map((f: any): ReportFilter => ({ field: String(f?.field ?? ''), op: String(f?.op ?? ''), value: f?.value }));
-  if (filters.length > MAX_FILTERS) throw new ReportError(`Höchstens ${MAX_FILTERS} Filter`);
+  if (filters.length > MAX_FILTERS) throw new ReportError(`No more than ${MAX_FILTERS} filters are allowed`);
   for (const f of filters) {
     const def = fields.get(f.field);
-    if (!def) throw new ReportError(`Unbekanntes Feld: ${f.field}`);
-    if (!OPS[def.type].includes(f.op)) throw new ReportError(`Operator „${f.op}“ passt nicht zu „${def.label}“`);
+    if (!def) throw new ReportError(`Unknown field: ${f.field}`);
+    if (!OPS[def.type].includes(f.op)) throw new ReportError(`Operator “${f.op}” does not apply to “${def.label}”`);
   }
   const dateField = String(input.date_field ?? input.dateField ?? src.dateField);
-  if (fields.get(dateField)?.type !== 'date') throw new ReportError(`„${dateField}“ ist kein Datumsfeld`);
+  if (fields.get(dateField)?.type !== 'date') throw new ReportError(`“${dateField}” is not a date field`);
   const range: RangeSpec = input.range && typeof input.range === 'object' ? { from: String(input.range.from ?? ''), to: String(input.range.to ?? '') } : String(input.range || 'last_30_days');
   let sort: ReportQuery['sort'];
   if (input.sort && typeof input.sort === 'object' && /^(d[01]|m[0-5])$/.test(String(input.sort.by))) sort = { by: String(input.sort.by), dir: input.sort.dir === 'asc' ? 'asc' : 'desc' };
@@ -520,20 +520,20 @@ interface MeasureDef {
 }
 
 function measureOf(src: ReportSource, fields: Map<string, ReportField>, key: string): MeasureDef {
-  if (key === 'count') return { key, label: src.countLabel ?? 'Anzahl', sql: src.count ?? 'COUNT(*)', format: 'number' };
+  if (key === 'count') return { key, label: src.countLabel ?? 'Count', sql: src.count ?? 'COUNT(*)', format: 'number' };
   const [kind, name] = key.split(':');
   if (kind === 'calc') {
     const c = src.calcs?.find((x) => x.key === name);
-    if (!c || (c.join && !src.joins?.[c.join])) throw new ReportError(`Unbekannte Kennzahl: ${key}`);
+    if (!c || (c.join && !src.joins?.[c.join])) throw new ReportError(`Unknown metric: ${key}`);
     return { key, label: c.label, sql: c.sql, format: c.format ?? 'number', join: c.join };
   }
   const f = fields.get(name ?? '');
-  if (!f || !AGGS.includes(kind as Agg)) throw new ReportError(`Unbekannte Kennzahl: ${key}`);
-  if (kind === 'count_distinct') return { key, label: `${f.label} (eindeutig)`, sql: `COUNT(DISTINCT ${f.sql})`, format: 'number', join: f.join };
-  if (f.type !== 'number') throw new ReportError(`„${f.label}“ ist keine Zahl`);
+  if (!f || !AGGS.includes(kind as Agg)) throw new ReportError(`Unknown metric: ${key}`);
+  if (kind === 'count_distinct') return { key, label: `${f.label} (unique)`, sql: `COUNT(DISTINCT ${f.sql})`, format: 'number', join: f.join };
+  if (f.type !== 'number') throw new ReportError(`“${f.label}” is not a number`);
   const fn = { sum: 'SUM', avg: 'AVG', min: 'MIN', max: 'MAX' }[kind as 'sum' | 'avg' | 'min' | 'max'];
-  if (!fn) throw new ReportError(`Unbekannte Kennzahl: ${key}`);
-  const label = { sum: `${f.label} (Summe)`, avg: `Ø ${f.label}`, min: `${f.label} (Min.)`, max: `${f.label} (Max.)` }[kind as 'sum'];
+  if (!fn) throw new ReportError(`Unknown metric: ${key}`);
+  const label = { sum: `${f.label} (Sum)`, avg: `${f.label} (Average)`, min: `${f.label} (Min.)`, max: `${f.label} (Max.)` }[kind as 'sum'];
   return { key, label, sql: kind === 'sum' ? `COALESCE(SUM(${f.sql}), 0)` : `${fn}(${f.sql})`, format: f.format ?? 'number', join: f.join };
 }
 
@@ -551,7 +551,7 @@ export function measureLabel(src: ReportSource, key: string, db: Db): string {
 const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 const NUM = (v: unknown, label: string) => {
   const n = Number(v);
-  if (v === '' || v === null || v === undefined || !Number.isFinite(n)) throw new ReportError(`Filter „${label}“: Zahl erwartet`);
+  if (v === '' || v === null || v === undefined || !Number.isFinite(n)) throw new ReportError(`Filter “${label}”: expected a number`);
   return n;
 };
 
@@ -559,12 +559,12 @@ function filterSql(f: ReportField, flt: ReportFilter, params: Param[], tz: strin
   const s = f.sql;
   const v = flt.value;
   const one = () => {
-    if (v === undefined || v === null || (typeof v === 'object' && !Array.isArray(v))) throw new ReportError(`Filter „${f.label}“: Wert fehlt`);
+    if (v === undefined || v === null || (typeof v === 'object' && !Array.isArray(v))) throw new ReportError(`Filter “${f.label}”: value is missing`);
     return f.type === 'number' ? NUM(v, f.label) : String(Array.isArray(v) ? v[0] ?? '' : v).slice(0, 500);
   };
   const list = () => {
     const xs = asList(v).slice(0, 200).map((x) => (f.type === 'number' ? NUM(x, f.label) : String(x).slice(0, 500)));
-    if (!xs.length) throw new ReportError(`Filter „${f.label}“: mindestens ein Wert`);
+    if (!xs.length) throw new ReportError(`Filter “${f.label}”: enter at least one value`);
     params.push(...xs);
     return xs.map(() => '?').join(', ');
   };
@@ -629,12 +629,12 @@ function filterSql(f: ReportField, flt: ReportFilter, params: Param[], tz: strin
     case 'before':
     case 'after': {
       const day = String(one());
-      if (!YMD.test(day)) throw new ReportError(`Filter „${f.label}“: Datum als JJJJ-MM-TT`);
+      if (!YMD.test(day)) throw new ReportError(`Filter “${f.label}”: enter a date as YYYY-MM-DD`);
       params.push(zonedToUtc(flt.op === 'before' ? day : addDaysYmd(day, 1), '00:00', tz).toISOString());
       return flt.op === 'before' ? `${s} < ?` : `${s} >= ?`;
     }
   }
-  throw new ReportError(`Unbekannter Operator: ${flt.op}`);
+  throw new ReportError(`Unknown operator: ${flt.op}`);
 }
 
 interface Plan {
@@ -729,7 +729,7 @@ function dimLabels(rc: RunContext, d: { f: ReportField; bucket?: Bucket }, keys:
   else if (d.f.options) {
     const opts = Object.keys(d.f.options);
     for (const k of present) out.set(k, { label: d.f.options[k] ?? k, order: opts.includes(k) ? opts.indexOf(k) : opts.length });
-  } else if (d.f.type === 'boolean') for (const k of present) out.set(k, { label: Number(k) ? 'Ja' : 'Nein', order: Number(k) ? 0 : 1 });
+  } else if (d.f.type === 'boolean') for (const k of present) out.set(k, { label: Number(k) ? "Yes" : "No", order: Number(k) ? 0 : 1 });
   return out;
 }
 
@@ -789,7 +789,7 @@ export function runReport(rc: RunContext, input: any): ReportResult {
     for (const r of rows) {
       r.l = p.dims.map((d, i) => {
         const k = r.k[i];
-        if (k === null || k === '') return d.f.empty ?? '(leer)';
+        if (k === null || k === '') return d.f.empty ?? "(empty)";
         return labelMaps[i].get(k)?.label ?? k;
       });
     }
@@ -799,7 +799,7 @@ export function runReport(rc: RunContext, input: any): ReportResult {
       if (p.dims[i].f.type === 'date') return String(a.k[i] ?? '').localeCompare(String(b.k[i] ?? ''));
       const oa = orderOf(i, a) ?? 1e9;
       const ob = orderOf(i, b) ?? 1e9;
-      return oa - ob || a.l[i].localeCompare(b.l[i], 'de');
+      return oa - ob || a.l[i].localeCompare(b.l[i], 'en');
     };
     if (q.sort) {
       const dir = q.sort.dir === 'asc' ? 1 : -1;
@@ -809,8 +809,8 @@ export function runReport(rc: RunContext, input: any): ReportResult {
       // Groups stay together: by natural order (time, stages, enums) or by their total, then the second group.
       const totalOf = new Map<string, number>();
       for (const r of rows) totalOf.set(r.k[0] ?? '', (totalOf.get(r.k[0] ?? '') ?? 0) + (r.v[0] ?? 0));
-      const first = natural(0) ? cmpDim(0) : (a: ResultRow, b: ResultRow) => totalOf.get(b.k[0] ?? '')! - totalOf.get(a.k[0] ?? '')! || a.l[0].localeCompare(b.l[0], 'de');
-      const second = p.dims.length < 2 ? () => 0 : natural(1) ? cmpDim(1) : (a: ResultRow, b: ResultRow) => (b.v[0] ?? 0) - (a.v[0] ?? 0) || a.l[1].localeCompare(b.l[1], 'de');
+      const first = natural(0) ? cmpDim(0) : (a: ResultRow, b: ResultRow) => totalOf.get(b.k[0] ?? '')! - totalOf.get(a.k[0] ?? '')! || a.l[0].localeCompare(b.l[0], 'en');
+      const second = p.dims.length < 2 ? () => 0 : natural(1) ? cmpDim(1) : (a: ResultRow, b: ResultRow) => (b.v[0] ?? 0) - (a.v[0] ?? 0) || a.l[1].localeCompare(b.l[1], 'en');
       rows.sort((a, b) => first(a, b) || second(a, b));
     }
 
@@ -825,7 +825,7 @@ export function runReport(rc: RunContext, input: any): ReportResult {
       }
       const list = [...seen.values()];
       if (natural(i)) list.sort((a, b) => cmpDim(i)(a.row, b.row));
-      else list.sort((a, b) => b.total - a.total || a.l.localeCompare(b.l, 'de'));
+      else list.sort((a, b) => b.total - a.total || a.l.localeCompare(b.l, 'en'));
       return list.map(({ k, l }) => ({ k, l }));
     });
 
@@ -871,9 +871,9 @@ export function fieldValues(rc: RunContext, sourceKey: string, fieldKey: string,
   prepareDb(rc.db);
   const src = findSource(rc.sources, sourceKey);
   const f = usableFields(rc.db, src).find((x) => x.key === fieldKey);
-  if (!f) throw new ReportError(`Unbekanntes Feld: ${fieldKey}`);
+  if (!f) throw new ReportError(`Unknown field: ${fieldKey}`);
   if (f.options) return Object.entries(f.options).map(([value, label]) => ({ value, label }));
-  if (f.type === 'boolean') return [{ value: '1', label: 'Ja' }, { value: '0', label: 'Nein' }];
+  if (f.type === 'boolean') return [{ value: '1', label: "Yes" }, { value: '0', label: "No" }];
   if (f.type !== 'string' && f.type !== 'enum' && f.type !== 'tags') return [];
   if (!rc.locations.length) return [];
   const loc = `${src.location} IN (${rc.locations.map(() => '?').join(', ')})`;
@@ -883,25 +883,25 @@ export function fieldValues(rc: RunContext, sourceKey: string, fieldKey: string,
   const sql = `${base} WHERE ${loc}${src.where ? ` AND (${src.where})` : ''}${scoped ? ` AND (${scoped.sql})` : ''} AND rpt_tick() = 1 AND v IS NOT NULL AND v != '' LIMIT ?`;
   const keys = guarded(rc.timeoutMs ?? 8000, () => rc.db.all(sql, ...rc.locations, ...(scoped?.params ?? []), limit), localDayStart(rc.tz, rc.now ?? new Date())).map((r) => String(r.v));
   const labels = f.lookup ? f.lookup(rc.db, keys) : new Map();
-  return keys.map((value) => ({ value, label: labels.get(value)?.label ?? value })).sort((a, b) => a.label.localeCompare(b.label, 'de'));
+  return keys.map((value) => ({ value, label: labels.get(value)?.label ?? value })).sort((a, b) => a.label.localeCompare(b.label, 'en'));
 }
 
 // --- output -------------------------------------------------------------------------------------
 
-const nf = (digits: number) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+const nf = (digits: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 
-/** de-DE display of a measure value. */
+/** English display of a measure value. */
 export function formatValue(v: number | null | undefined, format: Format): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '–';
   switch (format) {
     case 'money':
-      return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 }).format(v);
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR', maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 }).format(v);
     case 'percent':
       return `${nf(1).format(v)} %`;
     case 'days':
-      return `${nf(1).format(v)} Tage`;
+      return `${nf(1).format(v)} days`;
     case 'minutes':
-      return `${nf(1).format(v)} Min.`;
+      return `${nf(1).format(v)} min`;
     default:
       return nf(Number.isInteger(v) ? 0 : 2).format(v);
   }
@@ -920,11 +920,11 @@ const csvCell = (raw: string) => {
   const v = csvSafe(raw);
   return /[";\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
 };
-const csvNum = (v: number | null) => (v === null || v === undefined ? '' : String(Math.round(v * 100) / 100).replace('.', ','));
+const csvNum = (v: number | null) => (v === null || v === undefined ? '' : String(Math.round(v * 100) / 100));
 
-/** CSV for Excel (semicolon, decimal comma, BOM). */
+/** CSV for spreadsheet compatibility (semicolon delimiter, BOM). */
 export function toCsv(r: ReportResult): string {
-  const head = [...r.dims.map((d) => d.label), ...r.measures.map((m) => m.label), ...(r.previous ? r.measures.map((m) => `${m.label} (Vorperiode)`) : [])];
+  const head = [...r.dims.map((d) => d.label), ...r.measures.map((m) => m.label), ...(r.previous ? r.measures.map((m) => `${m.label} (Previous period)`) : [])];
   const lines = [head.map(csvCell).join(';')];
   const rows = r.dims.length ? r.rows : [{ k: [], l: [], v: r.totals.v, p: r.totals.p }];
   for (const row of rows) lines.push([...row.l.map(csvCell), ...row.v.map(csvNum), ...(r.previous ? (row.p ?? []).map(csvNum) : [])].join(';'));

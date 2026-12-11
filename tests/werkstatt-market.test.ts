@@ -117,7 +117,7 @@ describe('Marktplatz: curation, install with consent, updates, reviews, uninstal
     // publishing without a review is refused
     const none = await admin('POST', `/api/marktplatz/${id}/publish`, { approve: true });
     expect(none.status).toBe(409);
-    expect(none.data.error).toContain('Sicherheitsprüfung');
+    expect(none.data.error).toContain('security check');
     // a failing review blocks publishing
     review = () => ({ verdict: 'fail', summary: 'Sendet Daten nach außen.', checks: [{ id: 'no-exfiltration', ok: false, note: 'Verdächtig.' }] });
     const f = await admin('POST', `/api/marktplatz/${id}/security-review`, {});
@@ -156,9 +156,9 @@ describe('Marktplatz: curation, install with consent, updates, reviews, uninstal
     expect(list.plugins.map((p: any) => p.id)).toContain(id);
     expect(list.categories.find((c: any) => c.key === 'ki').count).toBe(1);
     const p = list.plugins.find((x: any) => x.id === id);
-    expect(p).toMatchObject({ name: 'Kontakt-Notizen-Zusammenfassung', category_label: 'KI & Zusammenfassungen', installed: false, installs: 1, rating: null });
+    expect(p).toMatchObject({ name: 'Contact notes summary', category_label: 'AI & summaries', installed: false, installs: 1, rating: null });
     expect(p.owner).toBeUndefined(); // like the wish list: names only for the agency
-    expect((await other('GET', '/api/marktplatz?q=zusammen')).data.plugins).toHaveLength(1);
+    expect((await other('GET', '/api/marktplatz?q=summary')).data.plugins).toHaveLength(1);
     expect((await other('GET', '/api/marktplatz?q=zzzz')).data.plugins).toHaveLength(0);
     expect((await other('GET', '/api/marktplatz?category=vertrieb')).data.plugins).toHaveLength(0);
     expect((await admin('GET', '/api/marktplatz')).data.plugins[0].owner).toBeDefined();
@@ -196,7 +196,7 @@ describe('Marktplatz: curation, install with consent, updates, reviews, uninstal
     const detail = (await other('GET', `/api/marktplatz/${id}`)).data;
     expect(detail).toMatchObject({ rating: 3.5, reviews: 2, my_review: { rating: 4 } });
     const list = (await other('GET', `/api/marktplatz/${id}/reviews`)).data;
-    expect(list.map((r: any) => r.author).sort()).toEqual(['', 'Du']);
+    expect(list.map((r: any) => r.author).sort()).toEqual(['', 'You']);
     expect((await admin('GET', `/api/marktplatz/${id}/reviews`)).data.every((r: any) => r.author.includes('('))).toBe(true);
   });
 
@@ -290,25 +290,27 @@ describe('server logic: scheduled jobs and the workflow action „Plugin-Aktion�
     expect((await member('GET', '/api/tasks')).data.filter((x: any) => x.contact_id === c.id)).toHaveLength(1);
     // the audit log shows who acted for whom
     const audit = JSON.stringify((await admin('GET', '/api/audit?limit=80')).data);
-    expect(audit).toContain('Plugin Geburtstags-Erinnerungen (im Auftrag von');
+    expect(audit).toContain('Plugin Birthday reminders (on behalf of');
     // the policy can switch server logic off
     await admin('PUT', '/api/werkstatt/policy', { server_logic: 'off' });
     t.app.db.run('UPDATE plugin_job_state SET next_run_at = ? WHERE plugin_id = ?', new Date(Date.now() - 1000).toISOString(), id);
     await tick(new Date());
-    expect(t.app.db.get<any>('SELECT status, detail FROM plugin_runs WHERE plugin_id = ? ORDER BY created_at DESC', id)).toMatchObject({ status: 'error', detail: expect.stringContaining('ausgeschaltet') });
+    expect(t.app.db.get<any>('SELECT status, detail FROM plugin_runs WHERE plugin_id = ? ORDER BY created_at DESC', id)).toMatchObject({ status: 'error', detail: expect.stringContaining('turned off') });
     await admin('PUT', '/api/werkstatt/policy', { server_logic: 'script' });
   });
 
   it('a declarative plugin runs as a step in an automation and creates a task for the contact', async () => {
     const id = (await install(member, 'followup-aufgabe')).data.id;
     const wf = (await member('POST', '/api/workflows', { name: 'Mit Plugin', trigger: { type: 'contact.tag_added', config: { tag: 'plugin-test' } }, steps: [{ type: 'plugin_action', plugin: id, action: 'followup', input: { title: 'Nachfassen' } }] })).data;
+    expect(wf.steps[0].plugin).toBe(id);
+    expect((await member('GET', `/api/plugins/${id}`)).status).toBe(200);
     expect((await member('GET', '/api/workflows/meta')).data.steps).toContain('plugin_action');
     await member('PATCH', `/api/workflows/${wf.id}`, { status: 'active' });
     // private plugins never run inside automations
     const c = (await member('POST', '/api/contacts', { first_name: 'Paula', email: 'paula@kunde.example', tags: ['plugin-test'] })).data;
     await t.app.events.flush();
     let runs = (await member('GET', `/api/workflows/${wf.id}/runs`)).data.runs;
-    expect(JSON.stringify(runs[0].log)).toContain('nicht für alle aktiv');
+    expect(JSON.stringify(runs[0].log)).toContain('not active for everyone');
     expect((await member('GET', '/api/tasks')).data.filter((x: any) => x.contact_id === c.id)).toHaveLength(0);
     // shared with the sub-account it works
     await member('POST', `/api/plugins/${id}/scope`, { scope: 'location' });
@@ -318,7 +320,7 @@ describe('server logic: scheduled jobs and the workflow action „Plugin-Aktion�
     expect(tasks, JSON.stringify((await member('GET', `/api/workflows/${wf.id}/runs`)).data.runs)).toHaveLength(1);
     expect(tasks[0].title).toBe('Nachfassen – Quirin');
     runs = (await member('GET', `/api/workflows/${wf.id}/runs`)).data.runs;
-    expect(JSON.stringify(runs)).toContain('ausgeführt');
+    expect(JSON.stringify(runs)).toContain('completed');
     // the editor lists the actions
     expect((await member('GET', '/api/plugins/actions')).data).toEqual(expect.arrayContaining([expect.objectContaining({ plugin: id, action: 'followup', fields: [expect.objectContaining({ key: 'title' })] })]));
   });
@@ -331,14 +333,14 @@ describe('export and import as a JSON bundle', () => {
     expect(ex.status).toBe(200);
     expect(ex.headers.get('content-disposition')).toContain('.gohigh-plugin.json');
     const bundle = JSON.parse(ex.text);
-    expect(bundle).toMatchObject({ format: 'gohigh-plugin', bundle_version: 1, plugin: { name: 'Deal-Ampel' } });
+    expect(bundle).toMatchObject({ format: 'gohigh-plugin', bundle_version: 1, plugin: { name: 'Deal status overview' } });
     expect(JSON.stringify(bundle)).not.toMatch(/session|password|token/i);
     const pre = await other('POST', '/api/plugins/import/preview', { bundle });
-    expect(pre.data).toMatchObject({ name: 'Deal-Ampel', intact: true, consent_required: ['opportunities:read'] });
+    expect(pre.data).toMatchObject({ name: 'Deal status overview', intact: true, consent_required: ['opportunities:read'] });
     expect((await other('POST', '/api/plugins/import', { bundle })).status).toBe(400);
     const r = await other('POST', '/api/plugins/import', { bundle, consent: ['opportunities:read'], accept_unverified: true });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
-    expect(r.data, JSON.stringify(r.data)).toMatchObject({ name: 'Deal-Ampel', scope: 'private', origin: 'import', intact: true, active_here: true });
+    expect(r.data, JSON.stringify(r.data)).toMatchObject({ name: 'Deal status overview', scope: 'private', origin: 'import', intact: true, active_here: true });
     expect(r.data.slug).not.toBe('deal-ampel'); // slugs stay unique
     expect((await member('GET', '/api/plugins/active')).data.map((p: any) => p.id)).not.toContain(r.data.id);
     // a tampered bundle is checked like any other code

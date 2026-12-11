@@ -64,11 +64,11 @@ export class GeminiLiveEngine implements RealtimeEngine {
       return this.fail((e as Error).message);
     }
     const Ctx: typeof AudioContext | undefined = (window as any).AudioContext ?? (window as any).webkitAudioContext;
-    if (!Ctx || !navigator.mediaDevices?.getUserMedia || typeof WebSocket === 'undefined') return this.fail('Dieser Browser kann keine Echtzeit-Stimme.');
+    if (!Ctx || !navigator.mediaDevices?.getUserMedia || typeof WebSocket === 'undefined') return this.fail('This browser does not support real-time voice.');
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
     } catch {
-      return this.fail('Der Browser darf das Mikrofon nicht benutzen.');
+      return this.fail('The browser cannot access the microphone.');
     }
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = new WebSocket(`${proto}//${location.host}${session.path}`);
@@ -76,7 +76,7 @@ export class GeminiLiveEngine implements RealtimeEngine {
     this.ws = ws;
     ws.onmessage = (ev) => (typeof ev.data === 'string' ? this.onJson(ev.data) : this.play(new Uint8Array(ev.data as ArrayBuffer)));
     ws.onclose = () => {
-      if (this.alive && !this.ending) this.fail('Die Echtzeit-Verbindung ist abgebrochen.');
+      if (this.alive && !this.ending) this.fail('The real-time connection was interrupted.');
       else this.cleanup();
     };
     ws.onerror = () => undefined;
@@ -126,7 +126,7 @@ export class GeminiLiveEngine implements RealtimeEngine {
       void this.h
         .onTool(String(m.request ?? ''))
         .then((r) => this.ws?.send(JSON.stringify({ type: 'tool_result', id: m.id, result: r.result, confirm: r.confirm })))
-        .catch((e) => this.ws?.send(JSON.stringify({ type: 'tool_result', id: m.id, result: `Fehler: ${(e as Error).message}`, confirm: false })));
+        .catch((e) => this.ws?.send(JSON.stringify({ type: 'tool_result', id: m.id, result: `Error: ${(e as Error).message}`, confirm: false })));
     } else if (m.type === 'end') {
       this.ending = true;
       // let the goodbye finish playing

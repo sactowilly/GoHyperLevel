@@ -2,7 +2,7 @@
 
 Back to the [README](../README.md).
 
-Custom values are **global placeholders of a sub-account** – the phone hotline, opening hours, the booking link, this month's discount code. Store the value once under *Einstellungen → Custom Values* and write `{{custom_values.telefon_hotline}}` wherever merge fields work; change the value and every e-mail, SMS, workflow step, document and page that uses it changes with it. Agencies ship them in snapshots as **placeholders** and fill them per client.
+Custom values are **global placeholders of a sub-account** – the phone hotline, opening hours, the booking link, this month's discount code. Store the value once under *Settings → Custom Values* and write `{{custom_values.telefon_hotline}}` wherever merge fields work; change the value and every e-mail, SMS, workflow step, document and page that uses it changes with it. Agencies ship them in snapshots as **placeholders** and fill them per client.
 
 - [Using them](#using-them)
 - [Where they work](#where-they-work)
@@ -13,12 +13,12 @@ Custom values are **global placeholders of a sub-account** – the phone hotline
 
 ## Using them
 
-*Einstellungen → Custom Values*:
+*Settings → Custom Values*:
 
-- **+ Neuer Wert:** a name („Telefon Hotline“), the **key** derived from it (`telefon_hotline` – lower case letters, digits and underscore, starting with a letter; up to 60 characters), the value (up to 5,000 characters), an optional **folder** („Kontakt“, „Aktionen“) and a **hint** that travels with snapshots. Up to 500 values per sub-account.
-- The list groups by folder, has a search and a copy button for each placeholder. Edits and deletes go into the undo journal (*Verlauf*, Ctrl/⌘ + Z).
-- **Ausprobieren** shows a text with placeholders the way this sub-account would send it.
-- A fallback works like with every merge field: `{{custom_values.rabatt|kein Code}}`. An unknown key or empty value leaves nothing (and no stray space before a comma).
+- **+ New value:** a name ("Phone hotline"), the **key** derived from it (`telefon_hotline` – lower case letters, digits and underscore, starting with a letter; up to 60 characters), the value (up to 5,000 characters), an optional **folder** ("Contacts", "Actions") and a **hint** that travels with snapshots. Up to 500 values per sub-account.
+- The list groups by folder, has a search and a copy button for each placeholder. Edits and deletes go into the undo journal (*History*, Ctrl/⌘ + Z).
+- **Preview** shows text with placeholders as this sub-account would send it.
+- A fallback works like with every merge field: `{{custom_values.rabatt|no code}}`. An unknown key or empty value leaves nothing (and no stray space before a comma).
 
 ## Where they work
 
@@ -30,11 +30,12 @@ Not covered: CMS detail templates (their `{{field}}` placeholders belong to the 
 
 ## Snapshots: placeholders per client
 
-A snapshot (*Agentur → Snapshots*, and *In anderen Kunden kopieren* for one website) carries the custom values as **placeholders**: key, name, folder and hint, **without the value** – unless a value is marked *Wert im Snapshot mitgeben* (for texts that are the same for every client). Copying one website takes only the values its pages use. After a client was created from the snapshot, *Custom Values* shows „N Werte aus einem Snapshot warten auf deinen Inhalt“ and marks them *Wert fehlt* until they are filled. Existing values of the target sub-account are never overwritten.
+A snapshot (*Agency → Snapshots*, and *Copy to other clients* for one website) carries the custom values as **placeholders**: key, name, folder and hint, **without the value** – unless a value is marked *Include value in snapshot* (for texts that are the same for every client). Copying one website takes only the values its pages use. After a client was created from the snapshot, *Custom Values* shows “N values from a snapshot are waiting for your content” and marks them *Value missing* until they are filled. Existing values of the target sub-account are never overwritten.
 
-## Form target „Custom Value setzen“
+<a id="form-target-custom-value-setzen"></a>
+## Form target: Set a custom value
 
-A form field can overwrite a value when the form is sent – for example an internal form the team uses to set the promo code of the week. Choose the form, the field and the custom value under *Custom Values → Formular-Ziel*. Only text-like fields qualify (no files, signatures or payments); the value is cut to 5,000 characters. The input comes from whoever fills in the form – use it only for forms you control. Pages escape the value, HTML e-mails escape merge fields.
+A form field can overwrite a value when the form is sent – for example an internal form the team uses to set the promo code of the week. Choose the form, the field and the custom value under *Custom Values → Form target*. Only text-like fields qualify (no files, signatures or payments); the value is cut to 5,000 characters. The input comes from whoever fills in the form – use it only for forms you control. Pages escape the value, HTML e-mails escape merge fields.
 
 ## API and MCP
 
@@ -44,7 +45,7 @@ Area `settings` (the list is readable for everyone in the sub-account; changes n
 | --- | --- |
 | `GET /api/custom-values` | `{values: [{id, key, name, value, folder, description, in_snapshot, needs_value, placeholder}], folders, pending, limit}` |
 | `POST /api/custom-values` | `{name, key?, value, folder?, description?, in_snapshot?}` – `409` when the key exists |
-| `PATCH /api/custom-values/:id`, `DELETE /api/custom-values/:id` | Change (a new value clears *Wert fehlt*), delete |
+| `PATCH /api/custom-values/:id`, `DELETE /api/custom-values/:id` | Change (a new value clears *Value missing*), delete |
 | `PUT /api/custom-values/by-key/:key` | Upsert by key `{value, name?, folder?}` – for scripts and Zapier |
 | `POST /api/custom-values/preview` | `{text}` → `{text, keys}` rendered for this sub-account |
 | `GET /api/custom-values/form-targets`, `POST …/form-targets`, `DELETE …/form-targets/:id` | Form targets `{form_id, field_id, value_key}` |

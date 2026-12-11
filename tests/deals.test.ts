@@ -37,7 +37,7 @@ describe('expected close date and currency', () => {
     expect((await t.api.post('/api/opportunities', { pipeline_id: pipe.id, contact_id: contactId, expected_close_date: '2026-02-31' })).status).toBe(400);
     const wrong = await t.api.post('/api/opportunities', { pipeline_id: pipe.id, contact_id: contactId, currency: 'EURO' });
     expect(wrong.status).toBe(400);
-    expect(wrong.data.error).toMatch(/Währung/);
+    expect(wrong.data.error).toMatch(/Currency/i);
   });
 
   it('can be changed and cleared again', async () => {
@@ -55,7 +55,7 @@ describe('loss reason', () => {
     const o = await deal();
     const refused = await t.api.patch(`/api/opportunities/${o.id}`, { status: 'lost' });
     expect(refused.status).toBe(400);
-    expect(refused.data.error).toMatch(/Verlustgrund/);
+    expect(refused.data.error).toMatch(/Reason lost/i);
     expect((await t.api.patch(`/api/opportunities/${o.id}`, { status: 'lost', lost_reason: '   ' })).status).toBe(400);
     expect((await t.api.get(`/api/opportunities?pipeline_id=${pipe.id}`)).data.find((x: any) => x.id === o.id).status).toBe('open');
 
@@ -100,7 +100,7 @@ describe('reasons per pipeline', () => {
   it('offers the default list until the pipeline brings its own', async () => {
     const list = (await t.api.get('/api/pipelines')).data.find((p: any) => p.id === pipe.id);
     expect(list.lost_reasons).toBeNull();
-    expect(list.lost_reason_options).toContain('Preis zu hoch');
+    expect(list.lost_reason_options).toContain('Price too high');
     expect(list.lost_reason_options.length).toBeGreaterThanOrEqual(5);
   });
 
@@ -113,7 +113,7 @@ describe('reasons per pipeline', () => {
     expect((await t.api.patch(`/api/pipelines/${pipe.id}`, { lost_reasons: Array.from({ length: 21 }, (_, i) => `Grund ${i}`) })).status).toBe(400);
     const reset = await t.api.patch(`/api/pipelines/${pipe.id}`, { lost_reasons: [] });
     expect(reset.data.lost_reasons).toBeNull();
-    expect(reset.data.lost_reason_options).toContain('Kein Budget');
+    expect(reset.data.lost_reason_options).toContain('No budget');
   });
 
   it('can be set when the pipeline is created', async () => {
@@ -205,7 +205,7 @@ describe('workflows, MCP and the other entry points', () => {
     expect(created.json).toMatchObject({ currency: 'CHF', expected_close_date: '2027-02-02' });
     const refused = await rpc('ghl_update_opportunity', { opportunity_id: created.json.id, status: 'lost' });
     expect(refused.error).toBe(true);
-    expect(refused.text).toMatch(/Verlustgrund/);
+    expect(refused.text).toMatch(/Reason lost/i);
     const lost = await rpc('ghl_update_opportunity', { opportunity_id: created.json.id, status: 'lost', lost_reason: 'Per MCP verloren' });
     expect(lost.error, lost.text).toBe(false);
     const list = await rpc('ghl_list_opportunities', { status: 'lost' });
@@ -224,6 +224,6 @@ describe('workflows, MCP and the other entry points', () => {
     const o2 = await deal();
     const old = await m(`/api/mobile/deals/${o2.id}/status`, { status: 'lost' });
     expect(old.status).toBe(200);
-    expect(old.data.lost_reason).toBe('Per App');
+    expect(old.data.lost_reason).toBe('From mobile app');
   });
 });

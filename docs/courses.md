@@ -1,6 +1,6 @@
 # Courses in depth (video, discussion, paths, cohorts)
 
-**Kurse** (Mitgliederbereich) already had modules, lessons, drip and a passwordless member portal. This page covers what was added on top, in the style of Kajabi and Teachable: your **own hosted video**, **discussion and reviews**, **learning paths**, **cohorts**, **analytics** and an **installable member app**. Everything is per sub-account, German UI.
+**Courses** (membership area) already had modules, lessons, drip scheduling and a passwordless member portal. This page covers what was added on top, in the style of Kajabi and Teachable: your **own hosted video**, **discussion and reviews**, **learning paths**, **cohorts**, **analytics** and an **installable member app**. Everything is per sub-account, with an English interface.
 
 - [Hosted video](#hosted-video)
 - [The player](#the-player)
@@ -18,7 +18,7 @@
 
 ## Hosted video
 
-**Kurse → Video-Bibliothek** (also *Video wählen oder hochladen* inside a lesson). Upload MP4, MOV, WebM, MKV or Ogg.
+**Courses → Video library** (also *Choose or upload video* inside a lesson). Upload MP4, MOV, WebM, MKV or Ogg.
 
 | What | How it works |
 | --- | --- |
@@ -28,10 +28,10 @@
 | Delivery | Through **signed, expiring links** that are issued per member when the lesson page is rendered (`PGHL_COURSE_URL_TTL_MIN`, default 360 minutes). A link only works with the member's own session, from the member area (same origin; a request from another site is refused), and only while the member is enrolled in a course that uses the video. A copied link is useless; embedding on other sites does not work. |
 | Streaming | The MP4 is served with **HTTP range requests** (seeking, resuming). Without ffmpeg that is all. |
 | ffmpeg (optional) | **Feature-detected** at run time (`PGHL_FFMPEG`, `PGHL_FFPROBE` for other paths, `PGHL_COURSE_NO_FFMPEG=1` to ignore it). With it: duration and size from the file, a **poster frame** at upload, *faststart* (the MP4 starts playing before it is fully loaded), poster at any second from the preview, **HLS transcoding** (360p/720p/1080p, only the sizes the source has) and **AI captions** (it cuts the audio). The upload screen says plainly when ffmpeg is missing. |
-| HLS | *In HLS umwandeln* (or automatically after every upload with `PGHL_COURSE_HLS=1`). Safari and iOS play the signed HLS master playlist natively with adaptive quality; other browsers play the MP4. Playlists are re-signed per request, so segments carry the same expiring token. |
+| HLS | *Convert to HLS* (or automatically after every upload with `PGHL_COURSE_HLS=1`). Safari and iOS play the signed HLS master playlist natively with adaptive quality; other browsers play the MP4. Playlists are re-signed per request, so segments carry the same expiring token. |
 | Poster | From the video at a chosen second (needs ffmpeg) or your own JPEG/PNG/WebP (up to 2 MB). |
-| Captions | **WebVTT or SRT upload** per language (markup other than bold/italic/underline is stripped, up to 1 MB), shown as a CC menu in the player. **AI captions** (*Untertitel per KI erzeugen*) use the speech-to-text provider from *Einstellungen → KI-Anbieter* (capability *Spracherkennung*, the same engine as the voice features) and ffmpeg; they run in the background, are stored like an uploaded file (so you can download and correct them in any editor and upload again) and cost whatever your speech provider charges. |
-| Lesson | In the lesson editor: *Gehostetes Video* (takes precedence over the *Video-Link*), *Kapitel* and *Lektion gilt als erledigt ab … % gesehen*. |
+| Captions | **WebVTT or SRT upload** per language (markup other than bold/italic/underline is stripped, up to 1 MB), shown as a CC menu in the player. **AI captions** (*Generate captions with AI*) use the speech-to-text provider from *Settings → AI providers* (capability *Transcription*, the same engine as the voice features) and ffmpeg; they run in the background, are stored like an uploaded file (so you can download and correct them in any editor and upload again) and cost whatever your speech provider charges. |
+| Lesson | In the lesson editor: *Hosted video* (takes precedence over the *Video URL*), *Chapters* and *Lesson is complete after … % watched*. |
 
 Deleting a video removes the file, poster, renditions and captions and unlinks it from lessons (they fall back to the *Video-Link*).
 
@@ -39,45 +39,45 @@ Deleting a video removes the file, poster, renditions and captions and unlinks i
 
 Native `<video>` controls plus what members expect from a course platform:
 
-- **Resume** – the position is saved every ten seconds, on pause and when the page is left. The next visit shows *Weiter bei 12:40* with *Von vorn*. Per student and lesson.
+- **Resume** – the position is saved every ten seconds, on pause and when the page is left. The next visit shows *Continue at 12:40* with *Start over*. Per student and lesson.
 - **Playback speed** 0.5× – 2×, remembered in the browser and per student.
-- **Chapters** – a list under the video ("0:00 Einleitung"), the current one is highlighted, a click jumps there. Write them one per line, `0:00 Titel`, `1:02:30 Titel`; up to 60.
-- **Captions** – the browser's own CC menu, German first if present.
-- **Completion at X % watched** – counts only time actually played (seeking forward does not count; the server limits the growth of the watched time to what the elapsed time and speed allow). When the share is reached the lesson is marked done, exactly as if the member had clicked *Abschließen*. Quiz lessons and gates still apply.
+- **Chapters** – a list under the video ("0:00 Introduction"), the current one is highlighted, a click jumps there. Write them one per line, `0:00 Title`, `1:02:30 Title`; up to 60.
+- **Captions** – the browser's own CC menu, English first if present.
+- **Completion at X % watched** – counts only time actually played (seeking forward does not count; the server limits the growth of the watched time to what the elapsed time and speed allow). When the threshold is reached the lesson is marked done, exactly as if the member had clicked *Mark complete*. Quiz lessons and gates still apply.
 - Accessible: 44 px targets, visible focus, labels, captions.
 
 The player is a small same-origin script (`/portal-course.js`, no third-party code). The member pages stay script-free except where a page carries the player or the app helper; there the content security policy allows scripts from the page's own origin only.
 
 ## Discussion and reviews
 
-**Under every lesson**, *Fragen & Diskussion*: members write comments and replies (threaded, at most three levels – deeper replies sit next to their parent), the course team answers with the badge **Kursleitung**, members can delete their own comments. Rate-limited, text only (no HTML), 2–2000 characters.
+**Under every lesson**, *Questions & discussion*: members write comments and replies (threaded, at most three levels – deeper replies sit next to their parent), the course team answers with the badge **Course team**, members can delete their own comments. Rate-limited, text only (no HTML), 2–2000 characters.
 
-- **Team:** *Kurse → (Kurs) → Diskussion*: filters *Unbeantwortete Fragen* / *Alle* / *Ausgeblendet*, by lesson and text; reply, edit your own replies, hide or delete (with the replies below).
-- **Notifications:** the team gets an in-app/push notification (topic *Kurse*, adjustable per person) and an e-mail to the sub-account's notification address – at most one mail per course per ten minutes. A member whose comment is answered gets a transactional e-mail.
-- **Reviews:** a course page shows the average and the published reviews; members rate 1–5 stars with an optional title and text once they reached *Bewerten ab … % Fortschritt* (default 30 %). Moderation is on by default (*Bewertungen erst nach meiner Freigabe anzeigen*): *Kurse → (Kurs) → Bewertungen* lets you publish, reject, answer publicly or delete. One review per member and course; editing it sends it back to moderation if that is on.
-- Both can be switched off per course (*Einstellungen & Zugang → Diskussion, Bewertungen, Cohorts*).
+- **Team:** *Courses → (course) → Discussion*: filters *Unanswered questions* / *All* / *Hidden*, by lesson and text; reply, edit your own replies, hide or delete (with the replies below).
+- **Notifications:** the team gets an in-app/push notification (topic *Courses*, adjustable per person) and an e-mail to the sub-account's notification address – at most one mail per course per ten minutes. A member whose comment is answered gets a transactional e-mail.
+- **Reviews:** a course page shows the average and the published reviews; members rate 1–5 stars with an optional title and text once they reach *Allow reviews after … % progress* (default 30 %). Moderation is on by default (*Show reviews only after I approve them*): *Courses → (course) → Reviews* lets you publish, reject, answer publicly or delete. One review per member and course; editing it sends it back to moderation if that is on.
+- Both can be switched off per course (*Settings & access → Discussion, reviews, cohorts*).
 
 ## Learning paths
 
-**Kurse → Lernpfade**: a **bundle of courses in an order** ("Grundlagen → Aufbau → Praxis").
+**Courses → Learning paths**: a **bundle of courses in an order** ("Fundamentals → Advanced → Practice").
 
-- **Access** by tag (default `pfad:<name>`, you can add others), by buying a product, from the *Teilnehmer* list or the API. Granting a path enrols the person in all its courses (access source *Lernpfad*); removing the path removes only the access that came from it. A course the person got separately (purchase, tag) is never touched or locked.
-- **Unlock rule:** *Der Reihe nach* – the next course opens when the one before reached *N %* (default 100 = completed). Locked courses show what is missing ("Schließe zuerst den Kurs „B“ ab (40 % von 100 %)"). Free order is possible too.
-- **Member dashboard:** a *Lernpfade* section with progress per path and the state of each step. Finishing the last course fires `course.path_completed`.
+- **Access** by tag (default `path:<name>`, you can add others), by buying a product, from the *Participants* list or the API. Granting a path enrols the person in all its courses (access source *Learning path*); removing the path removes only the access that came from it. A course the person got separately (purchase, tag) is never touched or locked.
+- **Unlock rule:** *In order* – the next course opens when the previous one reaches *N %* (default 100 = completed). Locked courses show what is missing ("Complete course ‘B’ first (40% of 100%)"). Free order is possible too.
+- **Member dashboard:** a *Learning paths* section with progress per path and the state of each step. Finishing the last course fires `course.path_completed`.
 - Drafts are invisible to members; deleting a path keeps courses and access.
 
 ## Cohorts
 
-**(Kurs) → Cohorts**: a group with a **start date** (and optional end and seat limit).
+**(Course) → Cohorts**: a group with a **start date** (and optional end and seat limit).
 
-- **Cohort drip:** module and lesson drip ("nach N Tagen") counts from the cohort's start (midnight in the sub-account's time zone) instead of the day of enrolment. A cohort that has not started keeps even the first lesson closed and says when it opens; a cohort that started ten days ago opens week 1 right away.
-- **Assignment:** by hand (*Teilnehmer* of the cohort, which also grants course access), or **automatically** (*Neue Teilnehmer automatisch dem nächsten offenen Cohort zuweisen*): the running or next upcoming cohort with free seats.
-- **Community link:** choose a community group (and channel); the course page shows *Dein Cohort: …*, the start date and a button *Zum Cohort-Chat*.
+- **Cohort drip:** module and lesson drip ("after N days") counts from the cohort's start (midnight in the sub-account's time zone) instead of the day of enrolment. A cohort that has not started keeps even the first lesson closed and says when it opens; a cohort that started ten days ago opens week 1 right away.
+- **Assignment:** by hand (*Participants* of the cohort, which also grants course access), or **automatically** (*Automatically assign new participants to the next open cohort*): the running or next upcoming cohort with free seats.
+- **Community link:** choose a community group (and channel); the course page shows *Your cohort: …*, the start date and a button *Open cohort chat*.
 - Everyone without a cohort keeps the normal drip.
 
 ## Analytics
 
-**(Kurs) → Auswertung**, optionally for one cohort, as CSV too (`…/analytics.csv`, spreadsheet-formula safe):
+**(Course) → Analytics**, optionally for one cohort, as CSV too (`…/analytics.csv`, spreadsheet-formula safe):
 
 - Participants, started, completed, completion rate, average progress, **watch time** (total and per person), reviews, comments.
 - **Per lesson:** opened, completed, **drop-off** (share of those who opened the lesson before that did not open this one), average share of the video watched, watch minutes and a small **retention curve** (how far into the video people get). The biggest drop-off is called out.
@@ -88,21 +88,21 @@ Playback figures come from members' players; they are sums for the course, not a
 
 ## Member app
 
-The member area is installable like the community app (same approach: web manifest `start_url` = member home, icons from the white-label settings). Installed, it opens on the member home with the courses and the community; the manifest adds the shortcut *Meine Kurse* when published courses exist. No extra login, no extra keys.
+The member area is installable like the community app (same approach: web manifest `start_url` = member home, icons from the white-label settings). Installed, it opens on the member home with the courses and the community; the manifest adds the shortcut *My courses* when published courses exist. No extra login, no extra keys.
 
 ## Create a course with AI
 
-*Kurse → ✨ Mit KI erstellen*: enter the topic (under *Weitere Felder*: audience, number of modules 2–8 and lessons per module 1–6). The KI-Assistent writes an outline with lesson texts in Markdown (purpose `course_ai`, same key, budget and log); you see modules and lessons, can change the title and click **Kurs anlegen** – the course is created as a **draft** with **unpublished** lessons through the normal course routes, ready to edit, add videos and publish. API `POST /api/course-ai/outline` `{topic, audience?, modules?, lessons_per_module?}` (saves nothing), `POST /api/course-ai/create` `{outline}`; MCP `ghl_course_ai_outline`, `ghl_course_ai_create`. Module `server/modules/course-ai.ts`.
+*Courses → ✨ Create with AI*: enter the topic (under *More fields*: audience, number of modules 2–8 and lessons per module 1–6). The AI assistant writes an outline with lesson texts in Markdown (purpose `course_ai`, same key, budget and log); you see modules and lessons, can change the title and click **Create course** – the course is created as a **draft** with **unpublished** lessons through the normal course routes, ready to edit, add videos and publish. API `POST /api/course-ai/outline` `{topic, audience?, modules?, lessons_per_module?}` (saves nothing), `POST /api/course-ai/create` `{outline}`; MCP `ghl_course_ai_outline`, `ghl_course_ai_create`. Module `server/modules/course-ai.ts`.
 
 ## Appointments in the portal
 
-The customer portal has a **Meine Termine** link and, on its start page, the next appointment. `/portal/<id>/appointments` lists the member's upcoming appointments with **Verschieben oder absagen** (the existing manage page of the booking), the last ten past ones, and the sub-account's booking pages (active calendars) to book a new one. Members only ever see their own appointments. Module `server/modules/portal-appointments.ts` (portal hooks `portalHeader`, `portalDashboard`, `portalNextPrefixes`).
+The customer portal has a **My appointments** link and, on its start page, the next appointment. `/portal/<id>/appointments` lists the member's upcoming appointments with **Reschedule or cancel** (the existing manage page of the booking), the last ten past ones, and the sub-account's booking pages (active calendars) to book a new one. Members only ever see their own appointments. Module `server/modules/portal-appointments.ts` (portal hooks `portalHeader`, `portalDashboard`, `portalNextPrefixes`).
 
-**Meine Dateien:** documents the team shares on a contact (*Im Portal freigeben*) show under `/portal/<id>/documents`; optionally customers upload files back (*Mitgliederbereich → Dateien im Portal*). See [sales.md](sales.md#files-in-the-customer-portal). Module `server/modules/portal-files.ts`.
+**My files:** documents the team shares on a contact (*Share in portal*) show under `/portal/<id>/documents`; optionally customers upload files back (*Member area → Files in portal*). See [sales.md](sales.md#files-in-the-customer-portal). Module `server/modules/portal-files.ts`.
 
 ## Automations
 
-New workflow triggers (all with filters in the editor): **Kommentar in einer Lektion** (`course.comment_posted`, members only), **Kurs bewertet** (`course.review_posted`, with a minimum-stars filter), **Lernpfad freigeschaltet** (`course.path_enrolled`), **Lernpfad abgeschlossen** (`course.path_completed`) and **Cohort beigetreten** (`course.cohort_joined`). The existing course triggers and the action *Kurszugang geben* are unchanged.
+New workflow triggers (all with filters in the editor): **Comment on a lesson** (`course.comment_posted`, members only), **Course reviewed** (`course.review_posted`, with a minimum-stars filter), **Learning path unlocked** (`course.path_enrolled`), **Learning path completed** (`course.path_completed`) and **Joined cohort** (`course.cohort_joined`). The existing course triggers and the action *Grant course access* are unchanged.
 
 ## Settings and environment
 
@@ -116,11 +116,11 @@ New workflow triggers (all with filters in the editor): **Kommentar in einer Lek
 
 ffmpeg is **optional**. The Docker image of the server install can add it (`apt-get install ffmpeg`); the app notices on its own and the library says what is available. Disk: plan for the video size plus about 1.5× for HLS renditions.
 
-Per course (*Einstellungen & Zugang*): discussion on/off, reviews on/off, moderation on/off, minimum progress to review, cohort assignment *aus / automatisch*.
+Per course (*Settings & access*): discussion on/off, reviews on/off, moderation on/off, minimum progress to review, cohort assignment *off / automatic*.
 
 ## API
 
-Team routes need the area *Kurse* (agency admins, members with the right, API keys).
+Team routes need the *Courses* area (agency admins, members with the right, API keys).
 
 | Area | Routes |
 | --- | --- |
@@ -137,8 +137,8 @@ Member routes (portal, session cookie): `/portal/:p/media/:video/…` (signed), 
 ## Data protection
 
 - Videos are only reachable through the expiring, session-bound links described above; they are not indexed and not embeddable elsewhere.
-- **Playback position and watched time** are stored per enrolment (needed for resume and completion). They are part of the *Auskunft* export of a contact and are deleted with the contact (*Löschen nach DSGVO*) or the enrolment.
-- **Comments and reviews** carry the member's first name and the initial of the last name (shown to other members, e.g. *Anna M.*). Erasing a contact deletes their reviews and comments; a comment that others replied to stays as the neutral stub *[Kommentar gelöscht]* so the thread still reads, with no name and no link to the person.
+- **Playback position and watched time** are stored per enrolment (needed for resume and completion). They are part of the contact's *Data export* and are deleted with the contact (*Delete under GDPR*) or the enrolment.
+- **Comments and reviews** carry the member's first name and the initial of the last name (shown to other members, e.g. *Anna M.*). Erasing a contact deletes their reviews and comments; a comment that others replied to stays as the neutral stub *[Comment deleted]* so the thread still reads, with no name and no link to the person.
 - The video folder is part of the customer data export and of the erasure of a sub-account.
 - Course analytics are sums over enrolments; no tracking beyond the player's own reports.
 

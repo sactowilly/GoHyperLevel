@@ -1,8 +1,7 @@
 import type { Catalog } from '../registry';
 
 /**
- * English – invoices, quotes, credit notes, subscriptions and products (pages/Payments.tsx). The legal panels of an invoice
- * (pages/InvoiceLegal.tsx: finalising, Storno, payments, e-invoice files) stay German in phase 1.
+ * English – invoices, quotes, credit notes, subscriptions and products (pages/Payments.tsx and pages/InvoiceLegal.tsx).
  */
 export default {
   // states, document titles from the server, units, intervals
@@ -12,7 +11,7 @@ export default {
   storniert: 'cancelled',
   gutgeschrieben: 'credited',
   angenommen: 'accepted',
-  'teilweise bezahlt': 'partly paid',
+
   verworfen: 'discarded',
   festgeschrieben: 'finalised',
   'Stripe verbunden': 'Stripe connected',
@@ -26,14 +25,10 @@ export default {
   Gutschrift: 'Credit note',
   Stornorechnung: 'Cancellation invoice',
   Abschlagsrechnung: 'Partial invoice',
-  Schlussrechnung: 'Final invoice',
-  'Stk.': 'pcs',
-  'Std.': 'hrs',
+
+
   Tag: 'day',
-  Woche: 'week',
-  Monat: 'month',
-  Set: 'set',
-  pauschal: 'flat rate',
+
   wöchentlich: 'weekly',
   monatlich: 'monthly',
   vierteljährlich: 'quarterly',

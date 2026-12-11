@@ -13,8 +13,8 @@ const num = (n: number) => new Intl.NumberFormat(intlLocale()).format(n);
 const secs = (s: number) => (s >= 90 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`);
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 // German labels (message ids of the sites catalog), shown through t()
-const RANGES: [number, string][] = [[7, '7 Tage'], [30, '30 Tage'], [90, '90 Tage'], [365, '12 Monate']];
-const KIND: Record<string, string> = { form: 'Formulare', booking: 'Termine', purchase: 'Käufe' };
+const RANGES: [number, string][] = [[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "12 months"]];
+const KIND: Record<string, string> = { form: "Forms", booking: "Appointments", purchase: "Purchases" };
 
 /** Views → conversions per step with drop-off, the A/B test of each step, revenue and where visitors came from. */
 export function AnalyticsTab({ funnel }: { funnel: any }) {

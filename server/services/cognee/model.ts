@@ -1,5 +1,5 @@
 /**
- * Wissensgedächtnis (Cognee) – pure model: data types, dataset names, per-sub-account settings, address checks.
+ * Knowledge memory (Cognee) – pure model: data types, dataset names, per-sub-account settings, address checks.
  * No imports from the app, so the rules that keep sub-accounts apart can be tested in isolation.
  */
 
@@ -24,70 +24,70 @@ export interface TypeInfo {
 export const CATALOG: Record<CogneeType, TypeInfo> = {
   wiki: {
     key: 'wiki',
-    label: 'Wiki & Dokumente',
+    label: "Wiki & documents",
     area: 'wiki',
     personal: false,
     defaultOn: true,
     redactDefault: false,
-    description: 'Seiten des Team-Wikis (ohne private Bereiche und Papierkorb) und die Dokumenten-Einträge des Sub-Accounts (Titel, Art, Zusammenfassung).',
+    description: 'Team wiki pages (excluding private areas and the trash) and document entries for this sub-account (title, type, summary).',
   },
   notes: {
     key: 'notes',
-    label: 'Notizen',
+    label: "Notes",
     area: 'contacts',
     personal: true,
     defaultOn: false,
     redactDefault: true,
-    description: 'Notizen, die an Kontakten hängen (Text und Name des Kontakts).',
-    warning: 'Notizen enthalten oft personenbezogene Daten.',
+    description: 'Notes attached to contacts (note text and contact name).',
+    warning: 'Notes often contain personal data.',
   },
   tickets: {
     key: 'tickets',
-    label: 'Tickets, Helpdesk & Wissensdatenbank',
+    label: 'Tickets, help desk, and knowledge base',
     area: 'helpdesk',
     personal: true,
     defaultOn: false,
     redactDefault: true,
-    description: 'Tickets mit Verlauf und internen Notizen sowie veröffentlichte Artikel der Wissensdatenbank.',
-    warning: 'Tickets enthalten Nachrichten von Kunden – also personenbezogene Daten.',
+    description: 'Tickets with their history and internal notes, plus published knowledge base articles.',
+    warning: 'Tickets contain customer messages and therefore personal data.',
   },
   courses: {
     key: 'courses',
-    label: 'Kursinhalte',
+    label: 'Course content',
     area: 'courses',
     personal: false,
     defaultOn: false,
     redactDefault: false,
-    description: 'Veröffentlichte Lektionen deiner Kurse (nur Text – keine Videos, keine Teilnehmerdaten).',
+    description: 'Published course lessons (text only; no videos or participant data).',
   },
   conversations: {
     key: 'conversations',
-    label: 'Gesprächsverläufe (E-Mail/Chat)',
+    label: 'Conversation history (email/chat)',
     area: 'conversations',
     personal: true,
     defaultOn: false,
     redactDefault: true,
-    description: 'Nachrichten aus der Inbox (E-Mail, SMS, Chat, WhatsApp …), je Gespräch und Monat zusammengefasst, ohne Entwürfe.',
-    warning: 'Gespräche sind personenbezogen und können Vertrauliches enthalten.',
+    description: 'Inbox messages (email, SMS, chat, WhatsApp, etc.), summarized by conversation and month, excluding drafts.',
+    warning: 'Conversations contain personal data and may include confidential information.',
   },
   contacts: {
     key: 'contacts',
-    label: 'Kontakte (personenbezogen)',
+    label: 'Contacts (personal data)',
     area: 'contacts',
     personal: true,
     defaultOn: false,
     redactDefault: true,
-    description: 'Stammdaten der Kontakte: Name, Firma, Ort, Land, Quelle, Tags, eigene Felder (keine Anschrift, kein Geburtsdatum).',
-    warning: 'Achtung: personenbezogene Daten. Nur aktivieren, wenn Auftragsverarbeitung und Rechtsgrundlage geklärt sind.',
+    description: 'Contact details: name, company, city, country, source, tags, and custom fields (excluding street address and date of birth).',
+    warning: 'Personal data. Enable only after confirming the data processing agreement and legal basis.',
   },
   memory: {
     key: 'memory',
-    label: 'Gemerkte Hinweise (manuell)',
+    label: 'Saved notes (manual)',
     area: null,
     personal: false,
     defaultOn: false,
     redactDefault: false,
-    description: 'Hinweise, die jemand ausdrücklich merken lässt (Tool „ghl_memory_remember“ oder die Oberfläche). Sie liegen auch in HyperLevel und lassen sich dort löschen.',
+    description: 'Notes explicitly saved by a user through the ghl_memory_remember tool or the interface. They are also stored in HyperLevel and can be deleted there.',
   },
 };
 
@@ -100,8 +100,8 @@ const NAME = new RegExp(`^gh_([A-Za-z0-9]{6,64})_(${TYPES.join('|')})$`);
 
 /** `gh_<locationId>_<type>`: one dataset per sub-account and data type. Throws for anything that could make two names collide. */
 export function datasetName(locationId: string, type: CogneeType): string {
-  if (!LOCATION_ID.test(locationId)) throw new Error('Ungültige Sub-Account-ID für den Dataset-Namen');
-  if (!isType(type)) throw new Error('Unbekannter Datentyp');
+  if (!LOCATION_ID.test(locationId)) throw new Error("Invalid sub-account ID for the dataset name");
+  if (!isType(type)) throw new Error("Unknown data type");
   return `gh_${locationId}_${type}`;
 }
 
@@ -123,7 +123,7 @@ const UUID = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$
 export const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID.test(v);
 
 export function ownedDataset(locationId: string, type: CogneeType, id: string): OwnedDataset {
-  if (!isUuid(id)) throw new Error('Ungültige Dataset-ID von Cognee');
+  if (!isUuid(id)) throw new Error("Invalid dataset ID from Cognee");
   return Object.freeze({ locationId, type, name: datasetName(locationId, type), id });
 }
 
@@ -203,16 +203,16 @@ export function looksInternal(host: string): boolean {
 /** Normalises the Cognee address: http(s) only, no credentials/query/fragment, no trailing slash; plain http only inside a network. */
 export function cleanBaseUrl(raw: unknown): string {
   const s = String(raw ?? '').trim();
-  if (!s) throw new Error('Adresse des Cognee-Servers fehlt');
+  if (!s) throw new Error("Cognee server address is missing");
   let u: URL;
   try {
     u = new URL(s);
   } catch {
-    throw new Error('Adresse ungültig – z. B. https://cognee.example.com oder http://cognee:8000');
+    throw new Error("Invalid address, e.g. https://cognee.example.com or http://cognee:8000");
   }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('Nur http:// oder https://');
-  if (u.username || u.password) throw new Error('Keine Zugangsdaten in der Adresse – sie kommen in die Felder darunter');
-  if (u.search || u.hash) throw new Error('Adresse ohne ? und # angeben');
-  if (u.protocol === 'http:' && !looksInternal(u.hostname)) throw new Error('Außerhalb des eigenen Netzes bitte https:// verwenden – Zugangsdaten würden sonst unverschlüsselt gesendet');
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error("Only http:// or https://");
+  if (u.username || u.password) throw new Error("No credentials in the address; they go in the fields below");
+  if (u.search || u.hash) throw new Error("Give the address without ? and #");
+  if (u.protocol === 'http:' && !looksInternal(u.hostname)) throw new Error("Outside your own network please use https://, otherwise credentials would be sent unencrypted");
   return `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
 }

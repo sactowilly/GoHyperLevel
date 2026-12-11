@@ -1,5 +1,3 @@
-**English** · [Deutsch](office.de.md)
-
 # Office – documents, spreadsheets, presentations and PDF
 
 The **Office** area (menu *Office*) holds the Office files of a sub-account: Word documents (.docx),
@@ -21,7 +19,7 @@ spreadsheets and presentations and create new files with starter text or starter
   (or close the window). *Open read-only* shows the file in the editor without locking and without saving.
 - **Save:** *Save* in HyperLevel presses the save key in the editor; Ctrl+S (or ⌘S) in the editor does the same.
   Every save is a **new version** – nothing is overwritten.
-- **Versions:** every version with number, time, author (“Anna Muster”, “AI agent (on behalf of Anna Muster)” or the
+- **Versions:** every version with number, time, author (“Anna Morgan”, “AI agent (on behalf of Anna Morgan)” or the
   name of the API key), size and note; *Download* and *Restore* (the old version is saved as a new
   version).
 - **Comments** on the file or on a specific version, replies, *Done*; people mentioned with `@First Last`
@@ -38,7 +36,7 @@ spreadsheets and presentations and create new files with starter text or starter
 - **Edit lock (“checked out”):** whoever clicks *Edit* holds the lock; the open editor renews it every
   minute, without renewal it ends by itself after 5 minutes. Others see “Anna is editing – read-only”
   and can open read-only; saving, new versions, deleting and agent changes by others are rejected with 423
-  (“Anna Muster is editing the file right now – it is locked until 2:35 pm …”). Admins can take over a lock.
+  (“Anna Morgan is editing the file right now – it is locked until 2:35 pm …”). Admins can take over a lock.
   API keys and MCP connections can't hold a lock.
 - **Who is here:** the app's live collaboration ([collaboration.md](collaboration.md)) shows who has which file open
   (page `office/<id>`) – in the list, in the file header and in the sidebar.
@@ -158,7 +156,7 @@ result at most `PGHL_OFFICE_MAX_MB`; the folder is deleted afterwards, and error
   contact is deleted – all versions on disk too, comments and locks as well.
 - **Deleting a sub-account and data export:** when a sub-account is deleted (or a cloud customer), all its
   Office files go along – rows, comments, locks and every version under `<data>/office-files/`. The data export of a
-  cloud customer contains the tables and all versions (`dateien/office-files/`).
+  cloud customer contains the tables and all versions (`files/office-files/`).
 
 ## Limits
 

@@ -41,15 +41,15 @@ describe('parsing', () => {
     expect(parseCsv('a;b\r\n"x;y";"z ""q"" w"\r\n')).toEqual([['a', 'b'], ['x;y', 'z "q" w']]);
     expect(parseCsv('a\tb\n1\t2')).toEqual([['a', 'b'], ['1', '2']]);
     expect(parseCsv('a,b\n"line\nbreak",2\n\n\n3,4')).toEqual([['a', 'b'], ['line\nbreak', '2'], ['3', '4']]);
-    expect(() => parseCsv('a,b\n"offen,2')).toThrow(/unvollständig/);
-    expect(() => parseCsv('x'.repeat(7 * 1024 * 1024))).toThrow(/zu groß/);
+    expect(() => parseCsv('a,b\n"offen,2')).toThrow(/incomplete/i);
+    expect(() => parseCsv('x'.repeat(7 * 1024 * 1024))).toThrow(/too large/i);
   });
 
   it('finds columns by their usual names, in English and German, or by an explicit mapping', () => {
     expect(detectColumns(['Vorname', 'Nachname', 'E-Mail', 'Mitglied seit', 'Abo', 'Punkte'])).toEqual({ first_name: 0, last_name: 1, email: 2, joined: 3, tier: 4, points: 5 });
     expect(detectColumns(['Name', 'Email address', 'Date Joined'])).toEqual({ name: 0, email: 1, joined: 2 });
     expect(detectColumns(['a', 'b'], { email: 'b' })).toEqual({ email: 1 });
-    expect(() => detectColumns(['a'], { email: 'x' })).toThrow(/gibt es in der Datei nicht/);
+    expect(() => detectColumns(['a'], { email: 'x' })).toThrow(/does not exist in the file/i);
   });
 
   it('understands the dates people export', () => {
@@ -90,7 +90,7 @@ describe('importing members', () => {
     const pre = await t.api.post(`/api/community/groups/${g.id}/import/members/preview`, { csv: CSV });
     expect(pre.status).toBe(200);
     expect(pre.data.access_mode).toBe('all');
-    expect(pre.data.warnings.join(' ')).toContain('Beitritt über die Community-Seite');
+    expect(pre.data.warnings.join(' ')).toContain('Join through the community page');
     expect((await t.api.post(`/api/community/groups/${g.id}/import/members`, { csv: CSV, confirm_rights: true })).status).toBe(400);
     expect((await t.api.put(`/api/community/groups/${g.id}/join/page`, { set_access_join: true })).status).toBe(200);
     const ok = await t.api.post(`/api/community/groups/${g.id}/import/members/preview`, { csv: CSV });
@@ -149,7 +149,7 @@ describe('importing members', () => {
     const csv = 'Name,Email,Joined\nGerd Alt,gerd@example.de,2020-02-02\nBert Böse,bert@example.de,2020-02-02\nHanna Neu,hanna@example.de,2020-03-03\n';
     const pre = (await t.api.post(`/api/community/groups/${g.id}/import/members/preview`, { csv })).data;
     expect(pre.counts).toMatchObject({ contact_exists: 1, member_exists: 1, new: 1 });
-    expect(pre.items.find((i: any) => i.email === 'bert@example.de').reason).toContain('gesperrt');
+    expect(pre.items.find((i: any) => i.email === 'bert@example.de').reason).toContain('Banned');
     events.length = 0;
     const r = await t.api.post(`/api/community/groups/${g.id}/import/members`, { csv, confirm_rights: true, send_mail: true, trigger_workflows: true });
     expect(r.data).toMatchObject({ created: 1, updated: 1, skipped: 1, mails: 2 });
@@ -175,7 +175,7 @@ describe('importing members', () => {
   it('adds the access tag when the group opens by tags', async () => {
     const tg = (await t.api.post('/api/community/groups', { name: 'Tag-Club', access: { mode: 'tags', tags: ['club'] } })).data;
     const pre = (await t.api.post(`/api/community/groups/${tg.id}/import/members/preview`, { csv: 'Email,Name\nina@example.de,Ina Tag' })).data;
-    expect(pre.warnings.join(' ')).toContain('Tags');
+    expect(pre.warnings.join(' ')).toMatch(/tags/i);
     const r = await t.api.post(`/api/community/groups/${tg.id}/import/members`, { csv: 'Email,Name\nina@example.de,Ina Tag', confirm_rights: true });
     expect(r.data.created).toBe(1);
     expect(JSON.parse(t.app.db.get<any>(`SELECT tags FROM contacts WHERE email = 'ina@example.de'`)!.tags)).toContain('club');
@@ -197,10 +197,10 @@ describe('importing posts', () => {
     const by = Object.fromEntries(pre.items.map((i: any) => [i.file, i]));
     expect(by['willkommen.md']).toMatchObject({ title: 'Willkommen im Club', created_at: '2023-05-01T12:00:00.000Z', pinned: true, channel_name: ch.name });
     expect(by['willkommen.md'].author_name).toBeTruthy();
-    expect(by['willkommen.md'].warnings.join(' ')).toContain('lokalem Pfad');
+    expect(by['willkommen.md'].warnings.join(' ')).toContain('local paths');
     expect(by['regeln.md']).toMatchObject({ title: 'Unsere Regeln' });
     expect(by['regeln.md'].body).toBe('Seid nett zueinander.');
-    expect(by['leer.md'].problem).toContain('keinen Text');
+    expect(by['leer.md'].problem).toMatch(/no text/i);
     expect(by['gross.md'].problem).toContain('120 KB');
     expect(by['fremd.md']).toMatchObject({ author_name: 'Peter vom Team' });
     expect(by['fremd.md'].warnings.join(' ')).toContain('Gibt es nicht');
@@ -226,7 +226,7 @@ describe('exporting', () => {
     await t.api.patch(`/api/contacts/${t.app.db.get<any>(`SELECT id FROM contacts WHERE email = 'anna@example.de'`)!.id}`, { first_name: '=HYPERLINK("http://evil.example")' });
     const r = await t.api.raw(`/api/community/groups/${g.id}/export/members.csv`, { headers: { cookie: t.api.cookie, 'x-location-id': loc, 'x-pghl': '1' } });
     expect(r.status).toBe(200);
-    expect(r.headers.get('content-disposition')).toContain('umzugsclub-mitglieder.csv');
+    expect(r.headers.get('content-disposition')).toContain('umzugsclub-members.csv');
     const text = await r.text();
     expect(text.split('\r\n')[0].replace(/^\uFEFF/, '')).toBe('FirstName,LastName,Email,Joined,Tier,Level,Points,Status'); // fetch may drop the BOM Excel needs
     expect(text).toContain("'=HYPERLINK");

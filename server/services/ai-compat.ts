@@ -58,7 +58,7 @@ export async function completeText(target: LlmTarget, input: CompatInput, fetchI
   const nativeSchema = target.wire === 'anthropic' || target.provider === 'openai' || target.provider === 'azure';
   const system = [
     ...input.system.filter((b) => b.text.trim()).map((b) => b.text),
-    input.schema && !nativeSchema ? `Antworte ausschließlich mit einem gültigen JSON-Objekt (ohne Markdown, ohne Erklärung) nach diesem JSON-Schema:\n${JSON.stringify(input.schema)}` : '',
+    input.schema && !nativeSchema ? `Reply only with a valid JSON object (no Markdown or explanation) that matches this JSON schema:\n${JSON.stringify(input.schema)}` : '',
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -79,7 +79,7 @@ export async function completeText(target: LlmTarget, input: CompatInput, fetchI
       fetchImpl,
     );
     const text = input.schema ? extractJson(r.text) : r.text.trim();
-    if (!text) throw new AiError(r.stopReason === 'length' || r.stopReason === 'max_tokens' ? 'Die Antwort der KI wurde abgeschnitten – bitte erneut versuchen.' : 'Die KI hat keinen Text geliefert.', 502, 'empty', r.usage, r.model);
+    if (!text) throw new AiError(r.stopReason === 'length' || r.stopReason === 'max_tokens' ? 'The AI response was cut off. Please try again.' : 'The AI returned no text.', 502, 'empty', r.usage, r.model);
     return { text, model: r.model, stopReason: r.stopReason, usage: r.usage, ms: r.ms, costMicros: textCost({ ...target, model: r.model }, r.usage), effort: r.effort };
   } catch (e) {
     if (e instanceof AgentError) throw new AiError(e.message, e.status, e.code, e.usage, target.model);

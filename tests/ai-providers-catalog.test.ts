@@ -15,7 +15,7 @@ const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/ai
 afterEach(() => forgetPrices());
 
 const NEW = ['requesty', 'vercel', 'cloudflare', 'nebius', 'novita', 'hyperbolic', 'sambanova', 'featherless', 'venice', 'moonshot', 'zai', 'qwen', 'minimax', 'cohere', 'ai21', 'kie_llm', 'ionos', 'stackit', 'ovh', 'scaleway', 'mistral_eu'];
-const EU = { ionos: 'Deutschland', stackit: 'EU', ovh: 'Frankreich', scaleway: 'EU', mistral_eu: 'EU' };
+const EU = { ionos: 'Germany', stackit: 'EU', ovh: 'France', scaleway: 'EU', mistral_eu: 'EU' };
 
 describe('preset shapes', () => {
   it('has every requested provider with an https address, a key hint, a verified date and documentation', () => {
@@ -256,7 +256,7 @@ describe('model list and connection test through the registry API', () => {
   it('refuses an address that still has its {placeholder}', async () => {
     const r = await t.api.post('/api/ai-connections', { provider: 'cloudflare', api_key: 'cf-token-abcdefghij', models: { text: '@cf/openai/gpt-oss-120b' } });
     expect(r.status).toBe(400);
-    expect(r.data.error).toContain('Platzhalter');
+    expect(r.data.error).toContain("placeholder");
     const ok = await t.api.post('/api/ai-connections', { provider: 'cloudflare', api_key: 'cf-token-abcdefghij', base_url: 'https://api.cloudflare.com/client/v4/accounts/0123456789abcdef/ai/v1', models: { text: '@cf/openai/gpt-oss-120b' } });
     expect(ok.status, JSON.stringify(ok.data)).toBe(200);
   });

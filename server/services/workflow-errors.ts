@@ -34,10 +34,10 @@ export function cleanErrorSettings(app: App, locationId: string, next: Record<st
     if (!wid) out.on_error_workflow_id = '';
     else {
       const exists = !!app.db.get('SELECT 1 FROM workflows WHERE id = ? AND location_id = ?', wid, locationId);
-      if (wid === selfId) throw bad('Ein Workflow kann nicht sein eigener Fehler-Workflow sein');
+      if (wid === selfId) throw bad("A workflow cannot be its own error workflow");
       if (!exists) {
         if (wid === prev.on_error_workflow_id) out.on_error_workflow_id = '';
-        else throw bad('Fehler-Workflow nicht gefunden');
+        else throw bad("Error workflow not found");
       } else out.on_error_workflow_id = wid;
     }
   }
@@ -78,21 +78,21 @@ export function reportStepError(app: App, run: { id: string; location_id: string
   app.events.emit(run.location_id, STEP_FAILED_EVENT, { contactId: run.contact_id, failure, errorOf: run.event?.errorOf ?? null, wfDepth: Number(run.event?.wfDepth ?? 0) });
 }
 
-/** Repeats a stopped run from the step that failed. Throws German 4xx errors when it cannot. */
+/** Repeats a stopped run from the step that failed. Throws 4xx errors when it cannot. */
 export async function retryRun(app: App, locationId: string, runId: string, processRun: (app: App, id: string) => Promise<void>): Promise<{ id: string; status: string }> {
   const run = parseJson(app.db.get<any>('SELECT * FROM workflow_runs WHERE id = ? AND location_id = ?', runId, locationId), ['cursor', 'log', 'vars']);
-  if (!run) throw new HttpError(404, 'Lauf nicht gefunden');
-  if (run.status !== 'failed') throw bad('Nur angehaltene (fehlgeschlagene) Läufe lassen sich wiederholen');
+  if (!run) throw new HttpError(404, "Run not found");
+  if (run.status !== 'failed') throw bad("Only halted (failed) runs can be retried");
   const wf = app.db.get<any>('SELECT id, status, steps FROM workflows WHERE id = ? AND location_id = ?', run.workflow_id, locationId);
-  if (!wf) throw new HttpError(404, 'Workflow nicht gefunden');
-  if (wf.status !== 'active') throw bad('Der Workflow ist nicht aktiv – erst aktivieren, dann wiederholen');
+  if (!wf) throw new HttpError(404, "Workflow not found");
+  if (wf.status !== 'active') throw bad("The workflow is not active; activate it first, then retry");
   const log: any[] = Array.isArray(run.log) ? run.log : [];
   const failed = [...log].reverse().find((l) => l.error);
   const vars = run.vars && typeof run.vars === 'object' ? { ...run.vars } : {};
   // A fresh step budget and a fresh report: another failure is announced again.
   vars._steps = 0;
   delete vars._err_reported;
-  log.push({ at: now(), step: failed?.step ?? '', type: 'retry', result: `Wiederholung ab dem fehlgeschlagenen Schritt${failed?.type ? ` (${failed.type})` : ''}` });
+  log.push({ at: now(), step: failed?.step ?? '', type: 'retry', result: `Retry from failed step${failed?.type ? ` (${failed.type})` : ''}` });
   app.db.update('workflow_runs', run.id, { status: 'active', vars, log: log.slice(-200), next_run_at: null, updated_at: now() });
   await processRun(app, run.id);
   const after = app.db.get<{ status: string }>('SELECT status FROM workflow_runs WHERE id = ?', run.id);

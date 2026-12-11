@@ -133,9 +133,9 @@ class SettingsActivity : ComponentActivity(), SettingsActions {
             try {
                 g.api.revokeDevice(d.id)
                 devices = devices?.filterNot { it.id == d.id }
-                toast("${d.label} abgemeldet")
+                toast("Signed out ${d.label}")
             } catch (e: Exception) {
-                toast(e.message ?: "Fehler")
+                toast(e.message ?: "Error")
             }
         }
     }
@@ -157,7 +157,7 @@ class SettingsActivity : ComponentActivity(), SettingsActions {
 
     override fun refreshNow() {
         WorkScheduler.refreshNow(this, feed = true)
-        toast("Widgets werden aktualisiert")
+        toast("Refreshing widgets")
     }
 
     override fun setDefaultLocation(id: String) {
@@ -179,9 +179,9 @@ class SettingsActivity : ComponentActivity(), SettingsActions {
         versionTaps++
         if (versionTaps >= 7) {
             g.settings.debugUnlocked = true
-            toast("Entwickler-Optionen freigeschaltet")
+            toast("Developer options unlocked")
         } else if (versionTaps >= 4) {
-            toast("Noch ${7 - versionTaps}× tippen")
+            toast("Tap ${7 - versionTaps} more times")
         }
     }
 
@@ -194,7 +194,7 @@ class SettingsActivity : ComponentActivity(), SettingsActions {
         lifecycleScope.launch {
             runCatching { g.api.logout() } // revoke the token on the server (best effort)
             signOutLocally()
-            toast("Abgemeldet")
+            toast("Signed out")
             finish()
         }
     }
@@ -235,7 +235,7 @@ class SettingsActivity : ComponentActivity(), SettingsActions {
     }
 
     override fun reportBug() {
-        ScreenCapture.capture(this) { file -> startActivity(ReportActivity.intent(this, screenshot = file, screen = "App-Einstellungen")) }
+        ScreenCapture.capture(this) { file -> startActivity(ReportActivity.intent(this, screenshot = file, screen = "App settings")) }
     }
 
     override fun openMyReports() = startActivity(ReportActivity.intent(this, ReportTab.MINE))
@@ -257,7 +257,7 @@ class SettingsActivity : ComponentActivity(), SettingsActions {
     override fun resetWebData() {
         WebDataReset.clear(this, null, cookies = true)
         g.webLog.clear()
-        toast("Web-Daten gelöscht")
+        toast("Web data cleared")
         startActivity(Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_RELOAD).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         finish()
     }
@@ -265,7 +265,7 @@ class SettingsActivity : ComponentActivity(), SettingsActions {
     override fun resetFeed() {
         g.settings.feedCursor = null
         g.settings.feedSeen = emptyList()
-        toast("Zurückgesetzt")
+        toast("Reset complete")
     }
 }
 

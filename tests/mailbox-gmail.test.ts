@@ -86,7 +86,7 @@ describe('connecting a Gmail mailbox', () => {
     const f = fake.authorize(start.data.url);
     const back = await t.api.get(`/oauth/google/callback?code=${f.code}&state=${encodeURIComponent(f.state)}`);
     fake.g.grantScope = undefined;
-    expect(back.headers.get('location')).toMatch(/oauth=error&msg=Bitte\+beim\+Verbinden\+alle\+Berechtigungen/);
+    expect(back.headers.get('location')).toMatch(/oauth=error&msg=Please\+grant\+all\+requested\+email\+permissions/);
     expect(fake.g.revoked).toContain('g-refresh-1');
     expect(t.app.db.all('SELECT id FROM mailboxes')).toHaveLength(1);
   });
@@ -344,7 +344,7 @@ describe('flags, archive and labels in both directions', () => {
     fake.g.failures.push({ match: /POST \/messages\/in4\/modify/, status: 403, times: 1 });
     await t.api.post(`/api/mail/conversations/${frank.id}/archive`, { archive: false });
     expect(t.app.db.all('SELECT * FROM mailbox_outbox')).toHaveLength(0);
-    expect(box(t, mb).last_error).toMatch(/Keine Berechtigung/);
+    expect(box(t, mb).last_error).toMatch(/Not allowed to modify messages/);
   });
 });
 
@@ -385,12 +385,12 @@ describe('sending through the mailbox', () => {
     const send = (b: any) => t.api.post('/api/mail/send', { mailbox_id: mb, ...b });
     expect((await send({ to: 'kaputt', body: 'x' })).status).toBe(400);
     expect((await send({ to: 'a@b.de' })).status).toBe(400);
-    expect((await send({ body: 'x' })).data.error).toBe('Empfänger fehlt');
+    expect((await send({ body: 'x' })).data.error).toBe("Recipient is missing");
     // Together over 8 MB (the request itself stays under the 12 MB body limit).
     const big = Buffer.alloc(4_400_000).toString('base64');
     const tooBig = await send({ to: 'a@b.de', body: 'x', attachments: [{ filename: 'eins.bin', content_base64: big }, { filename: 'zwei.bin', content_base64: big }] });
     expect(tooBig).toMatchObject({ status: 400 });
-    expect(tooBig.data.error).toMatch(/höchstens 8 MB/);
+    expect(tooBig.data.error).toMatch(/at most 8 MB/);
     expect((await send({ to: 'a@b.de', body: 'x', attachments: [{ filename: 'x' }] })).status).toBe(400);
     const r = await send({ to: 'Neu Kunde <neu@kunde.example>', subject: 'Hallo\r\nBcc: boese@evil.example', body: '<p>Fett <b>gedruckt</b></p>', html: true, signature: false, attachments: [{ filename: 'notiz.txt', content_base64: Buffer.from('Inhalt').toString('base64'), content_type: 'text/plain' }] });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
@@ -411,8 +411,8 @@ describe('sending through the mailbox', () => {
   it('plans a send for later and sends it from the background job', async () => {
     const send = (b: any) => t.api.post('/api/mail/send', { mailbox_id: mb, to: 'spaeter@kunde.example', subject: 'Später', body: 'Bis dann', ...b });
     expect((await send({ send_at: 'morgen' })).status).toBe(400);
-    expect((await send({ send_at: new Date(Date.now() - 1000).toISOString() })).data.error).toMatch(/30 Sekunden/);
-    expect((await send({ send_at: new Date(Date.now() + 100 * 864e5).toISOString() })).data.error).toMatch(/90 Tage/);
+    expect((await send({ send_at: new Date(Date.now() - 1000).toISOString() })).data.error).toMatch(/at least 30 seconds/);
+    expect((await send({ send_at: new Date(Date.now() + 100 * 864e5).toISOString() })).data.error).toMatch(/at most 90 days/);
     const sentBefore = fake.g.sentRaw.length;
     const r = await send({ send_at: new Date(Date.now() + 3600_000).toISOString() });
     expect(r.data).toMatchObject({ status: 'scheduled' });
@@ -568,7 +568,7 @@ describe('the sub-account setting "Verbundenes Postfach" for workflow e-mails', 
     await t.api.patch('/api/location', { settings: { email: { provider: 'mailbox', mailbox_id: 'gibt-es-nicht' } } });
     const c = t.app.db.get('SELECT id FROM contacts WHERE email = ?', 'lena@kunde.example')!;
     const r = await t.api.post('/api/messages', { contact_id: c.id, channel: 'email', subject: 'X', body: 'Y' });
-    expect(r.data).toMatchObject({ status: 'failed', error: expect.stringContaining('Kein Postfach gewählt') });
+    expect(r.data).toMatchObject({ status: 'failed', error: expect.stringContaining('No mailbox chosen') });
     await t.api.patch('/api/location', { settings: { email: { provider: 'log' } } });
   });
 });

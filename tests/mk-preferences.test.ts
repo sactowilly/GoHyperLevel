@@ -10,25 +10,25 @@ const UNSUB = 'https://crm.example.de/u/c1/tok';
 describe('preference centre link in designer footers', () => {
   const rendered = (d: EmailDesign = starterDesign()) => renderEmail(d, { title: 'x' });
 
-  it('a footer without its own link gets one next to "Abmelden" – same look as that link', () => {
+  it('a footer without its own link gets one next to "Unsubscribe" – same look as that link', () => {
     const r = rendered();
     expect(r.html).not.toContain(PREFERENCES_TOKEN);
     const out = composeEmail({ body: r.html, isHtml: true, text: r.text, unsubUrl: UNSUB, prefsUrl: PREFS, company: 'Firma' });
-    expect(out.html).toMatch(new RegExp(`<a href="${PREFS.replace(/[/.]/g, '\\$&')}" target="_blank" style="color:[^"]+;text-decoration:underline;">Einstellungen</a> · <a href="${UNSUB.replace(/[/.]/g, '\\$&')}"`));
+    expect(out.html).toMatch(new RegExp(`<a href="${PREFS.replace(/[/.]/g, '\\$&')}" target="_blank" style="color:[^"]+;text-decoration:underline;">Preferences</a> · <a href="${UNSUB.replace(/[/.]/g, '\\$&')}"`));
     expect(out.html).not.toContain('%%');
-    expect(out.text).toContain(`Einstellungen: ${PREFS}\n`);
-    expect(out.text).toContain(`Abmelden: ${UNSUB}`);
-    // the link comes before "Abmelden"
-    expect(out.text.indexOf('Einstellungen:')).toBeLessThan(out.text.indexOf('Abmelden:'));
+    expect(out.text).toContain(`Preferences: ${PREFS}\n`);
+    expect(out.text).toContain(`Unsubscribe: ${UNSUB}`);
+    // the link comes before "Unsubscribe"
+    expect(out.text.indexOf('Preferences:')).toBeLessThan(out.text.indexOf('Unsubscribe:'));
     expect(out.html.split(PREFS)).toHaveLength(2);
   });
 
   it('without a preference centre (or for single mails) nothing changes', () => {
     const r = rendered();
     const out = composeEmail({ body: r.html, isHtml: true, text: r.text, unsubUrl: UNSUB, company: 'Firma' });
-    expect(out.html).not.toContain('Einstellungen');
+    expect(out.html).not.toContain('Preferences');
     expect(out.html).toContain(UNSUB);
-    expect(out.text).not.toContain('Einstellungen');
+    expect(out.text).not.toContain('Preferences');
   });
 
   it('a footer with its own preferences label is not given a second link', () => {
@@ -37,10 +37,10 @@ describe('preference centre link in designer footers', () => {
     const r = rendered(d);
     expect(r.html).toContain(`<a href="${PREFERENCES_TOKEN}"`);
     expect(r.html).toContain('E-Mail-Einstellungen</a> · <a href="%%unsubscribe_url%%"');
-    expect(r.text).toContain(`E-Mail-Einstellungen: ${PREFERENCES_TOKEN}`);
+    expect(r.text).toContain(`Email preferences: ${PREFERENCES_TOKEN}`);
     const out = composeEmail({ body: r.html, isHtml: true, text: r.text, unsubUrl: UNSUB, prefsUrl: PREFS, company: 'Firma' });
     expect(out.html.split(PREFS)).toHaveLength(2);
-    expect(out.html).not.toContain('>Einstellungen</a>');
+    expect(out.html).not.toContain('>Preferences</a>');
     expect(out.text.split(PREFS)).toHaveLength(2);
     // without a centre the label's link falls back to the unsubscribe link (as the token always did)
     expect(composeEmail({ body: r.html, isHtml: true, text: r.text, unsubUrl: UNSUB, company: 'Firma' }).html).not.toContain('%%');
@@ -90,7 +90,7 @@ describe('campaign footer: the preference centre setting of the consent settings
     return mails[0];
   };
 
-  it('links the preference centre next to "Abmelden" (default)', async () => {
+  it('links the preference centre next to "Unsubscribe" (default)', async () => {
     const m = await send('mit');
     expect(m.html).toMatch(/consent\/p\/[^"]+"[^>]*>Einstellungen<\/a> · <a href="http:\/\/localhost\/u\//);
   });
@@ -98,10 +98,10 @@ describe('campaign footer: the preference centre setting of the consent settings
   it('leaves it out when the sub-account switched the link off, and the one-click unsubscribe stays', async () => {
     await t.api.put('/api/consent/settings', { footer_link: false });
     const m = await send('ohne');
-    expect(m.html).not.toContain('Einstellungen');
+    expect(m.html).not.toContain('Preferences');
     expect(m.html).not.toContain('/consent/p/');
     expect(m.html).toMatch(/href="http:\/\/localhost\/u\/[^"]+"/);
-    expect(m.text).not.toContain('Einstellungen:');
+    expect(m.text).not.toContain('Preferences:');
     await t.api.put('/api/consent/settings', { footer_link: true });
   });
 

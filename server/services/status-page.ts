@@ -10,13 +10,13 @@ export const BUCKET_MS = 5 * 60_000;
 export const DAYS = 90;
 export type Source = 'app' | 'jobs' | 'backup';
 export const COMPONENTS: { key: string; name: string; source: Source }[] = [
-  { key: 'app', name: 'Web-App & API', source: 'app' },
-  { key: 'sites', name: 'Websites, Formulare & Buchungsseiten', source: 'app' },
-  { key: 'jobs', name: 'Automationen & Versand', source: 'jobs' },
-  { key: 'backup', name: 'Datensicherung', source: 'backup' },
+  { key: 'app', name: 'Web App & API', source: 'app' },
+  { key: 'sites', name: 'Websites, Forms & Booking Pages', source: 'app' },
+  { key: 'jobs', name: 'Automations & Messaging', source: 'jobs' },
+  { key: 'backup', name: 'Backups', source: 'backup' },
 ];
-export const IMPACT_LABEL: Record<string, string> = { minor: 'Eingeschränkt', major: 'Störung', maintenance: 'Wartung' };
-export const STATUS_LABEL: Record<string, string> = { investigating: 'Wird untersucht', identified: 'Ursache gefunden', monitoring: 'Wird beobachtet', resolved: 'Behoben' };
+export const IMPACT_LABEL: Record<string, string> = { minor: "Degraded", major: "Outage", maintenance: "Maintenance" };
+export const STATUS_LABEL: Record<string, string> = { investigating: "Investigating", identified: "Identified", monitoring: "Monitoring", resolved: "Resolved" };
 
 export interface Sample {
   bucket: number;
@@ -76,7 +76,7 @@ export function dailyUptime(samples: Sample[], o: { now: number; first?: number;
 }
 
 export type Current = 'ok' | 'degraded' | 'outage' | 'maintenance' | 'unknown';
-export const CURRENT_LABEL: Record<Current, string> = { ok: 'In Betrieb', degraded: 'Eingeschränkt', outage: 'Störung', maintenance: 'Wartung', unknown: 'Keine Daten' };
+export const CURRENT_LABEL: Record<Current, string> = { ok: "Operational", degraded: "Degraded", outage: "Outage", maintenance: "Maintenance", unknown: "No data" };
 
 /** Status of a component now: an open incident wins, else the newest sample (older than 15 minutes = no data). */
 export function currentStatus(key: string, source: Source, latest: Sample | undefined, open: Incident[], now: number): Current {
@@ -88,25 +88,25 @@ export function currentStatus(key: string, source: Source, latest: Sample | unde
   return latest[source] ? 'ok' : 'outage';
 }
 
-const pct = (v: number | null) => (v === null ? '–' : `${(Math.floor(v * 10000) / 100).toFixed(2).replace('.', ',')} %`);
+const pct = (v: number | null) => (v === null ? '–' : `${(Math.floor(v * 10000) / 100).toFixed(2)}%`);
 const tone = (v: number | null) => (v === null ? 'none' : v >= 0.999 ? 'ok' : v >= 0.99 ? 'minor' : v >= 0.95 ? 'major' : 'down');
-const de = (iso: string) => new Date(iso).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const day = (ymd: string) => `${ymd.slice(8, 10)}.${ymd.slice(5, 7)}.${ymd.slice(0, 4)}`;
+const formatDateTime = (iso: string) => new Date(iso).toLocaleString('en-US', { timeZone: 'Europe/Berlin', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+const day = (ymd: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC' });
 
 export function renderStatusPage(d: { brand: string; now: number; components: { key: string; name: string; current: Current; daily: (number | null)[]; total: number | null }[]; days: string[]; open: Incident[]; past: Incident[]; abuseUrl?: string }): string {
   const worst: Current = d.components.some((c) => c.current === 'outage') ? 'outage' : d.components.some((c) => c.current === 'degraded') ? 'degraded' : d.components.some((c) => c.current === 'maintenance') ? 'maintenance' : d.components.every((c) => c.current === 'unknown') ? 'unknown' : 'ok';
-  const banner: Record<Current, string> = { ok: 'Alle Systeme in Betrieb', degraded: 'Einzelne Dienste eingeschränkt', outage: 'Störung', maintenance: 'Wartungsarbeiten', unknown: 'Noch keine Messwerte' };
+  const banner: Record<Current, string> = { ok: 'All systems operational', degraded: 'Some services are degraded', outage: 'Service outage', maintenance: 'Maintenance in progress', unknown: 'No recent health data' };
   const incident = (i: Incident) => `<article class="inc ${h(i.impact)}"><h3>${h(i.title)} <span class="tag">${h(IMPACT_LABEL[i.impact] ?? i.impact)}</span></h3>
-<p class="meta">${de(i.started_at)}${i.resolved_at ? ` – ${de(i.resolved_at)}` : ''} · ${h(STATUS_LABEL[i.status] ?? i.status)}${i.components.length ? ` · ${h(i.components.map((k) => COMPONENTS.find((c) => c.key === k)?.name ?? k).join(', '))}` : ''}</p>
-${i.updates.map((u) => `<div class="upd"><strong>${h(STATUS_LABEL[u.status] ?? u.status)}</strong> <span class="meta">${de(u.at)}</span><p>${h(u.body).replace(/\n/g, '<br>')}</p></div>`).join('')}</article>`;
+<p class="meta">${formatDateTime(i.started_at)}${i.resolved_at ? ` – ${formatDateTime(i.resolved_at)}` : ''} · ${h(STATUS_LABEL[i.status] ?? i.status)}${i.components.length ? ` · ${h(i.components.map((k) => COMPONENTS.find((c) => c.key === k)?.name ?? k).join(', '))}` : ''}</p>
+${i.updates.map((u) => `<div class="upd"><strong>${h(STATUS_LABEL[u.status] ?? u.status)}</strong> <span class="meta">${formatDateTime(u.at)}</span><p>${h(u.body).replace(/\n/g, '<br>')}</p></div>`).join('')}</article>`;
   const rows = d.components
     .map(
       (c) => `<section class="comp"><div class="head"><h2>${h(c.name)}</h2><span class="st ${c.current}">${CURRENT_LABEL[c.current]}</span></div>
-<div class="bars" role="img" aria-label="${h(`${c.name}: ${pct(c.total)} Verfügbarkeit in ${d.days.length} Tagen`)}">${c.daily.map((v, i) => `<span class="b ${tone(v)}" title="${day(d.days[i])}: ${pct(v)}"></span>`).join('')}</div>
-<div class="foot"><span>vor ${d.days.length} Tagen</span><span>${pct(c.total)} verfügbar</span><span>heute</span></div></section>`,
+<div class="bars" role="img" aria-label="${h(`${c.name}: ${pct(c.total)} availability over the last ${d.days.length} ${d.days.length === 1 ? 'day' : 'days'}`)}">${c.daily.map((v, i) => `<span class="b ${tone(v)}" title="${day(d.days[i])}: ${pct(v)}"></span>`).join('')}</div>
+<div class="foot"><span>${d.days.length} days ago</span><span>${pct(c.total)} available</span><span>Today</span></div></section>`,
     )
     .join('');
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="60"><meta name="robots" content="noindex">
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="60"><meta name="robots" content="noindex">
 <title>Status – ${h(d.brand)}</title>
 <style>
 :root{--ok:#16a34a;--minor:#84cc16;--major:#f59e0b;--down:#dc2626;--none:#d1d5db;--maint:#2563eb;--text:#111827;--muted:#6b7280;--line:#e5e7eb;--bg:#f9fafb;--card:#fff}
@@ -126,10 +126,10 @@ footer{color:var(--muted);font-size:13px;margin-top:28px}a{color:inherit}
 </style></head><body><main class="wrap">
 <h1>Status – ${h(d.brand)}</h1>
 <div class="banner ${worst}" role="status">${banner[worst]}</div>
-${d.open.length ? `<h2 style="margin:0 0 10px">Aktuelle Vorfälle</h2>${d.open.map(incident).join('')}` : ''}
+${d.open.length ? `<h2 style="margin:0 0 10px">Current incidents</h2>${d.open.map(incident).join('')}` : ''}
 ${rows}
-<h2 style="margin:26px 0 10px">Vorfälle der letzten ${d.days.length} Tage</h2>
-${d.past.length ? d.past.map(incident).join('') : '<p class="meta">Keine Vorfälle.</p>'}
-<footer>Gemessen von dieser Instanz selbst alle 5 Minuten; fehlt eine Messung, zählt der Zeitraum als Ausfall. Tage in UTC. Stand ${de(new Date(d.now).toISOString())}.${d.abuseUrl ? ` · <a href="${h(d.abuseUrl)}">Missbrauch melden</a>` : ''}</footer>
+<h2 style="margin:26px 0 10px">Incidents in the past ${d.days.length} days</h2>
+${d.past.length ? d.past.map(incident).join('') : '<p class="meta">No incidents.</p>'}
+<footer>Measured by this instance every 5 minutes; a missing sample counts as downtime. Days are in UTC. Last updated ${formatDateTime(new Date(d.now).toISOString())}.${d.abuseUrl ? ` · <a href="${h(d.abuseUrl)}">Report abuse</a>` : ''}</footer>
 </main></body></html>`;
 }

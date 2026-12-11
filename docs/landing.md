@@ -15,16 +15,16 @@ PGHL_CLOUD_WAITLIST=1                # optional: cloud waitlist mode – automat
 
 | Path | Page |
 | --- | --- |
-| `/` · `/de` | the landing page, English (primary, for X, Reddit and Hacker News links) and German; `/en` redirects to `/` |
-| `/vergleich` · `/de/vergleich` | the full feature × vendor comparison |
-| `/vergleich/highlevel` · `/de/vergleich/highlevel` | for people switching from HighLevel: price facts, what we offer instead, the importer |
+| `/` · `/de` | the English landing page (primary, for X, Reddit and Hacker News links); `/de` and `/en` redirect to `/` |
+| `/vergleich` | the full feature × vendor comparison; `/de/vergleich` redirects here |
+| `/vergleich/highlevel` | for people switching from HighLevel: price facts, what we offer instead, the importer; `/de/vergleich/highlevel` redirects here |
 | `/sitemap.xml` | the six pages (plus `/cloud` with cloud mode); `/robots.txt` names it |
 
 **Only on the instance's own host.** A request for any other host – a client's white-label login domain, a cloud
 sub-domain – is sent to `/app`, so no client ever sees the project's marketing page. Website and help-centre domains are
 rewritten to their site before routing and are not affected.
 
-**The product name** comes from *Agentur → Branding*; the shipped default ("HyperLevel") shows as **HyperLevel**. There is
+**The product name** comes from *Agency → Branding*; the shipped default ("HyperLevel") shows as **HyperLevel**. There is
 no separate brand variable. **The mark** (`web/public/icon.svg`) stands wherever the brand shows: header, footer, the app
 download buttons, the favicon (`/icon.svg`, `/favicon.ico`, `apple-touch-icon.png`) and the social cards – never a bare letter.
 
@@ -32,10 +32,10 @@ download buttons, the favicon (`/icon.svg`, `/favicon.ico`, `apple-touch-icon.pn
 
 The home page leads with the agentic side, in this order:
 
-1. **Hero** – "Your platform for" / "Deine Plattform für" with rotating words in gold (AI agents, sales & CRM, funnels &
+1. **Hero** – “Your platform for” with rotating words in gold (AI agents, sales & CRM, funnels &
    websites, email marketing, online courses, bookings, invoicing – pure CSS, one word at a time, the first one only with
    `prefers-reduced-motion`; every language needs the same number of words), who it is for as a smaller line below
-   ("for agentic solopreneurs, agencies, small businesses & startups" / "für agentische Solopreneure, Agenturen, kleine Unternehmen und
+   ("for agentic solopreneurs, agencies, small businesses & startups" / “for solo founders, agencies, small businesses, and
    Startups"; screen readers get the whole sentence from the heading's label), a sub
    line on the AI assistant and "one single source of truth", the three calls to action (live demo, self-host in one command,
    cloud), the GitHub link with the star count, a badge row (MCP, your own Claude/ChatGPT plan for your own chats …) and a
@@ -64,7 +64,7 @@ The home page leads with the agentic side, in this order:
 6. **What makes it different** (`#warum`) – nine cards: €0 per seat, one source of truth, an agentic assistant with your name, your own Claude or ChatGPT
    plan (personal chats only – Claude through Claude Code on your computer via the bridge, ChatGPT with "Sign in with
    ChatGPT" on self-hosted installs; automations use API keys), XR, designs (live counts of themes and icon packs), the
-   Academy, open & customizable, German & English/GDPR/e-invoices. Each title links to its section or docs page.
+   Academy, open & customizable, English/GDPR/e-invoices. Each title links to its section or docs page.
 7. **Built for AI agents** (`#ki-agenten`) – the live MCP tool count, the Codex/Claude Code snippet from
    [ai-tools.md](ai-tools.md) and eight cards (the agent on every page, custom agents, MCP, AI workflow steps, the voice
    agent, drafts, BYOK with fallback chain, your own subscription).
@@ -84,7 +84,7 @@ The home page leads with the agentic side, in this order:
    renders the result (and puts it into `og:title`), so a shared link shows the same number. A small inline script makes
    it live and keeps the share links (plain X, LinkedIn and Reddit intent URLs) in step.
 11. Features (sixteen cards from the README, the automation card with the live trigger and action counts), DACH strengths
-   (GDPR, GoBD-minded invoicing, XRechnung/ZUGFeRD, SEPA, DATEV, hosting in Frankfurt, German & English), the HighLevel
+   (GDPR, GoBD-minded invoicing, XRechnung/ZUGFeRD, SEPA, DATEV, hosting in Frankfurt), the HighLevel
    importer in three steps, HighLevel side by side, the comparison matrix, **Cloud or self-hosted?**, pricing,
    **white-label on the Agency plan**, apps, **Open source – and open for contributions** (links to CONTRIBUTING.md, the
    good first issues and the repository, the CLA note), the one-command install with a copy button, FAQ (with the AI assistant, who
@@ -101,24 +101,23 @@ The home page leads with the agentic side, in this order:
 While the hosted cloud is not open – cloud mode without a Stripe key, or `PGHL_CLOUD_WAITLIST=1`
 ([cloud.md → Waitlist mode](cloud.md#waitlist-mode)) – the page sells nothing that cannot be bought:
 
-- **Self-hosting first.** The hero's main button is *Kostenlos selbst hosten* / *Self-host for free* (to the install
-  section), then the live demo, then *Cloud: auf die Warteliste* / *Cloud: join the waitlist*. Eyebrow, sub line, badges
-  ("Dein Server, deine Daten" instead of "Gehostet in Frankfurt"), meta description and Open Graph texts say the same.
-- **Plans stay, marked as planned.** The cloud cards carry *Bald verfügbar* and *voraussichtlich* before the price; their
-  button *Auf die Warteliste* / *Join the waitlist* opens the page with the plan preselected in the form (`?plan=team#warteliste`).
+- **Self-hosting first.** The hero's main button is *Self-host for free* (to the install
+  section), then the live demo, then *Cloud: join the waitlist*. Eyebrow, sub line, badges
+  ("Your server, your data" instead of "Hosted in Frankfurt"), meta description and Open Graph texts say the same.
+- **Plans stay, marked as planned.** The cloud cards carry *Not yet available* and *expected* before the price; their
+  button *Join the waitlist* opens the page with the plan preselected in the form (`?plan=team#warteliste`).
   The self-hosted card has the primary button. No trial, card, Stripe Tax or "start now" wording anywhere.
 - **The waitlist form** (`#warteliste`, below the prices): name (optional), e-mail, plan, a consent checkbox with the privacy
   link, a honeypot. It is a plain form post – no script, the CSP's `form-action 'self'` covers it – to
   `POST /api/public/cloud-waitlist`, which sends the visitor back with `?wl=ok` and the thank-you note
-  ("Danke! Wir melden uns, sobald die Cloud startet." / "Thanks! We'll be in touch as soon as the cloud launches."), or with
+  ("Thanks! We'll be in touch as soon as the cloud launches."), or with
   the error above the form. Pages with `?wl=` are served `no-store`. With `PGHL_LANDING_LOCATION` the form shows the HQ form's
   own consent text and requires the first name ([company-playbook.md](company-playbook.md#landing-page-waitlist-dogfooding)).
 - **Everything else** that spoke of the cloud as available is reworded (`server/services/landing-waitlist-copy.ts`):
-  *Cloud oder selbst hosten?* puts self-hosting first and marks the cloud column planned, the calculator says "Cloud
-  (geplant)", the stack total "Cloud geplant", the HighLevel table "Cloud Solo geplant: 49,99 €", the FAQ answers (plus "Kann ich
-  die Cloud schon nutzen?"), the white-label lead, the Android and iPhone notes, and the phrases of the *Warum wechseln?*
+  *Cloud or self-host?* puts self-hosting first and marks the cloud column planned, the calculator says "Cloud
+  (planned)", the stack total "planned for cloud", the HighLevel table "Cloud Solo planned: €49.99", the FAQ answers (including "Can I use the cloud yet?"), the white-label lead, the Android and iPhone notes, and the phrases of the *Why switch?*
   paragraphs that quote cloud prices or Frankfurt hosting. Research notes about our cloud in the comparison matrix and the stack
-  table get "(Cloud: geplant, noch nicht verfügbar)"; the matrix price row says "0 € · Cloud geplant".
+  table get "(planned for cloud; not yet available)"; the matrix price row says "0 € · planned for cloud".
 
 Social shares get `og-waitlist-<lang>.png` instead of the card with "Cloud ab 49,99 €". There is no JSON-LD on the page, so
 there are no `offers` to change.
@@ -137,7 +136,7 @@ Everything on the page must be backed by the code or a dated source. When someth
 | Counts | live: MCP tools, workflow triggers and actions (as the workflow catalogue counts them), integrations catalogue, themes and icon packs (`server/services/appearance-model.ts`); tests: `stats.json` from `scripts/landing-stats.mjs` | the code |
 | Academy numbers | `ACADEMY` in `server/services/landing-agentic-copy.ts` (14 chapters, 120+ module tours without the course, 10 lessons, 10 groups) | `web/src/tour/catalog.ts` – the test fails when they drift |
 | Integration marks | `LOGOS` in `server/services/landing-logos.ts`, each with `via` | the integrations catalogue (plus what modules add) or the named file |
-| Texts (DE + EN) | `server/services/landing-copy.ts` and `landing-agentic-copy.ts` – one interface each, so a missing translation is a type error | – |
+| Texts (English) | `server/services/landing-copy.ts` and `landing-agentic-copy.ts` – one interface so missing copy is a type error; legacy `de` selectors resolve to English | – |
 
 Rules the copy follows: factual comparative advertising (no logos of other vendors, no claims that cannot be shown, every
 price with source and date, the disclaimer under every comparison and in the footer: *HyperLevel is an independent
@@ -192,11 +191,11 @@ MCP row says that other vendors have MCP servers too.
 
 `npm run landing:assets` (after `npm run build`) seeds a fictional demo, sets the product name to HyperLevel, takes
 the four hero screens at 1440×900 (`shot-workflow|inbox|funnel|pipeline.webp`) plus `shot-jarvis.webp` (focus mode with
-the assistant's briefing, first in the hero), `shot-academy.webp` (the Academy with a running tour – in German, like its tours),
+the assistant's briefing, first in the hero), `shot-academy.webp` (the Academy with a running English tour),
 `shot-themes.webp` (four looks side by side: standard, dark with duotone icons, area colours, a white-label logo) and
 `shot-xr.webp` (a board in the 3D preview), converts them to WebP in Chromium (each well under 250 KB), renders the social
-cards `og-en.png` and `og-de.png` (1200×630, the page's own font, the HyperLevel mark and the tagline) plus
-`og-waitlist-en.png` and `og-waitlist-de.png` for the cloud waitlist mode ("Cloud bald verfügbar", no cloud price), and
+English social cards `og-en.png` and the legacy `og-de.png` URL alias (1200×630, the page's own font, the HyperLevel mark and the tagline) plus
+`og-waitlist-en.png` and the English legacy `og-waitlist-de.png` URL alias for the cloud waitlist mode (no cloud price), and
 refreshes `stats.json` (`--no-shots`: only the cards and the stats). Every screenshot is shown only while its file exists, at
 the width and height read from the file's header; a picture that fails to load anyway hides its figure (the page's script),
 and the spotlight text then takes the full width. Everything lands in `web/public/landing/`, which the build

@@ -53,8 +53,8 @@ describe('the check', () => {
   it('accepts a valid config and names every problem of a broken one', () => {
     expect(checkAgent({ ...AGENT, tools: ['ghl_list_tasks'] }, catalog).errors).toEqual([]);
     const bad = checkAgent({ ...AGENT, name: '', tools: ['ghl_erfunden'], mode: 'yolo', max_steps: 99, knowledge: { sources: ['internet'] }, schedule: { cadence: 'hourly', time: '25:00', prompt: '' } }, catalog).errors.join('\n');
-    for (const s of ['„name“ fehlt', 'Unbekannte Werkzeuge: ghl_erfunden', '„mode“', '„max_steps“', 'Wissensquellen: internet', 'schedule.cadence', 'schedule.time', 'schedule.prompt']) expect(bad).toContain(s);
-    expect(checkAgent({ ...AGENT, tools: ['ghl_create_task'] }, catalog).warnings[0]).toContain('nur lesen');
+    for (const s of ['"name" is required', 'Unknown tools: ghl_erfunden', '"mode"', '"max_steps"', 'Unknown knowledge sources: internet', 'schedule.cadence', 'schedule.time', 'schedule.prompt']) expect(bad).toContain(s);
+    expect(checkAgent({ ...AGENT, tools: ['ghl_create_task'] }, catalog).warnings[0]).toContain('Read-only mode');
   });
 });
 
@@ -69,14 +69,14 @@ describe('generate → review → draft agent', () => {
     expect(r.data).toMatchObject({ attempts: 2, config: { name: 'Montags-Bericht', mode: 'read', max_steps: 8, schedule: { cadence: 'weekly', time: '08:00' } } });
     expect(r.data.tools.map((x: any) => x.name)).toEqual(AGENT.tools);
     expect(calls[0].system[0].text).toContain('ghl_list_opportunities · ');
-    expect(calls[1].messages[0].content).toContain('Unbekannte Werkzeuge: ghl_zauberstab');
+    expect(calls[1].messages[0].content).toContain('Unknown tools: ghl_zauberstab');
     expect((await t.api.get('/api/agents')).data).toHaveLength(0);
     const saved = await t.api.post(`/api/agent-ai/runs/${r.data.run_id}/apply`, {});
     expect(saved.status, JSON.stringify(saved.data)).toBe(200);
     expect(saved.data).toMatchObject({ draft: true, name: 'Montags-Bericht', visibility: 'private', tools: AGENT.tools, mode: 'read', responder: { enabled: false } });
     expect(saved.data.schedules[0]).toMatchObject({ enabled: false, cadence: 'weekly', deliver: 'email' });
     expect((await t.api.post(`/api/agent-ai/runs/${r.data.run_id}/apply`, {})).status).toBe(409);
-    expect((await t.api.get('/api/ai/usage')).data.purposes.agent_builder).toBe('KI-Agent mit KI erstellen');
+    expect((await t.api.get('/api/ai/usage')).data.purposes.agent_builder).toBe('Build an AI agent with AI');
   });
 
   it('the HyperLevel Agent drafts through ghl_agent_generate, but saving an agent stays with the person', async () => {
@@ -89,7 +89,7 @@ describe('generate → review → draft agent', () => {
     expect(out).toMatchObject({ config: { name: 'Lead-Prüfer', mode: 'ask' }, applied: null });
     // the agent never changes agent configurations (agent-safety AGENT_FORBIDDEN) – the person saves the draft
     queue = [JSON.stringify({ ...AGENT, name: 'Lead-Prüfer', schedule: null })];
-    await expect(t.app.services.agent.runTool({ user: me, locationId: t.api.location, name: 'ghl_agent_generate', args: { prompt: 'Ein Agent, der neue Leads prüft und Aufgaben anlegt.', apply: true }, allow: 'write' })).rejects.toThrow(/Das darf der KI-Agent nicht/);
+    await expect(t.app.services.agent.runTool({ user: me, locationId: t.api.location, name: 'ghl_agent_generate', args: { prompt: 'Ein Agent, der neue Leads prüft und Aufgaben anlegt.', apply: true }, allow: 'write' })).rejects.toThrow(/The AI agent may not do this/i);
     expect((await t.api.get('/api/agents')).data.map((a: any) => a.name)).not.toContain('Lead-Prüfer');
     const run = t.app.db.get<{ id: string }>(`SELECT id FROM agent_ai_runs WHERE status = 'ok' ORDER BY created_at DESC LIMIT 1`)!;
     expect((await t.api.post(`/api/agent-ai/runs/${run.id}/apply`, {})).data).toMatchObject({ name: 'Lead-Prüfer', draft: true });

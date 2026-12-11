@@ -65,11 +65,11 @@ try {
   }
   const browser = await chromium.launch(process.env.PGHL_CHROMIUM ? { executablePath: process.env.PGHL_CHROMIUM, args: ['--no-sandbox'] } : {});
   const open = async (vp) => {
-    const context = await browser.newContext(vp === 'phone' ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'de-DE' } : { viewport: { width: 1440, height: 900 }, locale: 'de-DE' });
+    const context = await browser.newContext(vp === 'phone' ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'en-US' } : { viewport: { width: 1440, height: 900 }, locale: 'en-US' });
     const r = await context.request.post(`${base}/api/auth/login`, { data: { email: 'demo@example.com', password: 'demo1234' }, headers: { 'x-pghl': '1' } });
     if (!r.ok()) throw new Error(`login failed: ${r.status()}`);
     const me = await (await context.request.get(`${base}/api/me`)).json();
-    const loc = me.locations.find((l) => l.name === 'Nordlicht Digital').id;
+    const loc = me.locations.find((l) => l.name === 'Northern Lights Digital').id;
     return { context, loc, page: await context.newPage() };
   };
   const goto = async (page, loc, path) => {
@@ -82,18 +82,18 @@ try {
   {
     const { context, loc, page } = await open('desktop');
     await goto(page, loc, 'contacts');
-    await page.getByRole('button', { name: '+ Kontakt' }).click();
+    await page.getByRole('button', { name: '+ Contact' }).click();
     const m = page.locator('.modal');
-    await m.locator('label.field', { hasText: /^Vorname/ }).locator('input').fill('Smoke');
-    await m.locator('label.field', { hasText: /^Nachname/ }).locator('input').fill('Test');
-    await m.getByRole('button', { name: 'Speichern' }).click();
+    await m.locator('label.field', { hasText: /^First name/ }).locator('input').fill('Smoke');
+    await m.locator('label.field', { hasText: /^Last name/ }).locator('input').fill('Test');
+    await m.getByRole('button', { name: 'Save' }).click();
     await page.waitForURL(/\/app\/contacts\/\w+/, { timeout: 10000 });
     await page.waitForTimeout(800);
     check('new contact dialog closes after saving', (await page.locator('.modal').count()) === 0, 'the dialog is still open on top of the new contact');
 
     // --- Tab stays inside an open dialog (aria-modal) ---------------------------------------------------------------------------------
     await goto(page, loc, 'contacts');
-    await page.getByRole('button', { name: '+ Kontakt' }).click();
+    await page.getByRole('button', { name: '+ Contact' }).click();
     await page.waitForSelector('.modal');
     let escaped = '';
     for (let i = 0; i < 25 && !escaped; i++) {
@@ -106,12 +106,12 @@ try {
     check('Tab and Shift+Tab stay inside an open dialog', !escaped, `the focus left the dialog ${escaped}`);
     await page.keyboard.press('Escape');
 
-    // --- the deal drawer fits the screen: its Speichern button must be reachable --------------------------------------------------
+    // --- the deal drawer fits the screen: its Save button must be reachable -------------------------------------------------------
     await goto(page, loc, 'opportunities');
     await page.locator('.kcard').first().click();
     await page.waitForSelector('.modal.drawer .modal-foot');
     const foot = await page.locator('.modal.drawer .modal-foot').boundingBox();
-    check('deal drawer footer (Speichern) is on screen', !!foot && foot.y + foot.height <= 900 + 1, foot ? `footer ends at ${Math.round(foot.y + foot.height)} px of 900` : 'no footer');
+    check('deal drawer footer (Save) is on screen', !!foot && foot.y + foot.height <= 900 + 1, foot ? `footer ends at ${Math.round(foot.y + foot.height)} px of 900` : 'no footer');
     await page.keyboard.press('Escape');
 
     // --- the bell's panel is empty (nothing to focus) and still closes with Esc ----------------------------------------------------
@@ -130,7 +130,7 @@ try {
   {
     const { context, loc, page } = await open('phone');
     await goto(page, loc, 'contacts');
-    await page.getByRole('button', { name: '+ Kontakt' }).click();
+    await page.getByRole('button', { name: '+ Contact' }).click();
     const x = await page.locator('.modal .modal-head .icon-btn').boundingBox();
     check('dialog ✕ is at least 44 px on a phone', !!x && x.width >= 43.5 && x.height >= 43.5, x ? `${Math.round(x.width)}×${Math.round(x.height)}` : 'no ✕');
     await page.keyboard.press('Escape');

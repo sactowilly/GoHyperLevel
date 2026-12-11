@@ -42,7 +42,7 @@ describe('KlickTipp: connect', () => {
   it('refuses wrong credentials and keeps a password with spaces as typed', async () => {
     const bad = await h.t.api.put('/api/umzug/connections/klicktipp', { username: KT_USER, password: 'falsch' });
     expect(bad.status).toBe(400);
-    expect(bad.data.error).toContain('ungültig');
+    expect(bad.data.error).toContain('invalid');
     const r = await h.t.api.put('/api/umzug/connections/klicktipp', { username: KT_USER, password: KT_PASS });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data.account).toMatch(/^acct-[0-9a-f]{12}$/);
@@ -76,7 +76,7 @@ describe('KlickTipp: preview', () => {
     const refs = r.data.fields.map((f: any) => f.ref);
     expect(refs).toEqual(expect.arrayContaining(['f:fieldFirstName', 'f:fieldMobilePhone', 'f:field101', 'f:field103', 'sms']));
     expect(r.data.mapping).toMatchObject({ email: 'email', 'f:fieldFirstName': 'first_name', 'f:fieldLastName': 'last_name', 'f:fieldCompanyName': 'company', 'f:fieldStreet1': 'address', 'f:fieldZip': 'postal_code', 'f:fieldMobilePhone': 'phone', 'f:fieldBirthday': 'date_of_birth', 'f:field101': 'new:text:Lieblingsfarbe', 'f:field103': 'new:date:Kunde seit' });
-    expect(r.data.warnings.join(' ')).toContain('abgemeldet');
+    expect(r.data.warnings.join(' ')).toContain('unsubscribed');
   });
 });
 
@@ -100,14 +100,14 @@ describe('KlickTipp: import', () => {
   });
   it('maps status to do-not-disturb and the ledger: confirmed with the opt-in time, legacy, pending = nothing', () => {
     expect(h.email('cleo@example.com').dnd).toBe(1);
-    expect(h.tags('cleo@example.com')).toContain('KlickTipp: unbestätigt');
+    expect(h.tags('cleo@example.com')).toContain('KlickTipp: unconfirmed');
     expect(h.ledger('cleo@example.com')).toEqual([]);
     expect(h.email('dora@example.com').dnd).toBe(1);
-    expect(h.tags('dora@example.com')).toContain('KlickTipp: unzustellbar');
+    expect(h.tags('dora@example.com')).toContain('KlickTipp: undeliverable');
     expect(h.ledger('dora@example.com')).toMatchObject([{ action: 'revoked' }]);
     const anna = h.ledger('anna@example.com');
-    expect(anna).toMatchObject([{ channel: 'email', action: 'granted', purpose: 'newsletter', created_at: '2024-02-01T09:00:00.000Z', source_label: 'Umzug aus KlickTipp' }]);
-    expect(anna[0].note).toContain('Opt-in im KlickTipp-Anmeldeprozess bestätigt');
+    expect(anna).toMatchObject([{ channel: 'email', action: 'granted', purpose: 'newsletter', created_at: '2024-02-01T09:00:00.000Z', source_label: 'Import from KlickTipp' }]);
+    expect(anna[0].note).toContain('Opt-in confirmed during the KlickTipp signup process');
     expect(h.ledger('ben@example.com')).toMatchObject([{ action: 'legacy' }]);
     const gate = (e: string) => h.t.app.services.consent.allowMarketing(h.loc(), { id: h.email(e).id, dnd: h.email(e).dnd }, 'email');
     expect(gate('anna@example.com')).toMatchObject({ allow: true, basis: 'confirmed' });

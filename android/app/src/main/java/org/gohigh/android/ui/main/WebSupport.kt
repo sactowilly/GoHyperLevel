@@ -49,7 +49,7 @@ object WebSupport {
             }
             true
         } catch (e: Exception) {
-            Toast.makeText(context, "Keine App für diesen Link gefunden", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "No app can open this link", Toast.LENGTH_SHORT).show()
             true
         }
     }
@@ -79,9 +79,9 @@ object WebSupport {
             if (Build.VERSION.SDK_INT >= 29) req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
             else req.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, name)
             context.getSystemService(DownloadManager::class.java).enqueue(req)
-            Toast.makeText(context, "Download gestartet: $name", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Download started: $name", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            Toast.makeText(context, "Download nicht möglich", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Could not download the file", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -101,7 +101,7 @@ object WebSupport {
     fun onBlobMessage(context: Context, message: String) {
         val o = runCatching { JSONObject(message) }.getOrNull() ?: return
         if (o.has("error")) {
-            Toast.makeText(context, "Download nicht möglich", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Could not download the file", Toast.LENGTH_SHORT).show()
             return
         }
         saveDataUrl(context, o.optString("data"), o.optString("name").ifBlank { "download" })
@@ -126,9 +126,9 @@ object WebSupport {
                 val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
                 File(dir, name).writeBytes(bytes)
             }
-            Toast.makeText(context, "Gespeichert in Downloads: $name", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Saved to Downloads: $name", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            Toast.makeText(context, "Speichern fehlgeschlagen", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Could not save the file", Toast.LENGTH_SHORT).show()
         }
     }
 }

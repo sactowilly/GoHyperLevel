@@ -25,7 +25,7 @@ interface Summary {
 
 const TONE = { error: 'red', warning: 'yellow', info: 'blue' } as const;
 /** German labels (message ids of the sites catalog), shown through t(). */
-const WORD = { error: 'Fehler', warning: 'Warnung', info: 'Hinweis' } as const;
+const WORD = { error: "Error", warning: "Warning", info: "Note" } as const;
 
 export function ScoreBadge({ s }: { s: Summary }) {
   const t = useT('sites');

@@ -53,9 +53,9 @@ export function actorOf(app: App, ctx: Ctx): Actor {
     if (ctx.user) return { id: ctx.user.id, name: ctx.user.name, kind: 'agent' };
     const bearer = String(ctx.req.headers.authorization ?? '').match(/^Bearer\s+(.+)$/i)?.[1];
     const key = bearer ? app.db.get<{ name: string }>('SELECT name FROM api_keys WHERE key_hash = ?', sha256(bearer)) : undefined;
-    return { id: null, name: key ? `API: ${key.name}` : 'KI-App', kind: 'agent' };
+    return { id: null, name: key ? `API: ${key.name}` : "AI app", kind: 'agent' };
   }
-  return { id: ctx.user?.id ?? null, name: ctx.user?.name ?? 'Unbekannt', kind: 'user' };
+  return { id: ctx.user?.id ?? null, name: ctx.user?.name ?? "Unknown", kind: 'user' };
 }
 
 /**
@@ -78,9 +78,9 @@ export function accessOf(app: App, ctx: Ctx, b: BoardRow): Access | null {
 export function loadBoard(app: App, ctx: Ctx, boardId: string, need: Access = 'view'): { board: BoardRow; access: Access } {
   const b = app.db.get<BoardRow>('SELECT * FROM canvas_boards WHERE id = ? AND location_id = ?', boardId, ctx.locationId);
   const access = b ? accessOf(app, ctx, b) : null;
-  if (!b || !access) throw notFound('Board nicht gefunden');
-  if (RANK[access] < RANK[need]) throw new HttpError(403, need === 'owner' ? 'Nur die Besitzerin/der Besitzer des Boards (oder die Agentur) darf das' : 'Nur Lesezugriff auf dieses Board');
-  if (need !== 'view' && ctx.scope === 'read') throw new HttpError(403, 'Diese Verbindung darf nur lesen');
+  if (!b || !access) throw notFound("Board not found");
+  if (RANK[access] < RANK[need]) throw new HttpError(403, need === 'owner' ? "Only the board's owner (or the agency) may do this" : "Read-only access to this board");
+  if (need !== 'view' && ctx.scope === 'read') throw new HttpError(403, "This connection is read-only");
   return { board: b, access };
 }
 
@@ -114,8 +114,8 @@ const ELEMENT_BYTES = 256 * 1024;
 
 /** Applies a batch of operations in one transaction and tells everyone watching. */
 export function applyOps(app: App, ctx: Ctx, board: BoardRow, ops: OpIn[], o: { clientId?: string; strict?: boolean; force?: boolean } = {}): ApplyResult {
-  if (!Array.isArray(ops)) throw bad('ops: Liste erwartet');
-  if (ops.length > LIMITS.opsPerRequest) throw bad(`Höchstens ${LIMITS.opsPerRequest} Änderungen je Anfrage`);
+  if (!Array.isArray(ops)) throw bad("ops: a list expected");
+  if (ops.length > LIMITS.opsPerRequest) throw bad(`At most ${LIMITS.opsPerRequest} changes per request`);
   const actor = actorOf(app, ctx);
   const base = app.baseUrl();
   const at = now();
@@ -131,7 +131,7 @@ export function applyOps(app: App, ctx: Ctx, board: BoardRow, ops: OpIn[], o: { 
     const save = (el: CanvasElement, version: number, isNew: boolean) => {
       const { version: _v, ...data } = el;
       const json = JSON.stringify(data);
-      if (json.length > ELEMENT_BYTES) throw new SceneError('Element zu groß (max. 256 KB)');
+      if (json.length > ELEMENT_BYTES) throw new SceneError('Element is too large (max 256 KB)');
       if (isNew) app.db.run('INSERT INTO canvas_elements (board_id, id, data, version, seq, z, deleted, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)', board.id, el.id, json, version, seq, el.z ?? 0, at, actor.name.slice(0, 200));
       else app.db.run('UPDATE canvas_elements SET data = ?, version = ?, seq = ?, z = ?, deleted = 0, updated_at = ?, updated_by = ? WHERE board_id = ? AND id = ?', json, version, seq, el.z ?? 0, at, actor.name.slice(0, 200), board.id, el.id);
       changed.set(el.id, { ...el, version });
@@ -159,7 +159,7 @@ export function applyOps(app: App, ctx: Ctx, board: BoardRow, ops: OpIn[], o: { 
             results.push({ id: el.id, status: op.baseVersion !== undefined && op.baseVersion !== existing.version ? 'conflict' : 'ok', version: existing.version + 1 });
             continue;
           }
-          if (count >= LIMITS.elements) throw new SceneError(`Ein Board hat höchstens ${LIMITS.elements} Elemente`);
+          if (count >= LIMITS.elements) throw new SceneError(`A board can have at most ${LIMITS.elements} elements`);
           if (op.element?.z === undefined) el.z = ++maxZ;
           else maxZ = Math.max(maxZ, el.z ?? 0);
           save(el, existing ? existing.version + 1 : 1, !existing);
@@ -204,7 +204,7 @@ export function applyOps(app: App, ctx: Ctx, board: BoardRow, ops: OpIn[], o: { 
             }
           }
           results.push({ id: eid, status: 'ok', version: r.version + 1 });
-        } else results.push({ id: eid, status: 'error', error: 'op: add, update oder delete' });
+        } else results.push({ id: eid, status: 'error', error: "op: add, update or delete" });
       } catch (e) {
         if (e instanceof SceneError || e instanceof HttpError) results.push({ id: eid, status: 'error', error: e.message });
         else throw e;
@@ -248,15 +248,15 @@ function maybeAutoSnapshot(app: App, boardId: string, actor: Actor) {
   const b = app.db.get<BoardRow>('SELECT last_snapshot_at, element_count FROM canvas_boards WHERE id = ?', boardId);
   if (!b || !b.element_count) return;
   if (b.last_snapshot_at && Date.now() - Date.parse(b.last_snapshot_at) < AUTO_SNAPSHOT_MS) return;
-  createSnapshot(app, boardId, 'Automatisch gesichert', true, actor);
+  createSnapshot(app, boardId, 'Automatic snapshot', true, actor);
 }
 
 /** Replaces the board's content with a snapshot (as one batch: tombstones + restored elements). */
 export function restoreSnapshot(app: App, ctx: Ctx, board: BoardRow, snapshotId: string, clientId?: string): ApplyResult {
   const snap = app.db.get<{ elements: string; name: string }>('SELECT elements, name FROM canvas_snapshots WHERE id = ? AND board_id = ?', snapshotId, board.id);
-  if (!snap) throw notFound('Version nicht gefunden');
+  if (!snap) throw notFound("Version not found");
   const actor = actorOf(app, ctx);
-  createSnapshot(app, board.id, `Vor Wiederherstellung von „${snap.name}“`, false, actor);
+  createSnapshot(app, board.id, `Before restoring “${snap.name}”`, false, actor);
   const want = JSON.parse(snap.elements) as CanvasElement[];
   const keep = new Set(want.map((e) => e.id));
   const ops: OpIn[] = [
@@ -295,7 +295,7 @@ export interface AddInput {
  */
 export function planAdd(existing: CanvasElement[], input: AddInput, newId: () => string): { ops: OpIn[]; refs: Record<string, string> } {
   const list = (Array.isArray(input.elements) ? input.elements : []).slice(0, LIMITS.opsPerRequest);
-  if (!list.length) throw bad('elements: mindestens ein Element');
+  if (!list.length) throw bad("elements: at least one element");
   const refs: Record<string, string> = {};
   const byId = new Map(existing.map((e) => [e.id, e]));
   // ids first, so references work in any order
@@ -337,7 +337,7 @@ export function planAdd(existing: CanvasElement[], input: AddInput, newId: () =>
       const k = keys.find((x) => at[x]);
       const targetId = k ? resolve(at[k]) : undefined;
       const t = targetId ? (made.get(targetId) ?? byId.get(targetId)) : undefined;
-      if (!t) throw bad(`at: Element „${String(k ? at[k] : '').slice(0, 40)}“ nicht gefunden`);
+      if (!t) throw bad(`at: element “${String(k ? at[k] : '').slice(0, 40)}” not found`);
       const gap = Number.isFinite(Number(at.gap)) ? Number(at.gap) : 80;
       if (k === 'right_of') (el.x = t.x + t.w + gap), (el.y = t.y + (t.h - el.h) / 2);
       if (k === 'left_of') (el.x = t.x - gap - el.w), (el.y = t.y + (t.h - el.h) / 2);
@@ -365,7 +365,7 @@ export function planAdd(existing: CanvasElement[], input: AddInput, newId: () =>
     if (!isLine(String(rest.type))) continue;
     const a = resolve(from ?? rest.start?.id);
     const b = resolve(to ?? rest.end?.id);
-    if ((from && !a) || (to && !b)) throw bad(`Pfeil: Element „${String(!a ? from : to).slice(0, 40)}“ nicht gefunden`);
+    if ((from && !a) || (to && !b)) throw bad(`Arrow: element “${String(!a ? from : to).slice(0, 40)}” not found`);
     const A = a ? (made.get(a) ?? byId.get(a)) : undefined;
     const B = b ? (made.get(b) ?? byId.get(b)) : undefined;
     const props: Record<string, any> = { ...rest, id: d.id };
@@ -416,7 +416,7 @@ export function relayoutOps(existing: CanvasElement[], ids: string[] | undefined
   const want = ids?.length ? new Set(ids) : null;
   const pool = existing.filter((e) => !e.hidden && (!want || want.has(e.id)));
   const g = graphOfElements([...pool.filter((e) => e.type !== 'arrow' && e.type !== 'line' && (want || !e.frameId)), ...existing.filter((e) => e.type === 'arrow' || e.type === 'line')]);
-  if (!g.nodes.length) throw bad('Keine Formen zum Anordnen');
+  if (!g.nodes.length) throw bad("No shapes to arrange");
   const before = unionBox(g.nodes.map((n) => elementBox(existing.find((e) => e.id === n.id)!)))!;
   const pos = layoutGraph(g.nodes, g.edges, o);
   const ops: OpIn[] = g.nodes.map((n) => ({ op: 'update', id: n.id, props: { x: before.x + pos[n.id].x, y: before.y + pos[n.id].y } }));

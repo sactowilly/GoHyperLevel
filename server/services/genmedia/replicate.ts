@@ -42,17 +42,17 @@ export function replicateInput(ctx: AdapterCtx): Record<string, any> {
 function outcome(ctx: AdapterCtx, p: any): Step {
   const secs = Number(p?.metrics?.predict_time);
   const cost = Number.isFinite(secs) && secs > 0 ? { note: `${secs.toFixed(1).replace('.', ',')} s Rechenzeit (GPU)` } : undefined;
-  if (p.status === 'failed') return { status: 'failed', error: `Replicate: ${String(p.error ?? 'fehlgeschlagen').slice(0, 300)}` };
-  if (p.status === 'canceled') return { status: 'failed', error: 'Replicate: abgebrochen' };
+  if (p.status === 'failed') return { status: 'failed', error: `Replicate: ${String(p.error ?? 'generation failed').slice(0, 300)}` };
+  if (p.status === 'canceled') return { status: 'failed', error: "Replicate: cancelled" };
   if (p.status !== 'succeeded') return { status: 'pending', state: { id: p.id, get: p.urls?.get }, pollAfterMs: ctx.capability === 'video' ? 8000 : 2500 };
   const o = p.output;
   if (ctx.capability === 'stt') {
     const text = typeof o === 'string' ? o : (o?.transcription ?? o?.text ?? (Array.isArray(o?.segments) ? o.segments.map((s: any) => s.text).join(' ') : undefined));
-    return typeof text === 'string' ? { status: 'done', outputs: [], text: text.trim(), cost } : { status: 'failed', error: 'Replicate hat keinen Text geliefert' };
+    return typeof text === 'string' ? { status: 'done', outputs: [], text: text.trim(), cost } : { status: 'failed', error: "Replicate did not return any text" };
   }
   let all = urlsIn(o);
   if (!all.length && o && typeof o === 'object' && !Array.isArray(o)) all = urlsIn(Object.values(o));
-  if (!all.length) return { status: 'failed', error: 'Replicate hat keine Datei geliefert' };
+  if (!all.length) return { status: 'failed', error: "Replicate did not return a file" };
   // Replicate's file URLs may require the token – only its own hosts get it (see trustedHosts).
   return { status: 'done', outputs: all.map((url) => ({ url, auth: true })), cost };
 }
@@ -91,30 +91,30 @@ export const replicateAdapter: Adapter = {
   trustedHosts: () => ['api.replicate.com', 'replicate.delivery', '*.replicate.delivery'],
   models: {
     image: [
-      { id: 'black-forest-labs/flux-schnell', label: 'FLUX schnell' },
+      { id: 'black-forest-labs/flux-schnell', label: 'FLUX Schnell' },
       { id: 'black-forest-labs/flux-1.1-pro-ultra', label: 'FLUX 1.1 Pro Ultra' },
       { id: 'google/nano-banana', label: 'Nano Banana (Google)' },
-      { id: 'ideogram-ai/ideogram-v3-turbo', label: 'Ideogram v3 Turbo (Schrift im Bild)' },
-      { id: 'black-forest-labs/flux-kontext-pro', label: 'FLUX Kontext Pro (bearbeiten)', ref: true },
+      { id: 'ideogram-ai/ideogram-v3-turbo', label: 'Ideogram v3 Turbo (text in image)' },
+      { id: 'black-forest-labs/flux-kontext-pro', label: 'FLUX Kontext Pro (image editing)', ref: true },
     ],
     video: [
       { id: 'google/veo-3-fast', label: 'Veo 3 Fast' },
       { id: 'kwaivgi/kling-v2.1', label: 'Kling 2.1', ref: true },
       { id: 'minimax/hailuo-02', label: 'MiniMax Hailuo 02' },
-      { id: 'wan-video/wan-2.2-t2v-fast', label: 'Wan 2.2 (schnell)' },
+      { id: 'wan-video/wan-2.2-t2v-fast', label: 'Wan 2.2 (fast)' },
     ],
     audio_tts: [
       { id: 'minimax/speech-02-hd', label: 'MiniMax Speech-02 HD' },
-      { id: 'jaaari/kokoro-82m', label: 'Kokoro 82M (Version nötig: owner/name:hash)' },
+      { id: 'jaaari/kokoro-82m', label: 'Kokoro 82M (version required: owner/name:hash)' },
     ],
     audio_music: [
-      { id: 'meta/musicgen', label: 'MusicGen (Version nötig: owner/name:hash)' },
+      { id: 'meta/musicgen', label: 'MusicGen (version required: owner/name:hash)' },
       { id: 'minimax/music-01', label: 'MiniMax Music-01' },
     ],
-    stt: [{ id: 'openai/whisper', label: 'Whisper (Version nötig: owner/name:hash)' }],
+    stt: [{ id: 'openai/whisper', label: 'Whisper (version required: owner/name:hash)' }],
   },
   async submit(ctx) {
-    if (!ctx.model) throw new ProviderError('Bitte ein Replicate-Modell angeben, z. B. black-forest-labs/flux-schnell');
+    if (!ctx.model) throw new ProviderError('Enter a Replicate model, e.g. black-forest-labs/flux-schnell');
     const { headers } = authFor(ctx.conn, 'bearer');
     const base = baseOf(ctx.conn, BASE);
     const body: Record<string, any> = { input: replicateInput(ctx) };
@@ -126,11 +126,11 @@ export const replicateAdapter: Adapter = {
       body.version = ctx.model;
     } else {
       const m = /^([\w.-]+)\/([\w.-]+)$/.exec(ctx.model);
-      if (!m) throw new ProviderError('Replicate-Modell bitte als owner/name oder owner/name:version angeben');
+      if (!m) throw new ProviderError('Enter the Replicate model as owner/name or owner/name:version');
       url = `${base}/models/${m[1]}/${m[2]}/predictions`;
     }
     const p = await jsonCall(ctx.fetch, 'POST', url, headers, body, 60_000, 'Replicate');
-    if (!p?.id) throw new ProviderError('Replicate hat keine Vorhersage-ID geliefert');
+    if (!p?.id) throw new ProviderError('Replicate did not return a prediction ID');
     return outcome(ctx, p);
   },
   async poll(ctx, state) {
@@ -151,7 +151,7 @@ export const replicateAdapter: Adapter = {
     const ts = one(req.headers['webhook-timestamp']);
     const sigs = one(req.headers['webhook-signature']);
     if (!id || !ts || !sigs) return null;
-    if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new ProviderError('Signatur abgelaufen', false, 401);
+    if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) throw new ProviderError('Signature expired', false, 401);
     const secret = await signingKey(ctx);
     if (!secret) return null;
     const expected = Buffer.from(replicateSignature(secret, id, ts, req.rawBody));
@@ -159,8 +159,8 @@ export const replicateAdapter: Adapter = {
       const v = Buffer.from(s.slice(s.indexOf(',') + 1));
       return v.length === expected.length && timingSafeEqual(v, expected);
     });
-    if (!ok) throw new ProviderError('Signatur ungültig', false, 401);
-    if (state.id && req.body?.id !== state.id) throw new ProviderError('Falscher Auftrag', false, 401);
+    if (!ok) throw new ProviderError("Invalid signature", false, 401);
+    if (state.id && req.body?.id !== state.id) throw new ProviderError('Invalid request', false, 401);
     const step = outcome(ctx, req.body ?? {});
     return step.status === 'pending' ? null : step;
   },

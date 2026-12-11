@@ -65,7 +65,7 @@ describe('articles and places', () => {
     const l = await art({ sku: 'SHIRT-L', name: 'T-Shirt', variant: 'Größe L', parent_id: shirt.id, ean: '4006381333931', min_stock: 3, initial_qty: 12, initial_cost_cents: 800 });
     expect(l).toMatchObject({ qty: 12, avg_cost_cents: 800, value_cents: 9600, variant: 'Größe L', parent_id: shirt.id, ean: '4006381333931' });
     expect((await stockOf(shirt.id)).variants.map((v: any) => v.sku)).toEqual(['SHIRT-L']);
-    expect((await t.api.post('/api/inventory/articles', { sku: 'shirt-l', name: 'Doppelt' })).data.error).toMatch(/gibt es schon/);
+    expect((await t.api.post('/api/inventory/articles', { sku: 'shirt-l', name: 'Doppelt' })).data.error).toMatch(/already exists/i);
     expect((await t.api.post('/api/inventory/articles', { sku: 'X1', name: 'Falsche EAN', ean: '4006381333932' })).data.error).toMatch(/EAN/);
     expect((await t.api.post('/api/inventory/articles', { sku: 'X2', name: '' })).status).toBe(400);
     expect((await t.api.post('/api/inventory/articles', { sku: 'X3', name: 'Minus', min_stock: -1 })).status).toBe(400);
@@ -87,11 +87,11 @@ describe('articles and places', () => {
     expect((await t.api.post('/api/inventory/articles/from-product', { product_id: 'gibtsnicht' })).status).toBe(404);
     expect((await t.api.post('/api/inventory/articles', { sku: 'P2', name: 'x', product_id: 'gibtsnicht' })).status).toBe(400);
     const regal = (await t.api.post('/api/inventory/places', { name: 'Regal B', code: 'RB' })).data;
-    expect((await t.api.post('/api/inventory/places', { name: 'Regal B' })).data.error).toMatch(/gibt es schon/);
+    expect((await t.api.post('/api/inventory/places', { name: 'Regal B' })).data.error).toMatch(/already exists/i);
     expect((await t.api.patch(`/api/inventory/places/${regal.id}`, { name: 'Regal B2' })).data.name).toBe('Regal B2');
     await move({ article_id: a.id, type: 'receipt', qty: 4, place_id: regal.id });
-    expect((await t.api.patch(`/api/inventory/places/${regal.id}`, { active: false })).data.error).toMatch(/noch Ware/);
-    expect((await t.api.del(`/api/inventory/places/${regal.id}`)).data.error).toMatch(/Bewegungen/);
+    expect((await t.api.patch(`/api/inventory/places/${regal.id}`, { active: false })).data.error).toMatch(/still stock/);
+    expect((await t.api.del(`/api/inventory/places/${regal.id}`)).data.error).toMatch(/movements/);
     const main = (await t.api.get('/api/inventory/places')).data.find((x: any) => x.is_default);
     expect((await t.api.patch(`/api/inventory/places/${regal.id}`, { is_default: true })).data.is_default).toBe(1);
     expect(((await t.api.get('/api/inventory/places')).data.find((x: any) => x.id === main.id)).is_default).toBe(0);
@@ -128,7 +128,7 @@ describe('stock movements, moving-average cost and valuation', () => {
     expect(pair.map((m: any) => m.type).sort()).toEqual(['transfer_in', 'transfer_out']);
     expect(moves.every((m: any) => typeof m.type_label === 'string')).toBe(true);
     expect((await t.api.post('/api/inventory/transfers', { article_id: a.id, from_place_id: main.id, to_place_id: main.id, qty: 1 })).status).toBe(400);
-    expect((await t.api.post('/api/inventory/transfers', { article_id: a.id, from_place_id: lager2.id, to_place_id: main.id, qty: 7 })).data.error).toMatch(/nicht ausreichend/);
+    expect((await t.api.post('/api/inventory/transfers', { article_id: a.id, from_place_id: lager2.id, to_place_id: main.id, qty: 7 })).data.error).toMatch(/Not enough stock/i);
     // Corrections may be negative.
     expect((await move({ article_id: a.id, type: 'correction', qty: -2, note: 'Bruch' })).data.balance).toBe(13);
     expect((await move({ article_id: a.id, type: 'correction', qty: 0 })).status).toBe(400);
@@ -137,7 +137,7 @@ describe('stock movements, moving-average cost and valuation', () => {
     expect((await move({ article_id: 'gibtsnicht', type: 'receipt', qty: 1 })).status).toBe(404);
     expect((await move({ article_id: a.id, type: 'receipt', qty: 1, unit_cost_cents: -5 })).status).toBe(400);
     // The goods issue below zero is refused unless the setting allows it.
-    expect((await move({ article_id: a.id, type: 'issue', qty: 100 })).data.error).toMatch(/Bestand nicht ausreichend/);
+    expect((await move({ article_id: a.id, type: 'issue', qty: 100 })).data.error).toMatch(/Not enough stock/);
     expect((await t.api.put('/api/inventory/settings', { allow_negative: true })).data.allow_negative).toBe(true);
     expect((await move({ article_id: a.id, type: 'issue', qty: 20, place_id: lager2.id })).status).toBe(200);
     await t.api.put('/api/inventory/settings', { allow_negative: false });
@@ -163,7 +163,7 @@ describe('stock movements, moving-average cost and valuation', () => {
     const csv = await t.api.raw('/api/inventory/valuation?format=csv', { headers: { cookie: t.api.cookie, 'x-location-id': loc, 'x-pghl': '1' } });
     const text = await csv.text();
     expect(csv.headers.get('content-type')).toContain('text/csv');
-    expect(text).toContain('"VAL-1";"Bewertung";"Stk";"15";"15,00";"225,00"');
+    expect(text).toContain('"VAL-1";"Bewertung";"pcs";"15";"15,00";"225,00"');
     // Negative stock is not valued.
     const neg = await art({ sku: 'NEG-1', name: 'Minus' });
     await move({ article_id: neg.id, type: 'receipt', qty: 1, unit_cost_cents: 500 });
@@ -236,7 +236,7 @@ describe('inventory count', () => {
     const start = await t.api.post('/api/inventory/counts', { name: 'Jahresinventur', place_id: main.id });
     expect(start.status, JSON.stringify(start.data)).toBe(200);
     const id = start.data.id;
-    expect((await t.api.post('/api/inventory/counts', { name: 'Noch eine' })).data.error).toMatch(/läuft schon/);
+    expect((await t.api.post('/api/inventory/counts', { name: 'Noch eine' })).data.error).toMatch(/already running/i);
     const line = (sku: string) => start.data.lines.find((l: any) => l.sku === sku);
     expect(line('CNT-1')).toMatchObject({ expected: 10, counted: null });
     // Something moves while counting: the difference is taken against the stock at closing time.
@@ -257,8 +257,8 @@ describe('inventory count', () => {
     const m = (await t.api.get(`/api/inventory/movements?article_id=${a.id}&type=count`)).data;
     expect(m).toHaveLength(1);
     expect(m[0]).toMatchObject({ qty: -2, ref_type: 'count', ref_id: id });
-    expect((await t.api.post(`/api/inventory/counts/${id}/close`, {})).data.error).toMatch(/schon abgeschlossen/);
-    expect((await t.api.put(`/api/inventory/counts/${id}/lines`, { lines: [] })).data.error).toMatch(/abgeschlossen/);
+    expect((await t.api.post(`/api/inventory/counts/${id}/close`, {})).data.error).toMatch(/already completed/);
+    expect((await t.api.put(`/api/inventory/counts/${id}/lines`, { lines: [] })).data.error).toMatch(/completed/);
     const cancel = await t.api.post('/api/inventory/counts', { name: 'Abbruch' });
     expect((await t.api.post(`/api/inventory/counts/${cancel.data.id}/cancel`, {})).status).toBe(200);
     expect(((await t.api.get('/api/inventory/counts')).data as any[]).map((x) => x.status)).toEqual(expect.arrayContaining(['closed', 'cancelled']));
@@ -271,7 +271,7 @@ describe('purchase orders', () => {
     const sid = supplier.id ?? supplier.contact?.id;
     const a = await art({ sku: 'PO-1', name: 'Bestellartikel', initial_qty: 10, initial_cost_cents: 1000 });
     const b = await art({ sku: 'PO-2', name: 'Bestellartikel 2' });
-    expect((await t.api.post('/api/inventory/orders', { lines: [{ article_id: a.id, qty: 5 }] })).data.error).toMatch(/Lieferanten/);
+    expect((await t.api.post('/api/inventory/orders', { lines: [{ article_id: a.id, qty: 5 }] })).data.error).toMatch(/supplier/i);
     expect((await t.api.post('/api/inventory/orders', { supplier_name: 'X', lines: [] })).status).toBe(400);
     expect((await t.api.post('/api/inventory/orders', { supplier_name: 'X', lines: [{ article_id: a.id, qty: 0 }] })).status).toBe(400);
     expect((await t.api.post('/api/inventory/orders', { contact_id: 'nope', lines: [{ article_id: a.id, qty: 1 }] })).status).toBe(400);
@@ -285,7 +285,7 @@ describe('purchase orders', () => {
     const edited = (await t.api.patch(`/api/inventory/orders/${draft.id}`, { lines: [{ article_id: a.id, qty: 10, unit_cost_cents: 2000 }, { article_id: b.id, qty: 4, unit_cost_cents: 500 }], notes: 'geändert' })).data;
     expect(edited.notes).toBe('geändert');
     expect((await t.api.post(`/api/inventory/orders/${draft.id}/place`, {})).data.status).toBe('ordered');
-    expect((await t.api.patch(`/api/inventory/orders/${draft.id}`, { notes: 'zu spät' })).data.error).toMatch(/Entwürfe/);
+    expect((await t.api.patch(`/api/inventory/orders/${draft.id}`, { notes: 'too late' })).data.error).toMatch(/Only drafts/);
     const lineA = edited.lines.find((l: any) => l.sku === 'PO-1');
     const lineB = edited.lines.find((l: any) => l.sku === 'PO-2');
     // Partial receipt: 4 of 10 at the order price → average of 10 @ 10,00 and 4 @ 20,00.
@@ -307,11 +307,11 @@ describe('purchase orders', () => {
     const mv = (await t.api.get(`/api/inventory/movements?article_id=${a.id}`)).data.find((m: any) => m.ref_id === draft.id && m.place === 'Wareneingang');
     expect(mv).toMatchObject({ qty: 6, ref_type: 'po', unit_cost_cents: 2000 });
     expect(mv.note).toContain('Lieferschein 77');
-    expect((await t.api.post(`/api/inventory/orders/${draft.id}/receive`, { lines: [{ line_id: lineA.id, qty: 1 }] })).data.error).toMatch(/kein Wareneingang/);
-    expect((await t.api.post(`/api/inventory/orders/${draft.id}/cancel`, {})).data.error).toMatch(/schon abgeschlossen/);
+    expect((await t.api.post(`/api/inventory/orders/${draft.id}/receive`, { lines: [{ line_id: lineA.id, qty: 1 }] })).data.error).toMatch(/Goods receipt cannot be booked/);
+    expect((await t.api.post(`/api/inventory/orders/${draft.id}/cancel`, {})).data.error).toMatch(/already completed/);
     const fresh = (await t.api.post('/api/inventory/orders', { supplier_name: 'Y', lines: [{ article_id: b.id, qty: 2 }] })).data;
     expect((await t.api.post(`/api/inventory/orders/${fresh.id}/cancel`, {})).data.status).toBe('cancelled');
-    expect((await t.api.post(`/api/inventory/orders/${o.id}/cancel`, {})).data.error).toMatch(/Ware gebucht/);
+    expect((await t.api.post(`/api/inventory/orders/${o.id}/cancel`, {})).data.error).toMatch(/Goods have already been booked/);
     expect(((await t.api.get('/api/inventory/orders?status=open')).data as any[]).every((x) => ['draft', 'ordered', 'partial'].includes(x.status))).toBe(true);
     expect((await t.api.del(`/api/inventory/articles/${b.id}`)).status).toBe(400);
   });
@@ -325,15 +325,15 @@ describe('purchase orders', () => {
     // Without an e-mail provider the message is only logged – still handed over, the order counts as placed.
     expect(res.status, JSON.stringify(res.data)).toBe(200);
     expect(res.data.status).toBe('ordered');
-    const msg = t.app.db.get<any>(`SELECT subject, body, status FROM messages WHERE location_id = ? AND source = 'Bestellung' ORDER BY created_at DESC`, loc)!;
+    const msg = t.app.db.get<any>(`SELECT subject, body, status FROM messages WHERE location_id = ? AND source = 'Purchase order' ORDER BY created_at DESC`, loc)!;
     expect(msg.subject).toContain(o.number);
-    expect(msg.body).toContain('PO-MAIL – Mailartikel: 3 Stk');
-    expect(msg.body).toContain('12,50');
+    expect(msg.body).toContain('PO-MAIL – Mailartikel: 3 pcs');
+    expect(msg.body).toContain('12.50');
     const noContact = (await t.api.post('/api/inventory/orders', { supplier_name: 'Ohne Kontakt', lines: [{ article_id: a.id, qty: 1 }] })).data;
-    expect((await t.api.post(`/api/inventory/orders/${noContact.id}/send`, {})).data.error).toMatch(/Kontakten/);
+    expect((await t.api.post(`/api/inventory/orders/${noContact.id}/send`, {})).data.error).toMatch(/contacts/i);
     const noMail = (await t.api.post('/api/contacts', { first_name: 'Ohne', last_name: 'Mail' })).data;
     const nm = (await t.api.post('/api/inventory/orders', { contact_id: noMail.id ?? noMail.contact?.id, lines: [{ article_id: a.id, qty: 1 }] })).data;
-    expect((await t.api.post(`/api/inventory/orders/${nm.id}/send`, {})).data.error).toMatch(/E-Mail-Adresse/);
+    expect((await t.api.post(`/api/inventory/orders/${nm.id}/send`, {})).data.error).toMatch(/email address/i);
   });
 });
 
@@ -461,7 +461,7 @@ describe('permissions, isolation and the MCP tools', () => {
     const names = ((await list.json()) as any).result.tools.map((x: any) => x.name);
     expect(names).toEqual(expect.arrayContaining(['ghl_stock_levels', 'ghl_low_stock', 'ghl_stock_movement']));
     const levels = await rpc('ghl_stock_levels', { query: 'WIDGET' });
-    expect(levels.data[0]).toMatchObject({ sku: 'WIDGET', unit: 'Stk' });
+    expect(levels.data[0]).toMatchObject({ sku: 'WIDGET', unit: 'pcs' });
     expect((await rpc('ghl_stock_levels', { low_only: true })).data.every((x: any) => x.low)).toBe(true);
     expect((await rpc('ghl_low_stock')).data.length).toBeGreaterThan(0);
     const before = (await rpc('ghl_stock_levels', { query: 'WIDGET' })).data[0].qty;

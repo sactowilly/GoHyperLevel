@@ -129,23 +129,23 @@ export const bankModule: Module = {
       let text = '';
       if (typeof b.data === 'string') {
         const m = b.data.match(/^data:[\w/+.-]*;base64,(.+)$/s);
-        if (!m) throw bad('Erwarte eine data:-URL (Base64)');
+        if (!m) throw bad("A data: URL (Base64) is expected");
         const bytes = Buffer.from(m[1], 'base64');
-        if (bytes.length > 8 * 1024 * 1024) throw bad('Datei größer als 8 MB');
+        if (bytes.length > 8 * 1024 * 1024) throw bad("File larger than 8 MB");
         text = decodeBytes(bytes);
       } else if (typeof b.content === 'string') text = b.content;
-      else throw bad('Dateiinhalt fehlt (data oder content)');
-      if (text.length > 10 * 1024 * 1024) throw bad('Datei zu groß');
+      else throw bad("File content missing (data or content)");
+      if (text.length > 10 * 1024 * 1024) throw bad("File too large");
       const parsed = parseBankFile(text);
-      if (!parsed.txns.length) throw bad(parsed.errors[0] ?? 'Keine Umsätze erkannt');
-      if (parsed.txns.length > 20000) throw bad('Höchstens 20 000 Umsätze je Datei');
+      if (!parsed.txns.length) throw bad(parsed.errors[0] ?? 'No transactions were found');
+      if (parsed.txns.length > 20000) throw bad("At most 20,000 transactions per file");
       const importId = id();
       const a = actor(ctx);
       let added = 0;
       const seen = new Map<string, number>();
       const newIds: string[] = [];
       db.tx(() => {
-        db.insert('acc_bank_imports', { id: importId, location_id: ctx.locationId, name: str(b.name, 'Dateiname', { max: 200 }), format: parsed.format, txns: parsed.txns.length, new_txns: 0, created_by: a.id, created_at: now() });
+        db.insert('acc_bank_imports', { id: importId, location_id: ctx.locationId, name: str(b.name, "File name", { max: 200 }), format: parsed.format, txns: parsed.txns.length, new_txns: 0, created_by: a.id, created_at: now() });
         for (const t of parsed.txns) {
           // Identical lines inside one file are real (two equal payments): they are numbered, a re-import adds nothing.
           const base = dedupeKey(t, 0);
@@ -161,7 +161,7 @@ export const bankModule: Module = {
           if (r.changes) (added++, newIds.push(row.id));
         }
         db.run('UPDATE acc_bank_imports SET new_txns = ? WHERE id = ?', added, importId);
-        trail(app, ctx.locationId, a, 'bank.import', null, `${parsed.format.toUpperCase()}: ${added} neue von ${parsed.txns.length} Umsätzen`);
+        trail(app, ctx.locationId, a, 'bank.import', null, `${parsed.format.toUpperCase()}: ${added} new of ${parsed.txns.length} transactions`);
       });
       const matched = added ? rematch(ctx.locationId) : 0;
       return { import_id: importId, format: parsed.format, total: parsed.txns.length, added, duplicates: parsed.txns.length - added, skipped: parsed.skipped, matched, errors: parsed.errors };
@@ -184,7 +184,7 @@ export const bankModule: Module = {
 
     const getTxn = (loc: string, txnId: string) => {
       const t = db.get<TxnRow>('SELECT * FROM acc_bank_txns WHERE id = ? AND location_id = ?', txnId, loc);
-      if (!t) throw notFound('Umsatz nicht gefunden');
+      if (!t) throw notFound("Transaction not found");
       return t;
     };
 
@@ -192,7 +192,7 @@ export const bankModule: Module = {
     router.post('/api/accounting/bank/txns/:id/confirm', 'location', (ctx) => {
       const settings = requireEnabled(app, ctx.locationId);
       const t = getTxn(ctx.locationId, ctx.params.id);
-      if (!['open', 'matched'].includes(t.status)) throw bad('Dieser Umsatz ist schon erledigt');
+      if (!['open', 'matched'].includes(t.status)) throw bad("This transaction is already done");
       let m: { kind: string; id: string } | null = null;
       if (ctx.body?.kind && ctx.body?.id) m = { kind: String(ctx.body.kind), id: String(ctx.body.id) };
       else {
@@ -203,20 +203,20 @@ export const bankModule: Module = {
           /* no stored match */
         }
       }
-      if (!m) throw bad('Für diesen Umsatz gibt es keinen Vorschlag – bitte einen Beleg wählen oder von Hand buchen');
+      if (!m) throw bad("There is no suggestion for this transaction; please choose a document or book it by hand");
       const a = actor(ctx);
       const amount = Math.abs(t.amount_cents);
       const date = t.booking_date;
       if (m.kind === 'invoice') {
-        if (t.amount_cents <= 0) throw bad('Eine Rechnung wird durch einen Zahlungseingang beglichen');
+        if (t.amount_cents <= 0) throw bad("An invoice is settled by an incoming payment");
         const inv = db.get<any>('SELECT * FROM invoices WHERE id = ? AND location_id = ? AND kind = ?', m.id, ctx.locationId, 'invoice');
-        if (!inv) throw notFound('Rechnung nicht gefunden');
-        if (inv.status === 'void' || inv.status === 'draft') throw bad('Diese Rechnung ist ein Entwurf oder storniert');
+        if (!inv) throw notFound("Invoice not found");
+        if (inv.status === 'void' || inv.status === 'draft') throw bad("This invoice is a draft or cancelled");
         ensureIssued(app, ctx.locationId, inv, settings);
         const balance = invoiceBalance(app, ctx.locationId, inv.number, settings.mapping.receivable);
         // Already booked as paid (mark as paid by hand): the bank line is only linked to that payment.
         const existing = balance <= 0 ? entryBySourceKey(app, ctx.locationId, `invoice:${inv.id}:payment`) : undefined;
-        if (balance > 0 && amount > balance) throw bad('Der Betrag ist höher als der offene Rechnungsbetrag – bitte von Hand buchen');
+        if (balance > 0 && amount > balance) throw bad("The amount is higher than the open invoice amount; please book it by hand");
         const entry = existing ?? postInvoicePayment(app, ctx.locationId, inv, { date, amount_cents: amount, via: 'bank', key: `bank:${t.id}`, actor: a.name });
         db.run(`UPDATE acc_bank_txns SET status = 'booked', entry_id = ?, match = ? WHERE id = ?`, entry?.id ?? null, JSON.stringify({ kind: 'invoice', id: inv.id, ref: inv.number }), t.id);
         // Paid in full: the invoice is marked paid (fires invoice.paid for workflows); the ledger already shows the payment.
@@ -227,25 +227,25 @@ export const bankModule: Module = {
           try {
             recordPayment(app, ctx.locationId, inv.id, { amount_cents: amount, paid_at: date, method: 'Bank' }, { id: null, name: a.name }, { source: 'bank', via: 'Bank' });
           } catch (e) {
-            console.error('[accounting] Teilzahlung', (e as Error).message);
+            console.error('[accounting] Partial payment', (e as Error).message);
           }
         }
-        trail(app, ctx.locationId, a, 'bank.confirm', entry?.id ?? null, `Rechnung ${inv.number}`);
+        trail(app, ctx.locationId, a, 'bank.confirm', entry?.id ?? null, `Invoice ${inv.number}`);
         return { ok: true, entry_id: entry?.id ?? null };
       }
       if (m.kind === 'receipt') {
-        if (t.amount_cents >= 0) throw bad('Ein Beleg wird durch eine Zahlung (Ausgang) beglichen');
+        if (t.amount_cents >= 0) throw bad("A document is settled by a payment (outgoing)");
         const r = db.get<any>(`SELECT * FROM acc_receipts WHERE id = ? AND location_id = ? AND status = 'booked'`, m.id, ctx.locationId);
-        if (!r) throw notFound('Beleg nicht gefunden');
-        if (r.payment_entry_id) throw bad('Dieser Beleg ist schon bezahlt');
+        if (!r) throw notFound("Document not found");
+        if (r.payment_entry_id) throw bad("This document is already paid");
         const due = (r.reverse_charge ? r.net_cents : r.gross_cents) ?? 0;
-        if (amount > due) throw bad('Der Betrag ist höher als der Beleg – bitte von Hand buchen');
+        if (amount > due) throw bad("The amount is higher than the document; please book it by hand");
         const credit = !!r.credit_note;
         const payable = settings.mapping.payable;
         const { entry } = postEntry(app, ctx.locationId, {
           date: bookingDate(app, ctx.locationId, date),
           doc_date: date,
-          text: `Zahlung ${r.supplier}${r.invoice_no ? `: ${r.invoice_no}` : ''}`,
+          text: `Payment ${r.supplier}${r.invoice_no ? `: ${r.invoice_no}` : ''}`,
           doc_ref: r.invoice_no,
           source: 'payment',
           source_id: r.id,
@@ -260,29 +260,29 @@ export const bankModule: Module = {
         db.run(`UPDATE acc_bank_txns SET status = 'booked', entry_id = ?, match = ? WHERE id = ?`, entry.id, JSON.stringify({ kind: 'receipt', id: r.id, ref: r.invoice_no }), t.id);
         return { ok: true, entry_id: entry.id };
       }
-      throw bad('Unbekannte Art des Vorschlags');
+      throw bad("Unknown type of suggestion");
     });
 
     // --- book by hand, ignore, reset -----------------------------------------------------------------------------------------
     router.post('/api/accounting/bank/txns/:id/book', 'location', (ctx) => {
       const settings = requireEnabled(app, ctx.locationId);
       const t = getTxn(ctx.locationId, ctx.params.id);
-      if (!['open', 'matched'].includes(t.status)) throw bad('Dieser Umsatz ist schon erledigt');
+      if (!['open', 'matched'].includes(t.status)) throw bad("This transaction is already done");
       const b = ctx.body ?? {};
       const chart = chartMap(app, ctx.locationId);
       const account = String(b.account ?? '').trim();
-      if (!chart.get(account)?.active) throw bad('Bitte ein Konto wählen');
+      if (!chart.get(account)?.active) throw bad("Please choose an account");
       const code = b.tax_code && b.tax_code !== 'none' ? String(b.tax_code) : 'none';
-      if (!isTaxCode(code)) throw bad('Unbekannter Steuerschlüssel');
+      if (!isTaxCode(code)) throw bad("Unknown tax code");
       const amount = Math.abs(t.amount_cents);
       const bank = settings.mapping.bank;
       const a = actor(ctx);
-      const text = str(b.text, 'Buchungstext', { max: 200 }) || `${t.counterparty || 'Bankumsatz'}: ${t.purpose}`.slice(0, 200);
+      const text = str(b.text, "Booking text", { max: 200 }) || `${t.counterparty || 'Bankumsatz'}: ${t.purpose}`.slice(0, 200);
       const { entry } = postEntry(app, ctx.locationId, {
         date: bookingDate(app, ctx.locationId, t.booking_date),
         doc_date: t.booking_date,
         text,
-        doc_ref: str(b.doc_ref, 'Belegnummer', { max: 60 }),
+        doc_ref: str(b.doc_ref, "Document number", { max: 60 }),
         source: 'bank',
         source_id: t.id,
         source_key: `bank:${t.id}`,
@@ -296,14 +296,14 @@ export const bankModule: Module = {
     });
     router.post('/api/accounting/bank/txns/:id/ignore', 'location', (ctx) => {
       const t = getTxn(ctx.locationId, ctx.params.id);
-      if (!['open', 'matched'].includes(t.status)) throw bad('Dieser Umsatz ist schon erledigt');
+      if (!['open', 'matched'].includes(t.status)) throw bad("This transaction is already done");
       db.run(`UPDATE acc_bank_txns SET status = 'ignored', match = '{}' WHERE id = ?`, t.id);
       trail(app, ctx.locationId, actor(ctx), 'bank.ignore', null, `${t.booking_date} ${t.counterparty}`.slice(0, 200));
       return { ok: true };
     });
     router.post('/api/accounting/bank/txns/:id/reset', 'location', (ctx) => {
       const t = getTxn(ctx.locationId, ctx.params.id);
-      if (t.status !== 'ignored' && t.status !== 'matched') throw bad('Nur ignorierte oder zugeordnete Umsätze lassen sich zurücksetzen');
+      if (t.status !== 'ignored' && t.status !== 'matched') throw bad("Only ignored or matched transactions can be reset");
       db.run(`UPDATE acc_bank_txns SET status = 'open', match = '{}' WHERE id = ?`, t.id);
       return { ok: true };
     });

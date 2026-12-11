@@ -54,12 +54,12 @@ async function applyExtras(app: App, ctx: Ctx, locationId: string, x: TemplateEx
     }
   };
   if (x.helpdesk)
-    await attempt('Service-Einstellungen', async () => {
+    await attempt('Helpdesk settings', async () => {
       await call('PUT', '/api/helpdesk/settings', x.helpdesk!);
       created.helpdesk = true;
     });
   for (const cat of x.kb ?? [])
-    await attempt(`Wissensdatenbank „${cat.name}“`, async () => {
+    await attempt(`Knowledge base “${cat.name}”`, async () => {
       const c = await call('POST', '/api/kb/categories', { name: cat.name, description: cat.description });
       created.kb_categories++;
       for (const a of cat.articles) {
@@ -106,7 +106,7 @@ export const hqTemplateModule: Module = {
     const applied = (locationId: string, templateId: string) => db.get<{ created_at: string }>('SELECT created_at FROM template_applications WHERE location_id = ? AND template_id = ? ORDER BY created_at DESC LIMIT 1', locationId, templateId)?.created_at ?? null;
     const find = (tid: string) => {
       const t = templatesOf(app).find((x) => x.id === tid);
-      if (!t) throw notFound('Vorlage nicht gefunden');
+      if (!t) throw notFound("Template not found");
       return t;
     };
 
@@ -127,9 +127,9 @@ export const hqTemplateModule: Module = {
     /** One click: the template into a sub-account (default: the current one). Twice only with `again: true`. */
     router.post('/api/snapshot-templates/:id/apply', 'admin', async (ctx) => {
       const t = find(ctx.params.id);
-      const locId = str(ctx.body?.location_id, 'Sub-Account') || ctx.locationId;
-      if (!locId || !app.location(locId)) throw notFound('Sub-Account nicht gefunden');
-      if (applied(locId, t.id) && ctx.body?.again !== true) throw new HttpError(409, 'Diese Vorlage ist in diesem Sub-Account schon geladen');
+      const locId = str(ctx.body?.location_id, "Sub-account") || ctx.locationId;
+      if (!locId || !app.location(locId)) throw notFound("Sub-account not found");
+      if (applied(locId, t.id) && ctx.body?.again !== true) throw new HttpError(409, "This template has already been loaded in this sub-account");
       const data = validateSnapshot(structuredClone(t.snapshot));
       // A fresh sub-account only has the empty default pipeline: the template brings its own.
       const opps = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM opportunities WHERE location_id = ?', locId)!.n;

@@ -1,8 +1,6 @@
-**English** · [Deutsch](email-builder.de.md)
-
 # Email designer (drag & drop)
 
-> 60 ready-made German templates are in the **Template gallery**; A/B tests, segments and deliverability are described in [E-mail marketing](email-marketing.md).
+> 60 ready-made, responsive English-language templates are in the **Template gallery**; A/B tests, segments and deliverability are described in [E-mail marketing](email-marketing.md).
 
 Design e-mails the way you do in GoHighLevel: drag blocks onto the canvas on the left, adjust them on the right, done. The designer is available in
 
@@ -10,7 +8,7 @@ Design e-mails the way you do in GoHighLevel: drag blocks onto the canvas on the
 - **Campaigns → Templates** → template (e-mail) → **Design with the email designer**,
 - **Automations** → step **Send email** → **Design with the email designer**.
 
-In [simple mode](theming.md#einfach-modus), alignment, spacing, colors and font size of a block (for a button also colors, corners and full width, for an image the width), the background and spacing of a section, and the look of the whole e-mail are under **Appearance** – open as soon as something differs from the default.
+In [simple mode](theming.md#simple-mode), alignment, spacing, colors and font size of a block (for a button also colors, corners and full width, for an image the width), the background and spacing of a section, and the look of the whole e-mail are under **Appearance** – open as soon as something differs from the default.
 
 Plain text or HTML e-mails keep working as before; *Write as text* switches a design off again. No credentials are needed – e-mails go out through the sending method set up under **Settings → Email & SMS** (without SMTP, e-mails are only saved).
 
@@ -21,11 +19,11 @@ Plain text or HTML e-mails keep working as before; *Write as text* switches a de
 | Left: blocks | **Layout** (a section with 1, 2 or 3 columns), **Content**: heading, text, image, button, divider, spacer, social media, video, HTML, footer. Drag them (or tap = insert after the selection). **My sections**: saved, reusable sections. **Templates**: 6 starter templates (Newsletter, Offer, Event invitation, Review request, Welcome, Plain letter). |
 | Middle: canvas | Move blocks (also between columns and sections), drag sections by their handle; toolbar on a block/section: up, down, duplicate, delete. |
 | Right: settings | For each block its content and appearance (spacing, alignment, colors, font size), for each section the column split (50/50, 33/67, 67/33, 33/33/33), background and inner padding. With nothing selected: width (default 600 px), background, content color, font, text and link color, preview text (preheader) and the check (errors/hints). **Insert placeholder** puts `{{contact.first_name}}` & co. at the cursor. |
-| Top | Subject, undo/redo (Ctrl+Z / Ctrl+Y), desktop/phone, **Preview** (with sample data “Max Mustermann”), **Text** (the text version), **Test** (test e-mail to one address, subject with `[TEST]`), Save, ✕ or Esc closes. Del deletes the selected block. |
+| Top | Subject, undo/redo (Ctrl+Z / Ctrl+Y), desktop/phone, **Preview** (with sample data “Alex Morgan”), **Text** (the text version), **Test** (test e-mail to one address, subject with `[TEST]`), Save, ✕ or Esc closes. Del deletes the selected block. |
 
 Text blocks support **bold** (`**bold**`), *italic* (`*italic*`), links (`[text](https://…)`) and lists (lines starting with `- ` or `1. `) – the toolbar inserts them. Images come from the uploads (or by address); video blocks show a thumbnail (automatic for YouTube) that links to the video.
 
-**Footer:** company name, address (default `{{location.address}}` from *Settings → Company*), notice text, unsubscribe link and an optional **preferences link** (the text is up to you; without your own entry, sending adds “Einstellungen” (settings) next to “Abmelden” (unsubscribe) as long as the [preference center](consent.md) is linked). In **campaigns the footer is mandatory** – without a footer or without an address, sending does not start. If it is missing in templates or workflow e-mails, a small footer with company, address and unsubscribe link is appended automatically.
+**Footer:** company name, address (default `{{location.address}}` from *Settings → Company*), notice text, unsubscribe link and an optional **preferences link**. The preferences link appears when you enter its label and link the [preference center](consent.md); it is not added automatically. In **campaigns the footer is mandatory** – without a footer or without an address, sending does not start. If it is missing in templates or workflow e-mails, a small footer with company, address and unsubscribe link is appended automatically.
 
 ## What happens when you save
 
@@ -52,7 +50,7 @@ Fields on `POST /api/templates`, `PATCH /api/templates/:id`, `POST /api/campaign
     "sections": [
       { "widths": [50, 50], "style": { "background": "", "paddingY": 0, "paddingX": 0 },
         "columns": [
-          { "blocks": [ { "type": "heading", "props": { "text": "Hallo {{contact.first_name|du}}", "level": 1 } } ] },
+          { "blocks": [ { "type": "heading", "props": { "text": "Hello {{contact.first_name|}}", "level": 1 } } ] },
           { "blocks": [ { "type": "button", "props": { "label": "Ansehen", "href": "https://example.com" }, "style": { "align": "center" } } ] }
         ] },
       { "columns": [ { "blocks": [ { "type": "footer" } ] } ] }

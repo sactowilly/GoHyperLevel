@@ -12,19 +12,19 @@ import { createTask, decorate, getTask, updateTask, resolveStatus, type TaskOut,
  */
 
 export const TRIGGERS: Record<string, string> = {
-  'task.status_changed': 'Status geändert',
-  'task.completed': 'Aufgabe erledigt',
-  'task.overdue': 'Aufgabe überfällig',
-  'task.created': 'Aufgabe angelegt',
-  'task.assigned': 'Aufgabe zugewiesen',
+  'task.status_changed': "Status changed",
+  'task.completed': "Task completed",
+  'task.overdue': "Task overdue",
+  'task.created': "Task created",
+  'task.assigned': "Task assigned",
 };
 export const ACTIONS: Record<string, string> = {
-  create_task: 'Aufgabe anlegen (aus Vorlage)',
-  move_status: 'Status setzen',
-  assign: 'Zuweisen',
-  set_priority: 'Priorität setzen',
-  add_tag: 'Tag hinzufügen',
-  notify: 'Benachrichtigen',
+  create_task: "Create task (from template)",
+  move_status: "Set status",
+  assign: "Assign",
+  set_priority: "Set priority",
+  add_tag: "Add tag",
+  notify: "Notify",
 };
 export const MAX_DEPTH = 3;
 
@@ -61,14 +61,14 @@ export interface TaskTemplateData {
 }
 
 export function cleanTaskTemplate(b: any): TaskTemplateData {
-  const title = str(b?.title, 'Titel', { required: true, max: 300 });
+  const title = str(b?.title, "Title", { required: true, max: 300 });
   const out: TaskTemplateData = { title };
-  if (b.description) out.description = str(b.description, 'Beschreibung', { max: 20_000 });
+  if (b.description) out.description = str(b.description, "Description", { max: 20_000 });
   if (b.priority !== undefined) out.priority = b.priority;
   if (Array.isArray(b.tags)) out.tags = b.tags.map((t: unknown) => String(t).slice(0, 40)).slice(0, 20);
   if (b.estimate_minutes !== undefined && Number.isFinite(Number(b.estimate_minutes))) out.estimate_minutes = Math.max(0, Math.round(Number(b.estimate_minutes)));
   if (b.due_in_days !== undefined && b.due_in_days !== '' && Number.isFinite(Number(b.due_in_days))) out.due_in_days = Math.max(0, Math.min(3650, Math.round(Number(b.due_in_days))));
-  if (Array.isArray(b.checklist)) out.checklist = b.checklist.slice(0, 20).map((c: any) => ({ title: String(c?.title ?? 'Checkliste').slice(0, 120), items: (Array.isArray(c?.items) ? c.items : []).map((i: unknown) => String(i).slice(0, 300)).slice(0, 100) }));
+  if (Array.isArray(b.checklist)) out.checklist = b.checklist.slice(0, 20).map((c: any) => ({ title: String(c?.title ?? "Checklist").slice(0, 120), items: (Array.isArray(c?.items) ? c.items : []).map((i: unknown) => String(i).slice(0, 300)).slice(0, 100) }));
   if (Array.isArray(b.subtasks)) out.subtasks = b.subtasks.slice(0, 50).map((s: any) => (typeof s === 'string' ? s.slice(0, 300) : { title: String(s?.title ?? '').slice(0, 300), due_in_days: Number.isFinite(Number(s?.due_in_days)) ? Math.max(0, Math.round(Number(s.due_in_days))) : undefined })).filter((s: any) => (typeof s === 'string' ? s : s.title));
   if (b.assignee) out.assignee = String(b.assignee).slice(0, 40);
   return out;
@@ -80,13 +80,13 @@ export function listTaskTemplates(app: App, locationId: string) {
 
 export function saveTaskTemplate(app: App, locationId: string, b: any, actor: Actor) {
   const data = cleanTaskTemplate(b.data ?? b);
-  const row = { id: newId(), location_id: locationId, kind: 'task', name: str(b.name, 'Name', { max: 120 }) || data.title, description: str(b.description, 'Beschreibung', { max: 2000 }), data, created_by: actor.id, created_at: now() };
+  const row = { id: newId(), location_id: locationId, kind: 'task', name: str(b.name, 'Name', { max: 120 }) || data.title, description: str(b.description, "Description", { max: 2000 }), data, created_by: actor.id, created_at: now() };
   app.db.insert('pm_templates', row);
   return { id: row.id, name: row.name, description: row.description, data, created_at: row.created_at };
 }
 
 export function deleteTemplate(app: App, locationId: string, templateId: string) {
-  if (!app.db.run('DELETE FROM pm_templates WHERE id = ? AND location_id = ?', templateId, locationId).changes) throw notFound('Vorlage nicht gefunden');
+  if (!app.db.run('DELETE FROM pm_templates WHERE id = ? AND location_id = ?', templateId, locationId).changes) throw notFound("Template not found");
   return { ok: true };
 }
 
@@ -121,16 +121,16 @@ const cleanConditions = (b: any): Record<string, any> => {
 };
 
 function cleanActions(app: App, locationId: string, input: unknown): Record<string, any>[] {
-  if (!Array.isArray(input) || !input.length) throw bad('Mindestens eine Aktion');
-  if (input.length > 10) throw bad('Höchstens 10 Aktionen je Regel');
+  if (!Array.isArray(input) || !input.length) throw bad("At least one action");
+  if (input.length > 10) throw bad("At most 10 actions per rule");
   return input.map((a: any, i) => {
     const type = String(a?.type ?? '');
-    if (!(type in ACTIONS)) throw bad(`Aktion ${i + 1}: unbekannter Typ`);
+    if (!(type in ACTIONS)) throw bad(`Action ${i + 1}: unknown type`);
     const out: Record<string, any> = { type };
     switch (type) {
       case 'create_task':
         if (a.template_id) {
-          if (!app.db.get(`SELECT 1 AS x FROM pm_templates WHERE id = ? AND location_id = ? AND kind = 'task'`, String(a.template_id), locationId)) throw bad(`Aktion ${i + 1}: Aufgabenvorlage nicht gefunden`);
+          if (!app.db.get(`SELECT 1 AS x FROM pm_templates WHERE id = ? AND location_id = ? AND kind = 'task'`, String(a.template_id), locationId)) throw bad(`Action ${i + 1}: task template not found`);
           out.template_id = String(a.template_id);
         } else {
           Object.assign(out, cleanTaskTemplate(a));
@@ -141,16 +141,16 @@ function cleanActions(app: App, locationId: string, input: unknown): Record<stri
         break;
       case 'move_status':
         for (const k of ['status_id', 'status', 'category'] as const) if (a[k]) out[k] = String(a[k]);
-        if (!out.status_id && !out.status && !out.category) throw bad(`Aktion ${i + 1}: Status wählen`);
+        if (!out.status_id && !out.status && !out.category) throw bad(`Action ${i + 1}: choose a status`);
         break;
       case 'assign':
         out.mode = a.mode === 'set' ? 'set' : 'add';
         out.user_id = String(a.user_id ?? '');
-        if (!out.user_id) throw bad(`Aktion ${i + 1}: Person wählen`);
+        if (!out.user_id) throw bad(`Action ${i + 1}: choose a person`);
         break;
       case 'set_priority':
         out.priority = Number(a.priority);
-        if (!Number.isFinite(out.priority) || out.priority < 0 || out.priority > 4) throw bad(`Aktion ${i + 1}: Priorität 0–4`);
+        if (!Number.isFinite(out.priority) || out.priority < 0 || out.priority > 4) throw bad(`Action ${i + 1}: priority 0–4`);
         break;
       case 'add_tag':
         out.tag = str(a.tag, 'Tag', { required: true, max: 40 });
@@ -168,7 +168,7 @@ function cleanRule(app: App, locationId: string, b: any, cur?: AutomationRow) {
   const out: Record<string, any> = {};
   if (b.name !== undefined || !cur) out.name = str(b.name, 'Name', { required: true, max: 120 });
   if (b.trigger !== undefined || !cur) {
-    if (!(String(b.trigger) in TRIGGERS)) throw bad('Auslöser: Status geändert, erledigt, überfällig, angelegt oder zugewiesen');
+    if (!(String(b.trigger) in TRIGGERS)) throw bad("Trigger: status changed, done, overdue, created or assigned");
     out.trigger = String(b.trigger);
   }
   if (b.project_id !== undefined) out.project_id = b.project_id ? getProject(app, locationId, String(b.project_id)).id : null;
@@ -191,14 +191,14 @@ export function createAutomation(app: App, locationId: string, b: any, actor: Ac
 
 export function updateAutomation(app: App, locationId: string, id: string, b: any): AutomationRow {
   const cur = app.db.get<any>('SELECT * FROM pm_automations WHERE id = ? AND location_id = ?', id, locationId);
-  if (!cur) throw notFound('Automation nicht gefunden');
+  if (!cur) throw notFound("Automation not found");
   const f = cleanRule(app, locationId, b, outRow(cur));
   if (Object.keys(f).length) app.db.update('pm_automations', cur.id, { ...f, updated_at: now() });
   return outRow(app.db.get('SELECT * FROM pm_automations WHERE id = ?', cur.id));
 }
 
 export function deleteAutomation(app: App, locationId: string, id: string) {
-  if (!app.db.run('DELETE FROM pm_automations WHERE id = ? AND location_id = ?', id, locationId).changes) throw notFound('Automation nicht gefunden');
+  if (!app.db.run('DELETE FROM pm_automations WHERE id = ? AND location_id = ?', id, locationId).changes) throw notFound("Automation not found");
   return { ok: true };
 }
 
@@ -223,11 +223,11 @@ function runActions(app: App, locationId: string, rule: AutomationRow, task: Tas
   for (const a of rule.actions) {
     switch (a.type) {
       case 'create_task': {
-        let data: TaskTemplateData = { title: String(a.title ?? 'Aufgabe'), description: a.description, priority: a.priority, tags: a.tags, estimate_minutes: a.estimate_minutes, due_in_days: a.due_in_days, checklist: a.checklist, subtasks: a.subtasks };
+        let data: TaskTemplateData = { title: String(a.title ?? "Task"), description: a.description, priority: a.priority, tags: a.tags, estimate_minutes: a.estimate_minutes, due_in_days: a.due_in_days, checklist: a.checklist, subtasks: a.subtasks };
         if (a.template_id) {
           const row = app.db.get<any>(`SELECT data FROM pm_templates WHERE id = ? AND location_id = ? AND kind = 'task'`, a.template_id, locationId);
-          if (!row) throw new Error('Aufgabenvorlage nicht mehr vorhanden');
-          data = { ...json<TaskTemplateData>(row.data, { title: 'Aufgabe' }), ...(a.due_in_days !== undefined ? { due_in_days: a.due_in_days } : {}) };
+          if (!row) throw new Error("Task template no longer exists");
+          data = { ...json<TaskTemplateData>(row.data, { title: "Task" }), ...(a.due_in_days !== undefined ? { due_in_days: a.due_in_days } : {}) };
         }
         // "{{title}}" in the text refers to the task that triggered the rule.
         const fill = (s?: string) => (s ? s.replace(/\{\{\s*title\s*\}\}/g, task.title) : s);
@@ -245,7 +245,7 @@ function runActions(app: App, locationId: string, rule: AutomationRow, task: Tas
       }
       case 'assign': {
         const u = a.user_id === 'creator' ? current.created_by : a.user_id;
-        if (!u || !team(app, locationId).some((p) => p.id === u)) throw new Error('Person nicht gefunden');
+        if (!u || !team(app, locationId).some((p) => p.id === u)) throw new Error("Person not found");
         current = updateTask(app, locationId, current.id, a.mode === 'set' ? { assignees: [u] } : { add_assignees: [u] }, actor, opts);
         break;
       }
@@ -286,7 +286,7 @@ export function runAutomations(app: App, locationId: string, trigger: string, da
     }
     fired++;
     app.db.run('UPDATE pm_automations SET runs = runs + 1, last_run_at = ?, last_error = ? WHERE id = ?', now(), error, rule.id);
-    app.services.audit?.({ action: 'pm.automation.run', actor: `Automation: ${rule.name}`, locationId, entityId: taskId, summary: `${TRIGGERS[trigger]} → ${task.title}${error ? ` (Fehler: ${error})` : ''}`, userId: null });
+    app.services.audit?.({ action: 'pm.automation.run', actor: `Automation: ${rule.name}`, locationId, entityId: taskId, summary: `${TRIGGERS[trigger]} → ${task.title}${error ? ` (Error: ${error})` : ''}`, userId: null });
   }
   return fired;
 }
@@ -310,7 +310,7 @@ export function scanOverdue(app: App, at = new Date()): number {
     const t = decorate(app, r.location_id, [r])[0];
     app.events.emit(r.location_id, 'task.overdue', { contactId: t.contact_id ?? undefined, task: t, projectId: t.project_id, automationDepth: 0, automationChain: [] });
     for (const u of new Set([...t.assignees.map((a) => a.id), ...t.watchers])) {
-      notifyUser(app, { locationId: r.location_id, userId: u, kind: 'overdue', title: `Überfällig: ${t.title}`, body: `Fällig war ${day.split('-').reverse().join('.')}`, taskId: t.id, projectId: t.project_id, ref: `overdue:${t.id}:${t.due_at}:${u}`, });
+      notifyUser(app, { locationId: r.location_id, userId: u, kind: 'overdue', title: `Overdue: ${t.title}`, body: `Due date: ${day}`, taskId: t.id, projectId: t.project_id, ref: `overdue:${t.id}:${t.due_at}:${u}`, });
     }
   }
   db.run('DELETE FROM pm_seen WHERE at < ?', new Date(at.getTime() - 90 * 864e5).toISOString());
@@ -323,14 +323,14 @@ export function scanDueToday(app: App, at = new Date()): number {
   let n = 0;
   for (const loc of db.all<{ id: string; timezone: string }>('SELECT id, timezone FROM locations')) {
     const tz = loc.timezone || 'Europe/Berlin';
-    const hm = new Intl.DateTimeFormat('de-DE', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
+    const hm = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
     if (hm < '08:00') continue;
     const today = todayIn(tz, at);
     const rows = db.all<TaskRow>(`SELECT * FROM tasks WHERE location_id = ? AND done = 0 AND due_at IS NOT NULL AND due_at BETWEEN ? AND ? LIMIT 1000`, loc.id, new Date(at.getTime() - 2 * 864e5).toISOString(), new Date(at.getTime() + 2 * 864e5).toISOString());
     for (const r of rows.filter((x) => dayOf(x.due_at, tz) === today)) {
       const t = decorate(app, loc.id, [r])[0];
       for (const u of new Set([...t.assignees.map((a) => a.id), ...t.watchers])) {
-        if (notifyUser(app, { locationId: loc.id, userId: u, kind: 'due', title: `Heute fällig: ${t.title}`, body: t.project?.name ?? '', taskId: t.id, projectId: t.project_id, ref: `due:${t.id}:${today}:${u}`, quiet: u === t.assigned_to })) n++;
+        if (notifyUser(app, { locationId: loc.id, userId: u, kind: 'due', title: `Due today: ${t.title}`, body: t.project?.name ?? '', taskId: t.id, projectId: t.project_id, ref: `due:${t.id}:${today}:${u}`, quiet: u === t.assigned_to })) n++;
       }
     }
   }

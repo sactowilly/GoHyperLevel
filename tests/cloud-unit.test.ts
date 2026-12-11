@@ -17,6 +17,7 @@ import {
 } from '../server/services/cloud.js';
 import { composeMail } from '../server/services/cloud-mail.js';
 import { DEFAULT_LEGAL, fillLegal, openPlaceholders } from '../server/services/cloud-legal.js';
+import { CLOUD_LEGAL_LABELS } from '../web/src/pages/CloudKit.js';
 
 describe('cloud: prices and plans', () => {
   it('has the three plans of the price list and no per-seat fee', () => {
@@ -24,8 +25,8 @@ describe('cloud: prices and plans', () => {
     expect(PLAN_INFO.team).toMatchObject({ name: 'Cloud Team & Company', price_month_cents: 9999, users: null, white_label: false, client_accounts: false, custom_domain: false });
     expect(PLAN_INFO.agency).toMatchObject({ price_month_cents: 19900, users: null, white_label: true, client_accounts: true, custom_domain: true });
     // White-label is the Agentur plan's headline; the other plans say plainly that they do not have it.
-    expect(PLAN_INFO.agency.highlights[0]).toMatch(/^White-Label/);
-    for (const k of ['solo', 'team'] as const) expect(PLAN_INFO[k].highlights.join(' ')).toMatch(/außer White-Label und Kunden-Accounts/);
+    expect(PLAN_INFO.agency.highlights[0]).toMatch(/^White-labeling/i);
+    for (const k of ['solo', 'team'] as const) expect(PLAN_INFO[k].highlights.join(' ')).toMatch(/except white-labeling and client accounts/i);
     expect(planKeyOf('cloud-team')).toBe('team');
     expect(planKeyOf('cloud-agency-client')).toBeUndefined();
   });
@@ -57,7 +58,7 @@ describe('cloud: prices and plans', () => {
 });
 
 describe('cloud: settings', () => {
-  it('validates input with German messages and keeps what was not sent', () => {
+  it('validates input with English messages and keeps what was not sent', () => {
     const cur = defaultSettings({});
     const next = cleanSettings({ trial_days: 21, prices: { team: 8900 }, fair_use: { team: { emails: '', ai: 5000 } }, extra_blocked_domains: 'Wegwerf.example, @Muell.test' }, cur);
     expect(next.trial_days).toBe(21);
@@ -65,9 +66,9 @@ describe('cloud: settings', () => {
     expect(next.fair_use.team).toMatchObject({ emails: null, ai: 5000, sms: 0 });
     expect(next.extra_blocked_domains).toEqual(['wegwerf.example', 'muell.test']);
     expect(cur.trial_days).toBe(14);
-    expect(() => cleanSettings({ retention_days: 0 }, cur)).toThrow(/Aufbewahrung/);
-    expect(() => cleanSettings({ extra_blocked_domains: 'kein domain' }, cur)).toThrow(/Domains/);
-    expect(() => cleanSettings({ operator: { name: 'x'.repeat(300) } }, cur)).toThrow(/zu lang/);
+    expect(() => cleanSettings({ retention_days: 0 }, cur)).toThrow(/Retention/i);
+    expect(() => cleanSettings({ extra_blocked_domains: 'kein domain' }, cur)).toThrow(/blocked domains/i);
+    expect(() => cleanSettings({ operator: { name: 'x'.repeat(300) } }, cur)).toThrow(/too long/i);
   });
 
   it('reads defaults from the environment', () => {
@@ -114,8 +115,8 @@ describe('cloud: slugs', () => {
     expect(tenantSlug('Müller & Söhne', () => false)).toBe('muller-sohne');
     expect(tenantSlug('www', () => false)).toBe('www-co');
     expect(tenantSlug('API', () => false)).toBe('api-co');
-    expect(tenantSlug('A', () => false)).toMatch(/^firma/);
-    expect(tenantSlug('!!!', () => false)).toMatch(/^firma/);
+    expect(tenantSlug('A', () => false)).toMatch(/^company/);
+    expect(tenantSlug('!!!', () => false)).toBe('page');
     expect(tenantSlug('x'.repeat(100), () => false).length).toBeLessThanOrEqual(30);
     expect(tenantSlug('Muster GmbH', () => true, () => 'ab')).toBe('muster-gmbh-abab');
     for (const name of ['Café Zürich', 'Ärzte-Praxis Dr. Meier', '  spaces  ', 'UPPER']) expect(tenantSlug(name, () => false)).toMatch(/^[a-z0-9][a-z0-9-]*[a-z0-9]$/);
@@ -123,6 +124,14 @@ describe('cloud: slugs', () => {
 });
 
 describe('cloud: texts', () => {
+  it('shows stored legal-document IDs with English account labels', () => {
+    expect(CLOUD_LEGAL_LABELS).toEqual({
+      agb: 'Terms of service',
+      avv: 'Data processing agreement',
+      datenschutz: 'Privacy policy',
+    });
+  });
+
   it('fills the legal placeholders and keeps the unknown ones visible', () => {
     const vars = { operator: { name: 'Beispiel UG', street: 'Weg 1', zip_city: '12345 Stadt', country: 'Deutschland', email: '', phone: '', vat_id: '', register: '', representative: '' }, service: 'HyperLevel', company: 'Kunde GmbH', trial_days: 14, grace_days: 7, retention_days: 30, deletion_notice_days: 14, version: 3, date: '05.10.2026' };
     const out = fillLegal(DEFAULT_LEGAL.avv, vars);
@@ -130,13 +139,13 @@ describe('cloud: texts', () => {
     expect(out).toContain('Beispiel UG**, Weg 1, 12345 Stadt, Deutschland');
     expect(out).toContain('Version 3');
     expect(openPlaceholders(fillLegal(DEFAULT_LEGAL.impressum, vars))).toEqual(expect.arrayContaining(['operator.email', 'operator.vat_id']));
-    expect(DEFAULT_LEGAL.agb).toMatch(/keine Rechtsberatung/);
+    expect(DEFAULT_LEGAL.agb).toMatch(/not legal advice/i);
     expect(DEFAULT_LEGAL.agb).toContain('{{grace_days}}');
   });
 
   it('composes mails with the action as a link and no markup from names', () => {
     const m = composeMail('verify', { brand: 'HyperLevel', name: '<b>Mia</b>', company: 'A & B', link: 'https://x.example/start/verify/abc' });
-    expect(m.subject).toContain('bestätige');
+    expect(m.subject).toContain('Confirm');
     expect(m.text).toContain('https://x.example/start/verify/abc');
     expect(m.html).not.toContain('<b>Mia</b>');
     expect(m.html).toContain('&lt;b&gt;Mia&lt;/b&gt;');

@@ -44,8 +44,8 @@ export const reputationModule: Module = {
       };
     });
     router.post('/api/reviews/request', 'location', async (ctx) => {
-      const cid = str(ctx.body.contact_id, 'Kontakt', { required: true });
-      if (!getContact(app, ctx.locationId, cid)) throw notFound('Kontakt nicht gefunden');
+      const cid = str(ctx.body.contact_id, "Contact", { required: true });
+      if (!getContact(app, ctx.locationId, cid)) throw notFound("Contact not found");
       try {
         return await sendReviewRequest(app, ctx.locationId, cid, ctx.body.channel === 'sms' ? 'sms' : 'email');
       } catch (e) {
@@ -59,41 +59,41 @@ export const reputationModule: Module = {
 
     router.get('/r/:token', 'public', (ctx) => {
       const r = db.get('SELECT * FROM review_requests WHERE token = ?', ctx.params.token);
-      if (!r) return html(messagePage('Nicht gefunden', 'Dieser Link ist nicht gültig.'), 404);
+      if (!r) return html(messagePage("Not found", "This link is not valid."), 404);
       const loc = app.location(r.location_id)!;
-      if (r.rating) return html(messagePage('Danke!', 'Deine Bewertung ist schon bei uns angekommen.'));
+      if (r.rating) return html(messagePage('Thank you!', 'We have already received your review.'));
       const body = `<div class="wrap" style="max-width:560px"><div class="card" style="text-align:center">
-        <h1>Wie war es bei ${escapeHtml(loc.name)}?</h1><p class="muted" id="rv-hint">Tippe auf die Sterne.</p>${noscriptNotice('eine Bewertung abzugeben')}
-        <div id="stars" role="group" aria-labelledby="rv-hint" style="user-select:none">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="rv-star" data-n="${n}" aria-pressed="false" aria-label="${n} von 5 Sternen">☆</button>`).join('')}</div>
+        <h1>How was your experience with ${escapeHtml(loc.name)}?</h1><p class="muted" id="rv-hint">Tap the stars.</p>${noscriptNotice('leave a review')}
+        <div id="stars" role="group" aria-labelledby="rv-hint" style="user-select:none">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="rv-star" data-n="${n}" aria-pressed="false" aria-label="${n} out of 5 stars">☆</button>`).join('')}</div>
         <style>.rv-star{background:none;color:inherit;border:0;border-radius:8px;padding:0 2px;font-size:44px;line-height:1;min-width:44px;min-height:44px;cursor:pointer}.rv-star:focus-visible{outline:2px solid var(--brand);outline-offset:2px}</style>
-        <form id="f" hidden style="text-align:left"><label for="rv-comment">Was können wir besser machen? (optional)</label><textarea id="rv-comment" name="comment"></textarea>
-        <label class="check"><input type="checkbox" name="public" value="1"> Meine Bewertung darf auf der Webseite gezeigt werden</label>
-        <p><button type="submit">Absenden</button></p><p class="error" id="rv-err" role="alert"></p></form><div id="done" class="ok" hidden></div></div></div>
+        <form id="f" hidden style="text-align:left"><label for="rv-comment">What could we do better? (optional)</label><textarea id="rv-comment" name="comment"></textarea>
+        <label class="check"><input type="checkbox" name="public" value="1"> My review may be shown on the website</label>
+        <p><button type="submit">Submit</button></p><p class="error" id="rv-err" role="alert"></p></form><div id="done" class="ok" hidden></div></div></div>
         <script>
         let rating = 0; const stars = [...document.querySelectorAll('#stars button')];
         stars.forEach(s => s.onclick = () => { rating = +s.dataset.n; stars.forEach(x => { x.textContent = +x.dataset.n <= rating ? '★' : '☆'; x.setAttribute('aria-pressed', String(+x.dataset.n === rating)); }); document.getElementById('f').hidden = false; });
         document.getElementById('f').onsubmit = async (e) => { e.preventDefault(); const fd = new FormData(e.target); const err = document.getElementById('rv-err'); err.textContent = '';
           const r = await fetch('/api/public/reviews/${escapeHtml(r.token)}', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ rating, comment: fd.get('comment'), public: !!fd.get('public') }) }).catch(() => null);
           const j = r ? await r.json().catch(() => ({})) : {};
-          if (!r || !r.ok) { err.textContent = j.error || 'Das hat nicht geklappt – bitte versuch es noch einmal.'; return; }
+          if (!r || !r.ok) { err.textContent = j.error || 'Something went wrong. Please try again.'; return; }
           if (j.redirect) { location.href = j.redirect; return; }
-          e.target.hidden = true; document.getElementById('stars').hidden = true; const d = document.getElementById('done'); d.hidden = false; d.textContent = 'Vielen Dank für dein Feedback!'; };
+          e.target.hidden = true; document.getElementById('stars').hidden = true; const d = document.getElementById('done'); d.hidden = false; d.textContent = 'Thank you for your feedback!'; };
         </script>`;
-      return html(publicPage({ title: `Bewertung – ${loc.name}`, body }));
+      return html(publicPage({ title: `Review – ${loc.name}`, body }));
     });
     router.post('/api/public/reviews/:token', 'public', (ctx) => {
       const r = db.get('SELECT * FROM review_requests WHERE token = ?', ctx.params.token);
       if (!r) throw notFound();
-      if (r.rating) throw new HttpError(409, 'Schon bewertet');
+      if (r.rating) throw new HttpError(409, 'Already reviewed');
       const rating = Math.round(num(ctx.body.rating));
-      if (rating < 1 || rating > 5) throw bad('1 bis 5 Sterne');
-      const comment = str(ctx.body.comment, 'Kommentar', { max: 5000 });
+      if (rating < 1 || rating > 5) throw bad("1 to 5 stars");
+      const comment = str(ctx.body.comment, "Comment", { max: 5000 });
       db.run('UPDATE review_requests SET rating = ?, comment = ?, public = ?, responded_at = ? WHERE id = ?', rating, comment, ctx.body.public ? 1 : 0, now(), r.id);
       const loc = app.location(r.location_id)!;
       const settings = loc.settings.reviews ?? {};
-      if (r.contact_id) logActivity(app, r.location_id, r.contact_id, 'review.received', `Bewertung: ${'★'.repeat(rating)}${comment ? ` – ${comment.slice(0, 80)}` : ''}`);
+      if (r.contact_id) logActivity(app, r.location_id, r.contact_id, 'review.received', `Review: ${'★'.repeat(rating)}${comment ? ` – ${comment.slice(0, 80)}` : ''}`);
       const c = r.contact_id ? getContact(app, r.location_id, r.contact_id) : undefined;
-      if (rating < Number(settings.threshold ?? 4)) void notifyTeam(app, r.location_id, `Kritisches Feedback (${rating}★)`, `${contactName(c)}: ${comment || '(kein Kommentar)'}`);
+      if (rating < Number(settings.threshold ?? 4)) void notifyTeam(app, r.location_id, `Critical feedback (${rating}★)`, `${contactName(c)}: ${comment || '(no comment)'}`);
       app.events.emit(r.location_id, 'review.received', { contactId: r.contact_id, rating, comment });
       // Happy customers go on to the public profile (Google, Trustpilot…), the rest stays internal.
       const redirect = rating >= Number(settings.threshold ?? 4) && /^https?:\/\//.test(settings.public_url ?? '') ? settings.public_url : undefined;
@@ -114,7 +114,7 @@ export const reputationModule: Module = {
       const body = `<div class="wrap" style="max-width:none">${parts.map((p) => p.header).join('')}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px">${rows
         .map((r) => `<div class="card" style="padding:18px"><div style="color:#f59e0b">${'★'.repeat(r.rating)}</div><p>${escapeHtml(r.comment)}</p><p class="muted" style="font-size:13px">${escapeHtml(r.first_name ?? '')} ${escapeHtml((r.last_name ?? '').slice(0, 1))}.</p></div>`)
         .join('')}${parts.flatMap((p) => p.cards).join('')}</div></div>`;
-      return html(publicPage({ title: `Bewertungen – ${loc.name}`, body, embed: true }));
+      return html(publicPage({ title: `Reviews – ${loc.name}`, body, embed: true }));
     });
   },
 };

@@ -4,10 +4,8 @@ import type { Catalog } from '../registry';
 export default {
   enthält: 'contains',
   ist: 'is',
-  'ist nicht': 'is not',
-  'enthält nicht': 'does not contain',
-  'ist leer': 'is empty',
-  'ist nicht leer': 'is not empty',
+
+
   nach: 'after',
   vor: 'before',
   am: 'on',

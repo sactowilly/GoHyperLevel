@@ -8,7 +8,7 @@ import { walkBlocks } from './site-layout.js';
  * It reads the HTML a visitor gets (and the block tree, for colours) and reports what a machine can see: missing alternative texts,
  * heading order, form labels, link and button names, iframes without title, contrast of text and background, focus styles removed,
  * language and page title. It cannot judge everything (is an alt text meaningful? is a video captioned?) – the report says so and
- * turns the rest into hints. `statementDoc` drafts the "Erklärung zur Barrierefreiheit" from the result.
+ * turns the rest into hints. `statementDoc` drafts an accessibility statement from the result.
  */
 
 export type Level = 'error' | 'warning' | 'info';
@@ -28,32 +28,32 @@ export interface A11yIssue {
 }
 
 export const RULES: Record<string, { wcag: string; title: string }> = {
-  lang: { wcag: '3.1.1', title: 'Sprache der Seite' },
-  title: { wcag: '2.4.2', title: 'Seitentitel' },
-  viewport: { wcag: '1.4.4', title: 'Zoom erlaubt' },
-  landmark: { wcag: '1.3.1', title: 'Hauptbereich' },
-  skip: { wcag: '2.4.1', title: 'Sprunglink' },
-  alt_missing: { wcag: '1.1.1', title: 'Alternativtext fehlt' },
-  alt_weak: { wcag: '1.1.1', title: 'Alternativtext prüfen' },
-  h1: { wcag: '1.3.1', title: 'Hauptüberschrift' },
-  heading_order: { wcag: '1.3.1', title: 'Überschriften-Reihenfolge' },
-  heading_empty: { wcag: '2.4.6', title: 'Leere Überschrift' },
-  link_name: { wcag: '2.4.4', title: 'Link ohne Namen' },
-  link_generic: { wcag: '2.4.4', title: 'Unklarer Link-Text' },
-  link_href: { wcag: '2.1.1', title: 'Link ohne Ziel' },
-  button_name: { wcag: '4.1.2', title: 'Button ohne Namen' },
-  label: { wcag: '3.3.2', title: 'Formularfeld ohne Beschriftung' },
-  label_placeholder: { wcag: '3.3.2', title: 'Nur Platzhalter als Beschriftung' },
-  autocomplete: { wcag: '1.3.5', title: 'Autovervollständigung' },
-  iframe_title: { wcag: '4.1.2', title: 'Eingebetteter Inhalt ohne Titel' },
-  video_captions: { wcag: '1.2.2', title: 'Video ohne Untertitel' },
+  lang: { wcag: '3.1.1', title: 'Page language' },
+  title: { wcag: '2.4.2', title: "Page title" },
+  viewport: { wcag: '1.4.4', title: 'Zoom allowed' },
+  landmark: { wcag: '1.3.1', title: 'Main landmark' },
+  skip: { wcag: '2.4.1', title: 'Skip link' },
+  alt_missing: { wcag: '1.1.1', title: 'Missing alternative text' },
+  alt_weak: { wcag: '1.1.1', title: 'Review alternative text' },
+  h1: { wcag: '1.3.1', title: 'Main heading' },
+  heading_order: { wcag: '1.3.1', title: 'Heading order' },
+  heading_empty: { wcag: '2.4.6', title: 'Empty heading' },
+  link_name: { wcag: '2.4.4', title: 'Link has no name' },
+  link_generic: { wcag: '2.4.4', title: 'Unclear link text' },
+  link_href: { wcag: '2.1.1', title: 'Link has no destination' },
+  button_name: { wcag: '4.1.2', title: 'Button has no name' },
+  label: { wcag: '3.3.2', title: 'Form field has no label' },
+  label_placeholder: { wcag: '3.3.2', title: 'Placeholder used as the only label' },
+  autocomplete: { wcag: '1.3.5', title: 'Autocomplete' },
+  iframe_title: { wcag: '4.1.2', title: 'Embedded content has no title' },
+  video_captions: { wcag: '1.2.2', title: 'Video has no captions' },
   contrast: { wcag: '1.4.3', title: 'Kontrast' },
-  focus: { wcag: '2.4.7', title: 'Fokus sichtbar' },
-  tabindex: { wcag: '2.4.3', title: 'Tab-Reihenfolge' },
-  motion: { wcag: '2.2.2', title: 'Bewegung' },
-  table_header: { wcag: '1.3.1', title: 'Tabelle ohne Kopfzeile' },
-  duplicate_id: { wcag: '4.1.1', title: 'Doppelte ID' },
-  statement: { wcag: 'BFSG §14', title: 'Barrierefreiheitserklärung' },
+  focus: { wcag: '2.4.7', title: 'Visible focus' },
+  tabindex: { wcag: '2.4.3', title: 'Tab order' },
+  motion: { wcag: '2.2.2', title: 'Motion' },
+  table_header: { wcag: '1.3.1', title: 'Table has no header' },
+  duplicate_id: { wcag: '4.1.1', title: 'Duplicate ID' },
+  statement: { wcag: 'BFSG §14', title: 'Accessibility statement' },
 };
 
 // --- a tolerant little HTML reader ------------------------------------------------------------------------------------
@@ -141,9 +141,9 @@ export function checkFragment(piece: Piece): A11yIssue[] {
     const alt = t.attrs.alt;
     const src = (t.attrs.src ?? '').split('?')[0].split('/').pop() ?? '';
     if (t.attrs.role === 'presentation' || t.attrs['aria-hidden'] === 'true') continue;
-    if (alt === undefined) add('alt_missing', 'error', 'Ein Bild hat keinen Alternativtext.', 'Beschreibe in einem Satz, was das Bild zeigt (Feld „Alt-Text“). Rein dekorative Bilder bekommen einen leeren Alt-Text (alt="").', src);
-    else if (alt.trim() && (WEAK_ALT.test(alt.trim()) || FILE_ALT.test(alt.trim()))) add('alt_weak', 'warning', `Der Alternativtext „${alt.trim().slice(0, 40)}“ sagt nichts über das Bild.`, 'Schreibe, was zu sehen ist oder was das Bild aussagt – nicht den Dateinamen.', src);
-    else if (alt.length > 150) add('alt_weak', 'warning', 'Der Alternativtext ist sehr lang.', 'Fasse dich kurz (unter 150 Zeichen); Längeres gehört in den Text neben dem Bild.', src);
+    if (alt === undefined) add('alt_missing', 'error', 'An image is missing alternative text.', 'Describe what the image shows in one sentence (the “Alt text” field). Decorative images should have an empty alt attribute (alt="").', src);
+    else if (alt.trim() && (WEAK_ALT.test(alt.trim()) || FILE_ALT.test(alt.trim()))) add('alt_weak', 'warning', `The alternative text “${alt.trim().slice(0, 40)}” does not describe the image.`, 'Describe what is visible or what the image communicates; do not use the filename.', src);
+    else if (alt.length > 150) add('alt_weak', 'warning', 'The alternative text is very long.', 'Keep it under 150 characters; put longer descriptions in the adjacent text.', src);
   }
 
   // links
@@ -152,16 +152,16 @@ export function checkFragment(piece: Piece): A11yIssue[] {
     // A picture link that duplicates the text link next to it is hidden from keyboard and screen readers on purpose.
     if (a['aria-hidden'] === 'true' && a.tabindex === '-1') continue;
     const name = accessibleName(e.inner, a);
-    if (a.href === undefined && !a.name && !a.id) add('link_href', 'warning', 'Ein Link hat kein Ziel.', 'Trage eine Adresse ein oder mache aus dem Link einen normalen Text.', plain(e.inner));
-    else if (a.href === '#' && !a['aria-label'] && !a.role) add('link_href', 'warning', 'Ein Link zeigt nur auf „#“ – er führt nirgendwohin.', 'Trage das echte Ziel ein (eine Seite, einen Abschnitt wie #kontakt oder eine Adresse).', plain(e.inner) || a.href);
-    if (!name) add('link_name', 'error', 'Ein Link hat keinen erkennbaren Namen (kein Text, kein Alt-Text).', 'Gib dem Link einen Text oder – bei einem Bild-Link – dem Bild einen Alt-Text.', a.href);
-    else if (GENERIC.test(name)) add('link_generic', 'warning', `Der Link-Text „${name}“ sagt allein nicht, wohin er führt.`, 'Schreibe das Ziel in den Text, z. B. „Preise ansehen“ statt „mehr erfahren“.', a.href);
+    if (a.href === undefined && !a.name && !a.id) add('link_href', 'warning', 'A link has no destination.', 'Enter a URL or change the link to plain text.', plain(e.inner));
+    else if (a.href === '#' && !a['aria-label'] && !a.role) add('link_href', 'warning', 'A link points only to “#” and goes nowhere.', 'Enter the actual destination: a page, a section such as #contact, or a URL.', plain(e.inner) || a.href);
+    if (!name) add('link_name', 'error', 'A link has no accessible name (no text or alt text).', 'Add link text or, for an image link, alternative text to the image.', a.href);
+    else if (GENERIC.test(name)) add('link_generic', 'warning', `The link text “${name}” does not say where it leads.`, 'Make the destination clear, for example “View pricing” instead of “read more”.', a.href);
   }
 
   // buttons
   for (const e of elements(html, 'button')) {
     if (e.tag.attrs.type === 'hidden') continue;
-    if (!accessibleName(e.inner, e.tag.attrs)) add('button_name', 'error', 'Ein Button hat keinen Namen.', 'Gib dem Button einen Text oder ein aria-label.', e.tag.raw);
+    if (!accessibleName(e.inner, e.tag.attrs)) add('button_name', 'error', 'A button has no accessible name.', 'Add button text or an aria-label.', e.tag.raw);
   }
 
   // form controls
@@ -173,28 +173,28 @@ export function checkFragment(piece: Piece): A11yIssue[] {
     if (['hidden', 'submit', 'button', 'image', 'reset'].includes(type) || t.attrs['aria-hidden'] === 'true' || t.attrs.tabindex === '-1') continue;
     const labelled = !!t.attrs['aria-label']?.trim() || !!t.attrs['aria-labelledby'] || (t.attrs.id && forIds.has(t.attrs.id)) || inLabel(t.at) || !!t.attrs.title;
     if (!labelled) {
-      if (t.attrs.placeholder) add('label_placeholder', 'error', 'Ein Feld hat nur einen Platzhalter, aber keine Beschriftung.', 'Platzhalter verschwinden beim Tippen. Gib dem Feld eine sichtbare Beschriftung (Label) oder zumindest ein aria-label.', t.attrs.name || t.attrs.placeholder);
-      else add('label', 'error', 'Ein Formularfeld hat keine Beschriftung.', 'Ordne dem Feld ein <label> zu (im Formular-Editor: Feld-Beschriftung ausfüllen).', t.attrs.name || t.raw);
+      if (t.attrs.placeholder) add('label_placeholder', 'error', 'A field uses a placeholder as its only label.', 'Placeholders disappear while typing. Add a visible label or at least an aria-label.', t.attrs.name || t.attrs.placeholder);
+      else add('label', 'error', 'A form field has no label.', 'Associate a <label> with the field (in the form editor, fill in the field label).', t.attrs.name || t.raw);
     }
-    if (['email', 'tel'].includes(type) && !t.attrs.autocomplete) add('autocomplete', 'info', 'Dem Feld fehlt das Attribut autocomplete.', 'Browser und Hilfsmittel können E-Mail- und Telefonfelder dann automatisch ausfüllen.', t.attrs.name);
+    if (['email', 'tel'].includes(type) && !t.attrs.autocomplete) add('autocomplete', 'info', 'The field is missing the autocomplete attribute.', 'Browsers and assistive tools can then fill email and phone fields automatically.', t.attrs.name);
   }
 
   // embedded content
-  for (const t of tagsOf(html, ['iframe'])) if (!t.attrs.title?.trim()) add('iframe_title', 'error', 'Ein eingebetteter Inhalt (iframe) hat keinen Titel.', 'Ein title-Attribut sagt Screenreadern, was dort eingebettet ist (z. B. „Terminbuchung“, „Video“).', t.attrs.src);
+  for (const t of tagsOf(html, ['iframe'])) if (!t.attrs.title?.trim()) add('iframe_title', 'error', 'Embedded content (iframe) has no title.', 'A title attribute tells screen readers what is embedded (for example, “appointment booking” or “video”).', t.attrs.src);
   for (const e of elements(html, 'video')) {
-    if (!/<track\b[^>]*kind=["']?(captions|subtitles)/i.test(e.inner)) add('video_captions', 'warning', 'Ein Video hat keine Untertitel-Spur.', 'Ergänze Untertitel (WebVTT) oder ein Transkript neben dem Video – bei eingebetteten YouTube/Vimeo-Videos in deren Einstellungen.');
+    if (!/<track\b[^>]*kind=["']?(captions|subtitles)/i.test(e.inner)) add('video_captions', 'warning', 'A video has no caption track.', 'Add WebVTT captions or a transcript next to the video. For embedded YouTube or Vimeo videos, configure captions in the provider settings.');
   }
   // video embeds (iframe players) cannot be checked for captions: one hint
-  if (tagsOf(html, ['iframe']).some((t) => /youtube|vimeo|loom/i.test(t.attrs.src ?? ''))) add('video_captions', 'info', 'Eingebettetes Video: Untertitel lassen sich automatisch nicht prüfen.', 'Schalte beim Anbieter Untertitel ein oder lege ein Transkript daneben (BFSG verlangt Alternativen für Hörbehinderte).');
+  if (tagsOf(html, ['iframe']).some((t) => /youtube|vimeo|loom/i.test(t.attrs.src ?? ''))) add('video_captions', 'info', 'Captions cannot be checked automatically for embedded video.', 'Enable captions with the provider or add a transcript next to the video.');
 
   // focus, order, motion
-  if (/outline\s*:\s*(none|0)\b/i.test(piece.html) && !/:focus-visible|:focus\s*\{[^}]*(outline|box-shadow|border)/i.test(piece.html)) add('focus', 'warning', 'Der eigene Code entfernt den Fokus-Rahmen.', 'Wer mit der Tastatur navigiert, sieht sonst nicht, wo er ist. Lass den Rahmen stehen oder ersetze ihn durch ein sichtbares :focus-visible.');
-  for (const t of tagsOf(html)) if (Number(t.attrs.tabindex) > 0) add('tabindex', 'warning', 'tabindex größer als 0 verändert die Tab-Reihenfolge.', 'Nutze tabindex="0" oder keinen Wert; die Reihenfolge ergibt sich aus der Seitenstruktur.', t.raw);
-  if (/<(marquee|blink)\b/i.test(html)) add('motion', 'error', 'Blinkender oder laufender Text (marquee/blink).', 'Bewegung, die nicht anzuhalten ist, ist unzulässig. Entferne sie.');
-  for (const t of tagsOf(html, ['video', 'audio'])) if ('autoplay' in t.attrs && !('muted' in t.attrs)) add('motion', 'warning', 'Ein Medium startet automatisch mit Ton.', 'Spiele nichts automatisch ab oder starte stumm und gib Bedienelemente.', t.raw);
+  if (/outline\s*:\s*(none|0)\b/i.test(piece.html) && !/:focus-visible|:focus\s*\{[^}]*(outline|box-shadow|border)/i.test(piece.html)) add('focus', 'warning', 'Custom code removes the focus indicator.', 'Keyboard users may not see where they are. Keep the indicator or replace it with a visible :focus-visible style.');
+  for (const t of tagsOf(html)) if (Number(t.attrs.tabindex) > 0) add('tabindex', 'warning', 'A tabindex above 0 changes the tab order.', 'Use tabindex="0" or omit it; the page structure determines the order.', t.raw);
+  if (/<(marquee|blink)\b/i.test(html)) add('motion', 'error', 'Blinking or scrolling text (marquee/blink).', 'Motion that cannot be paused is not allowed. Remove it.');
+  for (const t of tagsOf(html, ['video', 'audio'])) if ('autoplay' in t.attrs && !('muted' in t.attrs)) add('motion', 'warning', 'Media starts playing automatically with sound.', 'Do not autoplay, or start muted and provide controls.', t.raw);
 
   // tables
-  for (const e of elements(html, 'table')) if (!/<th\b/i.test(e.inner)) add('table_header', 'warning', 'Eine Tabelle hat keine Kopfzeile (<th>).', 'Kennzeichne Überschriften der Spalten/Zeilen mit <th>, damit Screenreader die Zellen zuordnen können.');
+  for (const e of elements(html, 'table')) if (!/<th\b/i.test(e.inner)) add('table_header', 'warning', 'A table has no header row (<th>).', 'Mark column or row headings with <th> so screen readers can associate cells with their headings.');
   return issues;
 }
 
@@ -204,25 +204,25 @@ export function checkDocument(fullHtml: string, o: { skipLink?: boolean } = {}):
   const issues: A11yIssue[] = [];
   const add = (rule: string, level: Level, message: string, hint: string, excerpt?: string) => issues.push({ rule, level, wcag: RULES[rule].wcag, message, hint, excerpt });
   const htmlTag = tagsOf(html, ['html'])[0];
-  if (!htmlTag?.attrs.lang || !/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(htmlTag.attrs.lang)) add('lang', 'error', 'Die Seite hat keine (gültige) Sprachangabe.', 'Setze die Sprache der Seite (Seiten-Einstellungen → Sprache); Screenreader sprechen sonst mit falscher Aussprache.');
+  if (!htmlTag?.attrs.lang || !/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(htmlTag.attrs.lang)) add('lang', 'error', 'The page has no valid language declaration.', 'Set the page language in Page Settings → Language so screen readers use the correct pronunciation.');
   const title = elements(html, 'title')[0];
-  if (!title || !plain(title.inner)) add('title', 'error', 'Die Seite hat keinen Titel.', 'Trage unter SEO einen aussagekräftigen Seitentitel ein.');
+  if (!title || !plain(title.inner)) add('title', 'error', 'The page has no title.', 'Enter a descriptive page title under SEO.');
   const viewport = tagsOf(html, ['meta']).find((t) => t.attrs.name === 'viewport');
-  if (viewport && /user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?\b/i.test(viewport.attrs.content ?? '')) add('viewport', 'error', 'Das Zoomen der Seite ist gesperrt.', 'Entferne user-scalable=no / maximum-scale aus dem viewport-Tag (Kopf-Code).');
+  if (viewport && /user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?\b/i.test(viewport.attrs.content ?? '')) add('viewport', 'error', 'Page zoom is disabled.', 'Remove user-scalable=no / maximum-scale from the viewport tag in the header code.');
   const mains = tagsOf(html, ['main']).length;
-  if (mains !== 1) add('landmark', mains ? 'warning' : 'error', mains ? 'Die Seite hat mehrere Hauptbereiche (<main>).' : 'Die Seite hat keinen Hauptbereich (<main>).', 'Genau ein <main> pro Seite hilft bei der Navigation per Screenreader.');
-  if (o.skipLink !== false && !/<a\b[^>]*class="skip"/i.test(html) && tagsOf(html, ['header']).length) add('skip', 'warning', 'Es fehlt ein Link „Zum Inhalt springen“.', 'Mit Tastatur müssen Besucher sonst bei jeder Seite durchs ganze Menü tabben.');
+  if (mains !== 1) add('landmark', mains ? 'warning' : 'error', mains ? 'The page has multiple main landmarks (<main>).': 'The page has no main landmark (<main>).', 'Exactly one <main> per page helps screen reader navigation.');
+  if (o.skipLink !== false && !/<a\b[^>]*class="skip"/i.test(html) && tagsOf(html, ['header']).length) add('skip', 'warning', 'A “Skip to content” link is missing.', 'Keyboard users otherwise have to tab through the full menu on every page.');
 
   // headings
   const hs = [1, 2, 3, 4, 5, 6].flatMap((n) => elements(html, `h${n}`).map((e) => ({ n, at: e.at, text: plain(e.inner), tag: e.tag })));
   hs.sort((a, b) => a.at - b.at);
   const h1 = hs.filter((h) => h.n === 1);
-  if (!h1.length) add('h1', 'error', 'Die Seite hat keine Hauptüberschrift (H1).', 'Setze genau eine H1 – meist im Hero- oder Überschrift-Block (Größe „1“).');
-  else if (h1.length > 1) add('h1', 'warning', `Die Seite hat ${h1.length} Hauptüberschriften (H1).`, 'Nutze nur eine H1 und gliedere den Rest mit H2/H3.', h1.map((h) => h.text).join(' | '));
+  if (!h1.length) add('h1', 'error', 'The page has no main heading (H1).', 'Use exactly one H1, usually in the hero or heading block (size “1”).');
+  else if (h1.length > 1) add('h1', 'warning', `The page has ${h1.length} main headings (H1).`, 'Use only one H1 and organize the rest with H2/H3.', h1.map((h) => h.text).join(' | '));
   let prev = 0;
   for (const h of hs) {
-    if (!h.text && !h.tag.attrs['aria-label']) add('heading_empty', 'error', `Eine Überschrift (H${h.n}) ist leer.`, 'Lösche die leere Überschrift oder schreibe einen Text hinein.');
-    if (prev && h.n > prev + 1) add('heading_order', 'warning', `Überschriften springen von H${prev} auf H${h.n}.`, 'Überspringe keine Ebenen: nach H2 folgt H3, nicht H4 (Block „Überschrift“ → Größe).', h.text);
+    if (!h.text && !h.tag.attrs['aria-label']) add('heading_empty', 'error', `A heading (H${h.n}) is empty.`, 'Remove the empty heading or add text to it.');
+    if (prev && h.n > prev + 1) add('heading_order', 'warning', `Headings skip from H${prev} to H${h.n}.`, 'Do not skip levels: follow H2 with H3, not H4 (Heading block → Size).', h.text);
     prev = h.n;
   }
 
@@ -230,7 +230,7 @@ export function checkDocument(fullHtml: string, o: { skipLink?: boolean } = {}):
   const seen = new Set<string>();
   const dup = new Set<string>();
   for (const t of tagsOf(html)) if (t.attrs.id) (seen.has(t.attrs.id) ? dup : seen).add(t.attrs.id);
-  for (const d of dup) add('duplicate_id', 'warning', `Die ID „${d}“ kommt mehrfach vor.`, 'Anker und Formularfelder brauchen eindeutige IDs.', d);
+  for (const d of dup) add('duplicate_id', 'warning', `The ID “${d}” appears more than once.`, 'Anchors and form fields need unique IDs.', d);
   return issues;
 }
 
@@ -248,17 +248,17 @@ export function tokenContrast(t: Tokens): A11yIssue[] {
       rule: 'contrast',
       level: r < 3 ? 'error' : 'warning',
       wcag: '1.4.3',
-      message: `${what}: Kontrast ${r.toFixed(2).replace('.', ',')} : 1 (nötig: ${min} : 1).`,
-      hint: `Wähle ${fix === fg ? 'einen dunkleren/helleren Farbton' : `z. B. ${fix}`} (Design → Farben).`,
+      message: `${what}: contrast ${r.toFixed(2)} : 1 (required: ${min} : 1).`,
+      hint: `Choose ${fix === fg ? 'a darker or lighter shade' : `for example, ${fix}`} (Design → Colors).`,
       excerpt: `${fg} auf ${bg}`,
     });
   };
-  pair(c.text, c.bg, 'Text auf Seitenhintergrund');
-  pair(c.muted, c.bg, 'Grauer Text auf Seitenhintergrund');
-  pair(c.muted, c.surface, 'Grauer Text auf Fläche');
-  pair(c.brand, c.bg, 'Markenfarbe (Links, Überschriften-Akzente) auf Seitenhintergrund');
-  pair(c.success, c.bg, 'Erfolgsfarbe auf Seitenhintergrund');
-  pair(c.danger, c.bg, 'Fehlerfarbe auf Seitenhintergrund');
+  pair(c.text, c.bg, 'Text on page background');
+  pair(c.muted, c.bg, 'Muted text on page background');
+  pair(c.muted, c.surface, "Grey text on surface");
+  pair(c.brand, c.bg, 'Brand color (links and heading accents) on page background');
+  pair(c.success, c.bg, 'Success color on page background');
+  pair(c.danger, c.bg, 'Error color on page background');
   return out;
 }
 
@@ -275,8 +275,8 @@ export function blockContrast(blocks: Block[], t: Tokens): A11yIssue[] {
       rule: 'contrast',
       level: r < 3 ? 'error' : 'warning',
       wcag: '1.4.3',
-      message: `Textfarbe ${fg} auf ${bgHex}: Kontrast ${r.toFixed(2).replace('.', ',')} : 1${r >= 3 ? ' (reicht nur für große Schrift ab 24 px)' : ''}.`,
-      hint: `Nimm einen stärkeren Kontrast, z. B. ${fix}, oder lass die Textfarbe leer – dann wählt die Seite automatisch Weiß oder Dunkel.`,
+      message: `Text color ${fg} on ${bgHex}: contrast ${r.toFixed(2)} : 1${r >= 3 ? ' (sufficient only for large text at 24 px or above)' : ''}.`,
+      hint: `Use stronger contrast, for example ${fix}, or leave the text color empty so the page selects white or dark text automatically.`,
       excerpt: `${fg} auf ${bgHex}`,
       block_id: b.id,
       block_type: type,
@@ -349,27 +349,27 @@ export interface StatementInput {
   notice: string;
 }
 
-/** Draft of the "Erklärung zur Barrierefreiheit" (BFSG): scope, conformity status, known gaps, how it was assessed, feedback, enforcement. */
+/** Draft of an accessibility statement (BFSG): scope, conformity status, known gaps, how it was assessed, feedback, enforcement. */
 export function statementDoc(i: StatementInput) {
   const errors = i.issues.filter((x) => x.level === 'error');
   const grouped = group(i.issues.filter((x) => x.level !== 'info'));
-  const gaps = grouped.length ? grouped.slice(0, 12).map((g) => `- ${RULES[g.rule]?.title ?? g.rule}: ${g.message}${g.count > 1 ? ` (${g.count}×)` : ''}`).join('\n') : '- Bei der automatischen Prüfung wurden keine Mängel festgestellt. Eine manuelle Prüfung steht noch aus.';
-  const status = errors.length ? 'teilweise vereinbar' : 'weitgehend vereinbar';
+  const gaps = grouped.length ? grouped.slice(0, 12).map((g) => `- ${RULES[g.rule]?.title ?? g.rule}: ${g.message}${g.count > 1 ? ` (${g.count}×)` : ''}`).join('\n') : '- The automated check found no issues. A manual review is still pending.';
+  const status = errors.length ? 'partially compliant' : 'largely compliant';
   const miss: string[] = [];
-  if (!i.company) miss.push('Name des Anbieters');
-  if (!i.email) miss.push('Kontakt-E-Mail für Rückmeldungen');
+  if (!i.company) miss.push('Provider name');
+  if (!i.email) miss.push('Contact email for feedback');
   return {
     kind: 'barrierefreiheit',
-    title: 'Erklärung zur Barrierefreiheit',
-    subtitle: `Stand: ${i.date}`,
+    title: "Accessibility statement",
+    subtitle: `As of: ${i.date}`,
     sections: [
-      { heading: 'Geltungsbereich', body: `${i.company || '[Name des Anbieters]'} ist bemüht, ${i.scope || 'diese Website'} im Einklang mit dem Barrierefreiheitsstärkungsgesetz (BFSG) und der Norm EN 301 549 (Anforderungen der Web Content Accessibility Guidelines WCAG 2.1, Stufe AA) barrierefrei zugänglich zu machen. Diese Erklärung gilt für die Website ${i.website || '[Adresse der Website]'}.` },
-      { heading: 'Stand der Vereinbarkeit', body: `Diese Website ist mit den Anforderungen **${status}** vereinbar. Grundlage ist eine Selbstbewertung (siehe „Erstellung dieser Erklärung“).` },
-      { heading: 'Nicht barrierefreie Inhalte', body: `Folgende Mängel sind uns bekannt:\n${gaps}\n\nWir arbeiten daran, diese Punkte zu beheben. Eine Befreiung wegen unverhältnismäßiger Belastung nehmen wir nicht in Anspruch, solange wir sie nicht ausdrücklich hier benennen.` },
-      { heading: 'Erstellung dieser Erklärung', body: `Diese Erklärung wurde am ${i.date} erstellt. Geprüft wurde ${i.pages.length ? `der Inhalt der Seiten ${i.pages.slice(0, 12).join(', ')}` : 'der Inhalt der Website'} mit einer automatischen Prüfung (Alternativtexte, Überschriften, Formularbeschriftungen, Link- und Button-Namen, Kontraste, Sprache, Fokus-Reihenfolge). Eine automatische Prüfung findet nur einen Teil möglicher Barrieren; [Ergänzen: manuelle Prüfung mit Tastatur und Screenreader am TT.MM.JJJJ].` },
-      { heading: 'Rückmeldung und Kontakt', body: `Sind Ihnen Barrieren aufgefallen, die hier nicht genannt sind, oder benötigen Sie Inhalte in einer anderen Form, schreiben Sie uns:\n\n${i.company || '[Name]'}${i.address ? `\n${i.address}` : ''}\nE-Mail: ${i.email || '[E-Mail]'}${i.phone ? `\nTelefon: ${i.phone}` : ''}\n\nWir antworten in der Regel innerhalb von [Frist, z. B. 14 Tagen].` },
-      { heading: 'Schlichtungs- und Durchsetzungsverfahren', body: 'Wenn Sie mit unserer Antwort nicht zufrieden sind, können Sie sich an die zuständige Marktüberwachungsbehörde der Länder für die Barrierefreiheit von Produkten und Dienstleistungen wenden. [Kontaktdaten der zuständigen Behörde eintragen – prüfen Sie diese Angabe vor der Veröffentlichung.]' },
-      { heading: 'Hinweis für Kleinstunternehmen', body: 'Kleinstunternehmen (weniger als 10 Beschäftigte und höchstens 2 Mio. Euro Jahresumsatz bzw. Bilanzsumme), die **Dienstleistungen** erbringen, sind von den Anforderungen des BFSG ausgenommen. Wer Produkte im Anwendungsbereich anbietet, ist nicht ausgenommen. [Prüfen, ob die Ausnahme zutrifft, und diesen Abschnitt dann entfernen oder anpassen.]' },
+      { heading: 'Scope', body: `${i.company || '[Provider name]'} is committed to making ${i.scope || 'this website'} accessible in accordance with the German Accessibility Strengthening Act (BFSG) and EN 301 549 (the Web Content Accessibility Guidelines WCAG 2.1, level AA). This statement applies to ${i.website || '[website address]'}.` },
+      { heading: 'Accessibility status', body: `This website is **${status}** with the applicable requirements. This assessment is based on a self-evaluation (see “Preparation of this statement”).` },
+      { heading: 'Known accessibility issues', body: `We are aware of the following issues:\n${gaps}\n\nWe are working to address these issues. We do not claim an exemption due to disproportionate burden unless it is explicitly stated here.` },
+      { heading: 'Preparation of this statement', body: `This statement was prepared on ${i.date}. ${i.pages.length ? `The following pages were checked: ${i.pages.slice(0, 12).join(', ')}` : 'The website content was checked'} using an automated check (alternative text, headings, form labels, link and button names, contrast, language, and focus order). Automated checks detect only some barriers; [add details of a manual keyboard and screen reader review and its date].` },
+      { heading: 'Feedback and contact', body: `If you notice accessibility issues not listed here, or need content in another format, contact us:\n\n${i.company || '[Name]'}${i.address ? `\n${i.address}` : ''}\nEmail: ${i.email || '[Email]'}${i.phone ? `\nPhone: ${i.phone}` : ''}\n\nWe usually respond within [timeframe, for example, 14 days].` },
+      { heading: 'Conciliation and enforcement', body: 'If you are not satisfied with our response, you may contact the competent state market surveillance authority for the accessibility of products and services. [Add the relevant authority’s contact details and verify them before publication.]' },
+      { heading: 'Note for micro-enterprises', body: 'Micro-enterprises (fewer than 10 employees and no more than €2 million in annual turnover or balance-sheet total) that provide **services** are exempt from the BFSG requirements. Businesses offering products covered by the law are not exempt. [Check whether this exemption applies, then remove or adjust this section.]' },
     ],
     missing: miss,
     notice: i.notice,

@@ -10,8 +10,8 @@ import { CopyField, NumberField, Sec, StatusBadge, Sub, euro, fromLocalInput, ru
  * memberships, invite links and discount codes. Server side: modules/community-pages.ts.
  */
 
-const BILL: Record<string, string> = { free: 'kostenlos', month: 'monatlich', year: 'jährlich', once: 'einmalig' };
-const ACCESS: Record<string, string> = { all: 'alle im Mitgliederbereich', courses: 'Teilnehmer bestimmter Kurse', tags: 'Kontakte mit bestimmten Tags', join: 'Beitritt über die Community-Seite' };
+const BILL: Record<string, string> = { free: 'Free', month: 'Monthly', year: 'Yearly', once: 'One-time' };
+const ACCESS: Record<string, string> = { all: 'Everyone in the member area', courses: 'Participants in selected courses', tags: 'Contacts with selected tags', join: 'Join through the community page' };
 
 export function JoinTab({ group, onChange }: { group: any; onChange: () => void }) {
   const j = useLoad(() => api.get<any>(`/api/community/groups/${group.id}/join`), [group.id]);
@@ -28,16 +28,16 @@ export function JoinTab({ group, onChange }: { group: any; onChange: () => void 
     <div className="cma" data-tour="community-join">
       {data.access_mode !== 'join' && (
         <div className="cma-note" role="note">
-          <strong>Aktuell kommen Mitglieder so herein: {ACCESS[data.access_mode] ?? data.access_mode}.</strong> Die Beitritts-Seite, Stufen, Zahlung und Freigabe wirken erst, wenn du den Zugang auf „Beitritt über die Community-Seite“ stellst. Alle, die jetzt schon drin sind, bleiben als kostenlose Mitglieder.
+          <strong>Members currently join through: {ACCESS[data.access_mode] ?? data.access_mode}.</strong> The join page, tiers, payments, and approvals take effect only after you switch access to “Join through the community page.” Current members will remain free members.
           <div className="cma-actions">
             <button
               className="btn"
               onClick={async () => {
-                if (!(await confirmAsk('Zugang auf „Beitritt über die Community-Seite“ umstellen? Wer schon in der Gruppe ist, bleibt als kostenloses Mitglied drin.'))) return;
-                await run(() => api.put(`/api/community/groups/${group.id}/join/page`, { enabled: data.page?.enabled ?? false, set_access_join: true }), 'Zugang umgestellt', reload);
+                if (!(await confirmAsk('Switch access to “Join through the community page”? Existing group members will remain free members.'))) return;
+                await run(() => api.put(`/api/community/groups/${group.id}/join/page`, { enabled: data.page?.enabled ?? false, set_access_join: true }), 'Access updated', reload);
               }}
             >
-              Jetzt umstellen
+              Switch now
             </button>
           </div>
         </div>
@@ -46,12 +46,12 @@ export function JoinTab({ group, onChange }: { group: any; onChange: () => void 
         value={sub}
         onChange={setSub}
         tabs={[
-          ['page', 'Öffentliche Seite'],
-          ['tiers', `Stufen (${data.tiers.length})`],
-          ['requests', `Anfragen${pending ? ` (${pending})` : ''}`],
-          ['members', 'Mitgliedschaften'],
-          ['invites', 'Einladungs-Links'],
-          ['coupons', 'Rabattcodes'],
+          ['page', 'Public page'],
+          ['tiers', `Tiers (${data.tiers.length})`],
+          ['requests', `Requests${pending ? ` (${pending})` : ''}`],
+          ['members', 'Memberships'],
+          ['invites', 'Invite links'],
+          ['coupons', 'Discount codes'],
         ]}
       />
       {sub === 'page' && <PageForm group={group} data={data} onSaved={reload} />}
@@ -91,101 +91,101 @@ function PageForm({ group, data, onSaved }: { group: any; data: any; onSaved: ()
   }));
   const set = (patch: any) => setF((x: any) => ({ ...x, ...patch }));
   const q = (i: number, patch: any) => set({ questions: f.questions.map((x: any, n: number) => (n === i ? { ...x, ...patch } : x)) });
-  const save = () => run(() => api.put(`/api/community/groups/${group.id}/join/page`, f), 'Gespeichert', onSaved);
+  const save = () => run(() => api.put(`/api/community/groups/${group.id}/join/page`, f), "Saved", onSaved);
   const url = data.url ?? `${location.origin}/c/${f.slug || '…'}`;
   return (
     <div className="cma-grid">
-      <Sec title="Seite" lead="So sieht die Seite aus, die Interessenten sehen – ohne Anmeldung, mit Titelbild oder Video, Beschreibung, Preisen und Beitritts-Formular.">
-        <Check checked={f.enabled} onChange={(v) => set({ enabled: v })} label="Die öffentliche Seite ist erreichbar" />
-        <Field label="Adresse" hint="Nur Kleinbuchstaben, Ziffern und Bindestriche.">
-          <Input value={f.slug} onChange={(v) => set({ slug: v })} placeholder="mein-club" />
+      <Sec title="Page" lead="This is the page prospective members see without signing in. It includes a cover image or video, description, prices, and a join form.">
+        <Check checked={f.enabled} onChange={(v) => set({ enabled: v })} label="Public page is available" />
+        <Field label="Address" hint="Use lowercase letters, numbers, and hyphens only.">
+          <Input value={f.slug} onChange={(v) => set({ slug: v })} placeholder="my-club" />
         </Field>
-        {p && f.enabled && <CopyField value={url} label="Link zur Seite" />}
-        <Field label="Kurzbeschreibung (eine Zeile)">
-          <Input value={f.tagline} maxLength={140} onChange={(v) => set({ tagline: v })} placeholder="z. B. Gemeinsam schneller wachsen" />
+        {p && f.enabled && <CopyField value={url} label="Page link" />}
+        <Field label="Short description (one line)">
+          <Input value={f.tagline} maxLength={140} onChange={(v) => set({ tagline: v })} placeholder="e.g. Grow faster together" />
         </Field>
         <Field label="Titelbild">
           <ImagePicker value={f.cover_image} onChange={(v) => set({ cover_image: v })} />
         </Field>
-        <Field label="Video (YouTube, Vimeo, Loom oder MP4-Link)">
+        <Field label="Video (YouTube, Vimeo, Loom, or MP4 link)">
           <Input value={f.video_url} onChange={(v) => set({ video_url: v })} placeholder="https://www.youtube.com/watch?v=…" />
         </Field>
-        <Field label="Über uns (Markdown)">
-          <MarkdownEditor value={f.about} onChange={(v) => set({ about: v })} rows={10} label="Über uns (Markdown)" />
+        <Field label="About (Markdown)">
+          <MarkdownEditor value={f.about} onChange={(v) => set({ about: v })} rows={10} label="About (Markdown)" />
         </Field>
         <div className="cma-actions">
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
           {p && f.enabled && (
             <a className="btn secondary" href={url} target="_blank" rel="noreferrer">
-              Seite ansehen ↗
+              View page ↗
             </a>
           )}
         </div>
       </Sec>
-      <Sec title="Beitritt" lead="Wer darf rein, was fragst du ab, und wie sicherst du dich ab?">
-        <Check checked={f.approval} onChange={(v) => set({ approval: v })} label="Anfragen erst freigeben (Warteschlange unter „Anfragen“)" />
-        <Check checked={f.show_member_count} onChange={(v) => set({ show_member_count: v })} label="Mitgliederzahl zeigen" />
-        <Check checked={f.show_admins} onChange={(v) => set({ show_admins: v })} label="Admins und Moderatoren zeigen" />
-        <Check checked={f.stripe_promo} onChange={(v) => set({ stripe_promo: v })} label="Rabattcodes auch direkt im Stripe-Checkout erlauben" />
-        <h4 style={{ margin: '14px 0 4px' }}>Fragen beim Beitritt (höchstens 3)</h4>
+      <Sec title="Joining" lead="Choose who can join, what information you collect, and how you protect your group.">
+        <Check checked={f.approval} onChange={(v) => set({ approval: v })} label="Require approval for requests (queue under “Requests”)" />
+        <Check checked={f.show_member_count} onChange={(v) => set({ show_member_count: v })} label="Show member count" />
+        <Check checked={f.show_admins} onChange={(v) => set({ show_admins: v })} label="Show admins and moderators" />
+        <Check checked={f.stripe_promo} onChange={(v) => set({ stripe_promo: v })} label="Allow discount codes directly in Stripe Checkout" />
+        <h4 style={{ margin: '14px 0 4px' }}>Questions during signup (up to 3)</h4>
         <p className="muted small" style={{ marginTop: 0 }}>
-          Die Antworten stehen am Kontakt (als eigenes Feld) und in der Anfrage.
+          Answers appear on the contact as custom fields and in the request.
         </p>
         {f.questions.map((x: any, i: number) => (
           <div key={x.id ?? i} className="row" style={{ alignItems: 'center', marginBottom: 8 }}>
             <div style={{ flex: 1, minWidth: 200 }}>
-              <Input value={x.label} maxLength={150} onChange={(v) => q(i, { label: v })} placeholder="z. B. Was ist dein Ziel?" aria-label={`Frage ${i + 1}`} />
+              <Input value={x.label} maxLength={150} onChange={(v) => q(i, { label: v })} placeholder="e.g. What is your goal?" aria-label={`Question ${i + 1}`} />
             </div>
-            <Check checked={!!x.required} onChange={(v) => q(i, { required: v })} label="Pflicht" />
-            <button className="btn secondary small" onClick={() => set({ questions: f.questions.filter((_: any, n: number) => n !== i) })} aria-label={`Frage ${i + 1} entfernen`}>
+            <Check checked={!!x.required} onChange={(v) => q(i, { required: v })} label="Required" />
+            <button className="btn secondary small" onClick={() => set({ questions: f.questions.filter((_: any, n: number) => n !== i) })} aria-label={`Remove question ${i + 1}`}>
               ✕
             </button>
           </div>
         ))}
         {f.questions.length < 3 && (
           <button className="btn secondary" onClick={() => set({ questions: [...f.questions, { id: '', label: '', required: false, field_key: '' }] })}>
-            + Frage hinzufügen
+            + Add question
           </button>
         )}
-        <Field label="Einwilligungstext (Häkchen beim Beitritt)">
-          <Input value={f.consent_text} onChange={(v) => set({ consent_text: v })} placeholder="z. B. Ich möchte Neuigkeiten per E-Mail erhalten." />
+        <Field label="Consent text (join checkbox)">
+          <Input value={f.consent_text} onChange={(v) => set({ consent_text: v })} placeholder="e.g. I would like to receive updates by email." />
         </Field>
         <div className="cma-two">
-          <Field label="Link zu den AGB">
+          <Field label="Terms and conditions link">
             <Input value={f.terms_url} onChange={(v) => set({ terms_url: v })} placeholder="https://…" />
           </Field>
-          <Field label="Link zur Datenschutzerklärung">
+          <Field label="Privacy policy link">
             <Input value={f.privacy_url} onChange={(v) => set({ privacy_url: v })} placeholder="https://…" />
           </Field>
         </div>
-        <Field label="Text nach dem Beitritt">
-          <Input value={f.success_text} onChange={(v) => set({ success_text: v })} placeholder="z. B. Willkommen! Schau in dein Postfach." />
+        <Field label="Message after joining">
+          <Input value={f.success_text} onChange={(v) => set({ success_text: v })} placeholder="e.g. Welcome! Check your inbox." />
         </Field>
         <div className="cma-actions">
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
         </div>
       </Sec>
-      <Sec title="Suchmaschinen und Verzeichnis" lead="Die Seite hat Titel, Beschreibung, Vorschaubild und strukturierte Daten für Google und soziale Netzwerke.">
-        <Check checked={f.indexable} onChange={(v) => set({ indexable: v })} label="Suchmaschinen dürfen die Seite aufnehmen" />
-        <Field label="Titel in Suchergebnissen" hint={`${f.seo_title.length}/70`}>
+      <Sec title="Search and directory" lead="The page includes a title, description, preview image, and structured data for Google and social networks.">
+        <Check checked={f.indexable} onChange={(v) => set({ indexable: v })} label="Allow search engines to index this page" />
+        <Field label="Search result title" hint={`${f.seo_title.length}/70`}>
           <Input value={f.seo_title} maxLength={70} onChange={(v) => set({ seo_title: v })} placeholder={`${group.name} – Community`} />
         </Field>
-        <Field label="Beschreibung in Suchergebnissen" hint={`${f.seo_description.length}/160`}>
+        <Field label="Search result description" hint={`${f.seo_description.length}/160`}>
           <Textarea rows={3} value={f.seo_description} onChange={(v) => set({ seo_description: v.slice(0, 160) })} />
         </Field>
-        <Check checked={f.discoverable} onChange={(v) => set({ discoverable: v })} label={<>Im öffentlichen Verzeichnis zeigen (<a href={data.discovery_url} target="_blank" rel="noreferrer">/communities</a>)</>} />
+        <Check checked={f.discoverable} onChange={(v) => set({ discoverable: v })} label={<>Show in the public directory (<a href={data.discovery_url} target="_blank" rel="noreferrer">/communities</a>)</>} />
         {f.discoverable && (
-          <Field label="Kategorie im Verzeichnis">
-            <Input value={f.category} maxLength={40} onChange={(v) => set({ category: v })} placeholder="z. B. Business, Fitness, Kunst" />
+          <Field label="Directory category">
+            <Input value={f.category} maxLength={40} onChange={(v) => set({ category: v })} placeholder="e.g. Business, Fitness, Art" />
           </Field>
         )}
         <div className="cma-actions">
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
         </div>
       </Sec>
@@ -200,7 +200,7 @@ function Tiers({ group, data, onSaved }: { group: any; data: any; onSaved: () =>
     <>
       {!data.stripe.connected && data.tiers.some((t: any) => !t.prices.free) && (
         <div className="cma-note">
-          Stripe ist noch nicht verbunden – bezahlte Stufen können erst gekauft werden, wenn du unter Einstellungen → Zahlung deinen Stripe-Schlüssel hinterlegst.
+          Stripe is not connected yet. Paid tiers can be purchased after you add your Stripe key under Settings → Payments.
         </div>
       )}
       <div className="cma-grid">
@@ -210,7 +210,7 @@ function Tiers({ group, data, onSaved }: { group: any; data: any; onSaved: () =>
             title={t.name}
             right={
               <>
-                {t.highlight ? <Badge tone="purple">Empfohlen</Badge> : null} {!t.active && <Badge>Aus</Badge>}
+                {t.highlight ? <Badge tone="purple">Recommended</Badge> : null} {!t.active && <Badge>Off</Badge>}
               </>
             }
             lead={t.description || undefined}
@@ -218,25 +218,25 @@ function Tiers({ group, data, onSaved }: { group: any; data: any; onSaved: () =>
             <div className="cma-chips" style={{ marginBottom: 8 }}>
               {t.billings.map((b: string) => (
                 <Badge key={b} tone="blue">
-                  {b === 'free' ? 'Kostenlos' : `${BILL[b]}: ${t.prices[b]?.text ?? ''}`}
+                  {b === 'free' ? 'Free' : `${BILL[b]}: ${t.prices[b]?.text ?? ''}`}
                 </Badge>
               ))}
-              {t.trial_days > 0 && <Badge tone="green">{t.trial_days} Tage testen</Badge>}
+              {t.trial_days > 0 && <Badge tone="green">{t.trial_days}-day trial</Badge>}
             </div>
             <div className="muted small">
-              {t.members} Mitglieder{t.course_ids.length ? ` · ${t.course_ids.length} Kurs(e)` : ''}
-              {t.grace_days ? ` · ${t.grace_days} Tage Kulanz bei Zahlungsproblemen` : ''}
+              {t.members} members{t.course_ids.length ? ` · ${t.course_ids.length} course(s)` : ''}
+              {t.grace_days ? ` · ${t.grace_days} grace days for payment issues` : ''}
             </div>
             <div className="cma-actions">
               <button className="btn secondary" onClick={() => setEdit(t)}>
-                Bearbeiten
+                Edit
               </button>
             </div>
           </Sec>
         ))}
-        <Sec title="Neue Stufe" lead="Eine Stufe ist ein Zugang mit eigenem Preis: kostenlos, monatlich oder jährlich (mit Testphase) oder einmalig (lebenslang). Preise kommen aus deinen Produkten.">
+        <Sec title="New tier" lead="A tier provides access at its own price: free, monthly or yearly (with a trial), or a one-time lifetime payment. Prices come from your products.">
           <button className="btn" onClick={() => setEdit({ name: '', description: '', features: [], course_ids: [], tags: [], active: 1, highlight: 0, grace_days: 0, trial_days: 0, product_id: '', annual_product_id: '' })}>
-            + Stufe anlegen
+            + Create tier
           </button>
         </Sec>
       </div>
@@ -252,71 +252,71 @@ function TierEditor({ group, data, tier, onClose, onDone }: { group: any; data: 
   const rec = (kind: string) => data.products.filter((p: any) => p.price_cents > 0 && (kind === 'one' ? !p.recurring : p.recurring === kind));
   const save = async () => {
     const body = { name: f.name, description: f.description, features: f.features, course_ids: f.course_ids, tags: f.tags, active: f.active ? 1 : 0, highlight: f.highlight ? 1 : 0, grace_days: f.grace_days || 0, trial_days: f.trial_days || 0, product_id: f.product_id || null, annual_product_id: f.annual_product_id || null };
-    if (await act(() => (tier.id ? api.patch(`/api/community/tiers/${tier.id}`, body) : api.post(`/api/community/groups/${group.id}/tiers`, body)), 'Gespeichert')) onDone();
+    if (await act(() => (tier.id ? api.patch(`/api/community/tiers/${tier.id}`, body) : api.post(`/api/community/groups/${group.id}/tiers`, body)), "Saved")) onDone();
   };
   const del = async () => {
-    if (await confirmAsk(`Stufe „${tier.name}“ löschen?`)) if (await act(() => api.del(`/api/community/tiers/${tier.id}`), 'Gelöscht')) onDone();
+    if (await confirmAsk(`Delete the “${tier.name}” tier?`)) if (await act(() => api.del(`/api/community/tiers/${tier.id}`), 'Deleted')) onDone();
   };
-  const productLine = (p: any) => `${p.name} – ${euro(p.price_cents, p.currency)}${p.recurring === 'month' ? ' / Monat' : p.recurring === 'year' ? ' / Jahr' : ''}`;
+  const productLine = (p: any) => `${p.name} – ${euro(p.price_cents, p.currency)}${p.recurring === 'month' ? ' / month' : p.recurring === 'year' ? ' / year' : ''}`;
   return (
     <Modal
-      title={tier.id ? `Stufe „${tier.name}“` : 'Neue Stufe'}
+      title={tier.id ? `Tier “${tier.name}”` : 'New tier'}
       onClose={onClose}
       wide
       footer={
         <>
           {tier.id && (
             <button className="btn danger" onClick={del}>
-              Löschen
+              Delete
             </button>
           )}
           <button className="btn" onClick={save} disabled={!f.name.trim()}>
-            Speichern
+            Save
           </button>
         </>
       }
     >
       <div className="cma">
         <Field label="Name">
-          <Input value={f.name} onChange={(v) => set({ name: v })} placeholder="z. B. Pro" autoFocus />
+          <Input value={f.name} onChange={(v) => set({ name: v })} placeholder="e.g. Pro" autoFocus />
         </Field>
-        <Field label="Beschreibung (eine Zeile)">
+        <Field label="Description (one line)">
           <Input value={f.description} onChange={(v) => set({ description: v })} />
         </Field>
-        <Field label="Vorteile (eine pro Zeile, höchstens 8)">
+        <Field label="Benefits (one per line, up to 8)">
           <Textarea rows={4} value={(f.features as string[]).join('\n')} onChange={(v) => set({ features: v.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 8) })} />
         </Field>
-        <h4 style={{ margin: '6px 0 0' }}>Preis</h4>
+        <h4 style={{ margin: '6px 0 0' }}>Price</h4>
         <p className="muted small" style={{ margin: 0 }}>
-          Ohne Produkt ist die Stufe kostenlos. Das Produkt legst du unter Verkaufen → Produkte an (Zahlungsweise monatlich, jährlich oder einmalig).
+          Without a product, the tier is free. Create a product under Sales → Products (monthly, yearly, or one-time billing).
         </p>
         <div className="cma-two">
-          <Field label="Produkt (monatlich oder einmalig)">
-            <Select value={f.product_id} onChange={(v) => set({ product_id: v })} placeholder="Kostenlos" options={[...rec('month'), ...rec('one')].map((p: any) => [p.id, productLine(p)])} />
+          <Field label="Product (monthly or one-time)">
+            <Select value={f.product_id} onChange={(v) => set({ product_id: v })} placeholder="Free" options={[...rec('month'), ...rec('one')].map((p: any) => [p.id, productLine(p)])} />
           </Field>
-          <Field label="Jahres-Alternative (optional)">
-            <Select value={f.annual_product_id} onChange={(v) => set({ annual_product_id: v })} placeholder="keine" options={rec('year').map((p: any) => [p.id, productLine(p)])} />
+          <Field label="Yearly option (optional)">
+            <Select value={f.annual_product_id} onChange={(v) => set({ annual_product_id: v })} placeholder="None" options={rec('year').map((p: any) => [p.id, productLine(p)])} />
           </Field>
         </div>
         <div className="cma-two">
-          <NumberField label="Kostenlose Testphase (Tage)" min={0} max={90} value={f.trial_days} onChange={(v) => set({ trial_days: v ?? 0 })} hint="Nur bei monatlicher oder jährlicher Zahlung." />
-          <NumberField label="Kulanz bei Zahlungsproblemen (Tage)" min={0} max={30} value={f.grace_days} onChange={(v) => set({ grace_days: v ?? 0 })} hint="So lange bleibt der Zugang nach einer fehlgeschlagenen Zahlung offen." />
+          <NumberField label="Free trial (days)" min={0} max={90} value={f.trial_days} onChange={(v) => set({ trial_days: v ?? 0 })} hint="Available for monthly or yearly billing only." />
+          <NumberField label="Grace period for payment issues (days)" min={0} max={30} value={f.grace_days} onChange={(v) => set({ grace_days: v ?? 0 })} hint="How long access remains available after a failed payment." />
         </div>
-        <Field label="Gibt Zugang zu diesen Kursen">
+        <Field label="Grants access to these courses">
           <div className="cma-chips">
             {(courses.data ?? []).map((c: any) => (
               <label key={c.id} className={`cma-chip${f.course_ids.includes(c.id) ? ' on' : ''}`}>
                 <input type="checkbox" checked={f.course_ids.includes(c.id)} onChange={(e) => set({ course_ids: e.target.checked ? [...f.course_ids, c.id] : f.course_ids.filter((x: string) => x !== c.id) })} /> {c.title}
               </label>
             ))}
-            {!courses.data?.length && <span className="muted small">Noch keine Kurse.</span>}
+            {!courses.data?.length && <span className="muted small">No courses yet.</span>}
           </div>
         </Field>
-        <Field label="Tags für Mitglieder dieser Stufe">
+        <Field label="Tags for members of this tier">
           <TagInput value={f.tags} onChange={(v) => set({ tags: v })} />
         </Field>
-        <Check checked={!!f.highlight} onChange={(v) => set({ highlight: v ? 1 : 0 })} label="Als „Empfohlen“ hervorheben" />
-        <Check checked={!!f.active} onChange={(v) => set({ active: v ? 1 : 0 })} label="Auf der Seite anbieten" />
+        <Check checked={!!f.highlight} onChange={(v) => set({ highlight: v ? 1 : 0 })} label="Highlight as “Recommended”" />
+        <Check checked={!!f.active} onChange={(v) => set({ active: v ? 1 : 0 })} label="Offer on the page" />
       </div>
     </Modal>
   );
@@ -341,9 +341,9 @@ function Requests({ group, onDone }: { group: any; onDone: () => void }) {
                     <strong>{m.name || m.email}</strong> <span className="muted small">{m.email}</span> <StatusBadge status={m.status} />
                   </div>
                   <div className="muted small">
-                    Stufe {m.tier_name || '–'} · angefragt {ago(m.requested_at)}
+                    Tier {m.tier_name || '–'} · requested {ago(m.requested_at)}
                     {m.coupon_code ? ` · Code ${m.coupon_code}` : ''}
-                    {m.invite ? ` · Einladung „${m.invite}“` : ''}
+                    {m.invite ? ` · invite “${m.invite}”` : ''}
                   </div>
                   {m.answers?.map((a: any) => (
                     <div key={a.question} className="small">
@@ -353,39 +353,39 @@ function Requests({ group, onDone }: { group: any; onDone: () => void }) {
                 </div>
                 {m.status === 'pending' ? (
                   <>
-                    <button className="btn" onClick={() => act1(m, { action: 'approve' }, 'Freigegeben')}>
-                      Freigeben
+                    <button className="btn" onClick={() => act1(m, { action: 'approve' }, "Approved")}>
+                      Approve
                     </button>
                     <button className="btn secondary" onClick={() => (setNote(''), setReject(m))}>
-                      Ablehnen
+                      Reject
                     </button>
                   </>
                 ) : (
-                  <span className="muted small">wartet auf Zahlung</span>
+                  <span className="muted small">awaiting payment</span>
                 )}
               </li>
             ))}
           </ul>
         </div>
       ) : (
-        <Empty>Keine offenen Anfragen. Neue Anfragen erscheinen hier, sobald jemand die Beitritts-Seite ausfüllt (und du „Anfragen erst freigeben“ aktiviert hast).</Empty>
+        <Empty>No pending requests. New requests appear here when someone submits the join page and you have enabled “Require approval for requests.”</Empty>
       )}
       {reject && (
         <Modal
-          title={`Anfrage von ${reject.name || reject.email} ablehnen`}
+          title={`Reject request from ${reject.name || reject.email}`}
           onClose={() => setReject(null)}
           footer={
             <button
               className="btn danger"
               onClick={async () => {
-                if (await act1(reject, { action: 'reject', note }, 'Abgelehnt')) setReject(null);
+                if (await act1(reject, { action: 'reject', note }, 'Rejected')) setReject(null);
               }}
             >
-              Ablehnen
+              Reject
             </button>
           }
         >
-          <Field label="Hinweis an die Person (wird mitgeschickt, freiwillig)">
+          <Field label="Note to the person (optional, included with the email)">
             <Textarea rows={3} value={note} onChange={setNote} autoFocus />
           </Field>
         </Modal>
@@ -405,13 +405,13 @@ function Memberships({ group, data, onDone }: { group: any; data: any; onDone: (
     <>
       <div className="row" style={{ alignItems: 'center', marginBottom: 12 }}>
         <div style={{ width: 240 }}>
-          <Input value={q} onChange={setQ} placeholder="Name oder E-Mail …" />
+          <Input value={q} onChange={setQ} placeholder="Name or email …" />
         </div>
         <div style={{ width: 220 }}>
-          <Select value={status} onChange={setStatus} placeholder="Alle Status" options={Object.entries(data.counts).map(([k, n]) => [k, `${k === 'active' ? 'Aktiv' : k === 'trialing' ? 'Testphase' : k === 'past_due' ? 'Zahlung offen' : k === 'canceled' ? 'Beendet' : k === 'rejected' ? 'Abgelehnt' : k === 'pending' ? 'Wartet auf Freigabe' : 'Wartet auf Zahlung'} (${n})`])} />
+          <Select value={status} onChange={setStatus} placeholder="All statuses" options={Object.entries(data.counts).map(([k, n]) => [k, `${k === 'active' ? 'Active' : k === 'trialing' ? 'Trial' : k === 'past_due' ? 'Payment due' : k === 'canceled' ? 'Ended' : k === 'rejected' ? 'Rejected' : k === 'pending' ? 'Awaiting approval' : 'Awaiting payment'} (${n})`])} />
         </div>
         <button className="btn" onClick={() => setAdding(true)}>
-          + Person hinzufügen
+          + Add person
         </button>
       </div>
       {!list.data ? (
@@ -422,9 +422,9 @@ function Memberships({ group, data, onDone }: { group: any; data: any; onDone: (
             <thead>
               <tr>
                 <th>Person</th>
-                <th>Stufe</th>
+                <th>Tier</th>
                 <th>Status</th>
-                <th>Seit</th>
+                <th>Since</th>
                 <th />
               </tr>
             </thead>
@@ -436,22 +436,22 @@ function Memberships({ group, data, onDone }: { group: any; data: any; onDone: (
                     <div className="muted small">{m.email}</div>
                   </td>
                   <td>
-                    <Select value={m.tier_id ?? ''} onChange={(v) => v && patch(m, { action: 'tier', tier_id: v }, 'Stufe geändert')} options={data.tiers.map((t: any) => [t.id, t.name])} placeholder="–" />
+                    <Select value={m.tier_id ?? ''} onChange={(v) => v && patch(m, { action: 'tier', tier_id: v }, "Stage changed")} options={data.tiers.map((t: any) => [t.id, t.name])} placeholder="–" />
                   </td>
                   <td>
                     <StatusBadge status={m.status} />
-                    {m.trial_ends_at && m.status === 'trialing' && <div className="muted small">bis {d(m.trial_ends_at)}</div>}
+                    {m.trial_ends_at && m.status === 'trialing' && <div className="muted small">to {d(m.trial_ends_at)}</div>}
                     {m.left_reason && m.status === 'canceled' && <div className="muted small">{m.left_reason}</div>}
                   </td>
                   <td className="muted">{d(m.joined_at ?? m.requested_at)}</td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     {['active', 'trialing', 'past_due'].includes(m.status) ? (
-                      <button className="btn small ghost" onClick={async () => (await confirmAsk(`${m.name || m.email} aus der Community nehmen?`)) && patch(m, { action: 'end' }, 'Zugang beendet')}>
-                        Beenden
+                      <button className="btn small ghost" onClick={async () => (await confirmAsk(`Remove ${m.name || m.email} from the community?`)) && patch(m, { action: 'end' }, 'Access ended')}>
+                        End
                       </button>
                     ) : m.status === 'canceled' ? (
-                      <button className="btn small secondary" onClick={() => patch(m, { action: 'reactivate' }, 'Wieder aktiv')}>
-                        Wieder freischalten
+                      <button className="btn small secondary" onClick={() => patch(m, { action: 'reactivate' }, 'Reactivated')}>
+                        Restore access
                       </button>
                     ) : null}
                   </td>
@@ -461,39 +461,39 @@ function Memberships({ group, data, onDone }: { group: any; data: any; onDone: (
           </table>
         </div>
       ) : (
-        <Empty>Keine Mitgliedschaften.</Empty>
+        <Empty>No memberships.</Empty>
       )}
       {adding && (
         <Modal
-          title="Person hinzufügen"
+          title="Add person"
           onClose={() => setAdding(false)}
           footer={
             <button
               className="btn"
               disabled={!form.email.includes('@')}
               onClick={async () => {
-                if (await act(() => api.post(`/api/community/groups/${group.id}/memberships`, { email: form.email, name: form.name, tier_id: form.tier_id || undefined }), 'Hinzugefügt')) {
+                if (await act(() => api.post(`/api/community/groups/${group.id}/memberships`, { email: form.email, name: form.name, tier_id: form.tier_id || undefined }), "Added")) {
                   setAdding(false);
                   void list.reload();
                   onDone();
                 }
               }}
             >
-              Hinzufügen
+              Add
             </button>
           }
         >
           <p className="muted" style={{ marginTop: 0 }}>
-            Die Person wird sofort Mitglied (kostenlos, ohne Freigabe) und bekommt eine Mail mit dem Link zur Community.
+            This person will become a free member immediately, without approval, and receive an email with a link to the community.
           </p>
-          <Field label="E-Mail-Adresse">
+          <Field label="Email address">
             <Input type="email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} autoFocus />
           </Field>
-          <Field label="Name (freiwillig)">
+          <Field label="Name (optional)">
             <Input value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
           </Field>
-          <Field label="Stufe">
-            <Select value={form.tier_id} onChange={(v) => setForm({ ...form, tier_id: v })} placeholder="Erste aktive Stufe" options={data.tiers.map((t: any) => [t.id, t.name])} />
+          <Field label="Tier">
+            <Select value={form.tier_id} onChange={(v) => setForm({ ...form, tier_id: v })} placeholder="First active tier" options={data.tiers.map((t: any) => [t.id, t.name])} />
           </Field>
         </Modal>
       )}
@@ -508,33 +508,33 @@ function Invites({ group, data }: { group: any; data: any }) {
   const create = () =>
     run(
       () => api.post(`/api/community/groups/${group.id}/invites`, { label: f.label, tier_id: f.tier_id || null, skip_approval: f.skip_approval, trial_days: f.trial_days === '' ? null : Number(f.trial_days), max_uses: f.max_uses === '' ? null : Number(f.max_uses), expires_at: f.expires_at ? fromLocalInput(f.expires_at) : null }),
-      'Link erstellt',
+      "Link created",
       () => (setF({ label: '', tier_id: '', skip_approval: false, trial_days: '', max_uses: '', expires_at: '' }), void list.reload()),
     );
   return (
     <div className="cma-grid">
-      <Sec title="Neuer Einladungs-Link" lead="Jeder Link zeigt dir, wer darüber kam und ob die Person bezahlt hat – ideal für Partner, Newsletter oder Social-Media-Beiträge.">
-        <Field label="Bezeichnung (nur für dich)">
-          <Input value={f.label} onChange={(v) => setF({ ...f, label: v })} placeholder="z. B. Instagram-Bio" />
+      <Sec title="New invite link" lead="Each link tracks who joined through it and whether they paid, making it useful for partners, newsletters, or social media posts.">
+        <Field label="Label (only visible to you)">
+          <Input value={f.label} onChange={(v) => setF({ ...f, label: v })} placeholder="e.g. Instagram bio" />
         </Field>
-        <Field label="Stufe">
-          <Select value={f.tier_id} onChange={(v) => setF({ ...f, tier_id: v })} placeholder="Wie auf der Seite gewählt" options={data.tiers.map((t: any) => [t.id, t.name])} />
+        <Field label="Tier">
+          <Select value={f.tier_id} onChange={(v) => setF({ ...f, tier_id: v })} placeholder="As selected on the page" options={data.tiers.map((t: any) => [t.id, t.name])} />
         </Field>
         <div className="cma-two">
-          <NumberField label="Eigene Testphase (Tage)" min={0} max={365} value={f.trial_days === '' ? null : Number(f.trial_days)} onChange={(v) => setF({ ...f, trial_days: v ?? '' })} />
-          <NumberField label="Höchstens so oft nutzbar" min={1} value={f.max_uses === '' ? null : Number(f.max_uses)} onChange={(v) => setF({ ...f, max_uses: v ?? '' })} />
+          <NumberField label="Custom trial period (days)" min={0} max={365} value={f.trial_days === '' ? null : Number(f.trial_days)} onChange={(v) => setF({ ...f, trial_days: v ?? '' })} />
+          <NumberField label="Maximum uses" min={1} value={f.max_uses === '' ? null : Number(f.max_uses)} onChange={(v) => setF({ ...f, max_uses: v ?? '' })} />
         </div>
-        <Field label="Läuft ab (freiwillig)">
+        <Field label="Expires (optional)">
           <Input type="datetime-local" value={f.expires_at} onChange={(v) => setF({ ...f, expires_at: v })} />
         </Field>
-        <Check checked={f.skip_approval} onChange={(v) => setF({ ...f, skip_approval: v })} label="Ohne Freigabe aufnehmen" />
+        <Check checked={f.skip_approval} onChange={(v) => setF({ ...f, skip_approval: v })} label="Skip approval" />
         <div className="cma-actions">
           <button className="btn" onClick={create}>
-            Link erstellen
+            Create link
           </button>
         </div>
       </Sec>
-      <Sec title="Deine Links">
+      <Sec title="Your links">
         {!list.data ? (
           <Spinner />
         ) : list.data.length ? (
@@ -543,17 +543,17 @@ function Invites({ group, data }: { group: any; data: any }) {
               <li key={i.id} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
                 <div className="row" style={{ alignItems: 'center' }}>
                   <div className="grow">
-                    <strong>{i.label || i.code}</strong> {!i.active && <Badge>Aus</Badge>}
+                    <strong>{i.label || i.code}</strong> {!i.active && <Badge>Off</Badge>}
                     <div className="muted small">
-                      {i.members} Mitglieder{i.pending ? ` · ${i.pending} offen` : ''}
-                      {i.max_uses ? ` · ${i.uses}/${i.max_uses} genutzt` : ''}
-                      {i.expires_at ? ` · bis ${d(i.expires_at)}` : ''}
+                      {i.members} members{i.pending ? ` · ${i.pending} pending` : ''}
+                      {i.max_uses ? ` · ${i.uses}/${i.max_uses} used` : ''}
+                      {i.expires_at ? ` · until ${d(i.expires_at)}` : ''}
                     </div>
                   </div>
-                  <button className="btn small secondary" onClick={() => run(() => api.patch(`/api/community/invites/${i.id}`, { active: !i.active }), i.active ? 'Ausgeschaltet' : 'Eingeschaltet', () => void list.reload())}>
-                    {i.active ? 'Ausschalten' : 'Einschalten'}
+                  <button className="btn small secondary" onClick={() => run(() => api.patch(`/api/community/invites/${i.id}`, { active: !i.active }), i.active ? 'Turned off' : 'Turned on', () => void list.reload())}>
+                    {i.active ? 'Turn off' : 'Turn on'}
                   </button>
-                  <button className="btn small ghost" aria-label="Link löschen" onClick={async () => (await confirmAsk('Link löschen?')) && run(() => api.del(`/api/community/invites/${i.id}`), 'Gelöscht', () => void list.reload())}>
+                  <button className="btn small ghost" aria-label="Delete link" onClick={async () => (await confirmAsk('Delete this link?')) && run(() => api.del(`/api/community/invites/${i.id}`), 'Deleted', () => void list.reload())}>
                     ✕
                   </button>
                 </div>
@@ -562,7 +562,7 @@ function Invites({ group, data }: { group: any; data: any }) {
             ))}
           </ul>
         ) : (
-          <p className="muted">Noch keine Links.</p>
+          <p className="muted">No links yet.</p>
         )}
       </Sec>
     </div>
@@ -588,51 +588,51 @@ function Coupons({ group, data }: { group: any; data: any }) {
           expires_at: f.expires_at ? fromLocalInput(f.expires_at) : null,
           tier_id: f.tier_id || null,
         }),
-      'Code erstellt',
+      'Code created',
       () => (setF(blank), void list.reload()),
     );
   return (
     <div className="cma-grid">
-      <Sec title="Neuer Rabattcode" lead="Gilt für bezahlte Stufen mit monatlicher oder jährlicher Zahlung. Der Rabatt wird im Stripe-Checkout abgezogen.">
-        {!data.stripe.connected && <div className="cma-note">Stripe ist noch nicht verbunden – Rabattcodes wirken erst mit Stripe.</div>}
+      <Sec title="New discount code" lead="Applies to paid tiers with monthly or yearly billing. The discount is applied at Stripe Checkout.">
+        {!data.stripe.connected && <div className="cma-note">Stripe is not connected yet. Discount codes work only with Stripe.</div>}
         <div className="cma-two">
           <Field label="Code">
-            <Input value={f.code} onChange={(v) => setF({ ...f, code: v.toUpperCase() })} placeholder="WILLKOMMEN20" />
+            <Input value={f.code} onChange={(v) => setF({ ...f, code: v.toUpperCase() })} placeholder="WELCOME20" />
           </Field>
-          <Field label="Bezeichnung (freiwillig)">
+          <Field label="Label (optional)">
             <Input value={f.label} onChange={(v) => setF({ ...f, label: v })} />
           </Field>
         </div>
         <div className="cma-two">
-          <Field label="Rabatt">
-            <Select value={f.kind} onChange={(v) => setF({ ...f, kind: v })} options={[['percent', 'Prozent'], ['amount', 'Betrag in Euro']]} />
+          <Field label="Discount">
+            <Select value={f.kind} onChange={(v) => setF({ ...f, kind: v })} options={[['percent', 'Percent'], ['amount', 'Amount in euros']]} />
           </Field>
-          <Field label={f.kind === 'percent' ? 'Prozent' : 'Euro'}>
+          <Field label={f.kind === 'percent' ? "Percent" : 'Euro'}>
             <Input value={f.value} onChange={(v) => setF({ ...f, value: v })} inputMode="decimal" />
           </Field>
         </div>
         <div className="cma-two">
-          <Field label="Wie lange">
-            <Select value={f.duration} onChange={(v) => setF({ ...f, duration: v })} options={[['once', 'Nur die erste Zahlung'], ['repeating', 'Mehrere Monate'], ['forever', 'Für immer']]} />
+          <Field label="Duration">
+            <Select value={f.duration} onChange={(v) => setF({ ...f, duration: v })} options={[['once', 'First payment only'], ['repeating', 'Multiple months'], ['forever', 'Forever']]} />
           </Field>
-          {f.duration === 'repeating' && <NumberField label="Monate" min={1} max={36} value={Number(f.months)} onChange={(v) => setF({ ...f, months: String(v ?? 3) })} />}
+          {f.duration === 'repeating' && <NumberField label="Months" min={1} max={36} value={Number(f.months)} onChange={(v) => setF({ ...f, months: String(v ?? 3) })} />}
         </div>
         <div className="cma-two">
-          <NumberField label="Höchstens so oft nutzbar" min={1} value={f.max_uses === '' ? null : Number(f.max_uses)} onChange={(v) => setF({ ...f, max_uses: v ?? '' })} />
-          <Field label="Läuft ab (freiwillig)">
+          <NumberField label="Maximum uses" min={1} value={f.max_uses === '' ? null : Number(f.max_uses)} onChange={(v) => setF({ ...f, max_uses: v ?? '' })} />
+          <Field label="Expires (optional)">
             <Input type="datetime-local" value={f.expires_at} onChange={(v) => setF({ ...f, expires_at: v })} />
           </Field>
         </div>
-        <Field label="Nur für diese Stufe">
-          <Select value={f.tier_id} onChange={(v) => setF({ ...f, tier_id: v })} placeholder="Alle bezahlten Stufen" options={data.tiers.filter((t: any) => !t.prices.free).map((t: any) => [t.id, t.name])} />
+        <Field label="Only for this tier">
+          <Select value={f.tier_id} onChange={(v) => setF({ ...f, tier_id: v })} placeholder="All paid tiers" options={data.tiers.filter((t: any) => !t.prices.free).map((t: any) => [t.id, t.name])} />
         </Field>
         <div className="cma-actions">
           <button className="btn" onClick={create} disabled={!f.code.trim()}>
-            Code erstellen
+            Create code
           </button>
         </div>
       </Sec>
-      <Sec title="Deine Codes">
+      <Sec title="Your codes">
         {!list.data ? (
           <Spinner />
         ) : list.data.length ? (
@@ -641,24 +641,24 @@ function Coupons({ group, data }: { group: any; data: any }) {
               <li key={c.id}>
                 <div className="grow">
                   <div>
-                    <strong className="cma-mono">{c.code}</strong> {!c.active && <Badge>Aus</Badge>}
+                    <strong className="cma-mono">{c.code}</strong> {!c.active && <Badge>Off</Badge>}
                   </div>
                   <div className="muted small">
                     {c.text} · {c.uses}
-                    {c.max_uses ? `/${c.max_uses}` : ''} genutzt{c.expires_at ? ` · bis ${d(c.expires_at)}` : ''}
+                    {c.max_uses ? `/${c.max_uses}` : ''} used{c.expires_at ? ` · until ${d(c.expires_at)}` : ''}
                   </div>
                 </div>
-                <button className="btn small secondary" onClick={() => run(() => api.patch(`/api/community/coupons/${c.id}`, { active: !c.active }), c.active ? 'Ausgeschaltet' : 'Eingeschaltet', () => void list.reload())}>
-                  {c.active ? 'Ausschalten' : 'Einschalten'}
+                <button className="btn small secondary" onClick={() => run(() => api.patch(`/api/community/coupons/${c.id}`, { active: !c.active }), c.active ? 'Turned off' : 'Turned on', () => void list.reload())}>
+                  {c.active ? 'Turn off' : 'Turn on'}
                 </button>
-                <button className="btn small ghost" aria-label="Code löschen" onClick={async () => (await confirmAsk(`Code ${c.code} löschen?`)) && run(() => api.del(`/api/community/coupons/${c.id}`), 'Gelöscht', () => void list.reload())}>
+                <button className="btn small ghost" aria-label="Delete code" onClick={async () => (await confirmAsk(`Delete code ${c.code}?`)) && run(() => api.del(`/api/community/coupons/${c.id}`), 'Deleted', () => void list.reload())}>
                   ✕
                 </button>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="muted">Noch keine Codes.</p>
+          <p className="muted">No codes yet.</p>
         )}
       </Sec>
     </div>

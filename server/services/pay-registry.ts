@@ -125,19 +125,19 @@ export function registerPayPurpose(app: App, key: string, p: PayPurpose) {
 }
 const purposeOf = (app: App, key: string): PayPurpose | undefined => app.services.payPurposes?.[key];
 export const readyProviders = (app: App, locationId: string): PayProvider[] => [...payProviders(app).values()].filter((p) => p.ready(app, locationId));
-export const providerLabel = (app: App, id: string) => (id === GIFT_PROVIDER ? 'Gutschein' : (payProviders(app).get(id)?.label ?? id));
+export const providerLabel = (app: App, id: string) => (id === GIFT_PROVIDER ? "Gift card" : (payProviders(app).get(id)?.label ?? id));
 
 type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body?: string; signal?: AbortSignal }) => Promise<Response>;
 /** The network of PayPal and Mollie; tests put a fake into app.services.payFetch. Hosts are fixed per provider. */
 export const payFetch = (app: App): FetchLike => app.services.payFetch ?? ((url, init) => fetch(url, init));
 
-/** JSON over HTTPS with a German error on failure. */
+/** JSON over HTTPS with an English error on failure. */
 export async function payJson(app: App, label: string, url: string, init: { method: string; headers: Record<string, string>; body?: string }): Promise<any> {
   let r: Response;
   try {
     r = await payFetch(app)(url, { ...init, signal: AbortSignal.timeout(15_000) });
-  } catch (e) {
-    throw new PayError(0, `${label} nicht erreichbar: ${(e as Error).message}`);
+  } catch {
+    throw new PayError(0, `${label} is not reachable. Check the connection and try again.`);
   }
   const text = await r.text();
   let j: any = {};
@@ -147,8 +147,12 @@ export async function payJson(app: App, label: string, url: string, init: { meth
     j = {};
   }
   if (!r.ok) {
-    const msg = j?.message || j?.detail || j?.error_description || j?.details?.[0]?.description || j?.title || `${label}-Fehler ${r.status}`;
-    throw new PayError(r.status, r.status === 401 ? `${label} lehnt die Zugangsdaten ab (401) – bitte prüfen` : String(msg).slice(0, 300));
+    const msg = r.status === 401 || r.status === 403
+      ? `${label}: access denied (${r.status}); check the configured credentials and permissions`
+      : r.status === 400 || r.status === 422
+        ? `${label} rejected the request (${r.status}); check the payment details and settings`
+        : `${label} request failed (${r.status})`;
+    throw new PayError(r.status, msg);
   }
   return j;
 }
@@ -203,8 +207,8 @@ export function sessionByRef(app: App, locationId: string, provider: string, ref
 /** A new pay session; a gift card (code) pays its part right away – the rest goes to a provider. */
 export function startSession(app: App, input: StartInput): PaySession {
   const total = Math.round(input.amountCents);
-  if (!Number.isInteger(total) || total < 0) throw bad('Ungültiger Betrag');
-  if (!/^[A-Z]{3}$/.test(input.currency)) throw bad('Ungültige Währung');
+  if (!Number.isInteger(total) || total < 0) throw bad("Invalid amount");
+  if (!/^[A-Z]{3}$/.test(input.currency)) throw bad("Invalid currency");
   const id = `ps_${token(16)}`;
   const t = now();
   const s: PaySession = {
@@ -243,8 +247,8 @@ export function startSession(app: App, input: StartInput): PaySession {
  */
 export function applyGift(app: App, s: PaySession, code: string): PaySession {
   const gc = app.services.giftCards;
-  if (!gc) throw bad('Gutscheine sind nicht verfügbar');
-  if (s.status !== 'open' || s.provider_ref) throw new HttpError(409, 'Die Zahlung läuft schon – der Gutschein lässt sich jetzt nicht mehr einlösen');
+  if (!gc) throw bad("Vouchers are not available");
+  if (s.status !== 'open' || s.provider_ref) throw new HttpError(409, "The payment is already running; the gift card can no longer be used now");
   const total = s.amount_cents + s.gift_cents;
   gc.release(s.id);
   const held: { card_id: string; amount: number } = gc.hold(s.location_id, code, total, s.id, s.currency, MIN_CENTS);
@@ -256,20 +260,20 @@ export function applyGift(app: App, s: PaySession, code: string): PaySession {
 /** Makes (or reuses) the provider's checkout page for the session and returns its address. A session paid fully by gift card settles here. */
 export async function checkoutSession(app: App, s: PaySession, providerId: string): Promise<{ url: string; settled?: boolean }> {
   if (s.status === 'paid') return { url: String(s.meta.return_url ?? '/'), settled: true };
-  if (s.status !== 'open' && s.status !== 'pending') throw new HttpError(409, 'Diese Zahlung ist abgeschlossen');
+  if (s.status !== 'open' && s.status !== 'pending') throw new HttpError(409, "This payment is completed");
   if (s.amount_cents === 0) {
     const r = settleSession(app, s, { status: 'paid', amount_cents: 0, currency: s.currency }, GIFT_PROVIDER);
     await r.pending;
     return { url: String(s.meta.return_url ?? '/'), settled: true };
   }
-  if (s.amount_cents < MIN_CENTS) throw bad(`Der Betrag (${centsToMoney(s.amount_cents, s.currency)}) ist zu klein für eine Online-Zahlung`);
+  if (s.amount_cents < MIN_CENTS) throw bad(`The amount (${centsToMoney(s.amount_cents, s.currency)}) is too small for an online payment`);
   const p = payProviders(app).get(providerId);
-  if (!p || !p.ready(app, s.location_id)) throw bad('Diese Zahlungsart ist nicht verfügbar');
+  if (!p || !p.ready(app, s.location_id)) throw bad("This payment method is not available");
   if (s.provider === providerId && s.url && s.status === 'open') return { url: s.url };
   const made = await p.create(app, s).catch((e) => {
     throw failHttp(e);
   });
-  if (!made.url) throw new HttpError(502, `${p.label} hat keine Bezahlseite geliefert`);
+  if (!made.url) throw new HttpError(502, `${p.label} did not return a payment page`);
   app.db.tx(() => {
     app.db.run('UPDATE pay_sessions SET provider = ?, provider_ref = ?, url = ?, updated_at = ? WHERE id = ?', providerId, made.provider_ref, made.url, now(), s.id);
     app.db.run('INSERT OR IGNORE INTO pay_refs (provider, ref, session_id, location_id, created_at) VALUES (?, ?, ?, ?, ?)', providerId, made.provider_ref, s.id, s.location_id, now());
@@ -336,13 +340,13 @@ export async function applyState(app: App, s: PaySession, state: ProviderState, 
 
 /** Money back through the provider (whole or part of what it charged). The gift-card part is the purpose's business. */
 export async function refundSession(app: App, s: PaySession, amountCents?: number): Promise<{ id: string; amount_cents: number }> {
-  if (s.status !== 'paid' && s.status !== 'refunded') throw new HttpError(409, 'Nur bezahlte Zahlungen lassen sich erstatten');
+  if (s.status !== 'paid' && s.status !== 'refunded') throw new HttpError(409, "Only paid payments can be refunded");
   const left = s.received_cents - s.refunded_cents;
   const amount = amountCents === undefined ? left : Math.round(amountCents);
-  if (!Number.isInteger(amount) || amount <= 0) throw bad('Der Betrag muss größer als 0 sein');
-  if (amount > left) throw bad(`Höchstens ${centsToMoney(left, s.currency)} lassen sich noch erstatten`);
+  if (!Number.isInteger(amount) || amount <= 0) throw bad("The amount must be greater than 0");
+  if (amount > left) throw bad(`At most ${centsToMoney(left, s.currency)} can still be refunded`);
   const p = payProviders(app).get(s.provider);
-  if (!p) throw new HttpError(409, 'Diese Zahlung lief nicht über einen Zahlungsanbieter');
+  if (!p) throw new HttpError(409, "This payment did not go through a payment provider");
   const r = await p.refund(app, s, amount).catch((e) => {
     throw failHttp(e);
   });
@@ -380,20 +384,20 @@ export const sessionOut = (app: App, s: PaySession) => ({
 export function bookInvoicePayment(app: App, locationId: string, invoiceId: string, o: { amount: number; currency: string; via: string; note?: string }): string {
   const inv = loadInvoice(app, locationId, invoiceId);
   if (!inv || inv.kind !== 'invoice') return 'unknown_invoice';
-  const actor: Actor = { id: null, name: `Automatik (${o.via})` };
+  const actor: Actor = { id: null, name: `Automatic (${o.via})` };
   const money = (c: number, cur = inv.currency) => centsToMoney(c, String(cur).toUpperCase());
   const flag = (text: string) => {
     invAudit(app, locationId, inv.id, 'payment.mismatch', text, actor);
     if (inv.contact_id) logActivity(app, locationId, inv.contact_id, 'invoice.payment_mismatch', text);
   };
   const open = inv.status !== 'paid' && inv.status !== 'void' ? openCents(inv) : 0;
-  const got = `${o.via}-Zahlung über ${money(o.amount, o.currency)}`;
+  const got = `${o.via} payment for ${money(o.amount, o.currency)}`;
   if (o.currency.toUpperCase() !== String(inv.currency).toUpperCase() || !(o.amount > 0)) {
-    flag(`${got} passt nicht zu Rechnung ${inv.number} (${money(open)} offen) – nicht gebucht, bitte prüfen`);
+    flag(`${got} does not match invoice ${inv.number} (${money(open)} outstanding). It was not recorded; review the payment.`);
     return 'amount_mismatch';
   }
   if (open <= 0) {
-    flag(`${got} für Rechnung ${inv.number}, auf der nichts mehr offen ist – nicht gebucht, bitte erstatten`);
+    flag(`${got} is for invoice ${inv.number}, which has no balance due. It was not recorded; issue a refund.`);
     return 'nothing_open';
   }
   const amount = Math.min(o.amount, open);
@@ -403,7 +407,7 @@ export function bookInvoicePayment(app: App, locationId: string, invoiceId: stri
     if (e instanceof HttpError && e.status === 409) return 'already_paid';
     throw e;
   }
-  if (o.amount > open) flag(`${got} ist mehr als der offene Betrag ${money(open)} – ${money(o.amount - open)} zu viel gezahlt, bitte erstatten`);
-  else if (o.amount < open) flag(`${got} ist weniger als der offene Betrag ${money(open)} – als Teilzahlung gebucht, ${money(open - o.amount)} bleiben offen`);
+  if (o.amount > open) flag(`${got} exceeds the outstanding balance of ${money(open)} by ${money(o.amount - open)}. Issue a refund.`);
+  else if (o.amount < open) flag(`${got} is less than the outstanding balance of ${money(open)}. Recorded as a partial payment; ${money(open - o.amount)} remains due.`);
   return o.amount < open ? 'invoice_partially_paid' : 'invoice_paid';
 }

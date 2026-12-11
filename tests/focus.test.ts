@@ -4,7 +4,7 @@ import { client, type Call } from './security-fixtures.js';
 import { strictCompatible } from '../server/services/openai.js';
 import { FOCUS_TOOLS } from '../server/modules/focus.js';
 import { classify, routeProblem } from '../server/services/agent-safety.js';
-import { focusSchema, focusTypes, noInventedNumbers, parseFocusAnswer, validateTiles } from '../server/services/focus-compose.js';
+import { focusPrompt, focusSchema, focusTypes, noInventedNumbers, parseFocusAnswer, validateTiles } from '../server/services/focus-compose.js';
 import { planRules } from '../server/services/focus-rules.js';
 import { WidgetRegistry } from '../server/services/boards-widgets.js';
 import { registerCoreWidgets } from '../server/services/boards-widgets-core.js';
@@ -17,12 +17,12 @@ import { registerCoreWidgets } from '../server/services/boards-widgets-core.js';
 const types = (plan: { tiles: { type: string; config: Record<string, unknown> }[] }) => plan.tiles.map((x) => (x.type === 'kpi' || x.type === 'chart' ? `${x.type}:${x.config.preset}` : x.type === 'list' ? `list:${x.config.entity}` : x.type));
 
 describe('rules without AI: each intent → its widgets', () => {
-  it('maps the suggestion chips (German)', () => {
+  it('maps German-language questions to English suggestion chips', () => {
     expect(types(planRules('Offene Deals'))).toEqual(['kpi:open_pipeline_value', 'kpi:open_deals', 'list:deals', 'pipeline']);
     const revenue = planRules('Umsatz diesen Monat');
     expect(types(revenue)).toEqual(['kpi:paid_revenue', 'kpi:won_revenue', 'kpi:open_invoices', 'chart:revenue_by_month']);
     expect(revenue.tiles[0].config.range).toBe('this_month');
-    expect(revenue.say).toContain('diesen Monat');
+    expect(revenue.say).toContain('this month');
     const overdue = planRules('Was ist überfällig?');
     expect(types(overdue)).toEqual(['kpi:overdue_tasks', 'kpi:overdue_invoices', 'tasks', 'list:deals']);
     expect(overdue.tiles.find((x) => x.type === 'tasks')!.config.due).toBe('overdue');
@@ -39,7 +39,7 @@ describe('rules without AI: each intent → its widgets', () => {
     expect(types(planRules('Meine Aufgaben heute'))).toEqual(['kpi:open_tasks', 'kpi:overdue_tasks', 'tasks']);
   });
 
-  it('understands English and answers in the language asked for', () => {
+  it('understands English and keeps output English', () => {
     expect(types(planRules('open deals', 'en'))).toEqual(['kpi:open_pipeline_value', 'kpi:open_deals', 'list:deals', 'pipeline']);
     expect(planRules('open deals', 'en').tiles[0].title).toBe('Open pipeline value');
     expect(planRules('revenue this month', 'en').say).toBe('This is your revenue this month.');
@@ -47,6 +47,7 @@ describe('rules without AI: each intent → its widgets', () => {
     expect(types(planRules('appointments today', 'en'))).toEqual(['kpi:appointments', 'agenda']);
     expect(planRules('new contacts this week', 'en').tiles[0].config.range).toBe('this_week');
     expect(types(planRules('unread messages', 'en'))).toEqual(['kpi:unread_conversations', 'inbox']);
+    expect(planRules('Umsatz diesen Monat', 'de').say).toBe('This is your revenue this month.');
   });
 
   it('gives an overview for anything else, combines two subjects, and follows up on the last question', () => {
@@ -54,7 +55,7 @@ describe('rules without AI: each intent → its widgets', () => {
     expect(other.fallback).toBe(true);
     expect(other.intents).toEqual(['overview']);
     expect(other.tiles.every((x) => x.optional)).toBe(true);
-    expect(other.say).toContain('Übersicht');
+    expect(other.say).toContain('overview');
     expect(planRules('Gib mir einen Überblick').fallback).toBe(false);
     const both = planRules('Offene Deals und Termine heute');
     expect(both.intents).toEqual(['deals', 'appointments']);
@@ -76,6 +77,17 @@ describe('rules without AI: each intent → its widgets', () => {
     const combined = planRules('Schick allen überfälligen Rechnungen eine Erinnerung');
     expect(combined.action).not.toBeNull();
     expect(types(combined)).toContain('kpi:overdue_invoices');
+  });
+});
+
+describe('English AI prompt defaults', () => {
+  it('uses English labels for the person’s question', () => {
+    const prompt = focusPrompt({
+      today: '2026-12-09', tz: 'America/Los_Angeles', person: 'Alex', lang: 'en', catalogue: [],
+      context: { pipelines: [], calendars: [], projects: [], smart_lists: [], reports: [] }, history: [], request: 'Show open deals',
+    });
+    expect(prompt).toContain("# User's question");
+    expect(prompt).not.toContain('Frage der Person');
   });
 });
 
@@ -118,9 +130,9 @@ describe('schema and validation', () => {
     expect(list).toMatchObject({ w: 6, h: 4 });
     // a title with a number the person never said is replaced by the widget's own name
     expect(r.tiles[1].title).toBe('');
-    expect(r.dropped.join(' | ')).toMatch(/hologramm.*embed.*notes.*Liste.*irgendwas.*Kennzahl.*gibt_es_nicht/);
-    // the rules' own titles are trusted ("Deals seit 14 Tagen unberührt")
-    expect(validateTiles(planRules('Was ist überfällig?').tiles, reg, env, 'Was ist überfällig?').tiles.map((x) => x.title)).toContain('Deals seit 14 Tagen unberührt');
+    expect(r.dropped).toContain('Unknown or disallowed widget “hologramm”');
+    // The rules' own titles are trusted ("Deals untouched for 14 days").
+    expect(validateTiles(planRules('Was ist überfällig?').tiles, reg, env, 'Was ist überfällig?').tiles.map((x) => x.title)).toContain('Deals untouched for 14 days');
   });
 
   it('parses the model answer tolerantly and finds invented numbers', () => {
@@ -191,6 +203,14 @@ beforeEach(() => {
 });
 
 describe('POST /api/focus/ask without AI', () => {
+  it.each([{}, { lang: 'de' }])('returns English when the language is omitted or legacy (%j)', async (locale) => {
+    const r = await ask({ text: 'Offene Deals', ...locale });
+
+    expect(r.status).toBe(200);
+    expect(r.data.say).toMatch(/^Here are the open deals/);
+    expect(r.data.tiles[0]).toMatchObject({ title: 'Open pipeline value', source: { label: 'Opportunities · all time' } });
+  });
+
   it('answers "Offene Deals" by the rules: tiles with data and where it comes from, a sentence with real numbers', async () => {
     const r = await ask({ text: 'Offene Deals' });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
@@ -202,13 +222,13 @@ describe('POST /api/focus/ask without AI', () => {
       expect(x.source.url, x.type).toMatch(/^\/app\//);
       expect(x.data.view.kind, x.type).toBeTruthy();
     }
-    expect(r.data.tiles[0].source).toMatchObject({ label: 'Opportunities · gesamt', url: '/app/opportunities' });
+    expect(r.data.tiles[0].source).toMatchObject({ label: 'Opportunities · all time', url: '/app/opportunities' });
     const list = tile(r, 'list', 'deals');
     expect(list.data.view.rows.map((x: any) => x.title)).toEqual(['Alpha-Deal Firma A']);
-    // the sentence carries the key figures the widgets read – 9.000 € is the one open deal of sub-account A
-    expect(r.data.say).toMatch(/^Hier sind die offenen Deals/);
-    expect(r.data.say).toContain('Offener Pipeline-Wert: 9.000 €');
-    expect(r.data.say).toContain('Offene Deals: 1');
+    // The English sentence carries the key figures the widgets read: one open deal worth €9,000 in sub-account A.
+    expect(r.data.say).toMatch(/^Here are the open deals/);
+    expect(r.data.say).toContain('Open pipeline value: €9,000');
+    expect(r.data.say).toContain('Open deals: 1');
   });
 
   it('answers in English when asked to, and every chip gives a view', async () => {
@@ -253,7 +273,7 @@ describe('with AI (faked model)', () => {
   it('lets the model pick widgets, validated against the catalogue; the numbers still come from the data', async () => {
     aiOn = true;
     answers.push({
-      say: 'Hier sind deine großen Deals.',
+      say: 'Here are your largest deals.',
       action: '',
       tiles: [
         { type: 'list', title: 'Deals über 5.000 €', config_json: '{"entity":"deals","min_value":5000,"zauber":true}' },
@@ -266,15 +286,15 @@ describe('with AI (faked model)', () => {
     expect(r.data.tiles.map((x: any) => x.type)).toEqual(['list', 'kpi']);
     expect(tile(r, 'list').config).not.toHaveProperty('zauber');
     expect(tile(r, 'list').data.view.rows.map((x: any) => x.title)).toEqual(['Alpha-Deal Firma A']);
-    expect(r.data.say).toBe('Hier sind deine großen Deals. Offener Pipeline-Wert: 9.000 €.');
+    expect(r.data.say).toBe('Here are your largest deals. Open pipeline value: €9,000.');
     expect(calls).toHaveLength(1);
     expect(calls[0]).toMatchObject({ purpose: 'focus', userId: me });
     expect(strictCompatible(calls[0].schema)).toBe(true);
-    expect(calls[0].user).toContain('• list – Liste');
+    expect(calls[0].user).toContain('• list – List');
     expect(calls[0].user).not.toContain('• embed');
     expect(calls[0].user).toContain('Termine heute');
     expect(calls[0].user).toContain('Zeig mir die Deals über 5000 €');
-    expect(calls[0].system).toContain('NIEMALS Zahlen');
+    expect(calls[0].system).toContain('NEVER include numbers');
   });
 
   it('never repeats a number the model made up', async () => {
@@ -283,8 +303,8 @@ describe('with AI (faked model)', () => {
     const r = await ask({ text: 'Offene Deals' });
     expect(r.data.source).toBe('ai');
     expect(r.data.say).not.toContain('42');
-    expect(r.data.say).toBe('Das habe ich dazu gefunden. Offene Deals: 1.');
-    expect(r.data.tiles[0].title).toBe('Offene Deals');
+    expect(r.data.say).toBe('Here is what I found. Open deals: 1.');
+    expect(r.data.tiles[0].title).toBe('Open deals');
   });
 
   it('falls back to the rules when the answer is unusable, the model fails, or only invalid tiles come back', async () => {
@@ -341,7 +361,7 @@ describe('rights and sub-accounts', () => {
   it('reads every tile in the sub-account asked for – never another one', async () => {
     const inB = await ask({ text: 'Offene Deals' }, B);
     expect(tile(inB, 'list', 'deals').data.view.rows.map((x: any) => x.title)).toEqual(['Beta-Deal Firma B']);
-    expect(inB.data.say).toContain('7.000 €');
+    expect(inB.data.say).toContain('€7,000');
     expect(JSON.stringify(inB.data)).not.toContain('Alpha-Deal');
     const inA = await ask({ text: 'Offene Deals' }, A);
     expect(JSON.stringify(inA.data)).not.toContain('Beta-Deal');
@@ -401,24 +421,25 @@ describe('MCP tool ghl_focus_view', () => {
     const r = await mcp('ghl_focus_view', { location_id: A, question: 'Offene Deals' }, keyA);
     expect(r.isError, r.text).toBe(false);
     expect(r.data).toMatchObject({ source: 'rules', action: null, link: '/app/focus' });
-    expect(r.data.say).toContain('9.000 €');
+    expect(r.data.say).toContain('€9,000');
     const deals = r.data.tiles.find((x: any) => x.type === 'list');
     expect(deals.source).toMatchObject({ url: '/app/opportunities' });
     expect(deals.data.rows.map((x: any) => x.title)).toEqual(['Alpha-Deal Firma A']);
     // a key for A cannot look into B
     const other = await mcp('ghl_focus_view', { location_id: B, question: 'Offene Deals' }, keyA);
     expect(other.isError).toBe(true);
-    expect(other.text).toMatch(/nur für einen Sub-Account/);
+    expect(other.text).toMatch(/only applies to one sub-account/i);
   });
 
   it('works with a read-only agency key in any sub-account it names, in English and without AI on request', async () => {
     aiOn = true;
-    const r = await mcp('ghl_focus_view', { location_id: B, question: 'open deals', lang: 'en', rules_only: true, history: ['appointments today'] }, readKey);
+    const r = await mcp('ghl_focus_view', { location_id: B, question: 'open deals', rules_only: true, history: ['appointments today'] }, readKey);
     expect(r.isError, r.text).toBe(false);
     expect(r.data).toMatchObject({ source: 'rules', note: 'rules' });
     expect(r.data.tiles[0].title).toBe('Open pipeline value');
+    expect(r.data.say).toMatch(/^Here are the open deals/);
     expect(JSON.stringify(r.data)).toContain('Beta-Deal Firma B');
     expect(calls).toHaveLength(0);
-    expect((await mcp('ghl_focus_view', { location_id: B }, readKey)).error?.message).toMatch(/Fehlende Parameter/);
+    expect((await mcp('ghl_focus_view', { location_id: B }, readKey)).error?.message).toMatch(/Missing parameters/);
   });
 });

@@ -40,7 +40,7 @@ export interface ExtraEnv {
   warn: (message: string) => void;
 }
 
-const REASON: Record<string, string> = { unsubscribed: 'hat sich abgemeldet', bounced: 'E-Mail unzustellbar', complained: 'Spam-Beschwerde', blocked: 'gesperrt' };
+const REASON: Record<string, string> = { unsubscribed: 'unsubscribed', bounced: 'email undeliverable', complained: 'spam complaint', blocked: 'blocked' };
 
 const proofList = (rec: RContact): ConsentProof[] => (rec.proof ? (Array.isArray(rec.proof) ? rec.proof : [rec.proof]) : []);
 
@@ -93,7 +93,7 @@ export class ExtraWriter {
     if (!this.hasLedger) return;
     const contact = this.db.get<{ email: string; phone: string }>('SELECT email, phone FROM contacts WHERE id = ? AND location_id = ?', contactId, this.loc);
     if (!contact) return;
-    const label = clip(`Umzug aus ${this.env.label}`, 200);
+    const label = clip(`Import from ${this.env.label}`, 200);
     for (const p of proofs) {
       const channel = p.channel ?? 'email';
       if (channel === 'email' ? !contact.email : !contact.phone) continue;
@@ -117,15 +117,15 @@ export class ExtraWriter {
   }
 
   private note(rec: RContact, p: ConsentProof): string {
-    const channel = p.channel === 'sms' ? 'SMS' : 'E-Mail';
+    const channel = p.channel === 'sms' ? 'SMS' : 'Email';
     const what =
-      p.basis === 'revoked' ? `${channel}: ${p.reason ?? REASON[rec.consent ?? ''] ?? 'Widerruf'}` : p.basis === 'confirmed' ? `${channel}: Einwilligung beim alten Anbieter dokumentiert` : p.basis === 'none' ? `${channel}: dort nie für Werbung angemeldet` : `${channel}: als angemeldet geführt, aber ohne eigenen Nachweis (Altbestand)`;
-    const parts = [`Übernommen aus ${this.env.label} – ${what}`];
-    if (p.method) parts.push(`Art: ${p.method}`);
-    if (p.at) parts.push(`Stand: ${day(p.at)}`);
-    if (rec.native_status && p.basis !== 'revoked' && p.channel !== 'sms') parts.push(`Status dort: ${rec.native_status}`);
+      p.basis === 'revoked' ? `${channel}: ${p.reason ?? REASON[rec.consent ?? ''] ?? 'Withdrawal'}` : p.basis === 'confirmed' ? `${channel}: consent was recorded by the previous provider` : p.basis === 'none' ? `${channel}: never subscribed to marketing there` : `${channel}: listed as subscribed, but no proof is available (legacy record)`;
+    const parts = [`Imported from ${this.env.label} – ${what}`];
+    if (p.method) parts.push(`Method: ${p.method}`);
+    if (p.at) parts.push(`Date: ${day(p.at)}`);
+    if (rec.native_status && p.basis !== 'revoked' && p.channel !== 'sms') parts.push(`Status there: ${rec.native_status}`);
     if (p.note) parts.push(p.note);
-    if (p.basis === 'legacy') parts.push('Der Nachweis liegt beim alten Anbieter – vor dem Löschen des Kontos dort exportieren');
+    if (p.basis === 'legacy') parts.push('Proof is held by the previous provider; export it before deleting the account');
     return clip(`${parts.join('. ')}.`, 1000);
   }
 
@@ -210,7 +210,7 @@ export class ExtraWriter {
     }
   }
 
-  private ensureSpace(name = 'Umzug', icon = '📦', description = 'Referenzlisten aus dem Umzug: was sich nicht automatisch übernehmen ließ und neu gebaut werden muss.'): { id: string } {
+  private ensureSpace(name = 'Migration', icon = '📦', description = 'Reference lists for items that could not be imported automatically and must be rebuilt.'): { id: string } {
     const cached = this.spaces.get(name);
     if (cached) return cached;
     const had = this.db.get<{ id: string }>('SELECT id FROM wiki_spaces WHERE location_id = ? AND name = ? ORDER BY created_at LIMIT 1', this.loc, name);
@@ -220,7 +220,7 @@ export class ExtraWriter {
     }
     const sid = id();
     const pos = this.db.get<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM wiki_spaces WHERE location_id = ?', this.loc)!.n;
-    this.db.insert('wiki_spaces', { id: sid, location_id: this.loc, name, icon, description, team_access: 'edit', owner_id: null, owner_name: 'Umzug', position: pos, created_at: now(), updated_at: now() });
+    this.db.insert('wiki_spaces', { id: sid, location_id: this.loc, name, icon, description, team_access: 'edit', owner_id: null, owner_name: 'Migration', position: pos, created_at: now(), updated_at: now() });
     this.host.item('wiki_space', sid, `umzug-space:${name}`, true);
     const made = { id: sid };
     this.spaces.set(name, made);
@@ -234,7 +234,7 @@ export class ExtraWriter {
   /** A page of the old tool (Notion page, monday doc, ClickUp doc …) in a wiki space of its own, with its hierarchy. */
   private doc(rec: RDoc) {
     const name = clip(rec.space || this.env.label, 80) || this.env.label;
-    this.page({ idKind: 'doc', stat: 'docs', itemKind: 'wiki_doc', ext: rec.ext, title: rec.title, body: rec.body, icon: rec.icon ?? '📄', label: `Seite „${clip(rec.title, 60)}“`, parent: rec.parent, space: { name, icon: '📄', description: `Seiten aus ${this.env.label}, beim Umzug übernommen.` } });
+    this.page({ idKind: 'doc', stat: 'docs', itemKind: 'wiki_doc', ext: rec.ext, title: rec.title, body: rec.body, icon: rec.icon ?? '📄', label: `Page “${clip(rec.title, 60)}”`, parent: rec.parent, space: { name, icon: '📄', description: `Pages imported from ${this.env.label}.` } });
   }
 
   /**
@@ -250,10 +250,10 @@ export class ExtraWriter {
     if (this.hasWiki === undefined) this.hasWiki = this.tableThere('wiki_pages') && this.tableThere('wiki_spaces');
     if (!this.hasWiki) {
       this.host.stat(o.stat, 'skipped');
-      return void this.env.warn(`${o.label} nicht angelegt: das Wiki ist in dieser Installation nicht verfügbar`);
+      return void this.env.warn(`${o.label} was not created because the wiki is unavailable in this installation.`);
     }
-    const author = clip(`Umzug (${this.env.label})`, 200);
-    const title = clip(o.title, 200).trim() || 'Ohne Titel';
+    const author = clip(`Migration (${this.env.label})`, 200);
+    const title = clip(o.title, 200).trim() || 'Untitled';
     const body = clip(o.body, 200_000);
     const page = known ? this.db.get<{ id: string; version: number; updated_by_name: string; trashed_at: string | null; space_id: string }>('SELECT id, version, updated_by_name, trashed_at, space_id FROM wiki_pages WHERE id = ? AND location_id = ?', known.local, this.loc) : undefined;
     if (page && !page.trashed_at) {
@@ -263,7 +263,7 @@ export class ExtraWriter {
       }
       this.db.tx(() => {
         this.db.run('UPDATE wiki_pages SET title = ?, body = ?, text = ?, version = version + 1, updated_at = ? WHERE id = ?', title, body, markdownToText(body), now(), page.id);
-        this.db.insert('wiki_versions', { id: id(), page_id: page.id, location_id: this.loc, rev: page.version + 1, title, body, author_id: null, author_name: author, via: 'umzug', note: 'Umzug erneut ausgeführt', created_at: now(), saved_at: now() });
+        this.db.insert('wiki_versions', { id: id(), page_id: page.id, location_id: this.loc, rev: page.version + 1, title, body, author_id: null, author_name: author, via: 'umzug', note: 'Import run again', created_at: now(), saved_at: now() });
       });
       this.reindex(page.id);
       this.host.stat(o.stat, 'updated');
@@ -278,7 +278,7 @@ export class ExtraWriter {
     const pos = this.db.get<{ n: number }>(`SELECT COALESCE(MAX(position), -1) + 1 AS n FROM wiki_pages WHERE space_id = ? AND ${parentId ? 'parent_id = ?' : 'parent_id IS NULL'}`, space.id, ...(parentId ? [parentId] : []))!.n;
     this.db.tx(() => {
       this.db.insert('wiki_pages', { id: pid, location_id: this.loc, space_id: space.id, parent_id: parentId, position: pos, title, icon: o.icon, body, text: markdownToText(body), version: 1, trashed_at: null, kb_article_id: null, kb_version: null, created_by: null, created_by_name: author, updated_by: null, updated_by_name: author, created_at: now(), updated_at: now() });
-      this.db.insert('wiki_versions', { id: id(), page_id: pid, location_id: this.loc, rev: 1, title, body, author_id: null, author_name: author, via: 'umzug', note: 'Aus dem Umzug', created_at: now(), saved_at: now() });
+      this.db.insert('wiki_versions', { id: id(), page_id: pid, location_id: this.loc, rev: 1, title, body, author_id: null, author_name: author, via: 'umzug', note: 'Imported during migration', created_at: now(), saved_at: now() });
       this.db.run('UPDATE wiki_spaces SET updated_at = ? WHERE id = ?', now(), space.id);
     });
     this.reindex(pid);
@@ -304,7 +304,7 @@ export class ExtraWriter {
     const imp = this.app.services.ticketsImport;
     if (typeof imp !== 'function') {
       this.host.stat('tickets', 'skipped');
-      return void this.env.warn('Tickets übersprungen: in dieser Installation gibt es keinen Helpdesk');
+      return void this.env.warn('Tickets were skipped because the help desk is unavailable in this installation.');
     }
     let contact = this.host.contactLocal(rec.contact);
     if (contact?.startsWith('dry:')) contact = undefined;
@@ -375,7 +375,7 @@ export class ExtraWriter {
       this.host.stat('kb_categories', 'skipped');
       return;
     }
-    const name = clip(rec.name, 120) || 'Allgemein';
+    const name = clip(rec.name, 120) || "General";
     if (known && this.db.get('SELECT 1 FROM kb_categories WHERE id = ? AND location_id = ?', known.local, this.loc)) {
       this.host.stat('kb_categories', 'updated');
       return;
@@ -402,12 +402,12 @@ export class ExtraWriter {
     }
     if (!this.hasKb()) {
       this.host.stat('articles', 'skipped');
-      return void this.env.warn(`Artikel „${clip(rec.title, 60)}“ nicht angelegt: die Wissensdatenbank ist in dieser Installation nicht verfügbar`);
+      return void this.env.warn(`Article “${clip(rec.title, 60)}” was not created because the knowledge base is unavailable in this installation.`);
     }
     const body = clip(rec.markdown ?? htmlToMarkdown(rec.html ?? ''), 200_000);
     const cat = rec.category ? this.host.getId('kb_category', rec.category) : undefined;
     const categoryId = cat?.local && !cat.local.startsWith('dry:') && this.db.get('SELECT 1 FROM kb_categories WHERE id = ? AND location_id = ?', cat.local, this.loc) ? cat.local : null;
-    const title = clip(rec.title, 200) || 'Artikel';
+    const title = clip(rec.title, 200) || "Items";
     const row = { title, body, excerpt: clip(stripHtml(rec.html ?? body).replace(/\s+/g, ' '), 200), category_id: categoryId, tags: [...new Set((rec.tags ?? []).map((t) => clip(t, 40)).filter(Boolean))].slice(0, 20), updated_at: now() };
     if (known && this.db.get('SELECT 1 FROM kb_articles WHERE id = ? AND location_id = ?', known.local, this.loc)) {
       this.db.update('kb_articles', known.local, row, this.loc);
@@ -527,7 +527,7 @@ export function undoExtra(app: App, loc: string, items: { kind: string; local_id
     try {
       if (db.get('SELECT 1 FROM ticket_events WHERE ticket_id = ? AND (user_id IS NOT NULL OR message_id IS NOT NULL) LIMIT 1', it.local_id)) {
         h.keep('tickets');
-        h.notes.push('Ein Ticket bleibt, weil darin inzwischen geantwortet wurde.');
+        h.notes.push('A ticket was kept because someone has replied since the import.');
         continue;
       }
       if (db.run('DELETE FROM tickets WHERE id = ? AND location_id = ?', it.local_id, loc).changes) (h.del('tickets'), h.gone.push(it.local_id));
@@ -572,17 +572,17 @@ export function undoExtra(app: App, loc: string, items: { kind: string; local_id
   }
   // Wiki pages (reference lists and imported documents): pages somebody has edited, or that have pages of their own below them, stay.
   for (const [kind, stat, label] of [
-    ['wiki_page', 'references', 'Eine Referenzliste im Wiki'],
-    ['wiki_doc', 'docs', 'Eine importierte Wiki-Seite'],
+    ['wiki_page', 'references', 'A wiki reference list'],
+    ['wiki_doc', 'docs', 'An imported wiki page'],
   ] as const) {
     const made = new Set(items.filter((i) => i.kind === kind && i.created).map((i) => i.local_id));
     const cand = new Map<string, { parent: string | null }>();
     for (const tid of made) {
       const p = db.get<{ parent_id: string | null; updated_by_name: string }>('SELECT parent_id, updated_by_name FROM wiki_pages WHERE id = ? AND location_id = ?', tid, loc);
       if (!p) continue;
-      if (!p.updated_by_name.startsWith('Umzug (')) {
+      if (!/^(?:Migration|Umzug) \(/.test(p.updated_by_name)) {
         h.keep(stat);
-        h.notes.push(`${label} bleibt, weil sie inzwischen bearbeitet wurde.`);
+        h.notes.push(`${label} was kept because it has been edited since the import.`);
         continue;
       }
       cand.set(tid, { parent: p.parent_id });
@@ -595,7 +595,7 @@ export function undoExtra(app: App, loc: string, items: { kind: string; local_id
         if (!stranger) continue;
         cand.delete(tid);
         h.keep(stat);
-        h.notes.push(`${label} bleibt, weil darunter eigene Seiten liegen.`);
+        h.notes.push(`${label} was kept because it has child pages.`);
         again = true;
       }
     }

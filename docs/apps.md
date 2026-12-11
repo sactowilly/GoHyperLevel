@@ -5,7 +5,7 @@ Two ways to put HyperLevel on phones and desktops:
 | | Gray-label app | Own-brand app |
 | --- | --- | --- |
 | Store listing | one neutral app (working name **Hyperdesk**), published under the operator's developer accounts | the agency's own app, name and icon, under the **agency's own** developer accounts |
-| Branding | after the login: name, logo and colours of the agency (from *Agentur → Branding*) | built in |
+| Branding | after the login: name, logo and colours of the agency (from *Agency → Branding*) | built in |
 | Server | any instance – found by e-mail address, instance address or QR code | fixed to the agency's instance |
 | Push | through the operator's [push relay](#push-relay) (the push keys belong to the operator) | the agency's own FCM/APNs keys (`PGHL_PUSH_MODE=own`) |
 | Apple | allowed: one app that many customers sign in to (like HighLevel's "LeadConnector") | required by guideline **4.2.6** for apps made from a template for one client: the client must submit it under their own account |
@@ -24,12 +24,12 @@ carries the client's branding.
 
 ```json
 {
-  "schema": 1, "name": "Muster Agentur", "short_name": "Muster",
-  "logo": "https://crm.agentur.de/uploads/logo.png", "logo_dark": "…", "mark": null,
-  "icon": "https://crm.agentur.de/pwa/icon/icon-512.png?v=…",
+  "schema": 1, "name": "Example Agency", "short_name": "Example",
+  "logo": "https://crm.example.com/uploads/logo.png", "logo_dark": "…", "mark": null,
+  "icon": "https://crm.example.com/pwa/icon/icon-512.png?v=…",
   "colors": { "primary": "#ffcc00", "on_primary": "#000000", "background": "#ffffff", "background_dark": "#0b1220" },
-  "api_base": "https://crm.agentur.de", "web_url": "https://crm.agentur.de/app",
-  "support_email": "hilfe@agentur.de",
+  "api_base": "https://crm.example.com", "web_url": "https://crm.example.com/app",
+  "support_email": "support@example.com",
   "push": { "mode": "relay", "content": "generic", "providers": ["fcm", "apns"] }
 }
 ```
@@ -59,7 +59,7 @@ instance (messages, tasks, payments, websites … – the same events and prefer
 | `own` | straight to Google/Apple with `PGHL_FCM_SERVICE_ACCOUNT` and `PGHL_APNS_KEY`, `PGHL_APNS_KEY_ID`, `PGHL_APNS_TEAM_ID`, `PGHL_APNS_TOPIC` (`PGHL_APNS_SANDBOX=1` for development builds) – for own-brand apps |
 | `off` | no native push; the Android app keeps polling its feed |
 
-**Privacy.** By default a push carries **no content**: a generic title („Neue Nachricht“, „Neue Aufgabe“ …), no body, only the app
+**Privacy.** By default a push carries **no content**: a generic title (“New message,” “New task,” and so on), no body, only the app
 section (`/app/conversations`, no record ids) and the unread number. The app fetches the details from its own instance. An admin
 may switch to short previews (`PATCH /api/agency/app-push {"content": "preview"}`: title ≤ 80, body ≤ 160 characters, plain text).
 `GET /api/agency/app-push` shows mode, relay registration and device count; `POST /api/agency/app-push/relay/register` registers again.

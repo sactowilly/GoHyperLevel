@@ -31,12 +31,12 @@ describe('building the offer', () => {
   });
 
   it('refuses what has no price to talk about', () => {
-    expect(() => clean({})).toThrow(/mindestens eine Position/);
-    expect(() => clean({ items: [item('nur optional', 100, { optional: true })] })).toThrow(/nicht optional/);
-    expect(() => clean({ options: [{ name: '', items: [item('a', 1)] }] })).toThrow(/Name/);
-    expect(() => clean({ options: [{ name: 'Leer', items: [] }] })).toThrow(/mindestens eine Position/);
+    expect(() => clean({})).toThrow(/at least one item/i);
+    expect(() => clean({ items: [item('nur optional', 100, { optional: true })] })).toThrow(/must be required/);
+    expect(() => clean({ options: [{ name: '', items: [item('a', 1)] }] })).toThrow(/name is required/);
+    expect(() => clean({ options: [{ name: 'Leer', items: [] }] })).toThrow(/add at least one item/i);
     expect(() => clean({ items: 'x' })).toThrow(LineError);
-    expect(() => clean({ items: [item('a', 1)], options: Array.from({ length: 7 }, (_, i) => ({ name: `O${i}`, items: [item('x', 1)] })) })).toThrow(/Höchstens 6/);
+    expect(() => clean({ items: [item('a', 1)], options: Array.from({ length: 7 }, (_, i) => ({ name: `O${i}`, items: [item('x', 1)] })) })).toThrow(/At most 6 options/);
   });
 
   it('a duplicated position id from the editor is replaced, not shared', () => {
@@ -66,18 +66,18 @@ describe('what the customer chose', () => {
 
   it('refuses a choice that is not in the offer', () => {
     const d = doc();
-    expect(() => resolveSelection(d, { option_id: 'gibtsnicht' })).toThrow(/Variante/);
-    expect(() => resolveSelection(d, { option_id: d.options[0].id, optional_ids: ['x'] })).toThrow(/optionale Position/);
+    expect(() => resolveSelection(d, { option_id: 'gibtsnicht' })).toThrow(/option/i);
+    expect(() => resolveSelection(d, { option_id: d.options[0].id, optional_ids: ['x'] })).toThrow(/optional item/i);
     // an optional position of the other option cannot be ticked
     const premium = d.options[1].items[1].id;
-    expect(() => resolveSelection(d, { option_id: d.options[0].id, optional_ids: [premium] })).toThrow(/optionale Position/);
+    expect(() => resolveSelection(d, { option_id: d.options[0].id, optional_ids: [premium] })).toThrow(/optional item/i);
     // a position that is not optional cannot be "ticked"
-    expect(() => resolveSelection(d, { option_id: d.options[0].id, optional_ids: [d.items[0].id] })).toThrow(/optionale Position/);
+    expect(() => resolveSelection(d, { option_id: d.options[0].id, optional_ids: [d.items[0].id] })).toThrow(/optional item/i);
   });
 
   it('accepting needs a choice when there are several options; a single option is simply part of the offer', () => {
     const d = doc();
-    expect(() => resolveSelection(d, { optional_ids: [] }, true)).toThrow(/Variante wählen/);
+    expect(() => resolveSelection(d, { optional_ids: [] }, true)).toThrow(/choose an option/i);
     const one = clean({ items: [item('Basis', 100)], options: [{ name: 'Einzige', items: [item('Extra', 50)] }] });
     expect(resolveSelection(one, {}, true).option_id).toBe(one.options[0].id);
     expect(selectedItems(one, resolveSelection(one)).map((i) => i.name)).toEqual(['Basis', 'Extra']);
@@ -102,7 +102,7 @@ describe('money', () => {
   it('the lines of the estimate are the chosen positions, discounts as their own lines', () => {
     const d = clean({ items: [item('Beratung', 100000, { discount_type: 'percent', discount_value: 10 })] });
     const items = quoteDocItems(d, resolveSelection(d));
-    expect(items.map((i) => [i.name, i.price_cents])).toEqual([['Beratung', 100000], ['Rabatt 10 % auf Beratung', -10000]]);
+    expect(items.map((i) => [i.name, i.price_cents])).toEqual([['Beratung', 100000], ['10% on Beratung', -10000]]);
   });
 });
 
@@ -123,15 +123,15 @@ describe('the signed text', () => {
     const sel = resolveSelection(d, { option_id: d.options[1].id, optional_ids: [] });
     const totals = quoteTotals(d, sel);
     const text = quoteContractText({ number: 'AN-1001', title: 'Plattform', currency: 'EUR', valid_until: '2026-12-02', intro: 'Danke für das Gespräch.', terms: 'Zahlbar in 14 Tagen.', customer: 'Erika Muster', seller: 'Muster GmbH', doc: d, selection: sel, totals, deposit: { label: 'Anzahlung 30 %', total_cents: 100000 } });
-    expect(text).toContain('# Angebot AN-1001');
-    expect(text).toContain('Für: Erika Muster');
-    expect(text).toContain('Gültig bis: 02.12.2026');
-    expect(text).toContain('## Gewählte Variante: Plus');
+    expect(text).toContain('# Quote AN-1001');
+    expect(text).toContain('For: Erika Muster');
+    expect(text).toContain('Valid through: December 2, 2026');
+    expect(text).toContain('## Selected option: Plus');
     expect(text).toContain('- Lizenz Plus: 1 ×');
     expect(text).not.toContain('Lizenz Basis');
     expect(text).not.toContain('Premium-Support');
-    expect(text).toMatch(/Gesamtbetrag: .*2\.?7\d\d,\d\d/);
-    expect(text).toContain('Bei Annahme fällig: Anzahlung 30 %');
+    expect(text).toMatch(/Total amount: .*2,7\d\d\.\d\d/);
+    expect(text).toContain('Due upon acceptance: Anzahlung 30 %');
     expect(text).toContain('Zahlbar in 14 Tagen.');
   });
 });

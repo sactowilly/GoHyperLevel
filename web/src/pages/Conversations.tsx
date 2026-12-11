@@ -18,6 +18,7 @@ import { MailBadges, MailMessageExtras, MailThreadPanel, MailboxBar } from './Ma
 import { publishSelection } from '../xr/selection';
 import { DRAFT_CHANNELS, DraftBubbleActions, pendingDraft } from './MsgDrafts';
 import { Slot } from '../slots';
+import { sourceLabel } from '../source-label';
 import { BulkBar, CollisionBanner, type FeedItem, NoteComposer, RowMeta, ShortcutHelp, ThreadBar, TimelineEntry, ViewRail, initialView, mergeFeed, rememberView, useInboxShortcuts, useTeamInbox } from './TeamInboxKit';
 
 const { TeamInboxModal } = lazyPages(() => import('./TeamInboxSettings'), 'TeamInboxModal');
@@ -108,7 +109,7 @@ export function Conversations({ initial }: { initial?: string }) {
       <div className="meta">
         <Icon name={channelIcon(m.channel)} size={12} /> {dt(m.created_at)} · {msgStatus(m.status)}
             <MailEngagement m={m} />
-        {m.error ? ` – ${m.error}` : ''} {m.source && m.source !== 'manuell' ? `· ${m.source}` : ''}
+        {m.error ? ` – ${m.error}` : ''} {m.source && m.source !== 'manuell' ? `· ${sourceLabel(m.source)}` : ''}
       </div>
       {m.status === 'draft' && !m.mail && DRAFT_CHANNELS.includes(m.channel) && <DraftBubbleActions m={m} onChanged={() => (thread.reload(), list.reload())} />}
       {m.status === 'draft' && !m.mail && !DRAFT_CHANNELS.includes(m.channel) && (

@@ -18,7 +18,7 @@ import { Faces, KindIcon, SetupNote, kindOne, useOpenBy } from './OfficeParts';
 type Mode = 'closed' | 'edit' | 'read';
 
 function authorText(v: OfficeVersion, t: ReturnType<typeof useT>) {
-  if (v.author_kind === 'agent' && !v.author_name.startsWith('KI-Agent') && !v.author_name.endsWith('(KI-App)')) return t('KI-Agent (im Auftrag von {name})', { name: v.author_name });
+  if (v.author_kind === 'agent' && !v.author_name.startsWith("AI agent") && !v.author_name.endsWith('(KI-App)')) return t('KI-Agent (im Auftrag von {name})', { name: v.author_name });
   return v.author_name || t('Unbekannt');
 }
 

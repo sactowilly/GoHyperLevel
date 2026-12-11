@@ -30,7 +30,7 @@ export const courseAnalyticsModule: Module = {
 
     function analytics(locationId: string, courseId: string, cohortId = '') {
       const course = getCourse(app, locationId, courseId);
-      if (!course) throw notFound('Kurs nicht gefunden');
+      if (!course) throw notFound("Course not found");
       const outline = courseOutline(app, course.id, { publishedOnly: true });
       const lessons = flatLessons(outline);
       const scope = `e.course_id = ? AND e.status = 'active'${cohortId ? ' AND e.cohort_id = ?' : ''}`;
@@ -168,14 +168,14 @@ export const courseAnalyticsModule: Module = {
 
     const cohortArg = (ctx: { query: URLSearchParams; locationId: string }, courseId: string) => {
       const c = ctx.query.get('cohort') ?? '';
-      if (c && !db.get('SELECT id FROM course_cohorts WHERE id = ? AND course_id = ? AND location_id = ?', c, courseId, ctx.locationId)) throw notFound('Cohort nicht gefunden');
+      if (c && !db.get('SELECT id FROM course_cohorts WHERE id = ? AND course_id = ? AND location_id = ?', c, courseId, ctx.locationId)) throw notFound("Cohort not found");
       return c;
     };
     router.get('/api/courses/:id/analytics', 'location', (ctx) => analytics(ctx.locationId, ctx.params.id, cohortArg(ctx, ctx.params.id)));
     router.get('/api/courses/:id/analytics.csv', 'location', (ctx) => {
       const a = analytics(ctx.locationId, ctx.params.id, cohortArg(ctx, ctx.params.id));
       const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`;
-      const head = ['Nr', 'Lektion', 'Modul', 'Geöffnet', 'Abgeschlossen', 'Geöffnet %', 'Abgeschlossen %', 'Abbruch gegenüber Vorgänger %', 'Video gesehen % (Ø)', 'Video-Zuschauer'];
+      const head = ['No.', "Lesson", "Modules", "Opened", "Completed", 'Opened %', 'Completed %', 'Drop-off vs. previous %', 'Video watched % (avg.)', 'Video viewers'];
       const lines = a.lessons.map((l) => [l.position, q(l.title), q(l.module), l.viewed, l.completed, l.viewed_percent, l.completion_percent, l.drop_off_percent, l.video?.avg_watched_percent ?? '', l.video?.viewers ?? ''].join(';'));
       const r = text(`﻿${head.join(';')}\n${lines.join('\n')}\n`, 'text/csv; charset=utf-8');
       r.headers['content-disposition'] = `attachment; filename="kurs-analyse.csv"`;

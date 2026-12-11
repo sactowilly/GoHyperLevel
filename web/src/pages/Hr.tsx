@@ -7,42 +7,42 @@ import { HrAbsences, HrChecklists, HrEmployees, HrWorkingTime } from './HrAdmin'
 import { SortableGrid } from '../sortable/Sortable';
 
 /**
- * Personal (HR basics): employees, absences with approval, team calendar, vacation accounts, checklists, working-time overview.
- * Everybody gets "Mein Bereich" (their own record only); HR staff (area "Personal", granted explicitly) get the rest.
- * Salary and other sensitive fields sit behind a second gate – see docs/backoffice.md.
+ * Human resources: employees, absences and approvals, team calendar, vacation balances, checklists, and working-time overview.
+ * Everyone can access “My area” (their own record only). HR staff must be explicitly granted access to the “HR” area.
+ * Salary and other sensitive fields require separate authorization; see docs/backoffice.md.
  */
 
-export const ABS_TYPES: [string, string][] = [['vacation', 'Urlaub'], ['sick', 'Krankmeldung'], ['other', 'Sonstiges']];
+export const ABS_TYPES: [string, string][] = [['vacation', 'Vacation'], ['sick', 'Sick leave'], ['other', "Other"]];
 export const absLabel = (a: { type: string; label?: string }) => (a.type === 'other' && a.label ? a.label : ABS_TYPES.find(([k]) => k === a.type)?.[1] ?? a.type);
-export const ABS_STATUS: Record<string, [string, 'gray' | 'green' | 'red' | 'blue' | 'yellow']> = { requested: ['Beantragt', 'yellow'], approved: ['Genehmigt', 'green'], rejected: ['Abgelehnt', 'red'], cancelled: ['Zurückgezogen', 'gray'] };
+export const ABS_STATUS: Record<string, [string, 'gray' | 'green' | 'red' | 'blue' | 'yellow']> = { requested: ['Requested', 'yellow'], approved: ['Approved', 'green'], rejected: ['Rejected', 'red'], cancelled: ["Withdrawn", 'gray'] };
 export const period = (a: { start_date: string; end_date: string }) => (a.start_date === a.end_date ? germanDate(a.start_date) : `${germanDate(a.start_date)} – ${germanDate(a.end_date)}`);
-export const days = (n: number) => `${qty(n)} ${n === 1 ? 'Tag' : 'Tage'}`;
+export const days = (n: number) => `${qty(n)} ${n === 1 ? 'day' : 'days'}`;
 
 const HR_TABS: [string, string][] = [
-  ['overview', 'Übersicht'],
-  ['employees', 'Mitarbeiter'],
-  ['absences', 'Abwesenheiten'],
-  ['calendar', 'Teamkalender'],
-  ['time', 'Arbeitszeit'],
-  ['checklists', 'Checklisten'],
-  ['holidays', 'Feiertage'],
-  ['settings', 'Einstellungen'],
-  ['me', 'Mein Bereich'],
+  ['overview', "Overview"],
+  ['employees', 'Employees'],
+  ['absences', "Absences"],
+  ['calendar', 'Team calendar'],
+  ['time', 'Working time'],
+  ['checklists', "Checklists"],
+  ['holidays', 'Public holidays'],
+  ['settings', "Settings"],
+  ['me', 'My area'],
 ];
 
 export function Hr({ tab }: { tab?: string }) {
   const me = useLoad(() => api.get('/api/me/hr'), []);
   const m = me.data;
   if (!m) return me.error ? <p style={{ color: 'var(--red)' }}>{me.error}</p> : <Spinner />;
-  const tabs = m.is_hr ? HR_TABS : [['me', 'Mein Bereich']];
+  const tabs = m.is_hr ? HR_TABS : [['me', 'My area']];
   const t = tabs.some(([k]) => k === tab) ? tab! : m.is_hr ? 'overview' : 'me';
   return (
     <>
-      <PageHead title="Personal" sub={m.is_hr ? 'Mitarbeiter, Abwesenheiten, Urlaub und Checklisten.' : 'Deine Abwesenheiten, dein Urlaub und deine Unterlagen.'} />
+      <PageHead title="Human resources" sub={m.is_hr ? 'Employees, absences, vacation, and checklists.' : 'Your absences, vacation, and documents.'} />
       {m.is_hr && !m.can_sensitive && (
         <div className="bo-note compact" role="note">
           <Icon name="lock" size={16} />
-          <span>Gehalt, Bankdaten, Steuer-ID und andere sensible Felder sind für dich gesperrt – sie sehen nur Administratoren und die in den Einstellungen freigegebenen Personen.</span>
+          <span>Salary, bank details, tax ID, and other sensitive fields are restricted. Only administrators and people authorized in Settings can see them.</span>
         </div>
       )}
       {tabs.length > 1 && <Tabs tabs={tabs as [string, string][]} value={t} onChange={(v) => navigate(`personal/${v}`)} />}
@@ -52,7 +52,7 @@ export function Hr({ tab }: { tab?: string }) {
       {t === 'calendar' && <TeamCalendar />}
       {t === 'time' && <HrWorkingTime />}
       {t === 'checklists' && <HrChecklists />}
-      {t === 'holidays' && <Holidays states={m.states} defaultState={m.default_state} />}
+      {t === 'holidays' && <Vacations states={m.states} defaultState={m.default_state} />}
       {t === 'settings' && <HrSettings onChange={() => void me.reload()} />}
       {t === 'me' && <MyArea me={m} onChange={() => void me.reload()} />}
     </>
@@ -70,14 +70,14 @@ function Overview() {
   return (
     <>
       <SortableGrid id="hr-stats" className="stats" data-tour="hr-stats">
-        <Stat label="Aktive Mitarbeiter" value={s?.employees ?? '–'} />
-        <Stat label="Offene Anträge" value={<span className={s?.pending_requests ? 'bo-neg' : undefined}>{s?.pending_requests ?? '–'}</span>} />
-        <Stat label="Heute im Urlaub" value={away.vacation ?? 0} />
-        <Stat label="Heute abwesend (krank, sonstiges)" value={(away.sick ?? 0) + (away.other ?? 0)} />
-        <Stat label="Offene Checklisten" value={s?.open_checklists ?? '–'} />
+        <Stat label="Active employees" value={s?.employees ?? '–'} />
+        <Stat label="Pending requests" value={<span className={s?.pending_requests ? 'bo-neg' : undefined}>{s?.pending_requests ?? '–'}</span>} />
+        <Stat label="On vacation today" value={away.vacation ?? 0} />
+        <Stat label="Absent today (sick or other)" value={(away.sick ?? 0) + (away.other ?? 0)} />
+        <Stat label="Open checklists" value={s?.open_checklists ?? '–'} />
       </SortableGrid>
       <div className="card" data-tour="hr-requests">
-        <h2>Anträge zur Entscheidung</h2>
+        <h2>Requests to review</h2>
         {req.loading && !req.data ? (
           <Spinner />
         ) : (req.data ?? []).length ? (
@@ -95,11 +95,11 @@ function Overview() {
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     {a.can_decide ? (
                       <>
-                        <button className="btn small" onClick={() => setDecide({ a, decision: 'approved' })}>Genehmigen</button>{' '}
-                        <button className="btn small secondary" onClick={() => setDecide({ a, decision: 'rejected' })}>Ablehnen</button>
+                        <button className="btn small" onClick={() => setDecide({ a, decision: 'approved' })}>Approve</button>{' '}
+                        <button className="btn small secondary" onClick={() => setDecide({ a, decision: 'rejected' })}>Reject</button>
                       </>
                     ) : (
-                      <span className="muted small">eigener Antrag</span>
+                      <span className="muted small">Your own request</span>
                     )}
                   </td>
                 </tr>
@@ -107,7 +107,7 @@ function Overview() {
             </tbody>
           </table></div>
         ) : (
-          <Empty>Keine offenen Anträge.</Empty>
+          <Empty>No pending requests.</Empty>
         )}
       </div>
       {decide && <DecideModal a={decide.a} decision={decide.decision} url={`/api/hr/absences/${decide.a.id}/${decide.decision === 'approved' ? 'approve' : 'reject'}`} onClose={() => setDecide(undefined)} onDone={() => (setDecide(undefined), void req.reload(), void st.reload())} />}
@@ -120,13 +120,13 @@ export function DecideModal({ a, decision, url, onClose, onDone }: { a: any; dec
   const [force, setForce] = useState(false);
   return (
     <Modal
-      title={decision === 'approved' ? 'Antrag genehmigen' : 'Antrag ablehnen'}
+      title={decision === 'approved' ? 'Approve request' : 'Reject request'}
       onClose={onClose}
       footer={
         <>
-          <button className="btn secondary" onClick={onClose}>Abbrechen</button>
-          <button className={`btn${decision === 'rejected' ? ' danger' : ''}`} onClick={async () => (await act(() => api.post(url, { note, ...(force ? { force: true } : {}), ...(url.includes('/api/me/') ? { decision } : {}) }), decision === 'approved' ? 'Genehmigt' : 'Abgelehnt')) && onDone()}>
-            {decision === 'approved' ? 'Genehmigen' : 'Ablehnen'}
+          <button className="btn secondary" onClick={onClose}>Cancel</button>
+          <button className={`btn${decision === 'rejected' ? ' danger' : ''}`} onClick={async () => (await act(() => api.post(url, { note, ...(force ? { force: true } : {}), ...(url.includes('/api/me/') ? { decision } : {}) }), decision === 'approved' ? 'Approved' : 'Rejected')) && onDone()}>
+            {decision === 'approved' ? 'Approve' : 'Reject'}
           </button>
         </>
       }
@@ -135,11 +135,11 @@ export function DecideModal({ a, decision, url, onClose, onDone }: { a: any; dec
         <strong>{a.employee_name}</strong> · {absLabel(a)} · {period(a)} ({days(a.days)})
       </p>
       {a.reason && <p className="muted">„{a.reason}“</p>}
-      {a.balance && <p className="muted small">Urlaubskonto {a.balance.year}: {qty(a.balance.available)} Tage verfügbar von {qty(a.balance.entitlement + a.balance.carryover)}.</p>}
-      <Field label={decision === 'approved' ? 'Anmerkung (optional)' : 'Begründung'}>
+      {a.balance && <p className="muted small">Vacation balance {a.balance.year}: {qty(a.balance.available)} days available of {qty(a.balance.entitlement + a.balance.carryover)}.</p>}
+      <Field label={decision === 'approved' ? 'Note (optional)' : "Reason"}>
         <Textarea value={note} onChange={setNote} rows={2} />
       </Field>
-      {decision === 'approved' && !url.includes('/api/me/') && <Check checked={force} onChange={setForce} label="Auch genehmigen, wenn der Urlaubsanspruch nicht reicht" />}
+      {decision === 'approved' && !url.includes('/api/me/') && <Check checked={force} onChange={setForce} label="Approve even if the vacation balance is insufficient" />}
     </Modal>
   );
 }
@@ -159,7 +159,7 @@ function MyArea({ me, onChange }: { me: any; onChange: () => void }) {
   if (!e && !me.is_manager)
     return (
       <Empty>
-        Dein Login ist noch keinem Mitarbeiterdatensatz zugeordnet. Bitte im Personalbüro melden – dann kannst du hier Urlaub beantragen und deine Unterlagen sehen.
+        Your login is not linked to an employee record yet. Contact HR to request vacation and view your documents here.
       </Empty>
     );
   return (
@@ -169,20 +169,20 @@ function MyArea({ me, onChange }: { me: any; onChange: () => void }) {
           <div className="card grow" data-tour="hr-me-card">
             <h2>{e.name}</h2>
             <p className="muted">
-              {[e.position, e.department].filter(Boolean).join(' · ') || 'Mitarbeiter'} · {e.number}
+              {[e.position, e.department].filter(Boolean).join(' · ') || 'Employee'} · {e.number}
             </p>
             <table className="t">
               <tbody>
-                <tr><td className="muted">Eintritt</td><td>{germanDate(e.start_date)}</td></tr>
-                <tr><td className="muted">Wochenstunden</td><td>{qty(e.weekly_hours)} ({e.work_days.map((x: number) => ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][x - 1]).join(', ')})</td></tr>
-                <tr><td className="muted">Vorgesetzte/r</td><td>{e.manager || '–'}</td></tr>
-                <tr><td className="muted">Feiertage in</td><td>{me.states[e.state] ?? e.state}</td></tr>
+                <tr><td className="muted">Start date</td><td>{germanDate(e.start_date)}</td></tr>
+                <tr><td className="muted">Wochenstunden</td><td>{qty(e.weekly_hours)} ({e.work_days.map((x: number) => ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][x - 1]).join(', ')})</td></tr>
+                <tr><td className="muted">Manager</td><td>{e.manager || '–'}</td></tr>
+                <tr><td className="muted">Public holidays in</td><td>{me.states[e.state] ?? e.state}</td></tr>
               </tbody>
             </table>
           </div>
           <div className="card grow" data-tour="hr-balance">
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ margin: 0 }}>Urlaub {year}</h2>
+              <h2 style={{ margin: 0 }}>Vacation {year}</h2>
               <div style={{ display: 'flex', gap: 4 }}>
                 <button className="btn small secondary" aria-label="Vorjahr" onClick={() => setYear(year - 1)}>‹</button>
                 <button className="btn small secondary" aria-label="Folgejahr" onClick={() => setYear(year + 1)}>›</button>
@@ -198,7 +198,7 @@ function MyArea({ me, onChange }: { me: any; onChange: () => void }) {
       {me.is_manager && <MyApprovals onChange={refresh} />}
       {e && (
         <div className="card" style={{ marginBottom: 14 }} data-tour="hr-my-absences">
-          <h2>Meine Abwesenheiten {year}</h2>
+          <h2>My absences {year}</h2>
           {(abs.data ?? []).length ? (
             <div className="bo-scroll"><table className="t">
               <tbody>
@@ -213,8 +213,8 @@ function MyArea({ me, onChange }: { me: any; onChange: () => void }) {
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       {(a.status === 'requested' || (a.status === 'approved' && a.start_date > ymdLocal())) && (
-                        <button className="btn small ghost" onClick={async () => confirmAsk('Antrag zurückziehen?') && (await act(() => api.post(`/api/me/hr/absences/${a.id}/cancel`, {}), 'Zurückgezogen')) && refresh()}>
-                          Zurückziehen
+                        <button className="btn small ghost" onClick={async () => confirmAsk('Withdraw this request?') && (await act(() => api.post(`/api/me/hr/absences/${a.id}/cancel`, {}), "Withdrawn")) && refresh()}>
+                          Withdraw
                         </button>
                       )}
                     </td>
@@ -223,7 +223,7 @@ function MyArea({ me, onChange }: { me: any; onChange: () => void }) {
               </tbody>
             </table></div>
           ) : (
-            <Empty>Keine Abwesenheiten in {year}.</Empty>
+            <Empty>No absences in {year}.</Empty>
           )}
         </div>
       )}
@@ -232,7 +232,7 @@ function MyArea({ me, onChange }: { me: any; onChange: () => void }) {
         <div className="row" style={{ marginTop: 14 }}>
           {!!(lists.data ?? []).length && (
             <div className="card grow" data-tour="hr-my-checklists">
-              <h2>Meine Checklisten</h2>
+              <h2>My checklists</h2>
               {(lists.data as any[]).map((c) => (
                 <MyChecklist key={c.id} c={c} onChange={() => void lists.reload()} />
               ))}
@@ -240,7 +240,7 @@ function MyArea({ me, onChange }: { me: any; onChange: () => void }) {
           )}
           {!!(docs.data ?? []).length && (
             <div className="card grow" data-tour="hr-my-docs">
-              <h2>Meine Unterlagen</h2>
+              <h2>My documents</h2>
               <div className="bo-scroll"><table className="t">
                 <tbody>
                   {(docs.data as any[]).map((x) => (
@@ -270,29 +270,29 @@ export function BalanceBlock({ b }: { b: any }) {
   const used = Math.min(100, total ? ((b.taken + b.pending) / total) * 100 : 0);
   return (
     <>
-      <div className="hbar" style={{ margin: '10px 0' }} title={`${qty(b.taken)} genehmigt, ${qty(b.pending)} beantragt von ${qty(total)}`}>
+      <div className="hbar" style={{ margin: '10px 0' }} title={`${qty(b.taken)} approved, ${qty(b.pending)} requested of ${qty(total)}`}>
         <i style={{ width: `${used}%` }} />
         <span>{Math.round(used)} %</span>
       </div>
       <table className="t">
         <tbody>
-          <tr><td>Anspruch {b.year}</td><td className="num">{qty(b.entitlement)}</td></tr>
+          <tr><td>Entitlement {b.year}</td><td className="num">{qty(b.entitlement)}</td></tr>
           {b.carryover > 0 && (
             <tr>
-              <td>Resturlaub aus dem Vorjahr {b.carryover_expires && <span className="muted small">(verfällt am {germanDate(b.carryover_expires)})</span>}</td>
+              <td>Carryover from previous year {b.carryover_expires && <span className="muted small">(expires on {germanDate(b.carryover_expires)})</span>}</td>
               <td className="num">{qty(b.carryover)}{b.carryover_forfeited > 0 && <span className="bo-neg"> (davon {qty(b.carryover_forfeited)} verfallen)</span>}</td>
             </tr>
           )}
-          {b.adjustment !== 0 && <tr><td>Korrektur</td><td className="num">{b.adjustment > 0 ? '+' : ''}{qty(b.adjustment)}</td></tr>}
-          <tr><td>Genehmigt</td><td className="num">− {qty(b.taken)}</td></tr>
-          <tr><td>Beantragt, noch offen</td><td className="num">− {qty(b.pending)}</td></tr>
+          {b.adjustment !== 0 && <tr><td>Correction</td><td className="num">{b.adjustment > 0 ? '+' : ''}{qty(b.adjustment)}</td></tr>}
+          <tr><td>Approved</td><td className="num">− {qty(b.taken)}</td></tr>
+          <tr><td>Requested, pending</td><td className="num">− {qty(b.pending)}</td></tr>
           <tr className="total">
-            <td><strong>Noch verfügbar</strong></td>
+            <td><strong>Remaining</strong></td>
             <td className="num"><strong className={b.available < 0 ? 'bo-neg' : undefined}>{qty(b.available)} Tage</strong></td>
           </tr>
         </tbody>
       </table>
-      <p className="muted small">Krankheitstage: {qty(b.sick)} · sonstige Abwesenheit: {qty(b.other)}</p>
+      <p className="muted small">Sickheitstage: {qty(b.sick)} · sonstige Abwesenheit: {qty(b.other)}</p>
     </>
   );
 }
@@ -303,7 +303,7 @@ function MyApprovals({ onChange }: { onChange: () => void }) {
   const rows: any[] = list.data ?? [];
   return (
     <div className="card" style={{ marginBottom: 14 }} data-tour="hr-approvals">
-      <h2>Anträge deines Teams</h2>
+      <h2>Your team’s requests</h2>
       {rows.length ? (
         <div className="bo-scroll"><table className="t">
           <tbody>
@@ -316,17 +316,17 @@ function MyApprovals({ onChange }: { onChange: () => void }) {
                 <td>{absLabel(a)}</td>
                 <td>{period(a)}</td>
                 <td className="num">{days(a.days)}</td>
-                <td className="muted small">{a.balance ? `${qty(a.balance.available)} Tage frei` : ''}</td>
+                <td className="muted small">{a.balance ? `${qty(a.balance.available)} days available` : ''}</td>
                 <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  <button className="btn small" onClick={() => setDecide({ a, decision: 'approved' })}>Genehmigen</button>{' '}
-                  <button className="btn small secondary" onClick={() => setDecide({ a, decision: 'rejected' })}>Ablehnen</button>
+                  <button className="btn small" onClick={() => setDecide({ a, decision: 'approved' })}>Approve</button>{' '}
+                  <button className="btn small secondary" onClick={() => setDecide({ a, decision: 'rejected' })}>Reject</button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table></div>
       ) : (
-        <Empty>Keine offenen Anträge.</Empty>
+        <Empty>No pending requests.</Empty>
       )}
       {decide && <DecideModal a={decide.a} decision={decide.decision} url={`/api/me/hr/absences/${decide.a.id}/decide`} onClose={() => setDecide(undefined)} onDone={() => (setDecide(undefined), void list.reload(), onChange())} />}
     </div>
@@ -340,7 +340,7 @@ function MyChecklist({ c, onChange }: { c: any; onChange: () => void }) {
       {c.items.map((i: any) => (
         <label key={i.id} className="check" style={{ opacity: i.assignee === 'employee' ? 1 : 0.65 }}>
           <input type="checkbox" checked={i.done} disabled={i.assignee !== 'employee'} onChange={async (ev) => (await act(() => api.post(`/api/me/hr/checklists/${c.id}/items/${i.id}`, { done: ev.target.checked }))) && onChange()} /> {i.title}
-          {i.due && <span className="muted small"> · bis {germanDate(i.due)}</span>}
+          {i.due && <span className="muted small"> · through {germanDate(i.due)}</span>}
         </label>
       ))}
     </div>
@@ -359,24 +359,24 @@ export function AbsenceModal({ mode, employees, employeeId, onClose, onDone }: {
       onClose={onClose}
       footer={
         <>
-          <button className="btn secondary" onClick={onClose}>Abbrechen</button>
+          <button className="btn secondary" onClick={onClose}>Cancel</button>
           <button
             className="btn"
             onClick={async () => {
               const { employee_id, approved, force, ...rest } = f;
               const body = hr ? { ...rest, employee_id, approved, force } : rest;
               const r = await act(() => api.post(hr ? '/api/hr/absences' : '/api/me/hr/absences', body));
-              if (r) (toast(r.status === 'approved' ? `Eingetragen: ${days(r.days)}` : `Beantragt: ${days(r.days)}`), onDone());
+              if (r) (toast(r.status === 'approved' ? `Added: ${days(r.days)}` : `Requested: ${days(r.days)}`), onDone());
             }}
           >
-            {hr ? 'Eintragen' : f.type === 'sick' ? 'Krank melden' : 'Beantragen'}
+            {hr ? "Log" : f.type === 'sick' ? 'Sick melden' : 'Beantragen'}
           </button>
         </>
       }
     >
       {hr && !employeeId && (
-        <Field label="Mitarbeiter">
-          <Select value={f.employee_id} onChange={set('employee_id')} placeholder="wählen" options={(employees ?? []).map((e) => [e.id, e.name] as [string, string])} />
+        <Field label="Employee">
+          <Select value={f.employee_id} onChange={set('employee_id')} placeholder="Choose" options={(employees ?? []).map((e) => [e.id, e.name] as [string, string])} />
         </Field>
       )}
       <div className="grid2">
@@ -384,38 +384,38 @@ export function AbsenceModal({ mode, employees, employeeId, onClose, onDone }: {
           <Select value={f.type} onChange={set('type')} options={ABS_TYPES} />
         </Field>
         {f.type === 'other' && (
-          <Field label="Bezeichnung">
+          <Field label="Description">
             <Input value={f.label} onChange={set('label')} placeholder="z. B. Sonderurlaub, Arzttermin" />
           </Field>
         )}
       </div>
       <div className="grid2">
-        <Field label="Von">
+        <Field label="From">
           <Input type="date" value={f.start_date} onChange={(v) => setF((s) => ({ ...s, start_date: v, end_date: s.end_date < v ? v : s.end_date }))} />
         </Field>
-        <Field label="Bis (einschließlich)">
+        <Field label="To (inclusive)">
           <Input type="date" value={f.end_date} onChange={set('end_date')} />
         </Field>
       </div>
       <div className="row">
-        <Check checked={f.half_start} onChange={set('half_start')} label="erster Tag nur halber Tag" />
-        <Check checked={f.half_end} onChange={set('half_end')} label="letzter Tag nur halber Tag" />
+        <Check checked={f.half_start} onChange={set('half_start')} label="First day is a half day" />
+        <Check checked={f.half_end} onChange={set('half_end')} label="Last day is a half day" />
       </div>
-      <p className="muted small">Gezählt werden nur deine Arbeitstage – Wochenenden und die Feiertage deines Bundeslands zählen nicht mit.</p>
+      <p className="muted small">Only your workdays are counted. Weekends and public holidays in your state are excluded.</p>
       {f.type === 'sick' ? (
         <>
-          <Check checked={f.certificate} onChange={set('certificate')} label="Ärztliche Bescheinigung liegt vor" />
-          <p className="muted small">Es wird nur festgehalten, dass du abwesend bist – nie der Grund. Krankmeldungen brauchen keine Genehmigung.</p>
+          <Check checked={f.certificate} onChange={set('certificate')} label="Medical certificate provided" />
+          <p className="muted small">Only your absence is recorded, never the reason. Sick leave does not require approval.</p>
         </>
       ) : (
-        <Field label="Anmerkung (optional)">
+        <Field label="Note (optional)">
           <Textarea value={f.reason} onChange={set('reason')} rows={2} />
         </Field>
       )}
       {hr && (
         <div className="row">
-          <Check checked={f.approved} onChange={set('approved')} label="Gleich genehmigt eintragen" />
-          <Check checked={f.force} onChange={set('force')} label="Auch über den Urlaubsanspruch hinaus" />
+          <Check checked={f.approved} onChange={set('approved')} label="Mark as approved immediately" />
+          <Check checked={f.force} onChange={set('force')} label="Allow beyond the vacation entitlement" />
         </div>
       )}
     </Modal>
@@ -440,21 +440,21 @@ export function TeamCalendar({ compact }: { compact?: boolean }) {
     return x?.items.find((i: any) => i.employee_id === empId && i.start_date <= date && i.end_date >= date);
   };
   const dow = (day: number) => new Date(ym.y, ym.m, day).getDay();
-  const title = new Date(ym.y, ym.m, 1).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+  const title = new Date(ym.y, ym.m, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   return (
     <div className="card" data-tour="hr-calendar">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
         <h2 style={{ margin: 0 }}>{compact ? 'Teamkalender' : title}{compact && <span className="muted"> · {title}</span>}</h2>
         <div style={{ display: 'flex', gap: 4 }}>
-          <button className="btn small secondary" aria-label="Vorheriger Monat" onClick={() => setYm(ym.m === 0 ? { y: ym.y - 1, m: 11 } : { ...ym, m: ym.m - 1 })}>‹</button>
-          <button className="btn small secondary" onClick={() => setYm({ y: now.getFullYear(), m: now.getMonth() })}>Heute</button>
-          <button className="btn small secondary" aria-label="Nächster Monat" onClick={() => setYm(ym.m === 11 ? { y: ym.y + 1, m: 0 } : { ...ym, m: ym.m + 1 })}>›</button>
+          <button className="btn small secondary" aria-label="Previous month" onClick={() => setYm(ym.m === 0 ? { y: ym.y - 1, m: 11 } : { ...ym, m: ym.m - 1 })}>‹</button>
+          <button className="btn small secondary" onClick={() => setYm({ y: now.getFullYear(), m: now.getMonth() })}>Today</button>
+          <button className="btn small secondary" aria-label="Next month" onClick={() => setYm(ym.m === 11 ? { y: ym.y + 1, m: 0 } : { ...ym, m: ym.m + 1 })}>›</button>
         </div>
       </div>
       {!x ? (
         <Spinner />
       ) : !people.length ? (
-        <Empty>Keine Abwesenheiten in diesem Monat{x.holidays.length ? ` (Feiertage: ${x.holidays.map((h: any) => `${germanDate(h.date).slice(0, 5)} ${h.name}`).join(', ')})` : ''}.</Empty>
+        <Empty>No absences this month{x.holidays.length ? ` (public holidays: ${x.holidays.map((h: any) => `${germanDate(h.date).slice(0, 5)} ${h.name}`).join(', ')})` : ''}.</Empty>
       ) : (
         <div className="bo-cal-wrap">
           <table className="bo-cal">
@@ -476,7 +476,7 @@ export function TeamCalendar({ compact }: { compact?: boolean }) {
                     const a = cell(id, day);
                     const date = `${ym.y}-${pad(ym.m + 1)}-${pad(day)}`;
                     return (
-                      <td key={day} className={`${[0, 6].includes(dow(day)) ? 'we' : ''}${hol.has(date) ? ' hol' : ''}${a ? ` abs ${a.type}${a.status === 'requested' ? ' req' : ''}` : ''}`} title={a ? `${name}: ${a.label || { vacation: 'Urlaub', sick: 'Krank', other: 'Sonstiges', away: 'Abwesend' }[a.type as string]}${a.status === 'requested' ? ' (beantragt)' : ''}` : undefined} />
+                      <td key={day} className={`${[0, 6].includes(dow(day)) ? 'we' : ''}${hol.has(date) ? ' hol' : ''}${a ? ` abs ${a.type}${a.status === 'requested' ? ' req' : ''}` : ''}`} title={a ? `${name}: ${a.label || { vacation: "Vacation", sick: 'Sick', other: "Other", away: 'Absent' }[a.type as string]}${a.status === 'requested' ? ' (requested)' : ''}` : undefined} />
                     );
                   })}
                 </tr>
@@ -486,8 +486,8 @@ export function TeamCalendar({ compact }: { compact?: boolean }) {
         </div>
       )}
       <p className="muted small">
-        <span className="bo-key vacation" /> Urlaub <span className="bo-key sick" /> krank <span className="bo-key other" /> sonstiges <span className="bo-key away" /> abwesend <span className="bo-key hol" /> Feiertag · schraffiert = beantragt
-        {!x?.holidays ? '' : ` · Feiertage nach ${x.state}`}
+        <span className="bo-key vacation" /> Vacation <span className="bo-key sick" /> sick <span className="bo-key other" /> other <span className="bo-key away" /> away <span className="bo-key hol" /> Public holiday · shaded = requested
+        {!x?.holidays ? '' : ` · public holidays by ${x.state}`}
       </p>
     </div>
   );
@@ -495,7 +495,7 @@ export function TeamCalendar({ compact }: { compact?: boolean }) {
 
 // --- holidays ---------------------------------------------------------------------------------------------------------------------
 
-function Holidays({ states, defaultState }: { states: Record<string, string>; defaultState: string }) {
+function Vacations({ states, defaultState }: { states: Record<string, string>; defaultState: string }) {
   const [year, setYear] = useState(new Date().getFullYear());
   const [state, setState] = useState(defaultState);
   const r = useLoad(() => api.get(`/api/hr/holidays?year=${year}&state=${state}`), [year, state]);
@@ -503,12 +503,12 @@ function Holidays({ states, defaultState }: { states: Record<string, string>; de
     <div data-tour="hr-holidays">
       <div className="row" style={{ alignItems: 'flex-end' }}>
         <div style={{ width: 240 }}>
-          <Field label="Bundesland">
+          <Field label="State">
             <Select value={state} onChange={setState} options={Object.entries(states)} />
           </Field>
         </div>
         <div style={{ width: 110 }}>
-          <Field label="Jahr">
+          <Field label="Year">
             <Input type="number" value={year} onChange={(v) => setYear(Number(v) || year)} />
           </Field>
         </div>
@@ -520,7 +520,7 @@ function Holidays({ states, defaultState }: { states: Record<string, string>; de
               {r.data.holidays.map((h: any) => (
                 <tr key={h.date}>
                   <td>{germanDate(h.date)}</td>
-                  <td className="muted">{new Date(`${h.date}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'long' })}</td>
+                  <td className="muted">{new Date(`${h.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long' })}</td>
                   <td>{h.name}</td>
                 </tr>
               ))}
@@ -530,7 +530,7 @@ function Holidays({ states, defaultState }: { states: Record<string, string>; de
       ) : (
         <Spinner />
       )}
-      <p className="muted small">Gesetzliche Feiertage des ganzen Bundeslands. Regionale Feiertage einzelner Gemeinden (z. B. Mariä Himmelfahrt in Bayern, Augsburger Friedensfest) sind nicht enthalten.</p>
+      <p className="muted small">Public holidays for the entire state. Local holidays observed by individual municipalities (for example, Assumption Day in Bavaria and the Augsburg Peace Festival) are not included.</p>
     </div>
   );
 }
@@ -551,32 +551,32 @@ function HrSettings({ onChange }: { onChange: () => void }) {
   const save = async () => {
     const body: any = { default_state: f.default_state, default_vacation_days: Number(f.default_vacation_days.replace(',', '.')), carryover_expiry: f.carryover_expiry, carryover_max_days: f.carryover_max_days === '' ? null : Number(f.carryover_max_days.replace(',', '.')), sick_auto_approve: f.sick_auto_approve };
     if (canEdit) body.sensitive_user_ids = f.sensitive_user_ids;
-    if (await act(() => api.put('/api/hr/settings', body), 'Gespeichert')) (void s.reload(), onChange());
+    if (await act(() => api.put('/api/hr/settings', body), "Saved")) (void s.reload(), onChange());
   };
   return (
     <>
       <div className="card" data-tour="hr-settings">
-        <h2>Urlaub und Feiertage</h2>
+        <h2>Vacation and public holidays</h2>
         <div className="grid3">
-          <Field label="Bundesland für Feiertage" hint="Pro Mitarbeiter abweichend einstellbar">
+          <Field label="State for public holidays" hint="Can be customized for each employee">
             <Select value={f.default_state} onChange={set('default_state')} options={Object.entries(s.data.states)} />
           </Field>
-          <Field label="Urlaubstage pro Jahr (Vorgabe)">
+          <Field label="Annual vacation days (default)">
             <Input value={f.default_vacation_days} onChange={set('default_vacation_days')} inputMode="decimal" />
           </Field>
-          <Field label="Resturlaub verfällt am (MM-TT)" hint="Leer = verfällt nie. Üblich: 03-31">
+          <Field label="Carryover expires on (MM-DD)" hint="Leave blank for no expiration. Common setting: 03-31">
             <Input value={f.carryover_expiry} onChange={set('carryover_expiry')} placeholder="03-31" />
           </Field>
-          <Field label="Höchstens übertragbare Tage" hint="Leer = unbegrenzt">
+          <Field label="Maximum carryover days" hint="Empty = unlimited">
             <Input value={f.carryover_max_days} onChange={set('carryover_max_days')} inputMode="decimal" />
           </Field>
         </div>
-        <Check checked={f.sick_auto_approve} onChange={set('sick_auto_approve')} label="Krankmeldungen brauchen keine Genehmigung" />
+        <Check checked={f.sick_auto_approve} onChange={set('sick_auto_approve')} label="Sick leave does not require approval" />
       </div>
       <div className="card" data-tour="hr-sensitive-access">
-        <h2>Zugriff auf sensible Daten</h2>
+        <h2>Sensitive data access</h2>
         <p className="muted small">
-          Gehalt, IBAN, Steuer-ID, Sozialversicherungsnummer, Steuerklasse, Krankenkasse, Geburtsdatum und „vertrauliche“ Dokumente sehen nur Administratoren und die hier angehakten Personen – und nur in der Oberfläche (nie über API-Schlüssel, MCP oder die App). Jeder Zugriff wird im Protokoll festgehalten. Die Personen brauchen außerdem den Bereich „Personal“.
+          Only administrators and the people selected here can view salary, IBAN, tax ID, social security number, tax class, health insurance, date of birth, and confidential documents. Access is limited to the web interface (never API keys, MCP, or the app) and every access is logged. These people also need access to the “HR” area.
         </p>
         {canEdit ? (
           (users.data ?? []).filter((u: any) => u.role !== 'admin').length ? (
@@ -584,13 +584,13 @@ function HrSettings({ onChange }: { onChange: () => void }) {
               <Check key={u.id} checked={f.sensitive_user_ids.includes(u.id)} onChange={(v) => set('sensitive_user_ids')(v ? [...f.sensitive_user_ids, u.id] : f.sensitive_user_ids.filter((x: string) => x !== u.id))} label={`${u.name} (${u.email})`} />
             ))
           ) : (
-            <p className="muted">Es gibt keine weiteren Logins in diesem Sub-Account.</p>
+            <p className="muted">There are no other logins in this sub-account.</p>
           )
         ) : (
-          <p className="muted">Nur Administratoren und bereits freigegebene Personen können diese Liste ändern.</p>
+          <p className="muted">Only administrators and previously authorized people can change this list.</p>
         )}
       </div>
-      <button className="btn" onClick={save}>Speichern</button>
+      <button className="btn" onClick={save}>Save</button>
     </>
   );
 }

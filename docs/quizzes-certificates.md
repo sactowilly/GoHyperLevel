@@ -1,8 +1,8 @@
 # Quizzes, assignments and certificates
 
-**Seiten → Quiz & Zertifikate** turns a course into a path with proof of learning: **quizzes** that grade themselves, **assignments** with a text or file hand-in that you review, and **certificates** (PDF with a public verification page) when the course is completed or a quiz is passed. Quizzes and assignments are lesson types of the existing **Kurse** and run in the member area; certificates are made on the server without any extra library.
+**Pages → Quizzes & certificates** turns a course into a path with proof of learning: **quizzes** that grade themselves, **assignments** with a text or file hand-in that you review, and **certificates** (PDF with a public verification page) when the course is completed or a quiz is passed. Quizzes and assignments are lesson types of the existing **Courses** and run in the member area; certificates are made on the server without any extra library.
 
-Everything is per sub-account and belongs to the area **Kurse** (`courses`).
+Everything is per sub-account and belongs to the **Courses** area (`courses`).
 
 - [Quizzes](#quizzes)
 - [Assignments](#assignments)
@@ -14,62 +14,62 @@ Everything is per sub-account and belongs to the area **Kurse** (`courses`).
 
 ## Quizzes
 
-*Quiz & Zertifikate → Quizze → Neues Quiz.* Pick the **course and lesson** the quiz belongs to (a lesson holds either a quiz or an assignment, not both; create the lesson in the course first). The quiz replaces the lesson's content.
+*Quizzes & certificates → Quizzes → New quiz.* Pick the **course and lesson** the quiz belongs to (a lesson holds either a quiz or an assignment, not both; create the lesson in the course first). The quiz replaces the lesson's content.
 
 | Setting | Meaning |
 | --- | --- |
-| Bestanden ab (%) | Pass mark, 1–100 (default 70). |
-| Versuche | 0 = unlimited, otherwise 1–50 attempts per person. |
-| Lösungen zeigen | After passing (default), after every attempt, or never. |
-| Nächste Lektion sperren | **Gate:** the following lessons stay closed until the quiz is passed. |
-| Mischen | Questions and answers in random order for each attempt. |
+| Pass mark (%) | Pass mark, 1–100 (default 70). |
+| Attempts | 0 = unlimited, otherwise 1–50 attempts per person. |
+| Show answers | After passing (default), after every attempt, or never. |
+| Lock next lesson | **Gate:** the following lessons stay closed until the quiz is passed. |
+| Shuffle | Questions and answers in random order for each attempt. |
 
 Questions (up to 60, each with points and an optional explanation shown after the attempt):
 
-- **Eine richtige Antwort** (single choice) and **mehrere richtige Antworten** (multiple choice – all correct options and no wrong one earn the points).
-- **Wahr oder falsch.**
-- **Kurzantwort** (text): compared with the accepted answers after normalising (case, spaces, quotes and punctuation at the end are ignored: " Paris! " equals "paris"). With no accepted answer – or *Immer von Hand prüfen* – the answer goes to the [review queue](#the-review-queue) and the attempt stays *wartet auf Prüfung* until you decide.
+- **Single choice** and **multiple choice** (all correct options and no wrong one earn the points).
+- **True or false.**
+- **Short answer** (text): compared with the accepted answers after normalising (case, spaces, quotes and punctuation at the end are ignored: " Paris! " equals "paris"). With no accepted answer – or *Always review manually* – the answer goes to the [review queue](#the-review-queue) and the attempt stays *Waiting for review* until you decide.
 
-Passing a quiz **completes the lesson** (and the course, if it was the last lesson) – progress, `lesson.completed`/`course.completed` and the course certificate follow as for any lesson. *Versuche* shows every attempt per person (score, time) and lets you **reset** one person's attempts. Answers are graded on the server; the browser never gets the correct answers of a quiz that is still open.
+Passing a quiz **completes the lesson** (and the course, if it was the last lesson) – progress, `lesson.completed`/`course.completed` and the course certificate follow as for any lesson. *Attempts* shows every attempt per person (score, time) and lets you **reset** one person's attempts. Answers are graded on the server; the browser never gets the correct answers of a quiz that is still open.
 
 ## Assignments
 
-*Aufgaben → Neue Aufgabe:* course and lesson, title, instructions (Markdown), and what to hand in: **Text**, **Datei** or **beides**. Two switches: *Die Lektion gilt erst als abgeschlossen, wenn die Abgabe bestanden ist* and *Die nächste Lektion bleibt gesperrt, bis die Aufgabe bestanden ist*.
+*Assignments → New assignment:* course and lesson, title, instructions (Markdown), and what to hand in: **Text**, **File** or **Both**. Two switches: *Complete lesson only after the submission passes* and *Keep the next lesson locked until the assignment passes*.
 
-A learner hands in text and/or one file (PDF, PNG, JPG, ZIP, Word, Excel, PowerPoint or text, up to 5 MB; the content is checked against the type). A new hand-in is possible only after the last one was reviewed as *bitte überarbeiten* or *nicht bestanden*. **Files are private:** they live in `data/assignment-files/` outside the public uploads, are never served by a public link, and only team members of the sub-account (and the learner on their own page) can open them. Back that folder up with the rest of `data/`.
+A learner hands in text and/or one file (PDF, PNG, JPG, ZIP, Word, Excel, PowerPoint or text, up to 5 MB; the content is checked against the type). A new hand-in is possible only after the last one was reviewed as *Needs revision* or *Failed*. **Files are private:** they live in `data/assignment-files/` outside the public uploads, are never served by a public link, and only team members of the sub-account (and the learner on their own page) can open them. Back that folder up with the rest of `data/`.
 
 ## The review queue
 
-*Prüfen* collects everything that waits for you (a counter on the tab and a hint on the page): short answers of quiz attempts and assignment hand-ins.
+*Review* collects everything that waits for you (a counter on the tab and a hint on the page): short answers of quiz attempts and assignment hand-ins.
 
-- **Short answers:** mark each as *richtig* or *falsch* (optionally a comment), then finish. The attempt gets its final score, `quiz.passed` or `quiz.failed` runs, the lesson completes if passed.
-- **Hand-ins:** choose *Bestanden*, *Bitte überarbeiten* or *Nicht bestanden* and write feedback. The learner sees the result and the feedback in the member area and gets an e-mail; `assignment.reviewed` runs.
+- **Short answers:** mark each as *Correct* or *Incorrect* (optionally a comment), then finish. The attempt gets its final score, `quiz.passed` or `quiz.failed` runs, the lesson completes if passed.
+- **Hand-ins:** choose *Passed*, *Needs revision* or *Failed* and write feedback. The learner sees the result and the feedback in the member area and gets an e-mail; `assignment.reviewed` runs.
 
 New hand-ins and answers waiting for review reach you as a push message and in the app (*Mobile: reviews*).
 
 ## Certificates
 
-*Zertifikate → Vorlagen → Vorlage.* A template per course (or one for all courses without their own):
+*Certificates → Templates → Template.* A template per course (or one for all courses without their own):
 
 | Field | |
 | --- | --- |
-| Ausstellen | **When the course is completed**, **when a chosen quiz is passed**, or **by hand only**. |
-| Gestaltung | Title, line above the name, text below (`{{course}}`, `{{name}}`, `{{date}}`, `{{score}}`), issuer, signer name and role, colours, portrait or landscape, number prefix, footer. |
-| Logo, Unterschrift | PNG or JPG images from your media library (upload in the dialog). |
-| Quiz-Ergebnis nennen | Print the percentage. |
-| Per E-Mail senden | The person gets the PDF link and the verification page. |
+| Issue | **When the course is completed**, **when a chosen quiz is passed**, or **manually only**. |
+| Design | Title, line above the name, text below (`{{course}}`, `{{name}}`, `{{date}}`, `{{score}}`), issuer, signer name and role, colors, portrait or landscape, number prefix, footer. |
+| Logo, signature | PNG or JPG images from your media library (upload in the dialog). |
+| Include quiz score | Print the percentage. |
+| Send by email | The person gets the PDF link and the verification page. |
 
-*Vorschau (PDF)* builds a sample from the template you are editing without saving or issuing anything. A person gets **one valid certificate per course**; issuing again returns the existing one. Each certificate has a number (`ZERT-2026-0001`), the PDF (`/zertifikat/<id>/pdf`) and a public **verification page** (`/zertifikat/<id>`) showing name, course, date, number and whether it is valid – the id is unguessable, and the page carries `noindex`.
+*Preview (PDF)* builds a sample from the template you are editing without saving or issuing anything. A person gets **one valid certificate per course**; issuing again returns the existing one. Each certificate has a number (`ZERT-2026-0001`), the PDF (`/zertifikat/<id>/pdf`) and a public **verification page** (`/zertifikat/<id>`) showing name, course, date, number and whether it is valid – the id is unguessable, and the page carries `noindex`.
 
-*Ausgestellte Zertifikate* lists them with *PDF*, *Prüfseite*, *Erneut senden* and **Widerrufen** (the verification page then shows *ungültig*). *Von Hand ausstellen* issues one for a contact and course.
+*Issued certificates* lists them with *PDF*, *Verification page*, *Resend* and **Revoke** (the verification page then shows *Invalid*). *Issue manually* issues one for a contact and course.
 
 ## In the member area
 
-On the lesson page of the member portal a learner sees the quiz form (one question per card, attempts left, result with the per-question outcome according to *Lösungen zeigen*) or the assignment status and its own hand-in page. Locked lessons show *gesperrt* and the reason ("Schließe zuerst das Quiz … ab"). The dashboard lists the person's certificates with PDF and verification link. The pages follow the portal's rules: only a person with an active, published course seat, an unlocked lesson and an open attempt can submit; the pages need no inline script beyond one small script of ours (`/portal-assignments.js`) for reading the file in the browser.
+On the lesson page of the member portal a learner sees the quiz form (one question per card, attempts left, result with the per-question outcome according to *Show answers*) or the assignment status and its own hand-in page. Locked lessons show *Locked* and the reason ("Complete the quiz first …"). The dashboard lists the person's certificates with PDF and verification link. The pages follow the portal's rules: only a person with an active, published course seat, an unlocked lesson and an open attempt can submit; the pages need no inline script beyond one small script of ours (`/portal-assignments.js`) for reading the file in the browser.
 
 ## Workflows, API and MCP
 
-**Triggers** (*Kurse, Community & Bewertungen*): *Quiz bestanden* (`quiz.passed`), *Quiz nicht bestanden* (`quiz.failed`, with `{{event.attempts_left}}`), *Aufgabe abgegeben* (`assignment.submitted`), *Aufgabe geprüft* (`assignment.reviewed`, filter for the result), *Zertifikat ausgestellt* (`certificate.issued`, with `{{event.certificate.url}}`, `{{event.certificate.number}}`). **Action:** *Zertifikat ausstellen* (`certificate_issue`; sets `{{var.certificate_url}}`, `{{var.certificate_pdf_url}}`, `{{var.certificate_number}}`).
+**Triggers** (*Courses, community & reviews*): *Quiz passed* (`quiz.passed`), *Quiz failed* (`quiz.failed`, with `{{event.attempts_left}}`), *Assignment submitted* (`assignment.submitted`), *Assignment reviewed* (`assignment.reviewed`, filter for the result), *Certificate issued* (`certificate.issued`, with `{{event.certificate.url}}`, `{{event.certificate.number}}`). **Action:** *Issue certificate* (`certificate_issue`; sets `{{var.certificate_url}}`, `{{var.certificate_pdf_url}}`, `{{var.certificate_number}}`).
 
 **API** (area `courses`):
 

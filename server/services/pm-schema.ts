@@ -4,10 +4,10 @@
  */
 
 /** Statuses every project starts with (kept in step with DEFAULT_STATUSES in pm-core.ts). */
-const DEFAULT_STATUS_ROWS = `SELECT 'Offen' AS name, 'todo' AS category, '#94a3b8' AS color, 0 AS position
-  UNION ALL SELECT 'In Arbeit', 'active', '#3b82f6', 1
-  UNION ALL SELECT 'In Prüfung', 'active', '#f59e0b', 2
-  UNION ALL SELECT 'Erledigt', 'done', '#10b981', 3`;
+const DEFAULT_STATUS_ROWS = `SELECT 'Open' AS name, 'todo' AS category, '#94a3b8' AS color, 0 AS position
+  UNION ALL SELECT 'In progress', 'active', '#3b82f6', 1
+  UNION ALL SELECT 'In review', 'active', '#f59e0b', 2
+  UNION ALL SELECT 'Done', 'done', '#10b981', 3`;
 
 export const PM_INIT = `
 CREATE TABLE pm_projects (
@@ -187,9 +187,9 @@ BEGIN
   INSERT OR IGNORE INTO pm_assignees (task_id, user_id, created_at) SELECT NEW.id, NEW.assigned_to, strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE NEW.assigned_to IS NOT NULL;
 END;
 
--- Existing tasks: one "Allgemein" project per sub-account (with the default statuses) takes them all.
+-- Existing tasks: one "General" project per sub-account (with the default statuses) takes them all.
 INSERT INTO pm_projects (id, location_id, name, description, color, status, is_default, position, created_at, updated_at)
-  SELECT lower(hex(randomblob(8))), l.id, 'Allgemein', 'Aufgaben ohne eigenes Projekt', '#64748b', 'active', 1, -1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now') FROM locations l;
+  SELECT lower(hex(randomblob(8))), l.id, 'General', 'Tasks without a project', '#64748b', 'active', 1, -1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now') FROM locations l;
 INSERT INTO pm_statuses (id, location_id, project_id, name, category, color, position)
   SELECT lower(hex(randomblob(8))), p.location_id, p.id, s.name, s.category, s.color, s.position FROM pm_projects p CROSS JOIN (${DEFAULT_STATUS_ROWS}) s;
 UPDATE tasks SET

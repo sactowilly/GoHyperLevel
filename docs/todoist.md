@@ -1,5 +1,3 @@
-**English** · [Deutsch](todoist.de.md)
-
 # Todoist sync
 
 HyperLevel syncs the tasks of all sub-accounts with **your personal Todoist** – in both directions or only HyperLevel → Todoist. You set it up once for the whole agency under **Agency → Integrations → Setup → Todoist**.

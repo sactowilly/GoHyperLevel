@@ -47,22 +47,22 @@ describe('dependencies', () => {
     expect((await dep(c.id, b.id)).status).toBe(200);
     expect((await dep(d.id, c.id)).status).toBe(200);
 
-    expect((await dep(a.id, a.id)).data.error).toContain('sich selbst');
-    expect((await dep(b.id, a.id)).data.error).toContain('gibt es schon');
+    expect((await dep(a.id, a.id)).data.error).toContain('depend on itself');
+    expect((await dep(b.id, a.id)).data.error).toContain('already exists');
     // cycles of every length
-    expect((await dep(a.id, b.id)).data.error).toContain('Zirkelbezug');
-    expect((await dep(a.id, c.id)).data.error).toContain('Zirkelbezug');
-    expect((await dep(a.id, d.id)).data.error).toContain('Zirkelbezug');
+    expect((await dep(a.id, b.id)).data.error).toContain('Dependency cycle');
+    expect((await dep(a.id, c.id)).data.error).toContain('Dependency cycle');
+    expect((await dep(a.id, d.id)).data.error).toContain('Dependency cycle');
     expect((await dep(b.id, d.id)).status).toBe(400);
     // a diamond is fine
     expect((await dep(d.id, a.id)).status).toBe(200);
     // other project
     const other = await project({ name: 'Anderes' });
     const x = await task({ title: 'X', project_id: other.id });
-    expect((await dep(x.id, a.id)).data.error).toContain('innerhalb eines Projekts');
+    expect((await dep(x.id, a.id)).data.error).toContain('within one project');
     // parent and child may not depend on each other
     const kid = await task({ title: 'Kind', project_id: proj.id, parent_id: a.id });
-    expect((await dep(kid.id, a.id)).data.error).toContain('Unter- oder Oberaufgabe');
+    expect((await dep(kid.id, a.id)).data.error).toContain('parent or child task');
     expect((await dep(a.id, kid.id)).status).toBe(400);
     // type and lag
     expect((await dep(kid.id, d.id, { type: 'XX' })).status).toBe(400);
@@ -246,13 +246,13 @@ describe('recurring tasks', () => {
       subtasks: ['Entwurf'],
       recurrence: { freq: 'weekly', interval: 1 },
     });
-    expect(first.recurrence_text).toBe('Wöchentlich');
+    expect(first.recurrence_text).toBe('Weekly');
     await api().patch(`/api/pm/tasks/${first.id}`, { done: true });
     const series = (await api().get(`/api/pm/tasks?project_id=${proj.id}&parent=none`)).data.tasks.filter((x: any) => x.title === 'Wöchentlicher Bericht');
     expect(series).toHaveLength(2);
     const next = series.find((x: any) => x.id !== first.id);
     expect(next.due_at.slice(0, 10)).toBe(nextOccurrence({ freq: 'weekly', interval: 1, mode: 'due', end: { type: 'never' } }, due));
-    expect(next).toMatchObject({ done: false, status: { name: 'Offen' }, priority: 3, tags: ['Bericht'], series_id: first.id });
+    expect(next).toMatchObject({ done: false, status: { name: 'Open' }, priority: 3, tags: ['Bericht'], series_id: first.id });
     expect(next.assignees.map((a: any) => a.id)).toEqual([p.anna.id]);
     expect(next.checklists[0].items[0]).toMatchObject({ text: 'Zahlen holen', done: false });
     expect(next.recurrence).toMatchObject({ freq: 'weekly', done: 1 });
@@ -312,7 +312,7 @@ describe('my tasks, calendar and workload', () => {
     await task({ title: 'Diese Woche', project_id: one.id, assignees: [anna], due_at: day(3) });
     await task({ title: 'Später', project_id: two.id, assignees: [anna], due_at: day(30) });
     await task({ title: 'Ohne Datum', project_id: one.id, assignees: [anna] });
-    await task({ title: 'Fertig', project_id: one.id, assignees: [anna], status: 'Erledigt' });
+    await task({ title: 'Fertig', project_id: one.id, assignees: [anna], status: 'Done' });
     await task({ title: 'Nicht meine', project_id: one.id, assignees: [p.ben.id], due_at: day(0) });
     const me = await p.login(p.anna.email);
     const r = (await me('GET', '/api/pm/my-tasks')).data;
@@ -353,7 +353,7 @@ describe('my tasks, calendar and workload', () => {
     await task({ title: 'Anna 10h', project_id: proj.id, assignees: [p.anna.id], start_at: mon, due_at: '2030-06-07', estimate_hours: 10 });
     await task({ title: 'Gemeinsam', project_id: proj.id, assignees: [p.anna.id, p.ben.id], start_at: mon, due_at: '2030-06-04', estimate_hours: 8 });
     await task({ title: 'Niemand', project_id: proj.id, due_at: '2030-06-05', estimate_hours: 2 });
-    await task({ title: 'Erledigt', project_id: proj.id, assignees: [p.anna.id], due_at: mon, estimate_hours: 50, status: 'Erledigt' });
+    await task({ title: 'Erledigt', project_id: proj.id, assignees: [p.anna.id], due_at: mon, estimate_hours: 50, status: 'Done' });
     const w = (await api().get(`/api/pm/workload?project_id=${proj.id}&from=${mon}&to=2030-06-09`)).data;
     expect(w.days).toHaveLength(7);
     expect(w.weekend_days).toEqual(['2030-06-08', '2030-06-09']);
@@ -407,25 +407,25 @@ describe('project templates', () => {
     expect(proj).toMatchObject({ skip_weekends: true, template_key: 'website-projekt' });
     expect(proj.start_at).toBe(iso('2026-10-05'));
     const full = (await api().get(`/api/pm/projects/${proj.id}`)).data;
-    expect(full.statuses.map((s: any) => s.name)).toEqual(['Backlog', 'In Arbeit', 'Review', 'Freigabe Kunde', 'Fertig']);
-    expect(full.sections.map((s: any) => s.name)).toEqual(['Konzept', 'Design', 'Entwicklung', 'Inhalte', 'Launch']);
+    expect(full.statuses.map((s: any) => s.name)).toEqual(['Backlog', 'In progress', 'Review', 'Customer approval', 'Done']);
+    expect(full.sections.map((s: any) => s.name)).toEqual(['Planning', 'Design', 'Development', 'Content', 'Launch']);
     expect(full.fields.map((f: any) => f.key)).toEqual(['seiten']);
     const g = await gantt(proj.id);
     expect(g.tasks).toHaveLength(18);
     const by = (title: string) => g.tasks.find((x: any) => x.title === title);
-    expect(by('Anforderungen und Ziele klären')).toMatchObject({ start: '2026-10-05', end: '2026-10-07' });
-    expect(by('Konzept-Freigabe durch den Kunden')).toMatchObject({ milestone: true, start: '2026-10-14', end: '2026-10-14' });
-    expect(by('Konzept-Freigabe durch den Kunden').status.name).toBe('Freigabe Kunde');
+    expect(by('Clarify requirements and goals')).toMatchObject({ start: '2026-10-05', end: '2026-10-07' });
+    expect(by('Get customer approval for the plan')).toMatchObject({ milestone: true, start: '2026-10-14', end: '2026-10-14' });
+    expect(by('Get customer approval for the plan').status.name).toBe('Customer approval');
     expect(g.deps).toHaveLength(12);
     // the recipe is consistent: no link is broken and the whole chain is critical
     expect(g.deps.filter((d: any) => d.violated)).toEqual([]);
-    expect(by('Go-live').critical).toBe(true);
+    expect(by('Launch').critical).toBe(true);
     expect(g.critical_end).toBe('2026-11-27');
     // subtasks and checklists came along
     expect(g.tasks.filter((x: any) => x.depth === 1)).toHaveLength(6);
     // a subtask without dates of its own takes its parent's
-    expect(g.tasks.find((x: any) => x.title === 'Zielgruppe und Wettbewerber')).toMatchObject({ start: '2026-10-05', end: '2026-10-07' });
-    const test = (await api().get(`/api/pm/tasks?project_id=${proj.id}&q=Test und Fehler`)).data.tasks[0];
+    expect(g.tasks.find((x: any) => x.title === 'Target audience and competitors')).toMatchObject({ start: '2026-10-05', end: '2026-10-07' });
+    const test = (await api().get(`/api/pm/tasks?project_id=${proj.id}&q=Test and fix issues`)).data.tasks[0];
     expect(test.checklists[0].items).toHaveLength(5);
   });
 
@@ -436,10 +436,10 @@ describe('project templates', () => {
     const gb = await gantt(b.id);
     expect(ga.tasks).toHaveLength(17);
     expect(ga.deps.filter((d: any) => d.violated)).toEqual([]);
-    const kickoff = (g: any) => g.tasks.find((x: any) => x.title === 'Kick-off durchführen');
+    const kickoff = (g: any) => g.tasks.find((x: any) => x.title === 'Hold the kickoff meeting');
     expect(kickoff(ga)).toMatchObject({ milestone: true, start: '2026-10-12' });
     expect(kickoff(gb).start).toBe('2026-11-09');
-    expect((await api().get(`/api/pm/automations?project_id=${a.id}`)).data.map((r: any) => r.name)).toEqual(['Nach dem Kick-off: Protokoll-Aufgabe anlegen']);
+    expect((await api().get(`/api/pm/automations?project_id=${a.id}`)).data.map((r: any) => r.name)).toEqual(['After kickoff: create a notes task']);
     expect((await api().post('/api/pm/projects', { name: 'X', template: 'gibt-es-nicht' })).status).toBe(404);
   });
 
@@ -480,7 +480,7 @@ describe('automations', () => {
     const proj = await project({ name: 'Regeln' });
     const tpl = (await api().post('/api/pm/templates', { name: 'Nachfassen', data: { title: 'Nachfassen: {{title}}', priority: 'high', due_in_days: 2, subtasks: ['Anrufen'] } })).data;
     const r1 = await rule({ name: 'Nach Angebot nachfassen', project_id: proj.id, trigger: 'task.completed', conditions: { title_contains: 'Angebot' }, actions: [{ type: 'create_task', template_id: tpl.id, assignee: 'same' }] });
-    const review = (await api().get(`/api/pm/projects/${proj.id}/statuses`)).data.find((s: any) => s.name === 'In Prüfung');
+    const review = (await api().get(`/api/pm/projects/${proj.id}/statuses`)).data.find((s: any) => s.name === 'In review');
     const r2 = await rule({ name: 'Prüfung an Ben', project_id: proj.id, trigger: 'task.status_changed', conditions: { status_id: review.id }, actions: [{ type: 'assign', mode: 'add', user_id: p.ben.id }, { type: 'set_priority', priority: 4 }, { type: 'add_tag', tag: 'prüfen' }] });
 
     const offer = await task({ title: 'Angebot erstellen', project_id: proj.id, assignees: [p.anna.id] });
@@ -519,8 +519,8 @@ describe('automations', () => {
   it('cannot loop: a rule never runs twice in one chain and chains stop after three levels', async () => {
     const proj = await project({ name: 'Schleife' });
     const st = (await api().get(`/api/pm/projects/${proj.id}/statuses`)).data;
-    const working = st.find((s: any) => s.name === 'In Arbeit');
-    const review = st.find((s: any) => s.name === 'In Prüfung');
+    const working = st.find((s: any) => s.name === 'In progress');
+    const review = st.find((s: any) => s.name === 'In review');
     const a = await rule({ name: 'Arbeit → Prüfung', project_id: proj.id, trigger: 'task.status_changed', conditions: { status_id: working.id }, actions: [{ type: 'move_status', status_id: review.id }] });
     const b = await rule({ name: 'Prüfung → Arbeit', project_id: proj.id, trigger: 'task.status_changed', conditions: { status_id: review.id }, actions: [{ type: 'move_status', status_id: working.id }] });
     const x = await task({ title: 'Pingpong', project_id: proj.id });
@@ -529,7 +529,7 @@ describe('automations', () => {
     const rules = (await api().get(`/api/pm/automations?project_id=${proj.id}`)).data;
     expect(rules.find((r: any) => r.id === a.id).runs).toBe(1);
     expect(rules.find((r: any) => r.id === b.id).runs).toBe(1);
-    expect((await get(x.id)).task.status.name).toBe('In Arbeit');
+    expect((await get(x.id)).task.status.name).toBe('In progress');
   });
 
   it('announces overdue tasks once, fires the overdue rule and notifies the people involved', async () => {
@@ -537,7 +537,7 @@ describe('automations', () => {
     await rule({ name: 'Überfällig markieren', project_id: proj.id, trigger: 'task.overdue', actions: [{ type: 'add_tag', tag: 'überfällig' }] });
     const x = await task({ title: 'Zu spät', project_id: proj.id, assignees: [p.anna.id], due_at: day(-3) });
     await task({ title: 'Noch Zeit', project_id: proj.id, assignees: [p.anna.id], due_at: day(3) });
-    const done = await task({ title: 'Schon erledigt', project_id: proj.id, due_at: day(-3), status: 'Erledigt' });
+    const done = await task({ title: 'Schon erledigt', project_id: proj.id, due_at: day(-3), status: 'Done' });
     expect(t.app.services.pmScan.overdue()).toBeGreaterThanOrEqual(1);
     await settle(t);
     expect((await get(x.id)).task.tags).toEqual(['überfällig']);
@@ -545,7 +545,7 @@ describe('automations', () => {
     const anna = await p.login(p.anna.email);
     const items = (await anna('GET', '/api/pm/notifications')).data.items.filter((n: any) => n.kind === 'overdue' && n.task_id === x.id);
     expect(items).toHaveLength(1);
-    expect(items[0].title).toBe('Überfällig: Zu spät');
+    expect(items[0].title).toBe('Overdue: Zu spät');
     // the same due date is announced only once
     t.app.services.pmScan.overdue();
     await settle(t);
@@ -568,7 +568,7 @@ describe('automations', () => {
     // Anna and Ben are assigned, Chef watches (he created the task)
     expect(t.app.services.pmScan.dueToday(new Date('2030-06-15T09:00:00Z'))).toBe(3);
     const anna = await p.login(p.anna.email);
-    expect((await anna('GET', '/api/pm/notifications')).data.items.find((n: any) => n.kind === 'due' && n.task_id === x.id)).toMatchObject({ title: 'Heute fällig: Heute dran' });
+    expect((await anna('GET', '/api/pm/notifications')).data.items.find((n: any) => n.kind === 'due' && n.task_id === x.id)).toMatchObject({ title: 'Due today: Heute dran' });
     // the first assignee's push comes from the push module; everyone else is pushed here
     expect(pushes.map((n) => n.userIds[0])).toEqual([p.ben.id, p.chef]);
     expect(t.app.services.pmScan.dueToday(new Date('2030-06-15T10:00:00Z'))).toBe(0);

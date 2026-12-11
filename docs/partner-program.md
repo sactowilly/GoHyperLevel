@@ -1,5 +1,3 @@
-**English** · [Deutsch](partner-program.de.md)
-
 # Partner program
 
 > **Terms are preliminary.** Percentages, durations and requirements may still change before the official launch.
@@ -20,7 +18,7 @@ HyperLevel, runs it for clients or helps with a switch. There are three ways to 
 
 ## Agency partners
 
-- For agencies that offer HyperLevel to their clients – on the **Cloud Agentur** plan ([docs/cloud.md](cloud.md))
+- For agencies that offer HyperLevel to their clients – on the **Cloud Agency** plan ([docs/cloud.md](cloud.md))
   with white-label (your own name, logo, color, login domain) and client sub-accounts, or self-hosted.
 - The agency bills its clients itself and sets its own prices and packages.
 
@@ -32,6 +30,6 @@ HyperLevel, runs it for clients or helps with a switch. There are three ways to 
 
 ## Get involved
 
-Send requests through [GitHub Discussions](https://github.com/BAISESYSTEMS/GoHyperLevel/discussions) (category
+Send requests through [GitHub Discussions](https://github.com/sactowilly/GoHyperLevel/discussions) (category
 “Partner”) or by e-mail to the address shown in the partner area. Code contributions go through
 [CONTRIBUTING.md](../CONTRIBUTING.md), independently of this.

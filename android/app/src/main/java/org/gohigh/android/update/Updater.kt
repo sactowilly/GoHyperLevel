@@ -30,7 +30,7 @@ object VersionCheck {
     /** The server says this build is too old to keep working. */
     fun isForced(remote: AppRelease, localCode: Int): Boolean = (remote.minSupportedCode ?: 0) > localCode
 
-    fun sizeLabel(bytes: Long?): String? = bytes?.takeIf { it > 0 }?.let { "%.1f MB".format(java.util.Locale.GERMANY, it / 1_048_576.0) }
+    fun sizeLabel(bytes: Long?): String? = bytes?.takeIf { it > 0 }?.let { "%.1f MB".format(java.util.Locale.UK, it / 1_048_576.0) }
 }
 
 object Sha256 {
@@ -58,7 +58,7 @@ object Sha256 {
 
 /**
  * In-app updater: `GET /api/mobile/app` → download the APK → verify sha256 → hand it to the system installer
- * through a FileProvider URI (needs "Unbekannte Apps installieren" for HyperLevel once).
+ * through a FileProvider URI (Android may ask the user to allow HyperLevel to install unknown apps once).
  */
 class Updater(
     private val context: Context,
@@ -82,16 +82,16 @@ class Updater(
 
     /** Downloads into the cache dir, verifying the checksum while streaming. */
     suspend fun download(release: AppRelease, onProgress: (Float) -> Unit = {}): File = withContext(Dispatchers.IO) {
-        val url = api.url(release.apkUrl.ifBlank { "/downloads/gohigh.apk" }) ?: throw UpdateException("Download-Adresse ungültig")
-        if (!url.isHttps && !allowHttp) throw UpdateException("Update nur über HTTPS erlaubt")
-        if (release.sha256.isBlank()) throw UpdateException("Keine Prüfsumme vom Server")
+        val url = api.url(release.apkUrl.ifBlank { "/downloads/gohigh.apk" }) ?: throw UpdateException("Invalid download address")
+        if (!url.isHttps && !allowHttp) throw UpdateException("Updates require HTTPS")
+        if (release.sha256.isBlank()) throw UpdateException("The server did not supply a checksum")
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val target = File(dir, "gohigh-${release.versionCode}.apk")
         val req = Request.Builder().url(url).header("User-Agent", "HyperLevel-Android/${BuildConfig.VERSION_NAME}").build()
         downloadClient.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw UpdateException("Download fehlgeschlagen (${resp.code})")
-            val body = resp.body ?: throw UpdateException("Leere Antwort")
+            if (!resp.isSuccessful) throw UpdateException("Download failed (${resp.code})")
+            val body = resp.body ?: throw UpdateException("Empty response")
             val total = body.contentLength().takeIf { it > 0 } ?: release.size ?: -1L
             val md = MessageDigest.getInstance("SHA-256")
             var read = 0L
@@ -111,7 +111,7 @@ class Updater(
             }
             if (!Sha256.matches(Sha256.hex(md.digest()), release.sha256)) {
                 target.delete()
-                throw UpdateException("Prüfsumme stimmt nicht – Update verworfen")
+                throw UpdateException("Checksum did not match. Update discarded.")
             }
         }
         target

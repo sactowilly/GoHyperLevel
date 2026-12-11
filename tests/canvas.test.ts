@@ -9,6 +9,8 @@ import { layoutGraph } from '../server/services/canvas-layout.js';
 import { MermaidError, mermaidToElements, parseMermaid } from '../server/services/canvas-mermaid.js';
 import { buildTemplate, TEMPLATES } from '../server/services/canvas-templates.js';
 import { buildPdf } from '../server/services/canvas-pdf.js';
+import { DRAW_SCHEMA, SYSTEM, wireframeElements } from '../server/services/canvas-ai.js';
+import { CANVAS_ICONS } from '../server/services/canvas-icons.js';
 import { decodePng, encodePng, rasterize } from '../server/services/canvas-png.js';
 import { layoutText } from '../server/services/canvas-text.js';
 import { glyph } from '../server/services/canvas-font.js';
@@ -24,7 +26,7 @@ const mk = (o: Record<string, any>) => createElement(o, nid, { seed: () => 42 })
 
 describe('canvas scene model', () => {
   it('cleans untrusted elements: types, colours, numbers, text, links, images', () => {
-    expect(() => mk({ type: 'script' })).toThrow(/Unbekannter Elementtyp/);
+    expect(() => mk({ type: 'script' })).toThrow(/Unknown element type/);
     const el = mk({ type: 'rect', x: '12.345', y: 1e12, w: -5, h: 50, fill: 'red" onload="x', stroke: '#ABC', text: 'a\u0000b c', link: 'javascript:alert(1)', angle: 450, extra: 'drop me' });
     expect(el.x).toBe(12.35);
     expect(el.y).toBe(1_000_000);
@@ -35,7 +37,7 @@ describe('canvas scene model', () => {
     expect(el.link).toBeUndefined();
     expect(el.angle).toBe(90);
     expect((el as any).extra).toBeUndefined();
-    expect(() => mk({ type: 'image', src: 'https://evil.example/x.png' })).toThrow(/Mediathek/);
+    expect(() => mk({ type: 'image', src: 'https://evil.example/x.png' })).toThrow(/media library/);
     expect(mk({ type: 'image', src: '/uploads/abcdefgh1234.png' }).src).toBe('/uploads/abcdefgh1234.png');
     expect(createElement({ type: 'image', src: 'http://localhost/uploads/abcdefgh1234.jpg' }, nid, { base: 'http://localhost' }).src).toBe('/uploads/abcdefgh1234.jpg');
     expect(mk({ type: 'sticky', fill: 'rosa' }).fill).toBe('#ffc9de');
@@ -77,9 +79,9 @@ describe('canvas scene model', () => {
     const s = mk({ id: 's1', type: 'sticky', text: 'Idee', frameId: 'f1' });
     const c = mk({ id: 'c1', type: 'ellipse', text: 'Kunde' });
     const out = sceneOutline([f, s, c, mk({ type: 'arrow', start: { id: 's1' }, end: { id: 'c1' }, points: [[0, 0], [1, 1]] })], 'Plan');
-    expect(out).toContain('## Rahmen "Startseite" [f1]');
-    expect(out).toContain('Notiz "Idee" [s1]');
-    expect(out).toMatch(/Pfeil .*Notiz "Idee" \[s1\] → Ellipse "Kunde" \[c1\]/);
+    expect(out).toContain('## Frame "Startseite" [f1]');
+    expect(out).toContain('Note "Idee" [s1]');
+    expect(out).toMatch(/Arrow .*Note "Idee" \[s1\] → Ellipse "Kunde" \[c1\]/);
   });
 });
 
@@ -122,7 +124,7 @@ describe('canvas SVG export escaping', () => {
     const pub = renderSvg(els, { cards, publicView: true }).svg;
     expect(pub).not.toContain('Geheime Person');
     expect(pub).not.toContain('secret@example.com');
-    expect(pub).toContain('nur im CRM');
+    expect(pub).toContain('Live data is only visible in the CRM');
     expect(renderSvg(els, { cards }).svg).toContain('Geheime Person');
   });
 
@@ -282,12 +284,36 @@ flowchart LR
     }
   });
 
+  it('ships English template labels, descriptions, and sample content', () => {
+    expect(TEMPLATES.map(({ name, description, category }) => [name, description, category])).toEqual([
+      ['Mind map', 'Central topic with branches for collecting ideas.', 'Brainstorming'],
+      ['Flowchart', 'A process with decisions: start, steps, yes/no.', 'Processes'],
+      ['Customer Journey', 'Phases, touchpoints, emotions, and opportunities.', 'Strategy'],
+      ['Funnel plan', 'Plan funnel pages as frames and convert them into funnel pages.', 'Strategy'],
+      ['Sales process', 'From lead to close, with owners.', 'Processes'],
+      ['Organization chart', 'Team structure from top to bottom.', 'Strategy'],
+      ['SWOT analysis', 'Strengths, weaknesses, opportunities, and threats.', 'Strategy'],
+      ['Kanban board', 'Open, in progress, done, with notes that can become tasks.', 'Processes'],
+      ['Wireframe kit', 'Desktop and mobile frames with navigation, hero, cards, and a form.', 'Design'],
+      ['Social post layouts', 'Square, portrait, and landscape layouts, ready for Social Planner.', 'Design'],
+    ]);
+    const flow = buildTemplate('flowchart', nid)!;
+    expect(flow.map((e) => e.text).filter(Boolean)).toEqual(expect.arrayContaining(['New request', 'Check the details', 'Is the budget a fit?', 'Send a proposal', 'Meeting scheduled']));
+  });
+
+  it('uses English defaults in generated wireframes and the icon picker', () => {
+    const els = wireframeElements([{ preset: 'desktop', blocks: [{ type: 'hero' }, { type: 'cards' }, { type: 'form' }, { type: 'footer' }] }], nid, { x: 0, y: 0 });
+    const copy = els.map((e) => e.text).filter(Boolean);
+    expect(copy).toEqual(expect.arrayContaining(['Get started', 'A brief benefit in one sentence.', 'Submit', '© Company · Legal notice · Privacy']));
+    expect(CANVAS_ICONS['building-2']?.slice(0, 2)).toEqual(['Company', 'business office']);
+  });
+
   it('turns workflows into diagrams and flowcharts into draft steps', () => {
     const g = workflowGraph({ trigger: { type: 'form.submitted' }, steps: [{ type: 'send_email', subject: 'Willkommen' }, { type: 'if', then: [{ type: 'add_tag', tags: ['heiß'] }], else: [] }, { type: 'wait', amount: 2, unit: 'days' }] });
-    expect(g.nodes[0].label).toBe('Auslöser: Formular ausgefüllt');
-    expect(g.nodes.map((x) => x.label)).toEqual(expect.arrayContaining(['E-Mail senden: Willkommen', 'Wenn / Sonst', 'Tag hinzufügen: heiß', 'Warten: 2 Tage']));
-    expect(g.edges.filter((e) => e.label === 'Nein')).toHaveLength(1);
-    const els = mermaidToElements('flowchart LR\n A([Formular ausgefüllt]) --> B[Willkommens-E-Mail senden] --> C[Warte 2 Tage] --> D{Antwort?}\n D -->|Ja| E[Anrufen]\n D -->|Nein| F[SMS senden]', nid).elements;
+    expect(g.nodes[0].label).toBe('Trigger: Form submitted');
+    expect(g.nodes.map((x) => x.label)).toEqual(expect.arrayContaining(['Send email: Willkommen', 'If / else', 'Add tag: heiß', 'Wait: 2 days']));
+    expect(g.edges.filter((e) => e.label === 'No')).toHaveLength(1);
+    const els = mermaidToElements('flowchart LR\n A([Form submitted]) --> B[Send welcome email] --> C[Wait 2 days] --> D{Response?}\n D -->|Yes| E[Call]\n D -->|No| F[Send SMS]', nid).elements;
     const wf = flowchartToWorkflow(els);
     expect(wf.trigger.type).toBe('form.submitted');
     expect(wf.steps.map((s) => s.type)).toEqual(['send_email', 'wait', 'if']);
@@ -383,7 +409,7 @@ describe('canvas API', () => {
     expect(ch.data.seq).toBeGreaterThan(seq1);
     expect(ch.data.elements.find((e: any) => e.id === 'n1')).toMatchObject({ text: 'zurück', locked: true });
     const full = await admin('GET', `/api/canvas/${id}?outline=1&svg=1`);
-    expect(full.data.outline).toContain('Notiz "zurück" [n1]');
+    expect(full.data.outline).toContain('Note "zurück" [n1]');
     expect(full.data.svg).toMatch(/^<svg /);
     expect(full.data.access).toBe('owner');
   });
@@ -531,7 +557,7 @@ describe('canvas API', () => {
     // the member may see contacts but not opportunities
     const m = await member('POST', `/api/canvas/${b.id}/cards`, { refs });
     expect(m.data.cards[`contact:${contactId}`].ok).toBe(true);
-    expect(m.data.cards[`deal:${deal.data.id}`]).toEqual({ ok: false, error: 'Kein Zugriff auf diesen Bereich' });
+    expect(m.data.cards[`deal:${deal.data.id}`]).toEqual({ ok: false, error: 'No access to this area' });
     expect(JSON.stringify(m.data.cards[`pipeline:${pipe.id}`])).not.toContain('Großauftrag');
     // a contacts-less login on the same board gets no contact data either
     const v = await viewerMember('POST', `/api/canvas/${b.id}/cards`, { refs });
@@ -565,7 +591,7 @@ describe('canvas API', () => {
     els = (await admin('GET', `/api/canvas/${b.id}`)).data.elements;
     const frame = els.find((e) => e.id === dia.data.frame_id)!;
     expect(frame).toMatchObject({ type: 'frame', name: 'Workflow: Lead-Pflege', link: `/app/workflows/${wf.data.id}` });
-    expect(els.some((e) => e.text === 'E-Mail senden: Hallo' && e.frameId === frame.id)).toBe(true);
+    expect(els.some((e) => e.text === 'Send email: Hallo' && e.frameId === frame.id)).toBe(true);
     // flowchart → draft workflow
     const fc = (await admin('POST', '/api/canvas', { name: 'Ablauf', mermaid: 'flowchart LR\n A([Termin gebucht]) --> B[Bestätigungs-E-Mail] --> C[Warte 1 Tag] --> D[Anrufen]' })).data;
     const draft = await admin('POST', `/api/canvas/${fc.id}/workflow-draft`, {});
@@ -577,42 +603,49 @@ describe('canvas API', () => {
     const fb = (await admin('POST', '/api/canvas', { name: 'Funnel', template: 'funnel' })).data;
     const pages = await admin('POST', `/api/canvas/${fb.id}/funnel-pages`, { funnel_name: 'Leadmagnet' });
     expect(pages.status).toBe(200);
-    expect(pages.data.pages.map((p: any) => p.name)).toEqual(['Opt-in', 'Danke', 'Angebot', 'Bestätigung']);
+    expect(pages.data.pages.map((p: any) => p.name)).toEqual(['Opt-in', 'Thank you', 'Offer', 'Confirmation']);
     const funnel = (await admin('GET', `/api/funnels/${pages.data.funnel_id}`)).data;
-    expect(funnel.pages.map((p: any) => p.name)).toEqual(['Opt-in', 'Danke', 'Angebot', 'Bestätigung']);
-    expect(funnel.pages[0].blocks.some((x: any) => x.type === 'button' && x.text === 'Jetzt kostenlos sichern')).toBe(true);
+    expect(funnel.pages.map((p: any) => p.name)).toEqual(['Opt-in', 'Thank you', 'Offer', 'Confirmation']);
+    expect(funnel.pages[0].blocks.some((x: any) => x.type === 'button' && x.text === 'Get your free guide')).toBe(true);
   });
 
   it('draws with the AI assistant (structured output, mocked)', async () => {
+    expect(SYSTEM).toContain('concise, specific English text');
+    expect(DRAW_SCHEMA.properties.title.description).toBe('Short diagram title');
+    expect(DRAW_SCHEMA.properties.nodes.items.properties.label.description).toBe('Short, at most ~8 words');
+    expect(DRAW_SCHEMA.properties.edges.items.properties.label.description).toBe('Empty or very short, such as Yes/No');
     const b = (await admin('POST', '/api/canvas', { name: 'KI' })).data;
     const calls: any[] = [];
     const prev = t.app.services.aiRun;
     t.app.services.aiRun = async (input: any) => {
       calls.push(input);
       if (input.schema?.properties?.nodes)
-        return { text: JSON.stringify({ title: 'Onboarding', kind: 'flowchart', direction: 'right', nodes: [{ id: 'a', label: 'Vertrag', shape: 'ellipse', color: 'green', group: '' }, { id: 'b', label: 'Kick-off', shape: 'rect', color: 'blue', group: '' }, { id: 'c', label: 'Zufrieden?', shape: 'diamond', color: 'yellow', group: '' }], edges: [{ from: 'a', to: 'b', label: '' }, { from: 'b', to: 'c', label: '' }, { from: 'c', to: 'a', label: 'Nein' }], groups: [], screens: [], summary: 'Onboarding-Ablauf' }) };
-      if (input.schema?.properties?.bullets) return { text: JSON.stringify({ summary: 'Ein Ablauf in drei Schritten.', bullets: ['Vertrag', 'Kick-off'] }) };
-      return { text: JSON.stringify({ tasks: [{ title: 'Kick-off planen', description: 'Termin finden', due_in_days: 2 }, { title: 'Vertrag prüfen', description: '', due_in_days: -1 }] }) };
+        return { text: JSON.stringify({ title: 'Onboarding', kind: 'flowchart', direction: 'right', nodes: [{ id: 'a', label: 'Agreement', shape: 'ellipse', color: 'green', group: '' }, { id: 'b', label: 'Kick-off', shape: 'rect', color: 'blue', group: '' }, { id: 'c', label: 'Satisfied?', shape: 'diamond', color: 'yellow', group: '' }], edges: [{ from: 'a', to: 'b', label: '' }, { from: 'b', to: 'c', label: '' }, { from: 'c', to: 'a', label: 'No' }], groups: [], screens: [], summary: 'Onboarding flow' }) };
+      if (input.schema?.properties?.bullets) return { text: JSON.stringify({ summary: 'A three-step process.', bullets: ['Agreement', 'Kick-off'] }) };
+      return { text: JSON.stringify({ tasks: [{ title: 'Plan the kick-off', description: 'Find a time', due_in_days: 2 }, { title: 'Review the agreement', description: '', due_in_days: -1 }] }) };
     };
     try {
-      const d = await admin('POST', `/api/canvas/${b.id}/ai`, { mode: 'draw', prompt: 'Onboarding für Neukunden', kind: 'flowchart' });
+      const d = await admin('POST', `/api/canvas/${b.id}/ai`, { mode: 'draw', prompt: 'New customer onboarding', kind: 'flowchart' });
       expect(d.status).toBe(200);
       expect(calls[0]).toMatchObject({ purpose: 'canvas', locationId: loc });
-      expect(calls[0].user).toContain('Onboarding für Neukunden');
+      expect(calls[0].user).toContain('Draw: New customer onboarding');
       let els: CanvasElement[] = (await admin('GET', `/api/canvas/${b.id}`)).data.elements;
-      expect(els.some((e) => e.type === 'diamond' && e.text === 'Zufrieden?')).toBe(true);
+      expect(els.some((e) => e.type === 'diamond' && e.text === 'Satisfied?')).toBe(true);
       expect(els.filter((e) => e.type === 'arrow')).toHaveLength(3);
       expect(els.some((e) => e.type === 'text' && e.text === 'Onboarding')).toBe(true);
       const ids = els.filter((e) => e.type !== 'arrow').map((e) => e.id);
       const ex = await admin('POST', `/api/canvas/${b.id}/ai`, { mode: 'explain', ids });
       expect(ex.data.text).toContain('• Kick-off');
-      expect(calls[1].user).toContain('Zufrieden?');
+      expect(calls[1].user).toContain('Satisfied?');
       const tk = await admin('POST', `/api/canvas/${b.id}/ai`, { mode: 'tasks', ids });
-      expect(tk.data.tasks.map((x: any) => x.title)).toEqual(['Kick-off planen', 'Vertrag prüfen']);
+      expect(calls[2].user).toContain('Derive concrete tasks');
+      expect(tk.data.tasks.map((x: any) => x.title)).toEqual(['Plan the kick-off', 'Review the agreement']);
+      expect(tk.data.summary).toBe('2 tasks created');
       els = (await admin('GET', `/api/canvas/${b.id}`)).data.elements;
       expect(els.filter((e) => e.type === 'card' && e.card?.kind === 'task')).toHaveLength(2);
       const tidy = await admin('POST', `/api/canvas/${b.id}/ai`, { mode: 'tidy' });
       expect(tidy.status).toBe(200);
+      expect(tidy.data.summary).toBe('Layout tidied (tree)');
       expect(calls).toHaveLength(3); // tidy needs no AI call
       // read-only boards can't be drawn on
       const ro = (await admin('POST', '/api/canvas', { name: 'RO', team_access: 'view' })).data;
@@ -727,7 +760,7 @@ describe('canvas API', () => {
     const got = await call('ghl_canvas_get', { board_id: board, include: ['json', 'outline', 'svg'] });
     const a = got.elements.find((e: any) => e.id === add.refs.a);
     expect(a.version).toBe(1);
-    expect(got.outline).toContain('Stärken');
+    expect(got.outline).toContain('Strengths');
     expect(got.svg).toMatch(/^<svg/);
     const upd = await call('ghl_canvas_update_elements', { board_id: board, updates: [{ id: add.refs.a, text: 'A2', fill: '#a5d8ff', base_version: 1 }] });
     expect(upd.results[0]).toMatchObject({ status: 'ok', version: 2 });
@@ -755,7 +788,7 @@ describe('canvas API', () => {
     expect(com.mentions).toEqual([memberId]);
     expect(com.notified).toBe(1);
     // the member got a notification (push log) and sees the mention
-    expect(t.app.db.get(`SELECT kind, title FROM push_log WHERE user_id = ? AND kind = 'canvas'`, memberId)).toMatchObject({ title: expect.stringContaining('erwähnt') });
+    expect(t.app.db.get(`SELECT kind, title FROM push_log WHERE user_id = ? AND kind = 'canvas'`, memberId)).toMatchObject({ title: expect.stringContaining('mentioned you') });
     expect((await member('GET', '/api/canvas/mentions')).data[0]).toMatchObject({ board_id: board, body: 'Bitte prüfen @maria' });
     const list = await call('ghl_canvas_list', {});
     expect(list.boards.some((x: any) => x.id === board)).toBe(true);
@@ -773,7 +806,7 @@ describe('canvas API', () => {
     const els: CanvasElement[] = (await admin('GET', `/api/canvas/${b.id}`)).data.elements;
     expect(els.map((e) => [e.id, e.text])).toEqual([['v1', 'Original']]);
     const list = (await admin('GET', `/api/canvas/${b.id}/snapshots`)).data;
-    expect(list.map((s: any) => s.name)).toEqual(expect.arrayContaining(['Vorher', 'Vor Wiederherstellung von „Vorher“']));
+    expect(list.map((s: any) => s.name)).toEqual(expect.arrayContaining(['Vorher', 'Before restoring “Vorher”']));
     const svg = await admin('GET', `/api/canvas/${b.id}/snapshots/${snap.data.id}/svg`);
     expect(svg.text).toContain('Original');
   });

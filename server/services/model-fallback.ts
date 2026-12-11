@@ -45,8 +45,8 @@ const skippable = (e: unknown) => isRetryable(e) || ['not_found', 'permission', 
 /** Clean model ids for a routing's `fallbacks` (array or comma separated), at most MAX_ROUTING_FALLBACKS, unique. Pure. */
 export function cleanFallbacks(v: unknown, modelRe: RegExp): string[] {
   const list = (Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[,\n]/) : []).map((x) => String(x ?? '').trim()).filter(Boolean);
-  for (const m of list) if (!modelRe.test(m)) throw new Error(`Ersatzmodell „${m.slice(0, 60)}“: bitte die Modell-ID des Anbieters.`);
-  if (list.length > MAX_ROUTING_FALLBACKS) throw new Error(`Höchstens ${MAX_ROUTING_FALLBACKS} Ersatzmodelle`);
+  for (const m of list) if (!modelRe.test(m)) throw new Error(`Fallback model “${m.slice(0, 60)}”: please use the provider's model ID.`);
+  if (list.length > MAX_ROUTING_FALLBACKS) throw new Error(`At most ${MAX_ROUTING_FALLBACKS} fallback models`);
   return [...new Set(list)];
 }
 
@@ -96,7 +96,7 @@ export async function chatWithFallback(
   fetchFor: (t: Resolved) => FetchLike,
   o: { onAttempt?: (a: Attempt) => void } = {},
 ): Promise<{ result: ChatResult; target: Resolved; attempts: Attempt[] }> {
-  if (!targets.length) throw new AgentError('Kein Text-Modell verbunden.', 409, 'no_model');
+  if (!targets.length) throw new AgentError('No text model is connected.', 409, 'no_model');
   const attempts: Attempt[] = [];
   let streamed = false;
   const onText = req.onText
@@ -117,7 +117,7 @@ export async function chatWithFallback(
         o.onAttempt?.(a);
         return { result, target, attempts };
       } catch (e) {
-        const err = e instanceof AgentError ? e : new AgentError((e as Error).message || 'Fehler', 502, (e as { code?: string }).code ?? 'api_error');
+        const err = e instanceof AgentError ? e : new AgentError((e as Error).message || "Error", 502, (e as { code?: string }).code ?? 'api_error');
         const a: Attempt = { target, provider: target.provider, model: target.model, ok: false, error: err.message, code: err.code, usage: err.usage ?? ZERO_USAGE, ms: Date.now() - started };
         attempts.push(a);
         o.onAttempt?.(a);
@@ -136,5 +136,5 @@ export async function chatWithFallback(
   }
   const tried = [...new Set(attempts.map((a) => a.model))].join(', ');
   const f = first!;
-  throw new AgentError(targets.length > 1 ? `${f.message} Auch die Ersatzmodelle haben nicht geantwortet (versucht: ${tried}).` : f.message, f.status, 'all_failed', f.usage);
+  throw new AgentError(targets.length > 1 ? `${f.message} The fallback models did not respond either (tried: ${tried}).` : f.message, f.status, 'all_failed', f.usage);
 }

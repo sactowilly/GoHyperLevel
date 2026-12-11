@@ -7,8 +7,7 @@ import { fmtSession } from './WebinarKit';
 import './webinar.css';
 
 /**
- * Webinare: automated webinars – the video plays at the appointment, for everybody who registered. List here, the editor in
- * WebinarEditor.tsx (tabs Grunddaten, Termine, Anmeldung, Raum & Angebot, Erinnerungen, Auswertung). Docs: docs/webinars.md.
+ * Automated webinars: the video plays at the scheduled time for everyone who registered. Configure each webinar in WebinarEditor.tsx. Docs: docs/webinars.md.
  */
 
 function NewWebinar({ onClose }: { onClose: () => void }) {
@@ -17,7 +16,7 @@ function NewWebinar({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const create = async () => {
     setBusy(true);
-    const w = await act(() => api.post('/api/webinars', { title, presenter_name: presenter }), 'Webinar angelegt');
+    const w = await act(() => api.post('/api/webinars', { title, presenter_name: presenter }), 'Webinar created');
     setBusy(false);
     if (w) {
       onClose();
@@ -26,15 +25,15 @@ function NewWebinar({ onClose }: { onClose: () => void }) {
   };
   return (
     <Modal
-      title="Neues Webinar"
+      title="New webinar"
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" disabled={!title.trim() || busy} onClick={create}>
-            Anlegen
+            Create
           </button>
         </>
       }
@@ -45,10 +44,10 @@ function NewWebinar({ onClose }: { onClose: () => void }) {
           if (title.trim() && !busy) void create();
         }}
       >
-        <Field label="Titel *" hint="Video, Termine und Texte richtest du danach im Editor ein. Ein neues Webinar ist erst ein Entwurf – niemand sieht es.">
-          <Input value={title} onChange={setTitle} autoFocus maxLength={160} placeholder="Mehr Kunden mit automatisierten Webinaren" data-tour="webinar-new-title" />
+        <Field label="Title *" hint="Set up the video, sessions, and copy in the editor. New webinars are drafts and are not visible to anyone.">
+          <Input value={title} onChange={setTitle} autoFocus maxLength={160} placeholder="Get more customers with automated webinars" data-tour="webinar-new-title" />
         </Field>
-        <Field label="Vortragende:r (optional)">
+        <Field label="Presenter (optional)">
           <Input value={presenter} onChange={setPresenter} placeholder="Erika Muster" />
         </Field>
       </form>
@@ -65,18 +64,18 @@ function WebinarList() {
   const { data, loading, error, reload } = useLoad(() => api.get<any[]>('/api/webinars'), []);
   const [creating, setCreating] = useState(false);
   const duplicate = async (w: any) => {
-    const r = await act(() => api.post(`/api/webinars/${w.id}/duplicate`), 'Kopie angelegt (als Entwurf)');
+    const r = await act(() => api.post(`/api/webinars/${w.id}/duplicate`), 'Draft copy created');
     if (r) navigate(`webinars/${r.id}`);
   };
   const remove = async (w: any) => {
-    if (!confirmAsk(`„${w.title}“ mit allen Anmeldungen und Auswertungen löschen?`)) return;
-    if (await act(() => api.del(`/api/webinars/${w.id}`), 'Gelöscht')) reload();
+    if (!confirmAsk(`Delete “${w.title}” and all registrations and analytics?`)) return;
+    if (await act(() => api.del(`/api/webinars/${w.id}`), "Deleted")) reload();
   };
   return (
     <>
-      <PageHead title="Webinare" sub="Das Video läuft zum Termin – für alle Angemeldeten zur gleichen Zeit. Mit Anmeldeseite, Erinnerungen, Fragen, Umfragen und Angebot.">
+      <PageHead title="Webinars" sub="Play a video for all registrants at a scheduled time, with a registration page, reminders, questions, polls, and an offer.">
         <button className="btn" data-tour="webinars-new" onClick={() => setCreating(true)}>
-          <Icon name="webinar" /> Neues Webinar
+          <Icon name="webinar" /> New webinar
         </button>
       </PageHead>
       {loading && !data ? (
@@ -88,11 +87,11 @@ function WebinarList() {
           tour="webinars-empty"
           action={
             <button className="btn" onClick={() => setCreating(true)}>
-              Erstes Webinar anlegen
+              Create your first webinar
             </button>
           }
         >
-          Noch kein Webinar. Lade ein Video hoch, wähle Termine – und lass dich von der Seite anmelden.
+          No webinars yet. Upload a video, choose session times, and let people register on the page.
         </Empty>
       ) : (
         <div className="table-wrap" data-tour="webinars-list">
@@ -101,10 +100,10 @@ function WebinarList() {
               <tr>
                 <th>Webinar</th>
                 <th>Status</th>
-                <th>Nächster Termin</th>
-                <th className="num">Anmeldungen</th>
-                <th className="num">Teilgenommen</th>
-                <th>Geändert</th>
+                <th>Next session</th>
+                <th className="num">Registrations</th>
+                <th className="num">Attended</th>
+                <th>Changed</th>
                 <th />
               </tr>
             </thead>
@@ -117,11 +116,11 @@ function WebinarList() {
                     </Link>
                     <div className="muted small">{w.presenter_name || '–'}</div>
                   </td>
-                  <td>{w.status === 'published' ? <Badge tone="green">Veröffentlicht</Badge> : <Badge>Entwurf</Badge>}</td>
-                  <td>{w.next_session ? fmtSession(w.next_session, '') : w.status === 'published' ? 'Sofort / Just in time' : '–'}</td>
+                  <td>{w.status === 'published' ? <Badge tone="green">Published</Badge> : <Badge>Draft</Badge>}</td>
+                  <td>{w.next_session ? fmtSession(w.next_session, '') : w.status === 'published' ? 'On demand / Just in time' : '–'}</td>
                   <td className="num">
                     {w.registrations}
-                    {w.upcoming_registrations ? <span className="muted small"> ({w.upcoming_registrations} offen)</span> : null}
+                    {w.upcoming_registrations ? <span className="muted small"> ({w.upcoming_registrations} upcoming)</span> : null}
                   </td>
                   <td className="num">{w.attended}</td>
                   <td className="muted small">{dt(w.updated_at)}</td>
@@ -129,9 +128,9 @@ function WebinarList() {
                     <div className="actions">
                       {w.status === 'published' && <Copy text={w.url} label="Link" />}
                       <button className="btn small secondary" onClick={() => duplicate(w)}>
-                        Kopieren
+                        Copy
                       </button>
-                      <button className="icon-btn" aria-label={`${w.title} löschen`} onClick={() => remove(w)}>
+                      <button className="icon-btn" aria-label={`Delete ${w.title}`} onClick={() => remove(w)}>
                         <Icon name="trash" size={15} />
                       </button>
                     </div>

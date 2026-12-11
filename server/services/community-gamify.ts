@@ -17,17 +17,17 @@ import { award, notify } from './community-actions.js';
 // --- badges ---------------------------------------------------------------------------------------------------------------
 
 export const RULE_LABELS = {
-  manual: 'Nur von Hand vergeben',
-  points: 'Punkte gesammelt',
-  level: 'Level erreicht',
-  posts: 'Beiträge geschrieben',
-  comments: 'Kommentare geschrieben',
-  likes: 'Likes erhalten',
-  courses: 'Kurse abgeschlossen',
-  events: 'Live-Calls besucht',
-  challenges: 'Challenges abgeschlossen',
-  days: 'Tage Mitglied',
-  streak: 'Tage in Folge aktiv',
+  manual: 'Awarded manually',
+  points: 'Points earned',
+  level: "Level reached",
+  posts: 'Posts written',
+  comments: 'Comments written',
+  likes: 'Likes received',
+  courses: 'Courses completed',
+  events: 'Live calls attended',
+  challenges: 'Challenges completed',
+  days: 'Days as a member',
+  streak: 'Consecutive active days',
 } as const;
 export type RuleType = keyof typeof RULE_LABELS;
 
@@ -57,23 +57,23 @@ export function cleanBadge(input: any, cur: Partial<Badge> = {}) {
   const b = input ?? {};
   const out: Record<string, any> = {};
   if (b.name !== undefined || !cur.name) out.name = str(b.name, 'Name', { required: true, max: 60 });
-  if (b.description !== undefined) out.description = str(b.description, 'Beschreibung', { max: 300 });
+  if (b.description !== undefined) out.description = str(b.description, "Description", { max: 300 });
   if (b.emoji !== undefined) out.emoji = [...String(b.emoji ?? '').trim()].slice(0, 2).join('');
   if (b.color !== undefined) {
     const c = String(b.color ?? '').trim();
-    if (c && !COLORS.test(c)) throw bad('Farbe: bitte als #rrggbb angeben');
+    if (c && !COLORS.test(c)) throw bad("Colour: please give it as #rrggbb");
     out.color = c;
   }
   if (b.points !== undefined) {
     const n = Math.round(Number(b.points));
-    if (!Number.isFinite(n) || n < 0 || n > 1000) throw bad('Bonuspunkte: 0 bis 1000');
+    if (!Number.isFinite(n) || n < 0 || n > 1000) throw bad("Bonus points: 0 to 1000");
     out.points = n;
   }
   if (b.rule !== undefined) {
     const type = String(b.rule?.type ?? 'manual') as RuleType;
-    if (!(type in RULE_LABELS)) throw bad(`Regel: ${Object.keys(RULE_LABELS).join(', ')}`);
+    if (!(type in RULE_LABELS)) throw bad(`Rule: ${Object.keys(RULE_LABELS).join(', ')}`);
     const value = Math.round(Number(b.rule?.value ?? 0));
-    if (type !== 'manual' && (!Number.isFinite(value) || value < 1 || value > 1_000_000)) throw bad('Regel: der Wert muss mindestens 1 sein');
+    if (type !== 'manual' && (!Number.isFinite(value) || value < 1 || value > 1_000_000)) throw bad("Rule: the value must be at least 1");
     out.rule = { type, value: type === 'manual' ? 0 : value };
   }
   return out;
@@ -149,12 +149,12 @@ export function earnedBy(app: App, groupIds: string[], contactId: string): Earne
 
 /** Gives a badge once. Notifies the member, logs it, pays the bonus points and starts workflows. */
 export function awardBadge(app: App, g: any, contactId: string, badge: Badge, by = '', reason = ''): boolean {
-  if (!app.db.get('SELECT 1 FROM community_members WHERE group_id = ? AND contact_id = ?', g.id, contactId)) throw new HttpError(409, 'Diese Person ist kein Mitglied der Gruppe');
+  if (!app.db.get('SELECT 1 FROM community_members WHERE group_id = ? AND contact_id = ?', g.id, contactId)) throw new HttpError(409, "This person is not a member of the group");
   const r = app.db.run('INSERT OR IGNORE INTO community_badge_awards (badge_id, contact_id, location_id, group_id, awarded_at, awarded_by, reason) VALUES (?, ?, ?, ?, ?, ?, ?)', badge.id, contactId, g.location_id, g.id, now(), by, reason.slice(0, 300));
   if (!r.changes) return false;
-  logActivity(app, g.location_id, contactId, 'community.badge', `Abzeichen „${badge.name}“ erhalten (${g.name})`);
+  logActivity(app, g.location_id, contactId, 'community.badge', `Earned badge “${badge.name}” (${g.name})`);
   if (badge.points) award(app, g, contactId, badge.points, 'badge', badge.id);
-  notify(app, g, [contactId], { kind: 'badge', text: `Neues Abzeichen: ${badge.emoji ? `${badge.emoji} ` : ''}${badge.name}` });
+  notify(app, g, [contactId], { kind: 'badge', text: `New badge: ${badge.emoji ? `${badge.emoji} ` : ''}${badge.name}` });
   app.events.emit(g.location_id, 'community.badge_earned', { contactId, groupId: g.id, group: { id: g.id, name: g.name }, badge: { id: badge.id, name: badge.name, emoji: badge.emoji }, by });
   return true;
 }
@@ -175,7 +175,7 @@ export function evaluateBadges(app: App, g: any, contactId: string): Badge[] {
     if (!cache.has(b.rule.type)) cache.set(b.rule.type, statOf(app, g, contactId, b.rule.type));
     if ((cache.get(b.rule.type) ?? 0) >= b.rule.value) {
       try {
-        if (awardBadge(app, g, contactId, b, '', 'Automatisch')) got.push(b);
+        if (awardBadge(app, g, contactId, b, '', "Automatic")) got.push(b);
       } catch {
         /* not a member (any more) */
       }
@@ -186,7 +186,7 @@ export function evaluateBadges(app: App, g: any, contactId: string): Badge[] {
 
 // --- perks ----------------------------------------------------------------------------------------------------------------
 
-export const PERK_KINDS = { coupon: 'Gutscheincode', file: 'Download', link: 'Link', text: 'Text' } as const;
+export const PERK_KINDS = { coupon: 'Voucher code', file: 'Download', link: 'Link', text: 'Text' } as const;
 export type PerkKind = keyof typeof PERK_KINDS;
 
 export interface Perk {
@@ -209,32 +209,32 @@ export function cleanPerk(input: any, levels: Level[], cur: Partial<Perk> = {}) 
   const b = input ?? {};
   const out: Record<string, any> = {};
   const kind = (b.kind ?? cur.kind ?? 'coupon') as PerkKind;
-  if (!(kind in PERK_KINDS)) throw bad(`Art: ${Object.keys(PERK_KINDS).join(', ')}`);
+  if (!(kind in PERK_KINDS)) throw bad(`Type: ${Object.keys(PERK_KINDS).join(', ')}`);
   out.kind = kind;
   if (b.level !== undefined || !cur.level) {
     const l = Math.round(Number(b.level ?? 2));
-    if (!Number.isFinite(l) || l < 1 || l > levels.length) throw bad(`Level: 1 bis ${levels.length}`);
+    if (!Number.isFinite(l) || l < 1 || l > levels.length) throw bad(`Level: 1 to ${levels.length}`);
     out.level = l;
   }
-  if (b.title !== undefined || !cur.title) out.title = str(b.title, 'Titel', { required: true, max: 120 });
-  if (b.note !== undefined) out.note = str(b.note, 'Hinweis', { max: 400 });
+  if (b.title !== undefined || !cur.title) out.title = str(b.title, "Title", { required: true, max: 120 });
+  if (b.note !== undefined) out.note = str(b.note, "Note", { max: 400 });
   if (b.body !== undefined || !cur.id) {
     const body = String(b.body ?? '').trim();
     if (kind === 'coupon') {
-      if (!body) throw bad('Bitte den Gutscheincode eintragen');
-      if (body.length > 80 || /\s/.test(body)) throw bad('Gutscheincode: höchstens 80 Zeichen, ohne Leerzeichen');
+      if (!body) throw bad("Please enter the voucher code");
+      if (body.length > 80 || /\s/.test(body)) throw bad("Voucher code: at most 80 characters, without spaces");
     } else if (kind === 'link') {
       let u: URL;
       try {
         u = new URL(body);
       } catch {
-        throw bad('Link: bitte eine https://-Adresse');
+        throw bad("Link: please use an https:// address");
       }
-      if (u.protocol !== 'https:' || u.username || u.password) throw bad('Link: bitte eine https://-Adresse');
+      if (u.protocol !== 'https:' || u.username || u.password) throw bad("Link: please use an https:// address");
       out.body = u.href.slice(0, 600);
     } else if (kind === 'text') {
-      if (!body) throw bad('Bitte den Text eintragen');
-      if (body.length > 3000) throw bad('Text: höchstens 3000 Zeichen');
+      if (!body) throw bad("Please enter the text");
+      if (body.length > 3000) throw bad("Text: at most 3000 characters");
     }
     if (kind !== 'link') out.body = kind === 'file' ? '' : body;
   }
@@ -270,11 +270,11 @@ const perkDir = (app: App) => join(app.config.dataDir, 'community', 'perks');
 export function savePerkFile(app: App, perk: Perk, name: unknown, data: unknown): Partial<Perk> {
   const filename = String(name ?? '').replace(/[\\/\0]/g, '_').replace(/[^\p{L}\p{N} ._()+-]/gu, '').trim().slice(0, 120);
   const ext = filename.split('.').pop()?.toLowerCase() ?? '';
-  if (!filename || !FILE_TYPES[ext]) throw bad(`Dateityp nicht erlaubt (erlaubt: ${Object.keys(FILE_TYPES).join(', ')})`);
+  if (!filename || !FILE_TYPES[ext]) throw bad(`File type not allowed (allowed: ${Object.keys(FILE_TYPES).join(', ')})`);
   const m = /^data:[^;,]*;base64,(.*)$/s.exec(String(data ?? ''));
   const buf = Buffer.from(m ? m[1] : String(data ?? ''), 'base64');
-  if (!buf.length) throw bad('Die Datei ist leer');
-  if (buf.length > PERK_FILE_MAX) throw bad('Die Datei ist größer als 8 MB');
+  if (!buf.length) throw bad("The file is empty");
+  if (buf.length > PERK_FILE_MAX) throw bad("The file is larger than 8 MB");
   mkdirSync(perkDir(app), { recursive: true });
   const file = `${perk.id}.${ext}`;
   writeFileSync(join(perkDir(app), file), buf);
@@ -322,11 +322,11 @@ export function channelRules(app: App, groupId: string): ChannelRule[] {
 export function cleanRule(app: App, g: { id: string; location_id: string }, input: any): { min_level: number; tier_ids: string[] } {
   const levels = groupSettings(g as any).levels.length || 9;
   const lvl = Math.round(Number(input?.min_level ?? 1));
-  if (!Number.isFinite(lvl) || lvl < 1 || lvl > Math.max(levels, 9)) throw bad(`Level: 1 bis ${levels}`);
+  if (!Number.isFinite(lvl) || lvl < 1 || lvl > Math.max(levels, 9)) throw bad(`Level: 1 to ${levels}`);
   const tiers: string[] = Array.isArray(input?.tier_ids) ? [...new Set<string>(input.tier_ids.map(String))] : [];
   if (tiers.length) {
     const ok = new Set(app.db.all<{ id: string }>('SELECT id FROM community_tiers WHERE group_id = ?', g.id).map((r) => r.id));
-    for (const t of tiers) if (!ok.has(t)) throw bad('Eine der Stufen gehört nicht zu dieser Gruppe');
+    for (const t of tiers) if (!ok.has(t)) throw bad("One of the levels does not belong to this group");
   }
   return { min_level: lvl, tier_ids: tiers };
 }
@@ -341,9 +341,9 @@ export function closedByRules(app: App, g: { id: string }, contactId: string): M
   for (const r of rules) {
     if (r.tier_ids.length && !r.tier_ids.includes(tier)) {
       const names = r.tier_ids.map((t) => app.db.get<{ name: string }>('SELECT name FROM community_tiers WHERE id = ?', t)?.name).filter(Boolean);
-      out.set(r.channel_id, `Dieser Kanal gehört zu ${names.length > 1 ? 'den Stufen' : 'der Stufe'} ${names.map((n) => `„${n}“`).join(', ')}.`);
+      out.set(r.channel_id, `This channel belongs to ${names.length > 1 ? 'these tiers' : 'this tier'} ${names.map((n) => `„${n}“`).join(', ')}.`);
     } else if (lvl < r.min_level) {
-      out.set(r.channel_id, `Dieser Kanal öffnet sich ab Level ${r.min_level}. Du bist auf Level ${lvl} – sammle Punkte mit Beiträgen, Kommentaren und Check-ins.`);
+      out.set(r.channel_id, `This channel unlocks at level ${r.min_level}. You are at level ${lvl}; earn points by posting, commenting, and checking in.`);
     }
   }
   return out;
@@ -361,7 +361,7 @@ export function shiftMonth(key: string, by: number): string {
 }
 export const monthStart = (key: string, tz: string) => zonedToUtc(`${key}-01`, '00:00', tz);
 
-export const MONTHS_DE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+export const MONTHS_DE = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const monthLabel = (key: string) => `${MONTHS_DE[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`;
 
 export function boardBetween(app: App, groupId: string, from: Date, to: Date, limit = 50) {
@@ -398,7 +398,7 @@ export function archiveMonths(app: App, at = new Date()): number {
     const rows = boardBetween(app, g.id, monthStart(last, tz), monthStart(shiftMonth(last, 1), tz), 10);
     app.db.run('INSERT OR IGNORE INTO community_leaderboard_archive (group_id, location_id, month, rows, created_at) VALUES (?, ?, ?, ?, ?)', g.id, g.location_id, last, JSON.stringify(rows), now());
     n++;
-    rows.slice(0, 3).forEach((r, i) => notify(app, g, [r.contact_id], { kind: 'level', text: `${['🥇', '🥈', '🥉'][i]} Platz ${i + 1} im ${monthLabel(last)} – ${r.points} Punkte. Glückwunsch!` }));
+    rows.slice(0, 3).forEach((r, i) => notify(app, g, [r.contact_id], { kind: 'level', text: `${['🥇', '🥈', '🥉'][i]} Rank ${i + 1} in ${monthLabel(last)} – ${r.points} points. Congratulations!` }));
   }
   return n;
 }

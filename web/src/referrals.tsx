@@ -72,8 +72,8 @@ export const referralId = (id: string) => {
 };
 
 // German texts (message ids of the core catalog), shown through t()
-export const PARTNER_HINT = 'Über diesen Link unterstützt du die Entwicklung von HyperLevel – für dich ändert sich nichts.';
-export const OPERATOR_HINT = 'Partner-Link des Betreibers dieser Installation – für dich ändert sich nichts.';
+export const PARTNER_HINT = "Using this link supports the development of HyperLevel – nothing changes for you.";
+export const OPERATOR_HINT = "Partner link of the operator of this installation – nothing changes for you.";
 
 /** The small „Partner-Link“ chip with its explanation as tooltip. */
 export function PartnerChip({ sponsor }: { sponsor?: ReferralLink['sponsor'] }) {

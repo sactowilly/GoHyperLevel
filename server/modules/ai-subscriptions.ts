@@ -31,7 +31,7 @@ import type { Tool } from './mcp.js';
 import type { Usage } from '../services/anthropic.js';
 
 /**
- * Abo-Anmeldung: "Mit ChatGPT anmelden" – a ChatGPT Plus/Pro/Team plan as a PERSONAL model connection.
+ * Subscription sign-in: "Sign in with ChatGPT" – a ChatGPT Plus/Pro/Team plan as a PERSONAL model connection.
  *
  * Policy research (October 2026, sources in docs/ai-providers.md#subscription-sign-in):
  *  - OpenAI offers "Sign in with ChatGPT" (ChatGPT plan usage) to open-source and locally hosted apps; paid or remotely hosted
@@ -45,7 +45,7 @@ import type { Usage } from '../services/anthropic.js';
  * What is stored: per user one row with the tokens sealed (AES-256-GCM, services/secrets) – never returned to the browser, never
  * logged, never in the audit log. A subscription is personal by construction:
  *  - only the owner's browser session can use it (no API key, no MCP/mobile token, no other user, no agency admin),
- *  - only for what the owner switched on: their own agent chats, their own assistant actions, their own Werkstatt builds,
+ *  - only for what the owner switched on: their own agent chats, their own assistant actions, their own Workshop builds,
  *  - never for anything unattended: workflows, schedules, auto-replies, the chat bot, the phone agent, background jobs.
  *
  * `app.services.aiSubscriptions`: resolveFor / providerFor / chatModelsFor / fetchFor. Test hook: `app.services.aiSubscriptionsFetch`
@@ -63,9 +63,9 @@ const ASSISTANT_PURPOSES = new Set(['suggest', 'summary', 'canvas', 'boards', 'w
 
 export type Use = 'agent' | 'assistant' | 'werkstatt';
 export const USES: { id: Use; label: string; hint: string }[] = [
-  { id: 'agent', label: 'Meine KI-Agent-Chats', hint: 'Nur wenn du selbst im Browser mit dem Agenten schreibst – nie bei automatischen Läufen.' },
-  { id: 'assistant', label: 'Meine KI-Assistent-Aktionen', hint: 'Antwortvorschläge, Zusammenfassungen und KI-Hilfen, die du selbst auslöst.' },
-  { id: 'werkstatt', label: 'Meine Werkstatt-Aufträge', hint: 'Wenn du in der Werkstatt etwas bauen lässt – nur mit einem Spitzenmodell (Modell-Prüfung).' },
+  { id: 'agent', label: 'My AI agent chats', hint: 'Only when you chat with the agent in your browser—not for automated runs.' },
+  { id: 'assistant', label: 'My AI assistant actions', hint: 'Reply suggestions, summaries, and AI tools that you start yourself.' },
+  { id: 'werkstatt', label: 'My Workshop tasks', hint: 'When you ask the Workshop to build something—requires a top model (model check).' },
 ];
 
 interface Pending {
@@ -91,12 +91,12 @@ export const aiSubscriptions = (app: App): SubscriptionService | undefined => ap
 const MCP_TOOLS: Tool[] = [
   {
     name: 'ghl_ai_providers',
-    title: 'KI-Anbieter und Abo-Anmeldung',
+    title: 'AI providers and subscription sign-in',
     description:
-      'Übersicht über die KI-Anbieter von HyperLevel: der Katalog (Anbieter, Adresse, Modell-Liste ja/nein, Kennzeichnung „EU-Hosting“, günstig, schnell, lokal), die Verbindungen dieses Sub-Accounts (ohne Schlüssel) mit Status und Modellen, welches Modell wofür gilt, und der Stand der Abo-Anmeldung (Mit ChatGPT anmelden: verfügbar oder ausgeschaltet und warum; Claude: nur über Bridge oder API-Schlüssel). Liefert nie Schlüssel oder Token. filter: eu | cheap | fast | local | gateway; search: Text im Namen.',
+      'Overview of HyperLevel AI providers: the catalog (provider, address, model list availability, EU hosting, low-cost, fast, and local tags), this sub-account’s connections (without keys), their status and models, model routing by use, and subscription sign-in status (Sign in with ChatGPT availability and reason; Claude is available through the bridge or an API key only). Never returns keys or tokens. filter: eu | cheap | fast | local | gateway; search: text in the name.',
     inputSchema: {
       type: 'object',
-      properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' }, filter: { type: 'string', enum: ['eu', 'cheap', 'fast', 'local', 'gateway'] }, search: { type: 'string' } },
+      properties: { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' }, filter: { type: 'string', enum: ['eu', 'cheap', 'fast', 'local', 'gateway'] }, search: { type: 'string' } },
       additionalProperties: false,
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -113,7 +113,7 @@ const MCP_TOOLS: Tool[] = [
       let routing: unknown = null;
       try {
         const c = await call.api('GET', '/api/ai-connections', { location: a.location_id });
-        connections = (c.connections as any[]).map((x) => ({ id: x.id, provider: x.provider, label: x.label, scope: x.scope, enabled: x.enabled, status: x.status || 'ungeprüft', models: x.models, key_set: x.key_set }));
+        connections = (c.connections as any[]).map((x) => ({ id: x.id, provider: x.provider, label: x.label, scope: x.scope, enabled: x.enabled, status: x.status || 'not checked', models: x.models, key_set: x.key_set }));
         routing = c.routing?.effective ?? null;
       } catch {
         /* no access to this sub-account's settings */
@@ -124,7 +124,7 @@ const MCP_TOOLS: Tool[] = [
       } catch {
         /* older server */
       }
-      return { providers, connections, routing, subscription_sign_in: subscription, note: 'Keine Schlüssel oder Token in dieser Antwort. Abo-Verbindungen sind persönlich und nur im Browser des Besitzers nutzbar.' };
+      return { providers, connections, routing, subscription_sign_in: subscription, note: 'This response contains no keys or tokens. Subscription connections are personal and can only be used in the owner’s browser.' };
     },
   },
 ];
@@ -189,9 +189,9 @@ export const aiSubscriptionsModule: Module = {
     };
     const hosted = () => process.env.PGHL_HOSTED === '1' && process.env.PGHL_CHATGPT_SIGNIN_APPROVED !== '1';
     const availability = (): { available: boolean; state: 'on' | 'off_env' | 'hosted' | 'off_admin'; reason: string } => {
-      if ((process.env.PGHL_SUBSCRIPTION_SIGNIN ?? '').toLowerCase() === 'off') return { available: false, state: 'off_env', reason: 'Der Server-Betreiber hat die Abo-Anmeldung ausgeschaltet (PGHL_SUBSCRIPTION_SIGNIN=off).' };
-      if (hosted()) return { available: false, state: 'hosted', reason: 'Diese Installation wird als gehosteter Dienst betrieben. OpenAI gibt „Mit ChatGPT anmelden“ für bezahlte oder gehostete Apps nur nach eigener Freigabe frei – bis sie vorliegt, bitte die lokale Bridge (Codex CLI) oder einen API-Schlüssel nutzen.' };
-      if (settings().chatgpt === false) return { available: false, state: 'off_admin', reason: 'Ein Agentur-Admin hat „Mit ChatGPT anmelden“ ausgeschaltet.' };
+      if ((process.env.PGHL_SUBSCRIPTION_SIGNIN ?? '').toLowerCase() === 'off') return { available: false, state: 'off_env', reason: 'The server operator disabled subscription sign-in (PGHL_SUBSCRIPTION_SIGNIN=off).' };
+      if (hosted()) return { available: false, state: 'hosted', reason: 'This installation runs as a hosted service. OpenAI requires approval for paid or hosted apps to use “Sign in with ChatGPT.” Until approval is granted, use the local bridge (Codex CLI) or an API key.' };
+      if (settings().chatgpt === false) return { available: false, state: 'off_admin', reason: 'An agency admin disabled “Sign in with ChatGPT.”' };
       return { available: true, state: 'on', reason: '' };
     };
 
@@ -237,13 +237,13 @@ export const aiSubscriptionsModule: Module = {
     const locks = new Map<string, Promise<Credentials>>();
     const markExpired = (row: any, message: string) => {
       patchRow(row.id, { creds: null, status: 'expired', status_message: message.slice(0, 300), access_expires_at: null, refresh_valid_until: null });
-      audit(undefined, { id: row.user_id }, 'ai.subscription.expired', 'ChatGPT-Anmeldung abgelaufen oder widerrufen – neue Anmeldung nötig');
+      audit(undefined, { id: row.user_id }, 'ai.subscription.expired', 'ChatGPT sign-in expired or was revoked; sign in again');
     };
     /** Valid credentials of a row (refreshing when they expire within two minutes). Throws OAuthError (reauth = sign in again). */
     const fresh = async (rowId: string): Promise<{ row: any; creds: Credentials }> => {
       const row: any = db.get('SELECT * FROM ai_subscriptions WHERE id = ?', rowId);
       const creds = credsOf(row);
-      if (!row || row.status !== 'connected' || !creds) throw new OAuthError('Dein ChatGPT-Abo ist nicht verbunden. Bitte unter Einstellungen → KI-Anbieter anmelden.', 'not_connected', 409, true);
+      if (!row || row.status !== 'connected' || !creds) throw new OAuthError('Your ChatGPT subscription is not connected. Sign in under Settings → AI providers.', 'not_connected', 409, true);
       if (creds.expiresAt - Date.now() > REFRESH_AHEAD_MS) return { row, creds };
       let p = locks.get(row.id);
       if (!p) {
@@ -258,7 +258,7 @@ export const aiSubscriptionsModule: Module = {
             if (next.idToken && next.idToken !== latest.idToken) {
               try {
                 const who = await verifyIdToken(http(), next.idToken, { clientId: row.client_id });
-                if (row.subject && who.subject !== row.subject) throw new OAuthError('Die erneuerte Anmeldung gehört zu einem anderen ChatGPT-Konto. Bitte neu anmelden.', 'account_mismatch', 401, true);
+                if (row.subject && who.subject !== row.subject) throw new OAuthError('The refreshed sign-in belongs to a different ChatGPT account. Please sign in again.', 'account_mismatch', 401, true);
               } catch (e) {
                 // An unreachable key service does not make the identity invalid.
                 if (e instanceof OAuthError && e.code !== 'identity_verification_unavailable') throw e;
@@ -289,7 +289,7 @@ export const aiSubscriptionsModule: Module = {
     const fetchFor = (r: Pick<Resolved, 'connectionId'>): FetchLike => {
       const rowId = r.connectionId.startsWith(`${SUB_ID}:`) ? r.connectionId.slice(SUB_ID.length + 1) : '';
       return async (url, init = {}) => {
-        if (!rowId || !url.startsWith(`${RESOURCE}/`)) throw new Error('Das ChatGPT-Abo darf nur für api.openai.com genutzt werden.');
+        if (!rowId || !url.startsWith(`${RESOURCE}/`)) throw new Error("The ChatGPT subscription may only be used for api.openai.com.");
         let auth: { creds: Credentials };
         try {
           auth = await fresh(rowId);
@@ -301,7 +301,7 @@ export const aiSubscriptionsModule: Module = {
         headers.authorization = `Bearer ${auth.creds.accessToken}`;
         const res = await http()(url, { ...init, headers });
         touch(rowId);
-        if (res.status === 401) patchRow(rowId, { status_message: 'ChatGPT hat die Anmeldung zuletzt nicht akzeptiert – bitte neu anmelden.' });
+        if (res.status === 401) patchRow(rowId, { status_message: 'ChatGPT did not accept the last sign-in. Please sign in again.' });
         return res;
       };
     };
@@ -317,10 +317,10 @@ export const aiSubscriptionsModule: Module = {
       if (!row || row.status !== 'connected' || !row.creds || !usesOf(row)[o.usage]) return null;
       const model = modelOf(row, o.usage);
       if (!model) return null;
-      return { connectionId: `${SUB_ID}:${row.id}`, provider: 'chatgpt_plan', baseUrl: RESOURCE, apiKey: '', headers: {}, authStyle: 'none', model, label: 'Mein ChatGPT-Abo', wire: 'responses', capabilities: ['text', 'vision'], options: {} };
+      return { connectionId: `${SUB_ID}:${row.id}`, provider: 'chatgpt_plan', baseUrl: RESOURCE, apiKey: '', headers: {}, authStyle: 'none', model, label: 'My ChatGPT subscription', wire: 'responses', capabilities: ['text', 'vision'], options: {} };
     };
 
-    /** The provider `aiRun` calls for a person's own assistant / Werkstatt action (null = use the sub-account's routing as before). */
+    /** The provider `aiRun` calls for a person's own assistant / Workshop action (null = use the sub-account's routing as before). */
     const providerFor: SubscriptionService['providerFor'] = ({ locationId, purpose, userId }) => {
       if (!userId || !purpose) return null;
       const werkstatt = purpose.startsWith('werkstatt');
@@ -329,7 +329,7 @@ export const aiSubscriptionsModule: Module = {
       if (!user) return null;
       const target = resolveFor({ user: { id: userId } as User, locationId, usage: werkstatt ? 'werkstatt' : 'assistant' });
       if (!target) return null;
-      // The Werkstatt only works with a top model – a personal model has to pass the same gate (otherwise the routing decides).
+      // The Workshop only works with a top model—a personal model has to pass the same gate (otherwise routing decides).
       if (werkstatt) {
         const gate = loadPolicy(app).model_gate;
         if (needsTopModel(purpose, gate) && !checkModel(target.model, gate).ok) return null;
@@ -359,7 +359,7 @@ export const aiSubscriptionsModule: Module = {
     // --- routes ----------------------------------------------------------------------------------------------------------------
     /** Subscriptions belong to a person: only a browser session, never an API key, MCP token or app token. */
     const person = (ctx: Ctx): User => {
-      if (!ctx.user || ctx.via !== 'session') throw new HttpError(403, 'Die Abo-Anmeldung ist persönlich und geht nur angemeldet im Browser (nicht mit einem API-Schlüssel).');
+      if (!ctx.user || ctx.via !== 'session') throw new HttpError(403, "The subscription sign-in is personal and only works when signed in to the browser (not with an API key).");
       return ctx.user;
     };
     const wrap = (e: unknown): never => {
@@ -373,7 +373,7 @@ export const aiSubscriptionsModule: Module = {
         claude: {
           available: false,
           oauth: false,
-          reason: 'Anthropic erlaubt Drittanbietern keine Claude-Anmeldung in eigenen Apps und keine Anfragen über Free-, Pro- oder Max-Zugangsdaten. HyperLevel bietet deshalb keine „Mit Claude anmelden“-Funktion.',
+          reason: 'Anthropic does not allow third-party apps to offer Claude sign-in or route requests through Free, Pro, or Max credentials. HyperLevel therefore does not offer “Sign in with Claude.”',
           policy_url: 'https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use',
           paths: ['bridge', 'api_key'],
         },
@@ -389,8 +389,8 @@ export const aiSubscriptionsModule: Module = {
         uses: USES,
         bridge: app.services.agentBridge?.statusFor?.(u.id) ?? null,
         notes: [
-          'Das Abo gehört dir persönlich: Nur du kannst es hier nutzen – andere Personen, Agentur-Admins, API-Schlüssel, Workflows und automatische Läufe nie.',
-          'Die Nutzung läuft über das Limit deines ChatGPT-Plans (bei Plus gilt ein gemeinsames 5-Stunden-Limit für alle Apps). Unter „Nutzung“ in ChatGPT legst du fest, wie viel diese App verbrauchen darf.',
+          'This subscription is personal: only you can use it here. It is unavailable to other people, agency admins, API keys, workflows, and automated runs.',
+          'Usage counts toward your ChatGPT plan limit (Plus has a shared five-hour limit across apps). In ChatGPT Usage settings, you can set how much this app may use.',
         ],
         can_admin: u.role === 'admin',
         admin: u.role === 'admin' ? { chatgpt: a.chatgpt } : undefined,
@@ -408,7 +408,7 @@ export const aiSubscriptionsModule: Module = {
       const pkce = newPkce();
       db.run('DELETE FROM ai_subscription_pending WHERE expires_at < ?', now());
       const recent = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM audit_log WHERE user_id = ? AND action = 'ai.subscription.start' AND at > ?`, u.id, new Date(Date.now() - 3_600_000).toISOString())?.n ?? 0;
-      if (recent >= 12) throw new HttpError(429, 'Zu viele Anmeldeversuche – bitte in einer Stunde noch einmal.');
+      if (recent >= 12) throw new HttpError(429, "Too many sign-in attempts; please try again in an hour.");
       let url: string;
       try {
         url = await buildAuthorizeUrl(http(), { clientId: prev?.client_id || undefined, hostId: hostId(), appName: String(app.services.brandName?.() ?? 'HyperLevel'), pkce, loginHint: prev?.email || undefined, reconsent: prev?.status === 'plan_disabled' });
@@ -418,7 +418,7 @@ export const aiSubscriptionsModule: Module = {
       const secret: Pending = { state: pkce.state, nonce: pkce.nonce, verifier: pkce.verifier };
       const expires = new Date(Date.now() + PENDING_MS).toISOString();
       db.run('INSERT INTO ai_subscription_pending (user_id, kind, secret, client_id, attempts, created_at, expires_at) VALUES (?, ?, ?, ?, 0, ?, ?) ON CONFLICT(user_id, kind) DO UPDATE SET secret = excluded.secret, client_id = excluded.client_id, attempts = 0, created_at = excluded.created_at, expires_at = excluded.expires_at', u.id, KIND, sealSecret(app, JSON.stringify(secret)), prev?.client_id ?? '', now(), expires);
-      audit(ctx, u, 'ai.subscription.start', 'Anmeldung mit ChatGPT gestartet');
+      audit(ctx, u, 'ai.subscription.start', 'Started Sign in with ChatGPT');
       ctx.skipAfterWrite = true;
       return { authorize_url: url, redirect_uri: REDIRECT_URI, expires_at: expires };
     });
@@ -428,14 +428,14 @@ export const aiSubscriptionsModule: Module = {
       const a = availability();
       if (!a.available) throw new HttpError(403, a.reason);
       const pending: any = db.get('SELECT * FROM ai_subscription_pending WHERE user_id = ? AND kind = ?', u.id, KIND);
-      if (!pending || pending.expires_at < now()) throw new HttpError(409, 'Die Anmeldung ist abgelaufen oder wurde nicht gestartet – bitte „Mit ChatGPT anmelden“ neu klicken.');
+      if (!pending || pending.expires_at < now()) throw new HttpError(409, "The sign-in has expired or was not started; please click “Sign in with ChatGPT” again.");
       if (pending.attempts >= 5) {
         db.run('DELETE FROM ai_subscription_pending WHERE user_id = ? AND kind = ?', u.id, KIND);
-        throw new HttpError(429, 'Zu viele Versuche mit dieser Anmeldung – bitte neu starten.');
+        throw new HttpError(429, "Too many attempts with this sign-in; please start again.");
       }
       db.run('UPDATE ai_subscription_pending SET attempts = attempts + 1 WHERE user_id = ? AND kind = ?', u.id, KIND);
       const secret = json<Pending | null>(open(pending.secret), null);
-      if (!secret) throw new HttpError(409, 'Die Anmeldung kann nicht fortgesetzt werden – bitte neu starten.');
+      if (!secret) throw new HttpError(409, "The sign-in cannot continue; please start again.");
       const f = http();
       try {
         const { code, clientId } = parseCallback(String(ctx.body?.callback ?? ''), secret.state, pending.client_id || undefined);
@@ -445,15 +445,15 @@ export const aiSubscriptionsModule: Module = {
         if (!prev) db.insert('ai_subscriptions', { id: rowId, user_id: u.id, kind: KIND, client_id: clientId, status: 'pending', created_at: now(), updated_at: now() });
         else if (prev.client_id !== clientId) patchRow(rowId, { client_id: clientId });
         const { data, credentials } = await exchangeCode(f, { clientId, code, verifier: secret.verifier });
-        if (typeof data.id_token !== 'string') throw new OAuthError('ChatGPT hat keine überprüfbare Identität geschickt. Bitte erneut anmelden.', 'invalid_id_token', 400);
+        if (typeof data.id_token !== 'string') throw new OAuthError('ChatGPT did not provide a verifiable identity. Please sign in again.', 'invalid_id_token', 400);
         const who = await verifyIdToken(f, data.id_token, { clientId, nonce: secret.nonce });
-        if (prev?.subject && prev.client_id === clientId && prev.subject !== who.subject) throw new OAuthError('Diese Anmeldung gehört zu einem anderen ChatGPT-Konto als die bisherige. Bitte zuerst trennen.', 'account_mismatch', 400);
+        if (prev?.subject && prev.client_id === clientId && prev.subject !== who.subject) throw new OAuthError('This sign-in belongs to a different ChatGPT account than the existing connection. Disconnect the existing account first.', 'account_mismatch', 400);
         db.run('DELETE FROM ai_subscription_pending WHERE user_id = ? AND kind = ?', u.id, KIND);
         if (!planEnabled(credentials)) {
           // Signed in, but the person did not allow the use of their plan: keep the registration, drop the tokens.
           void revoke(f, clientId, credentials.refreshToken);
-          patchRow(rowId, { creds: null, subject: who.subject, email: who.email, name: who.name, status: 'plan_disabled', status_message: 'Du hast dich angemeldet, aber die Nutzung deines ChatGPT-Abos nicht erlaubt.' });
-          throw new OAuthError('Du hast dich angemeldet, aber die Nutzung deines ChatGPT-Abos in HyperLevel nicht erlaubt. Starte die Anmeldung neu und erlaube sie bei der Frage nach den Berechtigungen.', 'plan_not_granted', 400);
+          patchRow(rowId, { creds: null, subject: who.subject, email: who.email, name: who.name, status: 'plan_disabled', status_message: 'You signed in but did not allow use of your ChatGPT subscription.' });
+          throw new OAuthError('You signed in but did not allow HyperLevel to use your ChatGPT subscription. Start sign-in again and grant permission when prompted.', 'plan_not_granted', 400);
         }
         let models: { slug: string }[] = [];
         try {
@@ -478,7 +478,7 @@ export const aiSubscriptionsModule: Module = {
           connected_at: now(),
           last_refreshed_at: now(),
         });
-        audit(ctx, u, 'ai.subscription.connect', `ChatGPT-Abo verbunden${who.plan ? ` (Plan: ${planLabel(who.plan)})` : ''}`);
+        audit(ctx, u, 'ai.subscription.connect', `Connected ChatGPT subscription${who.plan ? ` (plan: ${planLabel(who.plan)})` : ''}`);
         ctx.skipAfterWrite = true;
         return { ok: true, chatgpt: mine(u.id) };
       } catch (e) {
@@ -489,17 +489,17 @@ export const aiSubscriptionsModule: Module = {
     router.patch('/api/ai-subscriptions/chatgpt', 'user', (ctx) => {
       const u = person(ctx);
       const row = rowOf(u.id);
-      if (!row) throw new HttpError(404, 'Du hast kein ChatGPT-Abo verbunden.');
+      if (!row) throw new HttpError(404, "You have not connected a ChatGPT subscription.");
       const b = ctx.body ?? {};
       const patch: Record<string, unknown> = {};
       for (const k of ['model', 'werkstatt_model'] as const) {
         if (b[k] === undefined) continue;
         const m = String(b[k] ?? '').trim();
-        if (m && !MODEL_RE.test(m)) throw bad('Modell: bitte die Modell-ID aus der Liste wählen.');
+        if (m && !MODEL_RE.test(m)) throw bad("Model: please choose the model ID from the list.");
         patch[k] = m;
       }
       if (b.uses !== undefined) {
-        if (!b.uses || typeof b.uses !== 'object') throw bad('Nutzung als {"agent": true, …}');
+        if (!b.uses || typeof b.uses !== 'object') throw bad("Usage as {\"agent\": true, …}");
         const next = usesOf(row);
         for (const x of USES) if (b.uses[x.id] !== undefined) next[x.id] = !!b.uses[x.id];
         patch.uses = JSON.stringify(next);
@@ -513,7 +513,7 @@ export const aiSubscriptionsModule: Module = {
     router.get('/api/ai-subscriptions/chatgpt/models', 'user', async (ctx) => {
       const u = person(ctx);
       const row = rowOf(u.id);
-      if (!row || row.status !== 'connected') throw new HttpError(409, 'Dein ChatGPT-Abo ist nicht verbunden.');
+      if (!row || row.status !== 'connected') throw new HttpError(409, "Your ChatGPT subscription is not connected.");
       const hit = modelCache.get(u.id);
       if (hit && Date.now() - hit.at < 300_000 && ctx.query.get('refresh') !== '1') return { models: hit.models, cached: true };
       try {
@@ -526,23 +526,23 @@ export const aiSubscriptionsModule: Module = {
       }
     });
 
-    /** "Verbindung testen": refresh if needed and load the model list (free); `deep` sends one tiny request (uses a little of the plan). */
+    /** "Test connection": refresh if needed and load the model list (free); `deep` sends one tiny request (uses a little of the plan). */
     router.post('/api/ai-subscriptions/chatgpt/test', 'user', async (ctx) => {
       const u = person(ctx);
       const row = rowOf(u.id);
-      if (!row || row.status !== 'connected') throw new HttpError(409, 'Dein ChatGPT-Abo ist nicht verbunden.');
+      if (!row || row.status !== 'connected') throw new HttpError(409, "Your ChatGPT subscription is not connected.");
       const started = Date.now();
       try {
         const { creds } = await fresh(row.id);
         const models = await listPlanModels(http(), creds.accessToken);
         modelCache.set(u.id, { at: Date.now(), models });
-        const out: { ok: boolean; message: string; models: number; model_found: boolean | null; reply?: string; ms?: number } = { ok: true, message: 'Verbindung funktioniert.', models: models.length, model_found: row.model ? models.some((m) => m.slug === row.model) : null };
-        if (row.model && out.model_found === false) out.message = `Verbunden – aber „${row.model}“ steht nicht in der Modell-Liste deines Plans. Bitte ein anderes Modell wählen.`;
+        const out: { ok: boolean; message: string; models: number; model_found: boolean | null; reply?: string; ms?: number } = { ok: true, message: 'Connection is working.', models: models.length, model_found: row.model ? models.some((m) => m.slug === row.model) : null };
+        if (row.model && out.model_found === false) out.message = `Connected, but “${row.model}” is not in your plan’s model list. Please choose another model.`;
         else if (ctx.body?.deep && row.model) {
           const target = resolveFor({ user: u, locationId: ctx.locationId, usage: 'assistant' }) ?? { connectionId: `${SUB_ID}:${row.id}`, provider: 'chatgpt_plan', baseUrl: RESOURCE, headers: {}, options: {}, wire: 'responses' as const, model: row.model, capabilities: ['text'] };
-          const r = await chatResponses({ connection: target as any, system: 'Du testest eine Verbindung.', messages: [{ role: 'user', content: [{ type: 'text', text: 'Antworte nur mit dem Wort: ok' }] }], tools: [], timeoutMs: 60_000 }, fetchFor(target));
+          const r = await chatResponses({ connection: target as any, system: 'You are testing a connection.', messages: [{ role: 'user', content: [{ type: 'text', text: 'Reply with only this word: ok' }] }], tools: [], timeoutMs: 60_000 }, fetchFor(target));
           out.reply = r.text.slice(0, 80);
-          out.message = 'Verbindung funktioniert – das Modell hat geantwortet.';
+          out.message = 'Connection is working—the model replied.';
         }
         out.ms = Date.now() - started;
         patchRow(row.id, { status_message: '' });
@@ -557,7 +557,7 @@ export const aiSubscriptionsModule: Module = {
     router.delete('/api/ai-subscriptions/chatgpt', 'user', async (ctx) => {
       const u = person(ctx);
       const row = rowOf(u.id);
-      if (!row) throw new HttpError(404, 'Du hast kein ChatGPT-Abo verbunden.');
+      if (!row) throw new HttpError(404, "You have not connected a ChatGPT subscription.");
       const creds = credsOf(row);
       let confirmed = false;
       if (creds && row.client_id) confirmed = await revoke(http(), row.client_id, creds.refreshToken);
@@ -565,9 +565,9 @@ export const aiSubscriptionsModule: Module = {
       patchRow(row.id, { creds: null, scopes: '[]', status: 'disconnected', status_message: '', access_expires_at: null, refresh_valid_until: null, model: '', werkstatt_model: '' });
       modelCache.delete(u.id);
       db.run('DELETE FROM ai_subscription_pending WHERE user_id = ? AND kind = ?', u.id, KIND);
-      audit(ctx, u, 'ai.subscription.disconnect', `ChatGPT-Abo getrennt (Widerruf bei OpenAI ${confirmed ? 'bestätigt' : 'nicht bestätigt'})`);
+      audit(ctx, u, 'ai.subscription.disconnect', `Disconnected ChatGPT subscription (OpenAI revocation ${confirmed ? 'confirmed' : 'not confirmed'})`);
       ctx.skipAfterWrite = true;
-      return { ok: true, revoked: confirmed, note: confirmed ? '' : 'Lokal getrennt. Die Freigabe bei OpenAI konnte nicht bestätigt werden – du kannst die App unter chatgpt.com → Einstellungen → Nutzung entfernen.' };
+      return { ok: true, revoked: confirmed, note: confirmed ? '' : 'Disconnected locally. OpenAI revocation could not be confirmed. You can remove the app at chatgpt.com → Settings → Usage.' };
     });
 
     // --- agency: the off switch -----------------------------------------------------------------------------------------------
@@ -581,7 +581,7 @@ export const aiSubscriptionsModule: Module = {
       if (b.chatgpt !== undefined) {
         s.chatgpt = !!b.chatgpt;
         saveSettings(s);
-        audit(ctx, ctx.user ?? null, 'ai.subscription.admin', `„Mit ChatGPT anmelden“ ${s.chatgpt ? 'eingeschaltet' : 'ausgeschaltet'}`);
+        audit(ctx, ctx.user ?? null, 'ai.subscription.admin', `“Sign in with ChatGPT” ${s.chatgpt ? 'enabled' : 'disabled'}`);
       }
       ctx.skipAfterWrite = true;
       return { chatgpt: s.chatgpt ?? true, features: features() };

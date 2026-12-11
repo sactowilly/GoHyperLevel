@@ -8,10 +8,10 @@ import type { Catalog } from '../registry';
  */
 export default {
   // shared: priorities, channels, SLA chip
-  Niedrig: 'Low',
+
   Normal: 'Normal',
   Hoch: 'High',
-  Dringend: 'Urgent',
+
   'E-Mail': 'Email',
   SMS: 'SMS',
   'Live-Chat': 'Live chat',
@@ -36,6 +36,8 @@ export default {
   'Ticket angelegt': 'Ticket created',
   'Neues Ticket': 'New ticket',
   'Ticket anlegen': 'Create ticket',
+  'Ticket #{n}': 'Ticket #{n}',
+  'Ticket erstellen': 'Create ticket',
   Betreff: 'Subject',
   'leer = Betreff der letzten Nachricht': 'empty = subject of the last message',
   'Worum geht es?': 'What is it about?',
@@ -239,7 +241,7 @@ export default {
   'Stufe entfernen': 'Remove stage',
   'Neue Stufe': 'New stage',
   '+ Stufe': '+ Stage',
-  'Offen / in Arbeit': 'Open / in progress',
+
   'Team gespeichert': 'Team saved',
   'Teams / Queues': 'Teams / queues',
   '+ Team': '+ Team',
@@ -308,13 +310,7 @@ export default {
   'oder Person': 'or person',
   'Regel entfernen': 'Remove rule',
   '+ Regel': '+ Rule',
-  Montag: 'Monday',
-  Dienstag: 'Tuesday',
-  Mittwoch: 'Wednesday',
-  Donnerstag: 'Thursday',
-  Freitag: 'Friday',
-  Samstag: 'Saturday',
-  Sonntag: 'Sunday',
+
 
   // email → ticket, auto reply, CSAT, portal, help center
   'E-Mails automatisch als Ticket': 'Emails as tickets automatically',
@@ -329,9 +325,7 @@ export default {
   'Ticket, wenn eine Regel passt': 'Ticket if a rule matches',
   'Jede eingehende E-Mail wird ein Ticket': 'Every incoming email becomes a ticket',
   'An diese Adressen (Komma-getrennt)': 'To these addresses (comma-separated)',
-  'support@firma.de, hilfe@firma.de': 'support@company.com, help@company.com',
   '…oder Betreff enthält': '…or subject contains',
-  'hilfe, problem, reklamation': 'help, problem, complaint',
   '…oder Absender-Domain': '…or sender domain',
   'Priorität neuer Tickets': 'Priority of new tickets',
   'Auch E-Mails aus der Postfach-Synchronisation (IMAP) prüfen – ab jetzt, keine alten Mails': 'Also check emails from mailbox sync (IMAP) – from now on, no old emails',
@@ -380,13 +374,6 @@ export default {
   'Aktivität: 0 Punkte nach … Tagen ohne Aktivität': 'Activity: 0 points after … days without activity',
   '{n} Kontakte neu berechnet': { one: '{n} contact recalculated', other: '{n} contacts recalculated' },
   'Jetzt alle neu berechnen': 'Recalculate all now',
-  'Überfällige Tickets (SLA)': 'Overdue tickets (SLA)',
-  'Letzte Zufriedenheit (CSAT)': 'Last satisfaction (CSAT)',
-  'Letzter NPS': 'Last NPS',
-  'Tage seit letzter Aktivität': 'Days since last activity',
-  'Überfällige Rechnungen': 'Overdue invoices',
-  'Deal-Status': 'Deal status',
-  'E-Mail-Öffnungen/Klicks': 'Email opens/clicks',
 
   // workflow step and trigger filter, form setting
   'Rückfrage von {{contact.name}}': 'Question from {{contact.name}}',

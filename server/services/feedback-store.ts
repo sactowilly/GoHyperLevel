@@ -10,6 +10,7 @@ import { createLocation } from '../modules/core.js';
 import { upsertContact } from './contacts.js';
 import { deliverEmail } from './messaging.js';
 import {
+  AREA_LABELS,
   CATEGORY_OF,
   EXT,
   FEEDBACK_CATEGORIES,
@@ -28,8 +29,8 @@ import {
 import { addTicketEvent, createTicket, getTicketRow, loadHelpdeskSettings, saveHelpdeskSettings, ticketPipelines, updateTicket, type Actor } from './tickets.js';
 
 /**
- * Data layer of „Fehler & Wünsche“: every report, wish and automatically captured error is a
- * ticket in the agency's support sub-account (pipeline „Fehler & Wünsche“) plus one row in
+ * Data layer of "Bugs & requests": every report, wish and automatically captured error is a
+ * ticket in the agency's support sub-account (pipeline "Bugs & requests") plus one row in
  * feedback_items with what the helpdesk has no column for (kind, diagnostics, votes, version,
  * occurrences). Reporters are linked by user id and get a contact (by login email) in the support
  * sub-account – they never get access to the sub-account itself.
@@ -65,7 +66,7 @@ export function saveFeedbackSettings(app: App, s: FeedbackSettings) {
   app.db.run('INSERT INTO agency_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', 'feedback', JSON.stringify(s));
 }
 
-/** The pipeline „Fehler & Wünsche“ in a sub-account (created once), plus categories and a shared saved view. */
+/** The Bugs & requests pipeline in a sub-account (created once), plus categories and a shared saved view. */
 export function ensurePipeline(app: App, locationId: string): string {
   const { db } = app;
   const s = loadFeedbackSettings(app);
@@ -81,12 +82,22 @@ export function ensurePipeline(app: App, locationId: string): string {
     }
     saveFeedbackSettings(app, { ...loadFeedbackSettings(app), pipelines: { ...loadFeedbackSettings(app).pipelines, [locationId]: pid } });
   }
+  db.run('UPDATE ticket_pipelines SET name = ? WHERE id = ? AND location_id = ? AND name = ?', PIPELINE_NAME, pid, locationId, 'Fehler & Wünsche');
+  db.run('UPDATE helpdesk_views SET name = ? WHERE location_id = ? AND name = ?', PIPELINE_NAME, locationId, 'Fehler & Wünsche');
+  const savedStages = db.get<{ stages: string }>('SELECT stages FROM ticket_pipelines WHERE id = ?', pid);
+  if (savedStages) {
+    try {
+      const labels = new Map(feedbackStages().map((stage) => [stage.id, stage.name]));
+      const stages = JSON.parse(savedStages.stages).map((stage: any) => labels.has(stage.id) ? { ...stage, name: labels.get(stage.id) } : stage);
+      db.run('UPDATE ticket_pipelines SET stages = ? WHERE id = ?', JSON.stringify(stages), pid);
+    } catch { /* Leave invalid legacy stage data for the normal helpdesk repair path. */ }
+  }
   const hs = loadHelpdeskSettings(app, locationId);
   const missing = FEEDBACK_CATEGORIES.filter((c) => !hs.categories.includes(c));
   if (missing.length) saveHelpdeskSettings(app, locationId, { ...hs, categories: [...hs.categories, ...missing] });
   for (const [name, filters] of [
     [PIPELINE_NAME, { pipeline_id: pid, state: 'open' }],
-    ['Automatisch erfasste Fehler', { pipeline_id: pid, tag: 'auto-fehler', state: 'open' }],
+    ['Automatically captured errors', { pipeline_id: pid, tag: 'auto-fehler', state: 'open' }],
   ] as const) {
     if (!db.get('SELECT 1 FROM helpdesk_views WHERE location_id = ? AND name = ? AND user_id IS NULL', locationId, name))
       db.insert('helpdesk_views', { id: id(), location_id: locationId, user_id: null, name, filters, created_at: now() });
@@ -182,7 +193,7 @@ export function findItem(app: App, ref: string): FeedbackRow | undefined {
   return getItem(app, raw) ?? itemByTicket(app, raw);
 }
 
-/** Follows "Duplikat von …" to the item that is worked on. */
+/** Follows the duplicate reference to the item that is being worked on. */
 export function canonical(app: App, f: FeedbackRow): FeedbackRow {
   let cur = f;
   for (let i = 0; i < 10 && cur.duplicate_of; i++) {
@@ -204,7 +215,7 @@ export function reporterContact(app: App, locationId: string, user: { email: str
   return upsertContact(app, locationId, { email: user.email, ...splitName(user.name) }, { source: 'GoHigh-App', tags: ['GoHigh-Nutzer'], quiet: true }).contact.id;
 }
 
-const ROLE_LABEL = (u: Pick<User, 'role' | 'permissions'>) => (u.role === 'admin' ? 'Agentur-Admin' : u.permissions ? 'Kunden-Login (eingeschränkt)' : 'Kunden-Login');
+const ROLE_LABEL = (u: Pick<User, 'role' | 'permissions'>) => (u.role === 'admin' ? 'Agency admin' : u.permissions ? 'Limited customer login' : 'Customer login');
 export const roleLabel = ROLE_LABEL;
 
 export interface NewItem {
@@ -242,7 +253,7 @@ export function readFile(app: App, fileRow: any): Buffer | null {
   return existsSync(path) ? readFileSync(path) : null;
 }
 
-const SEVERITY_TEXT: Record<string, string> = { gering: 'Kleinigkeit', mittel: 'Stört bei der Arbeit', hoch: 'Blockiert mich', kritisch: 'Kritisch' };
+const SEVERITY_TEXT: Record<string, string> = { gering: "Minor", mittel: 'Disrupts my work', hoch: 'Blocks my work', kritisch: "Critical" };
 
 /** Creates the ticket in the support sub-account and the feedback row. */
 export function createItem(app: App, input: NewItem): FeedbackRow {
@@ -251,12 +262,12 @@ export function createItem(app: App, input: NewItem): FeedbackRow {
   const loc = support.locationId;
   const user = input.user ?? null;
   const kind = input.kind;
-  const body = str(input.body, kind === 'wish' ? 'Beschreibung' : 'Was ist passiert?', { max: 20_000 });
-  const expected = str(input.expected, 'Was hast du erwartet?', { max: 10_000 });
-  const steps = str(input.steps, 'Schritte', { max: 10_000 });
-  let title = str(input.title, 'Titel', { max: 200 });
+  const body = str(input.body, kind === 'wish' ? "Description" : "What happened?", { max: 20_000 });
+  const expected = str(input.expected, "What did you expect?", { max: 10_000 });
+  const steps = str(input.steps, "Steps", { max: 10_000 });
+  let title = str(input.title, "Title", { max: 200 });
   if (!title) title = subjectOf(body);
-  if (!title) throw bad(kind === 'wish' ? 'Titel fehlt' : 'Bitte beschreibe kurz, was passiert ist');
+  if (!title) throw bad(kind === 'wish' ? "Title is missing" : "Please describe briefly what happened");
   const origin = input.originLocationId ? app.location(input.originLocationId) : undefined;
   const severity = kind === 'bug' ? input.severity || 'mittel' : '';
   const diag = input.diagnostics ?? {};
@@ -266,11 +277,11 @@ export function createItem(app: App, input: NewItem): FeedbackRow {
   if (kind === 'auto') lines.push(body);
   else {
     lines.push(body || title);
-    if (expected) lines.push('', 'Erwartet:', expected);
-    if (steps) lines.push('', 'Schritte:', steps);
+    if (expected) lines.push('', 'Expected:', expected);
+    if (steps) lines.push('', "Steps:", steps);
     lines.push('', '—');
-    if (user) lines.push(`Gemeldet von ${user.name || user.email} (${ROLE_LABEL(user)})${origin ? ` · Sub-Account „${origin.name}“` : ''}`);
-    const where = [diag.route || diag.url ? `Seite: ${diag.route || diag.url}` : '', severity ? `Schweregrad: ${SEVERITY_TEXT[severity] ?? severity}` : '', input.area && kind === 'wish' ? `Bereich: ${input.area}` : '', input.platform === 'android' ? 'aus der Android-App' : ''].filter(Boolean);
+    if (user) lines.push(`Reported by ${user.name || user.email} (${ROLE_LABEL(user)})${origin ? ` · Sub-account “${origin.name}”` : ''}`);
+    const where = [diag.route || diag.url ? `Page: ${diag.route || diag.url}` : '', severity ? `Severity: ${SEVERITY_TEXT[severity] ?? severity}` : '', input.area && kind === 'wish' ? `Area: ${AREA_LABELS[input.area] ?? input.area}` : '', input.platform === 'android' ? 'from the Android app' : ''].filter(Boolean);
     if (where.length) lines.push(where.join(' · '));
   }
   const tags = uniq([...(input.tags ?? []), kind === 'bug' ? 'fehlermeldung' : kind === 'wish' ? 'wunsch' : kind === 'question' ? 'frage' : 'auto-fehler', ...(input.platform === 'android' ? ['android'] : [])]);
@@ -306,7 +317,7 @@ export function createItem(app: App, input: NewItem): FeedbackRow {
     expected,
     steps,
     severity,
-    area: kind === 'wish' ? (input.area ?? 'Sonstiges') : '',
+    area: kind === 'wish' ? (input.area ?? "Other") : '',
     platform: input.platform ?? 'web',
     diagnostics: diag,
     fingerprint: input.fingerprint ?? null,
@@ -350,7 +361,7 @@ export const isLinked = (app: App, feedbackId: string, userId: string) => !!app.
 
 /** Status of an item as the reporter sees it. */
 export function statusOf(app: App, f: FeedbackRow, t = ticketOf(app, f)) {
-  if (!t) return { key: 'abgelehnt' as StatusKey, board: f.kind === 'wish' ? 'declined' : '', label: 'Entfernt', tone: 'gray', done: true };
+  if (!t) return { key: 'abgelehnt' as StatusKey, board: f.kind === 'wish' ? 'declined' : '', label: "Removed", tone: 'gray', done: true };
   return publicStatus(f.kind, t.stage_id, t.status_kind);
 }
 
@@ -360,7 +371,7 @@ const stripHtml = (s: string) => String(s ?? '').replace(/<br\s*\/?>/gi, '\n').r
 
 /**
  * What a reporter (or, for wishes, everyone) may read: the team's replies, comments, status changes
- * and „Behoben in Version …“ – never internal notes, assignments or SLA events.
+ * and “Resolved in version …” – never internal notes, assignments or SLA events.
  */
 export function publicThread(app: App, f: FeedbackRow, viewer: { id: string; role: string }) {
   const admin = viewer.role === 'admin';
@@ -380,25 +391,25 @@ export function publicThread(app: App, f: FeedbackRow, viewer: { id: string; rol
     const uid = d.user_id ?? null;
     const mine = !!uid && uid === viewer.id;
     const authorRole = uid ? app.db.get('SELECT role, name FROM users WHERE id = ?', uid) : null;
-    const author = mine ? 'Du' : admin ? (d.user_name ?? authorRole?.name ?? 'Melder') : authorRole?.role === 'admin' ? 'Team' : f.kind === 'wish' ? 'Nutzer' : 'Melder';
+    const author = mine ? 'You' : admin ? (d.user_name ?? authorRole?.name ?? 'Reporter') : authorRole?.role === 'admin' ? 'Team' : f.kind === 'wish' ? 'User' : 'Reporter';
     return { id: e.id, type: authorRole?.role === 'admin' && !mine && f.kind === 'wish' ? 'team' : 'user', body: e.body, author, mine, at: e.created_at };
   });
 }
 
 /** A comment (wish) or more information (report) from a user – lands on the ticket timeline. */
 export function addUserMessage(app: App, f: FeedbackRow, user: User, body: unknown, screenshot?: unknown) {
-  const text = str(body, 'Nachricht', { required: !screenshot, max: 10_000 }) || '(Screenshot)';
+  const text = str(body, "Message", { required: !screenshot, max: 10_000 }) || '(Screenshot)';
   const t = ticketOf(app, f);
-  if (!t) throw notFound('Diese Meldung gibt es nicht mehr');
+  if (!t) throw notFound("This report no longer exists");
   let fileNote = '';
   if (screenshot) {
     saveFile(app, f.id, user.id, screenshot);
-    fileNote = '\n\n[Screenshot angehängt]';
+    fileNote = '\n\n[Screenshot attached]';
   }
   const ev = addTicketEvent(app, t, 'customer_reply', { body: `${text}${fileNote}`, data: { user_id: user.id, user_name: user.name, channel: 'app', via: 'feedback' } });
   app.db.run('UPDATE tickets SET last_customer_at = ?, updated_at = ? WHERE id = ?', now(), now(), t.id);
   app.db.run('UPDATE feedback_items SET updated_at = ? WHERE id = ?', now(), f.id);
-  if (t.owner_id && t.owner_id !== user.id) void Promise.resolve(app.services.pushNotify?.({ userIds: [t.owner_id], kind: 'feedback', title: `Neue Info zu Ticket #${t.number}`, body: text.slice(0, 160), url: `/app/tickets/${t.id}`, tag: `ticket-${t.id}` })).catch(() => {});
+  if (t.owner_id && t.owner_id !== user.id) void Promise.resolve(app.services.pushNotify?.({ userIds: [t.owner_id], kind: 'feedback', title: `New information on ticket #${t.number}`, body: text.slice(0, 160), url: `/app/tickets/${t.id}`, tag: `ticket-${t.id}` })).catch(() => {});
   return ev;
 }
 
@@ -461,7 +472,7 @@ export async function notifyUsers(app: App, f: FeedbackRow, userIds: string[], n
       if (!u.email || n.skipEmail?.includes(u.id)) continue;
       const p = prefsOf(app, u.id);
       if (p && p.email === 0) continue;
-      const text = `Hallo ${String(u.name || '').split(' ')[0] || ''},\n\n${n.title}${n.body ? `\n\n${n.body}` : ''}\n\nAlle Details: ${app.baseUrl()}${n.url}\n\nViele Grüße\n${brand}`;
+      const text = `Hello ${String(u.name || '').split(' ')[0] || ''},\n\n${n.title}${n.body ? `\n\n${n.body}` : ''}\n\nDetails: ${app.baseUrl()}${n.url}\n\nBest,\n${brand}`;
       try {
         if (loc) await send(loc, { to: u.email, subject: n.title, text, html: textToHtml(text).replace(escapeHtml(`${app.baseUrl()}${n.url}`), `<a href="${escapeHtml(`${app.baseUrl()}${n.url}`)}">${escapeHtml(`${app.baseUrl()}${n.url}`)}</a>`) });
       } catch (e) {
@@ -481,11 +492,11 @@ export function statusNotice(app: App, f: FeedbackRow, key: StatusKey): Notice {
   const nr = numberOf(app, f);
   const version = f.version && (key === 'behoben' || key === 'ausgeliefert') ? f.version : '';
   if (f.kind === 'wish') {
-    const title = key === 'ausgeliefert' || key === 'behoben' ? `Wunsch umgesetzt: „${f.title}“${version ? ` (Version ${version})` : ''}` : `Wunsch „${f.title}“: ${st.label}`;
-    return { kind: 'status', title, body: key === 'abgelehnt' && f.public_note ? `Begründung: ${f.public_note}` : version && f.public_note ? f.public_note : '', url: urlOf(f), email: true };
+    const title = key === 'ausgeliefert' || key === 'behoben' ? `Request delivered: “${f.title}”${version ? ` (version ${version})` : ''}` : `Request “${f.title}”: ${st.label}`;
+    return { kind: 'status', title, body: key === 'abgelehnt' && f.public_note ? `Reason: ${f.public_note}` : version && f.public_note ? f.public_note : '', url: urlOf(f), email: true };
   }
-  const title = version ? `Meldung #${nr}: Behoben in Version ${version}` : `Meldung #${nr}: ${st.label}`;
-  const body = [f.kind === 'auto' ? 'Ein Fehler, der bei dir aufgetreten ist, wurde behoben.' : `„${f.title}“`, key === 'abgelehnt' && f.public_note ? `Begründung: ${f.public_note}` : version && f.public_note ? f.public_note : ''].filter(Boolean).join('\n');
+  const title = version ? `Report #${nr}: fixed in version ${version}` : `Report #${nr}: ${st.label}`;
+  const body = [f.kind === 'auto' ? 'An error you encountered has been fixed.' : `“${f.title}”`, key === 'abgelehnt' && f.public_note ? `Reason: ${f.public_note}` : version && f.public_note ? f.public_note : ''].filter(Boolean).join('\n');
   return { kind: 'status', title, body, url: urlOf(f), email: true };
 }
 
@@ -511,24 +522,24 @@ const stageNow = (app: App, f: FeedbackRow) => {
 /** Moves the ticket to one of our stages (other pipelines: by kind). Notifications follow from the status event. */
 export function setStatus(app: App, f: FeedbackRow, key: StatusKey, actor: Actor, opts: { reason?: string; note?: string } = {}) {
   const t = ticketOf(app, f);
-  if (!t) throw notFound('Ticket nicht gefunden');
-  if (key === 'duplikat') throw bad('„Duplikat“ bitte über „Als Duplikat von …“ setzen');
-  if (opts.reason !== undefined) app.db.run('UPDATE feedback_items SET public_note = ?, updated_at = ? WHERE id = ?', str(opts.reason, 'Begründung', { max: 2000 }), now(), f.id);
+  if (!t) throw notFound("Ticket not found");
+  if (key === 'duplikat') throw bad("Please set “Duplicate” via “As a duplicate of …”");
+  if (opts.reason !== undefined) app.db.run('UPDATE feedback_items SET public_note = ?, updated_at = ? WHERE id = ?', str(opts.reason, "Reason", { max: 2000 }), now(), f.id);
   const pipe = app.db.get('SELECT stages FROM ticket_pipelines WHERE id = ?', t.pipeline_id);
   const stages: any[] = pipe ? JSON.parse(pipe.stages) : [];
   const target = stages.find((s) => s.id === key)?.id ?? stages.find((s) => s.kind === feedbackStages().find((x) => x.id === key)!.kind)?.id;
-  if (!target) throw bad('Diese Stufe gibt es in der Pipeline des Tickets nicht');
+  if (!target) throw bad("This stage does not exist in the ticket's pipeline");
   return updateTicket(app, f.support_location_id, t.id, { status: target, ...(opts.note ? { note: opts.note } : {}) }, actor);
 }
 
 /** A public answer from the team (visible to the reporter / on the wish) + notification incl. email. */
 export async function publicReply(app: App, f: FeedbackRow, body: unknown, actor: Actor) {
-  const text = str(body, 'Antwort', { required: true, max: 20_000 });
+  const text = str(body, 'Message', { required: true, max: 20_000 });
   const t = ticketOf(app, f);
-  if (!t) throw notFound('Ticket nicht gefunden');
+  if (!t) throw notFound("Ticket not found");
   addTicketEvent(app, t, 'reply', { body: text, userId: actor.userId ?? null, data: { channel: 'app', status: 'sent', via: actor.via ?? 'user' } });
   app.db.run('UPDATE tickets SET last_agent_at = ?, first_response_at = COALESCE(first_response_at, ?), updated_at = ? WHERE id = ?', now(), now(), now(), t.id);
-  // Neu → Bestätigt after the first answer, like the helpdesk does.
+  // Move from New to Confirmed after the first answer, matching the helpdesk.
   if (t.status_kind === 'new' && t.pipeline_id === loadFeedbackSettings(app).pipelines[f.support_location_id]) updateTicket(app, f.support_location_id, t.id, { status: 'bestaetigt' }, actor);
   await notifyReply(app, f, text, []);
 }
@@ -537,19 +548,19 @@ export async function notifyReply(app: App, f: FeedbackRow, text: string, alread
   const users = audienceOf(app, f, { wishAll: false });
   if (!users.length) return 0;
   const nr = numberOf(app, f);
-  const title = f.kind === 'wish' ? `Antwort zu deinem Wunsch „${f.title}“` : `Antwort auf deine Meldung #${nr}`;
+  const title = f.kind === 'wish' ? `Reply to your request “${f.title}”` : `Reply to your report #${nr}`;
   return notifyUsers(app, f, users, { kind: 'reply', title, body: stripHtml(text).slice(0, 300), url: urlOf(f), email: true, skipEmail: alreadyMailed });
 }
 
-/** „Behoben in Version …“: version (+ public changelog line), stage Behoben/Ausgeliefert, everyone linked hears about it. */
+/** Mark as fixed in a version, add an optional public changelog line and notify everyone linked to the report. */
 export async function markFixed(app: App, f: FeedbackRow, input: { version: unknown; note?: unknown; shipped?: boolean }, actor: Actor) {
   const version = str(input.version, 'Version', { required: true, max: 40 });
-  const note = input.note === undefined ? undefined : str(input.note, 'Text für „Was ist neu“', { max: 500 });
+  const note = input.note === undefined ? undefined : str(input.note, "Text for “What's new”", { max: 500 });
   const t = ticketOf(app, f);
-  if (!t) throw notFound('Ticket nicht gefunden');
+  if (!t) throw notFound("Ticket not found");
   app.db.run('UPDATE feedback_items SET version = ?, public_note = COALESCE(?, public_note), fixed_at = ?, updated_at = ? WHERE id = ?', version, note ?? null, now(), now(), f.id);
   const key: StatusKey = input.shipped === false ? 'behoben' : 'ausgeliefert';
-  addTicketEvent(app, t, 'released', { body: `${f.kind === 'wish' ? 'Umgesetzt' : 'Behoben'} in Version ${version}`, userId: actor.userId ?? null, data: { version, via: actor.via ?? 'user' } });
+  addTicketEvent(app, t, 'released', { body: `${f.kind === 'wish' ? 'Delivered' : "Resolved"} in version ${version}`, userId: actor.userId ?? null, data: { version, via: actor.via ?? 'user' } });
   const before = stageNow(app, f);
   if (before === key) {
     const fresh = getItem(app, f.id)!;
@@ -559,15 +570,15 @@ export async function markFixed(app: App, f: FeedbackRow, input: { version: unkn
   return getItem(app, f.id)!;
 }
 
-/** „Als Duplikat von …“: reporters, votes and occurrences move to the target; the duplicate closes. */
+/** Merge reporters, votes and occurrences into the target request, then close the duplicate. */
 export async function markDuplicate(app: App, f: FeedbackRow, target: FeedbackRow, actor: Actor) {
   const { db } = app;
   const into = canonical(app, target);
-  if (into.id === f.id) throw bad('Ein Eintrag kann kein Duplikat von sich selbst sein');
-  if (f.duplicate_of) throw bad('Schon als Duplikat markiert');
+  if (into.id === f.id) throw bad("An entry cannot be a duplicate of itself");
+  if (f.duplicate_of) throw bad("Already marked as a duplicate");
   const src = ticketOf(app, f);
   const dst = ticketOf(app, into);
-  if (!src || !dst) throw notFound('Ticket nicht gefunden');
+  if (!src || !dst) throw notFound("Ticket not found");
   const moved = audienceOf(app, f, { autoFixed: true, wishAll: true });
   db.tx(() => {
     db.run('UPDATE feedback_items SET duplicate_of = ?, updated_at = ? WHERE id = ?', into.id, now(), f.id);
@@ -585,13 +596,13 @@ export async function markDuplicate(app: App, f: FeedbackRow, target: FeedbackRo
       f.first_seen_at ?? now(), f.first_seen_at ?? now(), f.last_seen_at ?? now(), f.last_seen_at ?? now(), now(), into.id,
     );
   });
-  addTicketEvent(app, dst, 'note', { body: `Ticket #${src.number} „${f.title}“ als Duplikat hierher zusammengeführt.`, userId: actor.userId ?? null, data: { duplicate: f.id } });
+  addTicketEvent(app, dst, 'note', { body: `Ticket #${src.number} “${f.title}” merged here as a duplicate.`, userId: actor.userId ?? null, data: { duplicate: f.id } });
   const pipe = db.get('SELECT stages FROM ticket_pipelines WHERE id = ?', src.pipeline_id);
   const dupStage = (pipe ? JSON.parse(pipe.stages) : []).find((s: any) => s.id === 'duplikat')?.id ?? 'closed';
-  updateTicket(app, f.support_location_id, src.id, { status: dupStage, note: `Duplikat von Ticket #${dst.number} „${into.title}“` }, actor);
+  updateTicket(app, f.support_location_id, src.id, { status: dupStage, note: `Duplicate of ticket #${dst.number}: “${into.title}”` }, actor);
   if (moved.length) {
-    const what = f.kind === 'wish' ? 'Dein Wunsch' : 'Deine Meldung';
-    await notifyUsers(app, getItem(app, into.id)!, moved, { kind: 'duplicate', title: `${what} #${src.number} wurde mit #${dst.number} zusammengeführt`, body: `Weiter geht es bei „${into.title}“ – du wirst dort informiert.`, url: urlOf(into), email: false });
+    const what = f.kind === 'wish' ? 'Your request' : 'Your report';
+    await notifyUsers(app, getItem(app, into.id)!, moved, { kind: 'duplicate', title: `${what} #${src.number} was merged into #${dst.number}`, body: `Continue with “${into.title}”; you will receive updates there.`, url: urlOf(into), email: false });
   }
   return getItem(app, into.id)!;
 }

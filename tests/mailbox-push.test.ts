@@ -176,7 +176,7 @@ describe('Gmail push over Pub/Sub', () => {
     await t.api.put('/api/agency/mailbox-push', { gmail_topic: '' });
     const r = await t.api.post(`/api/mailboxes/${mb}/push`, {});
     expect(r.status).toBe(409);
-    expect(box(t, mb).push.error).toMatch(/Pub\/Sub-Thema/);
+    expect(box(t, mb).push.error).toMatch(/Pub\/Sub topic/);
     fake.gmail.add({ id: 'p3', from: 'Poll <poll@kunde.example>', subject: 'Nur Abruf' });
     t.app.db.run('UPDATE mailboxes SET next_sync_at = ?, sync_due = 0 WHERE id = ?', new Date(Date.now() - 1000).toISOString(), mb);
     await t.app.tick();

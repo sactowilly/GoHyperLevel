@@ -39,7 +39,7 @@ export function playerHtml(c: PlayerConfig): string {
   const speeds = SPEEDS.map((s) => `<option value="${s}"${s === c.speed ? ' selected' : ''}>${String(s).replace('.', ',')}×</option>`).join('');
   return `<div class="cvp" data-cvp="${data}">
 <div class="md-video"><video controls preload="metadata" playsinline controlslist="nodownload" disablepictureinpicture${c.poster ? ` poster="${escapeHtml(c.poster)}"` : ''} aria-label="${escapeHtml(c.title)}">${sources}${tracks}</video></div>
-<div class="cvp-bar"><label class="cvp-sp">Geschwindigkeit <select class="cvp-speed" aria-label="Wiedergabegeschwindigkeit">${speeds}</select></label>${c.completePercent ? `<span class="cvp-hint small muted">Die Lektion gilt als erledigt, sobald du ${c.completePercent} % gesehen hast.</span>` : ''}<span class="cvp-note" role="status" aria-live="polite"></span></div>
+<div class="cvp-bar"><label class="cvp-sp">Playback speed <select class="cvp-speed" aria-label="Playback speed">${speeds}</select></label>${c.completePercent ? `<span class="cvp-hint small muted">This lesson is marked complete after you watch ${c.completePercent}%.</span>` : ''}<span class="cvp-note" role="status" aria-live="polite"></span></div>
 ${chapters}</div>`;
 }
 
@@ -68,13 +68,13 @@ function init(el){
   function setSpeed(s){speed=s;v.defaultPlaybackRate=s;v.playbackRate=s}
   setSpeed(speed);if(sel){sel.value=String(speed);if(sel.value!==String(speed))sel.value='1';sel.addEventListener('change',function(){var s=parseFloat(sel.value)||1;setSpeed(s);ls('cvp-speed',String(s));send(false)})}
   function say(text,label,fn){if(!note)return;note.textContent='';var t=document.createElement('span');t.textContent=text;note.appendChild(t);if(label){var b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',function(){fn();note.textContent=''});note.appendChild(b)}clearTimeout(timer);timer=setTimeout(function(){note.textContent=''},9000)}
-  var resumed=false;function resume(){if(resumed)return;resumed=true;if(cfg.resume>0){try{v.currentTime=cfg.resume}catch(e){}say('Weiter bei '+fmt(cfg.resume),'Von vorn',function(){v.currentTime=0})}}
+  var resumed=false;function resume(){if(resumed)return;resumed=true;if(cfg.resume>0){try{v.currentTime=cfg.resume}catch(e){}say('Resume at '+fmt(cfg.resume),'Start over',function(){v.currentTime=0})}}
   if(v.readyState>=1)resume();else v.addEventListener('loadedmetadata',resume);
   function mark(t){var on=-1;for(var i=0;i<items.length;i++){var b=items[i].querySelector('button');if(b&&parseFloat(b.getAttribute('data-t'))<=t+0.25)on=i}for(var j=0;j<items.length;j++){if(j===on)items[j].className='on';else items[j].className=''}}
   for(var i=0;i<items.length;i++)(function(b){if(!b)return;b.addEventListener('click',function(){var t=parseFloat(b.getAttribute('data-t'))||0;try{v.currentTime=t}catch(e){}var p=v.play();if(p&&p.catch)p.catch(function(){})})})(items[i].querySelector('button'));
   function send(keep){lastSent=Date.now();var dur=v.duration;if(!isFinite(dur)||dur<=0)dur=cfg.duration||0;
     var body=JSON.stringify({position:v.currentTime||0,duration:dur,furthest:furthest,watched:watched,speed:speed});
-    try{fetch(cfg.post,{method:'POST',headers:{'content-type':'application/json','x-course-player':'1'},body:body,keepalive:!!keep,credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.completed&&!done){done=true;say('✓ Lektion als erledigt gespeichert')}}).catch(function(){})}catch(e){}}
+    try{fetch(cfg.post,{method:'POST',headers:{'content-type':'application/json','x-course-player':'1'},body:body,keepalive:!!keep,credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.completed&&!done){done=true;say('✓ Lesson marked as complete')}}).catch(function(){})}catch(e){}}
   v.addEventListener('timeupdate',function(){var t=v.currentTime;if(!v.paused&&!v.seeking&&lastT!==null){var d=t-lastT;if(d>0&&d<=3*v.playbackRate+1)watched+=d}lastT=t;if(t>furthest)furthest=t;mark(t);if(!v.paused&&Date.now()-lastSent>10000)send(false)});
   v.addEventListener('seeking',function(){lastT=null});v.addEventListener('seeked',function(){lastT=v.currentTime});v.addEventListener('play',function(){lastT=v.currentTime});
   v.addEventListener('pause',function(){send(false)});v.addEventListener('ended',function(){send(false)});

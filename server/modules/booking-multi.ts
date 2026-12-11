@@ -27,41 +27,41 @@ export const bookingMultiModule: Module = {
   register(app: App) {
     app.router.post('/api/public/team-calendars/:slug/book-many', 'public', async (ctx) => {
       const b = ctx.body ?? {};
-      if (String(b.website ?? '').trim()) throw bad('Das hat nicht geklappt – bitte noch einmal versuchen');
-      if (throttled(ctx.ip)) throw new HttpError(429, 'Zu viele Buchungsversuche – bitte in ein paar Minuten noch einmal');
+      if (String(b.website ?? '').trim()) throw bad("That did not work; please try again");
+      if (throttled(ctx.ip)) throw new HttpError(429, "Too many booking attempts; please try again in a few minutes");
       const base = getCalendarBySlug(app, ctx.params.slug);
       if (!base) throw notFound();
       const cfg = getConfig(app, base.id);
       const max = multiAllowed(cfg);
-      if (max < 2) throw bad('Bei diesem Termin geht nur eine Zeit pro Buchung');
+      if (max < 2) throw bad("This appointment allows only one time per booking");
       let cal: CalendarRow = base;
       if (b.duration !== undefined && b.duration !== null && b.duration !== '') {
         const n = Math.round(Number(b.duration));
-        if (!durationChoices(base.duration, cfg).includes(n)) throw bad('Diese Dauer gibt es bei diesem Termin nicht');
+        if (!durationChoices(base.duration, cfg).includes(n)) throw bad("This duration is not available for this appointment");
         cal = { ...base, duration: n };
       }
       const starts = (Array.isArray(b.starts) ? b.starts : []).map((s: unknown) => new Date(String(s)));
-      if (starts.some((d: Date) => Number.isNaN(d.getTime()))) throw bad('Ungültige Startzeit');
+      if (starts.some((d: Date) => Number.isNaN(d.getTime()))) throw bad("Invalid start time");
       const sorted = [...new Set<number>(starts.map((d: Date) => d.getTime()))].sort((x, y) => x - y);
-      if (sorted.length < 2) throw bad('Bitte mindestens zwei verschiedene Zeiten wählen');
-      if (sorted.length > max) throw bad(`Höchstens ${max} Termine auf einmal`);
-      for (let i = 1; i < sorted.length; i++) if (sorted[i] < sorted[i - 1] + cal.duration * 60_000) throw bad('Die gewählten Zeiten überschneiden sich');
+      if (sorted.length < 2) throw bad("Please choose at least two different times");
+      if (sorted.length > max) throw bad(`At most ${max} appointments at once`);
+      for (let i = 1; i < sorted.length; i++) if (sorted[i] < sorted[i - 1] + cal.duration * 60_000) throw bad("The chosen times overlap");
       const booked: any[] = [];
       try {
         for (const t of sorted) {
           const r = await bookTeam(app, cal, { start: new Date(t).toISOString(), first_name: b.first_name, last_name: b.last_name, email: b.email, phone: b.phone, notes: b.notes, answers: b.answers, consent: b.consent === true, guests: b.guests, meta: { multi: String(sorted.length) } }, {});
-          if (r.status !== 'confirmed') throw bad('Diese Zeiten lassen sich nicht zusammen buchen');
+          if (r.status !== 'confirmed') throw bad("These times cannot be booked together");
           booked.push(r);
         }
       } catch (e) {
         for (const r of booked) {
           try {
-            await cancelAppointment(app, r.appointment, { by: 'system', reason: 'Mehrfachbuchung nicht vollständig – eine der Zeiten war nicht mehr frei' });
+            await cancelAppointment(app, r.appointment, { by: 'system', reason: 'The group booking could not be completed because one of the selected times was no longer available.' });
           } catch (err) {
             console.error('[booking-multi] rollback', (err as Error).message);
           }
         }
-        if (e instanceof HttpError && e.status === 409) throw new HttpError(409, `${e.message} (${booked.length + 1}. Zeit) – bitte die Zeiten neu wählen`);
+        if (e instanceof HttpError && e.status === 409) throw new HttpError(409, `${e.message} (time ${booked.length + 1}); please choose the times again`);
         throw e;
       }
       return {

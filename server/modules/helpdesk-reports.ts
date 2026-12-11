@@ -9,12 +9,12 @@ import { contactJoin, lookupTable, userLookup } from '../services/report-sources
  */
 
 const date = (key: string, label: string, sql: string): ReportField => ({ key, label, type: 'date', sql });
-const flag = (key: string, label: string, sql: string, yes = 'Ja', no = 'Nein'): ReportField => ({ key, label, type: 'boolean', sql: `(CASE WHEN ${sql} THEN 1 ELSE 0 END)`, options: { 1: yes, 0: no } });
+const flag = (key: string, label: string, sql: string, yes = "Yes", no = "No"): ReportField => ({ key, label, type: 'boolean', sql: `(CASE WHEN ${sql} THEN 1 ELSE 0 END)`, options: { 1: yes, 0: no } });
 const minutes = (from: string, to: string) => `((julianday(${to}) - julianday(${from})) * 1440)`;
 
-const PRIORITIES = { niedrig: 'Niedrig', normal: 'Normal', hoch: 'Hoch', dringend: 'Dringend' };
-const KINDS = { new: 'Neu', open: 'Offen', waiting: 'Wartet', resolved: 'Gelöst', closed: 'Geschlossen' };
-const CSAT = { 1: '1 – sehr unzufrieden', 2: '2 – unzufrieden', 3: '3 – neutral', 4: '4 – zufrieden', 5: '5 – sehr zufrieden' };
+const PRIORITIES = { niedrig: "Low", normal: 'Normal', hoch: 'High', dringend: "Urgent" };
+const KINDS = { new: "New", open: "Open", waiting: "Waiting", resolved: "Resolved", closed: "Closed" };
+const CSAT = { 1: '1 – very dissatisfied', 2: '2 – dissatisfied', 3: '3 – neutral', 4: '4 – satisfied', 5: '5 – very satisfied' };
 
 /** Ticket stages ("<pipeline>:<stage>", stage ids repeat across pipelines) in pipeline order. */
 const ticketStageLookup: Lookup = (db, keys) => {
@@ -37,122 +37,122 @@ const ticketContact = contactJoin('t.contact_id');
 const TICKETS: ReportSource = {
   key: 'tickets',
   label: 'Tickets',
-  description: 'Helpdesk-Tickets mit Status, Priorität, Zuständigen, Antwort- und Lösungszeiten und SLA',
+  description: "Helpdesk tickets with status, priority, assignees, response and resolution times and SLA",
   area: 'helpdesk',
   from: 'tickets t',
   location: 't.location_id',
   where: 't.merged_into IS NULL',
   dateField: 'created_at',
   requires: ['tickets'],
-  countLabel: 'Anzahl Tickets',
+  countLabel: "Number of tickets",
   joins: ticketContact.joins,
   fields: [
-    date('created_at', 'Erstellt am', 't.created_at'),
-    date('first_response_at', 'Erste Antwort am', 't.first_response_at'),
-    date('resolved_at', 'Gelöst am', 't.resolved_at'),
-    date('closed_at', 'Geschlossen am', 't.closed_at'),
-    { key: 'status', label: 'Status (Stufe)', type: 'string', sql: `t.pipeline_id || ':' || t.stage_id`, lookup: ticketStageLookup },
-    { key: 'status_kind', label: 'Status-Art', type: 'enum', sql: 't.status_kind', options: KINDS },
-    { key: 'priority', label: 'Priorität', type: 'enum', sql: 't.priority', options: PRIORITIES },
-    { key: 'category', label: 'Kategorie', type: 'string', sql: 't.category', empty: 'Ohne Kategorie' },
-    { key: 'source', label: 'Quelle', type: 'string', sql: 't.source', empty: 'Unbekannt' },
-    { key: 'owner', label: 'Zuständig', type: 'string', sql: 't.owner_id', lookup: userLookup, empty: 'Nicht zugewiesen' },
-    { key: 'team', label: 'Team', type: 'string', sql: 't.team_id', lookup: lookupTable('helpdesk_teams', 'name'), empty: 'Ohne Team' },
-    { key: 'pipeline', label: 'Ticket-Pipeline', type: 'string', sql: 't.pipeline_id', lookup: lookupTable('ticket_pipelines', 'name') },
+    date('created_at', "Created on", 't.created_at'),
+    date('first_response_at', 'First response on', 't.first_response_at'),
+    date('resolved_at', 'Resolved on', 't.resolved_at'),
+    date('closed_at', "Closed on", 't.closed_at'),
+    { key: 'status', label: "Status (stage)", type: 'string', sql: `t.pipeline_id || ':' || t.stage_id`, lookup: ticketStageLookup },
+    { key: 'status_kind', label: "Status type", type: 'enum', sql: 't.status_kind', options: KINDS },
+    { key: 'priority', label: "Priority", type: 'enum', sql: 't.priority', options: PRIORITIES },
+    { key: 'category', label: "Category", type: 'string', sql: 't.category', empty: "No category" },
+    { key: 'source', label: "Source", type: 'string', sql: 't.source', empty: "Unknown" },
+    { key: 'owner', label: 'Assignee', type: 'string', sql: 't.owner_id', lookup: userLookup, empty: "Unassigned" },
+    { key: 'team', label: 'Team', type: 'string', sql: 't.team_id', lookup: lookupTable('helpdesk_teams', 'name'), empty: "No team" },
+    { key: 'pipeline', label: "Ticket pipeline", type: 'string', sql: 't.pipeline_id', lookup: lookupTable('ticket_pipelines', 'name') },
     { key: 'tags', label: 'Tags', type: 'tags', sql: 't.tags' },
-    { key: 'first_response_min', label: 'Erste Antwort (Minuten)', type: 'number', sql: `(CASE WHEN t.first_response_at IS NOT NULL THEN ${minutes('t.created_at', 't.first_response_at')} END)`, format: 'minutes' },
-    { key: 'resolution_min', label: 'Lösungszeit (Minuten)', type: 'number', sql: `(CASE WHEN t.resolved_at IS NOT NULL THEN ${minutes('t.created_at', 't.resolved_at')} END)`, format: 'minutes' },
-    flag('sla_breached', 'SLA verletzt', `${FIRST_LATE} OR ${RESOLUTION_LATE}`, 'Verletzt', 'Eingehalten'),
-    flag('first_response_breached', 'SLA erste Antwort verletzt', FIRST_LATE, 'Verletzt', 'Eingehalten'),
-    flag('resolution_breached', 'SLA Lösung verletzt', RESOLUTION_LATE, 'Verletzt', 'Eingehalten'),
-    flag('open', 'Offen', `t.status_kind IN ('new','open','waiting')`, 'Offen', 'Erledigt'),
-    { key: 'csat_score', label: 'CSAT-Bewertung', type: 'number', sql: 't.csat_score', format: 'number' },
+    { key: 'first_response_min', label: "First response (minutes)", type: 'number', sql: `(CASE WHEN t.first_response_at IS NOT NULL THEN ${minutes('t.created_at', 't.first_response_at')} END)`, format: 'minutes' },
+    { key: 'resolution_min', label: "Resolution time (minutes)", type: 'number', sql: `(CASE WHEN t.resolved_at IS NOT NULL THEN ${minutes('t.created_at', 't.resolved_at')} END)`, format: 'minutes' },
+    flag('sla_breached', "SLA breached", `${FIRST_LATE} OR ${RESOLUTION_LATE}`, "Breached", "Met"),
+    flag('first_response_breached', "SLA first response breached", FIRST_LATE, "Breached", "Met"),
+    flag('resolution_breached', "SLA resolution breached", RESOLUTION_LATE, "Breached", "Met"),
+    flag('open', "Open", `t.status_kind IN ('new','open','waiting')`, "Open", 'Resolved'),
+    { key: 'csat_score', label: "CSAT rating", type: 'number', sql: 't.csat_score', format: 'number' },
     ...ticketContact.fields,
   ],
   calcs: [
-    { key: 'sla_rate', label: 'SLA-Quote', sql: `100.0 * SUM(CASE WHEN (t.first_response_due_at IS NOT NULL OR t.resolution_due_at IS NOT NULL) AND NOT (${FIRST_LATE} OR ${RESOLUTION_LATE}) THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN t.first_response_due_at IS NOT NULL OR t.resolution_due_at IS NOT NULL THEN 1 ELSE 0 END), 0)`, format: 'percent', description: 'Anteil der Tickets mit SLA, bei denen weder erste Antwort noch Lösung zu spät waren' },
-    { key: 'resolve_rate', label: 'Lösungsquote', sql: `100.0 * SUM(CASE WHEN t.status_kind IN ('resolved','closed') THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)`, format: 'percent' },
-    { key: 'avg_first_response', label: 'Ø erste Antwort', sql: `AVG(CASE WHEN t.first_response_at IS NOT NULL THEN ${minutes('t.created_at', 't.first_response_at')} END)`, format: 'minutes' },
-    { key: 'avg_resolution', label: 'Ø Lösungszeit', sql: `AVG(CASE WHEN t.resolved_at IS NOT NULL THEN ${minutes('t.created_at', 't.resolved_at')} END)`, format: 'minutes' },
+    { key: 'sla_rate', label: "SLA rate", sql: `100.0 * SUM(CASE WHEN (t.first_response_due_at IS NOT NULL OR t.resolution_due_at IS NOT NULL) AND NOT (${FIRST_LATE} OR ${RESOLUTION_LATE}) THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN t.first_response_due_at IS NOT NULL OR t.resolution_due_at IS NOT NULL THEN 1 ELSE 0 END), 0)`, format: 'percent', description: "Share of tickets with an SLA where neither the first response nor the resolution was late" },
+    { key: 'resolve_rate', label: "Resolution rate", sql: `100.0 * SUM(CASE WHEN t.status_kind IN ('resolved','closed') THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)`, format: 'percent' },
+    { key: 'avg_first_response', label: "Avg. first response", sql: `AVG(CASE WHEN t.first_response_at IS NOT NULL THEN ${minutes('t.created_at', 't.first_response_at')} END)`, format: 'minutes' },
+    { key: 'avg_resolution', label: "Avg. resolution time", sql: `AVG(CASE WHEN t.resolved_at IS NOT NULL THEN ${minutes('t.created_at', 't.resolved_at')} END)`, format: 'minutes' },
   ],
 };
 
 const csatContact = contactJoin('t.contact_id');
 const CSAT_SOURCE: ReportSource = {
   key: 'csat_responses',
-  label: 'Zufriedenheit (CSAT)',
-  description: 'Bewertungen 1–5 nach gelösten Tickets',
+  label: "Satisfaction (CSAT)",
+  description: "Ratings 1–5 after resolved tickets",
   area: 'helpdesk',
   from: 'tickets t',
   location: 't.location_id',
   where: 't.csat_score IS NOT NULL',
   dateField: 'csat_at',
   requires: ['tickets'],
-  countLabel: 'Anzahl Bewertungen',
+  countLabel: "Number of ratings",
   joins: csatContact.joins,
   fields: [
-    date('csat_at', 'Bewertet am', 't.csat_at'),
-    { key: 'score', label: 'Bewertung', type: 'number', sql: 't.csat_score', format: 'number' },
-    { key: 'score_label', label: 'Bewertung (Stufe)', type: 'enum', sql: 'CAST(t.csat_score AS TEXT)', options: CSAT },
-    flag('satisfied', 'Zufrieden (4–5)', 't.csat_score >= 4', 'Zufrieden', 'Nicht zufrieden'),
-    { key: 'comment', label: 'Kommentar', type: 'string', sql: 't.csat_comment', noGroup: true },
-    { key: 'owner', label: 'Zuständig', type: 'string', sql: 't.owner_id', lookup: userLookup, empty: 'Nicht zugewiesen' },
-    { key: 'category', label: 'Kategorie', type: 'string', sql: 't.category', empty: 'Ohne Kategorie' },
-    { key: 'priority', label: 'Priorität', type: 'enum', sql: 't.priority', options: PRIORITIES },
+    date('csat_at', "Rated on", 't.csat_at'),
+    { key: 'score', label: "Rating", type: 'number', sql: 't.csat_score', format: 'number' },
+    { key: 'score_label', label: "Rating (level)", type: 'enum', sql: 'CAST(t.csat_score AS TEXT)', options: CSAT },
+    flag('satisfied', "Satisfied (4–5)", 't.csat_score >= 4', "Satisfied", "Not satisfied"),
+    { key: 'comment', label: "Comment", type: 'string', sql: 't.csat_comment', noGroup: true },
+    { key: 'owner', label: 'Assignee', type: 'string', sql: 't.owner_id', lookup: userLookup, empty: "Unassigned" },
+    { key: 'category', label: "Category", type: 'string', sql: 't.category', empty: "No category" },
+    { key: 'priority', label: "Priority", type: 'enum', sql: 't.priority', options: PRIORITIES },
     ...csatContact.fields,
   ],
   calcs: [
-    { key: 'avg_score', label: 'Ø Bewertung', sql: 'AVG(t.csat_score)', format: 'number' },
-    { key: 'satisfied_rate', label: 'Anteil zufrieden', sql: '100.0 * SUM(CASE WHEN t.csat_score >= 4 THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)', format: 'percent' },
+    { key: 'avg_score', label: "Avg. rating", sql: 'AVG(t.csat_score)', format: 'number' },
+    { key: 'satisfied_rate', label: "Share satisfied", sql: '100.0 * SUM(CASE WHEN t.csat_score >= 4 THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)', format: 'percent' },
   ],
 };
 
 const npsContact = contactJoin('r.contact_id');
 const NPS_SOURCE: ReportSource = {
   key: 'nps_responses',
-  label: 'Weiterempfehlung (NPS)',
-  description: 'Antworten 0–10 auf NPS-Umfragen',
+  label: "Recommendation (NPS)",
+  description: "Answers 0–10 to NPS surveys",
   area: 'helpdesk',
   from: 'nps_responses r',
   location: 'r.location_id',
   dateField: 'updated_at',
   requires: ['nps_responses'],
-  countLabel: 'Anzahl Antworten',
+  countLabel: "Number of answers",
   joins: npsContact.joins,
   fields: [
-    date('updated_at', 'Beantwortet am', 'r.updated_at'),
-    { key: 'score', label: 'Bewertung', type: 'number', sql: 'r.score', format: 'number' },
-    { key: 'group', label: 'Gruppe', type: 'enum', sql: `(CASE WHEN r.score >= 9 THEN 'promoter' WHEN r.score >= 7 THEN 'passive' ELSE 'detractor' END)`, options: { promoter: 'Promotor (9–10)', passive: 'Passiv (7–8)', detractor: 'Kritiker (0–6)' } },
-    { key: 'campaign', label: 'Umfrage', type: 'string', sql: 'r.campaign_id', lookup: lookupTable('nps_campaigns', 'name') },
-    { key: 'comment', label: 'Kommentar', type: 'string', sql: 'r.comment', noGroup: true },
+    date('updated_at', "Answered on", 'r.updated_at'),
+    { key: 'score', label: "Rating", type: 'number', sql: 'r.score', format: 'number' },
+    { key: 'group', label: "Group", type: 'enum', sql: `(CASE WHEN r.score >= 9 THEN 'promoter' WHEN r.score >= 7 THEN 'passive' ELSE 'detractor' END)`, options: { promoter: "Promoter (9–10)", passive: "Passive (7–8)", detractor: "Detractor (0–6)" } },
+    { key: 'campaign', label: "Survey", type: 'string', sql: 'r.campaign_id', lookup: lookupTable('nps_campaigns', 'name') },
+    { key: 'comment', label: "Comment", type: 'string', sql: 'r.comment', noGroup: true },
     ...npsContact.fields,
   ],
   calcs: [
-    { key: 'nps', label: 'NPS', sql: '100.0 * (SUM(CASE WHEN r.score >= 9 THEN 1 ELSE 0 END) - SUM(CASE WHEN r.score <= 6 THEN 1 ELSE 0 END)) / NULLIF(COUNT(*), 0)', format: 'number', description: '% Promotoren minus % Kritiker' },
-    { key: 'avg_score', label: 'Ø Bewertung', sql: 'AVG(r.score)', format: 'number' },
+    { key: 'nps', label: 'NPS', sql: '100.0 * (SUM(CASE WHEN r.score >= 9 THEN 1 ELSE 0 END) - SUM(CASE WHEN r.score <= 6 THEN 1 ELSE 0 END)) / NULLIF(COUNT(*), 0)', format: 'number', description: "% promoters minus % detractors" },
+    { key: 'avg_score', label: "Avg. rating", sql: 'AVG(r.score)', format: 'number' },
   ],
 };
 
 const healthContact = contactJoin('h.contact_id');
 const HEALTH_SOURCE: ReportSource = {
   key: 'health_scores',
-  label: 'Kunden-Health-Score',
-  description: 'Aktueller Health-Score je Kontakt (0–100, Ampel)',
+  label: "Customer health score",
+  description: "Current health score per contact (0–100, traffic light)",
   area: 'contacts',
   from: 'health_scores h',
   location: 'h.location_id',
   dateField: 'computed_at',
   requires: ['health_scores'],
-  countLabel: 'Anzahl Kontakte',
+  countLabel: "Number of contacts",
   joins: healthContact.joins,
   fields: [
-    date('computed_at', 'Berechnet am', 'h.computed_at'),
-    { key: 'score', label: 'Health-Score', type: 'number', sql: 'h.score', format: 'number' },
-    { key: 'band', label: 'Ampel', type: 'enum', sql: 'h.band', options: { green: 'Grün', yellow: 'Gelb', red: 'Rot' } },
-    { key: 'change', label: 'Veränderung', type: 'number', sql: '(h.score - COALESCE(h.previous_score, h.score))', format: 'number' },
+    date('computed_at', "Calculated on", 'h.computed_at'),
+    { key: 'score', label: "Health score", type: 'number', sql: 'h.score', format: 'number' },
+    { key: 'band', label: "Traffic light", type: 'enum', sql: 'h.band', options: { green: "Green", yellow: "Yellow", red: "Red" } },
+    { key: 'change', label: "Change", type: 'number', sql: '(h.score - COALESCE(h.previous_score, h.score))', format: 'number' },
     ...healthContact.fields,
   ],
-  calcs: [{ key: 'avg_score', label: 'Ø Health-Score', sql: 'AVG(h.score)', format: 'number' }],
+  calcs: [{ key: 'avg_score', label: "Avg. health score", sql: 'AVG(h.score)', format: 'number' }],
 };
 
 export const HELPDESK_REPORT_SOURCES = [TICKETS, CSAT_SOURCE, NPS_SOURCE, HEALTH_SOURCE];

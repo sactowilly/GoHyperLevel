@@ -252,7 +252,7 @@
 .cv-board-card { position: relative; padding: 0; overflow: hidden; cursor: pointer; margin: 0 !important; transition: box-shadow .15s, transform .15s; }
 .cv-board-card:hover { box-shadow: 0 6px 22px rgba(15, 23, 42, .14); transform: translateY(-1px); }
 .cv-thumb { display: grid; place-items: center; height: 160px; background: #fff; border-bottom: 1px solid var(--line); text-decoration: none; overflow: hidden; }
-/* the tile stays white in dark mode: "Leer" keeps the light grey (4.8:1 instead of 2.6:1 with the dark-mode --muted) */
+/* The tile stays white in dark mode: “Empty” keeps the light grey (4.8:1 instead of 2.6:1 with dark-mode --muted). */
 .cv-thumb .muted { color: #6b7280; }
 .cv-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .cv-board-meta { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px 12px; }

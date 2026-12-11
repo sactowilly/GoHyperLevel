@@ -5,8 +5,8 @@ import { SortableGrid } from '../sortable/Sortable';
 
 /**
  * Agentur → Cloud → Warteliste: whether the waitlist mode is on (and why), where the sign-ups go (the HQ form with Double-Opt-in, or the
- * built-in list), the built-in list with search, CSV export and delete (data protection). Server side: modules/cloud-waitlist.ts,
- * docs/cloud.md#waitlist-mode. German only, like the rest of the operator console.
+ * built-in list), the built-in list with search, CSV export and deletion. Server side: modules/cloud-waitlist.ts,
+ * docs/cloud.md#waitlist-mode.
  */
 
 interface Item {
@@ -33,10 +33,10 @@ interface Data {
   items: Item[];
 }
 
-const PLAN: Record<string, string> = { solo: 'Cloud Solo', team: 'Cloud Team & Company', agency: 'Cloud Agentur' };
+const PLAN: Record<string, string> = { solo: 'Cloud Solo', team: 'Cloud Team & Company', agency: 'Cloud Agency' };
 const REASON: Record<string, string> = {
-  env: 'PGHL_CLOUD_WAITLIST=1 ist gesetzt.',
-  no_billing: 'Stripe ist nicht eingerichtet – ohne Abrechnung bleibt die Cloud automatisch auf der Warteliste.',
+  env: 'PGHL_CLOUD_WAITLIST=1 is set.',
+  no_billing: 'Stripe is not configured, so the cloud stays on the waitlist until billing is set up.',
 };
 
 export function CloudWaitlist() {
@@ -45,44 +45,44 @@ export function CloudWaitlist() {
   const x = d.data;
   if (!x) return <Spinner />;
   const remove = async (it: Item) => {
-    if (!window.confirm(`${it.email} von der Warteliste löschen? Das lässt sich nicht rückgängig machen.`)) return;
-    if (await act(() => api.del(`/api/cloud/waitlist/${it.id}`), 'Gelöscht')) d.reload();
+    if (!window.confirm(`Remove ${it.email} from the waitlist? This cannot be undone.`)) return;
+    if (await act(() => api.del(`/api/cloud/waitlist/${it.id}`), "Deleted")) d.reload();
   };
   return (
     <>
       <div className="card">
         <h3 style={{ marginTop: 0 }}>
-          Warteliste {x.enabled ? <Badge tone="green">aktiv</Badge> : <Badge tone="gray">aus</Badge>}
+          Waitlist {x.enabled ? <Badge tone="green">active</Badge> : <Badge tone="gray">off</Badge>}
         </h3>
         {x.enabled ? (
           <p style={{ margin: 0 }}>
-            Neue Anmeldungen, Zahlungen und Testphasen sind gesperrt; Preis- und Startseite zeigen die geplanten Tarife und das Wartelisten-Formular. Bestehende Kunden arbeiten normal weiter.{' '}
+            New sign-ups, payments, and trials are disabled. Pricing and the home page show planned plans and the waitlist form. Existing customers can keep working as usual.{' '}
             <span className="muted">{x.reason ? REASON[x.reason] : ''}</span>
           </p>
         ) : (
-          <p style={{ margin: 0 }}>Die Cloud ist offen: Kunden melden sich unter /start an. Das Formular nimmt keine Einträge an; die Liste unten bleibt erhalten.</p>
+          <p style={{ margin: 0 }}>The cloud is open: customers can sign up at /start. The form is not accepting entries, and the list below is retained.</p>
         )}
         <p className="muted small" style={{ marginBottom: 0 }}>
           {x.forms
-            ? `Einträge gehen in das Formular ${x.forms.form_id} des Sub-Accounts „${x.forms.location_name || x.forms.location_id}“ (PGHL_LANDING_LOCATION)${x.forms.doi ? ' mit Double-Opt-in' : ''} – dort stehen sie als Kontakte mit Einwilligungsnachweis. Hier steht nur, was vorher in der eingebauten Liste gelandet ist.`
-            : 'Einträge landen in der eingebauten Liste unten: E-Mail, optional Name und Tarif, Sprache, Einwilligungstext mit Zeitpunkt, IP nur als Hash. Die Liste verschickt nie selbst E-Mails.'}
-          {x.privacy_url ? ` Datenschutz-Link am Formular: ${x.privacy_url}` : ' Kein Datenschutz-Link gesetzt (PGHL_LANDING_PRIVACY_URL).'}
+            ? `Entries go to form ${x.forms.form_id} in sub-account “${x.forms.location_name || x.forms.location_id}” (PGHL_LANDING_LOCATION)${x.forms.doi ? ' with double opt-in' : ''}, where they are stored as contacts with consent records. This list shows only entries previously collected here.`
+            : 'Entries are stored in the built-in list below: email, optional name and plan, language, consent text and timestamp, and a hashed IP only. The list never sends email.'}
+          {x.privacy_url ? ` Privacy link on the form: ${x.privacy_url}` : ' No privacy link is set (PGHL_LANDING_PRIVACY_URL).'}
         </p>
       </div>
       <SortableGrid id="cloud-waitlist.stats" className="stats" style={{ margin: '12px 0' }}>
-        <Stat label="Einträge" value={x.total} />
+        <Stat label="Entries" value={x.total} />
         {Object.entries(PLAN).map(([k, n]) => (
           <Stat key={k} label={n} value={x.by_plan[k] ?? 0} />
         ))}
-        <Stat label="Noch unsicher" value={x.by_plan.none ?? 0} />
+        <Stat label="Undecided" value={x.by_plan.none ?? 0} />
       </SortableGrid>
       <div className="card">
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
           <div style={{ flex: '1 1 240px' }}>
-            <Input value={q} onChange={setQ} placeholder="Suchen (E-Mail oder Name)" aria-label="Warteliste durchsuchen" />
+          <Input value={q} onChange={setQ} placeholder="Search by email or name" aria-label="Search waitlist" />
           </div>
           <a className="btn small secondary" href="/api/cloud/waitlist.csv" download>
-            CSV exportieren
+            Export CSV
           </a>
         </div>
         {x.items.length ? (
@@ -90,11 +90,11 @@ export function CloudWaitlist() {
             <table className="t">
               <thead>
                 <tr>
-                  <th>Eingetragen</th>
-                  <th>E-Mail</th>
-                  <th>Tarif</th>
-                  <th>Sprache</th>
-                  <th>Einwilligung</th>
+                  <th>Booked</th>
+                  <th>Email</th>
+                  <th>Plan</th>
+                  <th>Language</th>
+                  <th>Consent</th>
                   <th />
                 </tr>
               </thead>
@@ -107,13 +107,13 @@ export function CloudWaitlist() {
                       {it.name && <div className="muted small">{it.name}</div>}
                     </td>
                     <td>{PLAN[it.plan] ?? '–'}</td>
-                    <td>{it.lang === 'en' ? 'Englisch' : 'Deutsch'}</td>
+                    <td>{it.lang === 'en' ? "English" : "German"}</td>
                     <td className="nowrap" title={it.consent_text}>
                       {dt(it.consent_at)}
                     </td>
                     <td>
                       <button className="btn small secondary" onClick={() => remove(it)}>
-                        Löschen
+                        Delete
                       </button>
                     </td>
                   </tr>
@@ -122,10 +122,10 @@ export function CloudWaitlist() {
             </table>
           </div>
         ) : (
-          <Empty>{q ? 'Nichts gefunden.' : 'Noch niemand auf der Warteliste.'}</Empty>
+          <Empty>{q ? "Nothing found." : 'No one is on the waitlist yet.'}</Empty>
         )}
         <p className="muted small" style={{ marginBottom: 0 }}>
-          Auskunft und Löschung (DSGVO): Einträge einzeln löschen; der Export und jede Löschung stehen im Protokoll. Die eingebaute Liste sammelt ohne Double-Opt-in und sendet nie selbst – die Nachricht zum Start verschickst du einmal selbst, ohne weitere Werbung.
+          Data access and deletion (GDPR): delete entries individually; exports and deletions are recorded in the audit log. The built-in list collects entries without double opt-in and never sends email. Send one launch message yourself, without additional marketing.
         </p>
       </div>
     </>

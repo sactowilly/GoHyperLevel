@@ -36,7 +36,7 @@ import { getContact } from '../services/contacts.js';
 
 /**
  * Badges (by hand or by rule), perks and channels that open with a level, the monthly leaderboard and its archive – the admin API
- * and the member pages ("Vorteile", badges on the profile, "what opens next"). Rules: services/community-gamify.ts.
+ * and the member pages (perks, badges on the profile, and "what opens next"). Rules: services/community-gamify.ts.
  */
 
 const CSS = `<style>
@@ -97,13 +97,13 @@ export const communityGamifyModule: Module = {
     ui.head.push(() => CSS);
     const mustGroup = (loc: string, gid: string) => {
       const g = getGroup(app, loc, gid);
-      if (!g) throw notFound('Gruppe nicht gefunden');
+      if (!g) throw notFound("Group not found");
       return g as unknown as { id: string; location_id: string; name: string; [k: string]: any };
     };
     const badgeOut = (b: any) => ({ ...b, awarded: db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_badge_awards WHERE badge_id = ?', b.id)!.n });
     const mustBadge = (loc: string, bid: string) => {
       const b = badgeById(app, loc, bid);
-      if (!b) throw notFound('Abzeichen nicht gefunden');
+      if (!b) throw notFound("Badge not found");
       return b;
     };
 
@@ -132,7 +132,7 @@ export const communityGamifyModule: Module = {
       const u = unlocksAt(app, g, Number(e.data.level));
       // Courses open with their own message elsewhere; channels and perks are announced here.
       const parts = [...u.channels.map((c) => `Kanal ${c}`), ...u.perks.map((p) => p.title)];
-      if (parts.length) notify(app, g, [String(e.data.contactId)], { kind: 'perk', text: `Neu freigeschaltet: ${parts.join(', ')}` });
+      if (parts.length) notify(app, g, [String(e.data.contactId)], { kind: 'perk', text: `Newly unlocked: ${parts.join(', ')}` });
     });
 
     // Hourly: the counters that no event moves (comments, likes, days, streaks) and the archive of finished months.
@@ -154,7 +154,7 @@ export const communityGamifyModule: Module = {
     });
     router.post('/api/community/groups/:id/badges', 'location', (ctx) => {
       const g = mustGroup(ctx.locationId, ctx.params.id);
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_badges WHERE group_id = ?', g.id)!.n >= 60) throw bad('Es sind höchstens 60 Abzeichen pro Gruppe möglich');
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_badges WHERE group_id = ?', g.id)!.n >= 60) throw bad("At most 60 badges per group are possible");
       const f = cleanBadge(ctx.body);
       const row = { id: id(), location_id: ctx.locationId, group_id: g.id, description: '', emoji: '🏅', color: '', rule: { type: 'manual', value: 0 }, points: 0, position: db.get<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM community_badges WHERE group_id = ?', g.id)!.n, ...f, created_at: now(), updated_at: now() };
       db.insert('community_badges', row);
@@ -181,7 +181,7 @@ export const communityGamifyModule: Module = {
       const b = mustBadge(ctx.locationId, ctx.params.bid);
       const g = mustGroup(ctx.locationId, b.group_id);
       const cid = String(ctx.body?.contact_id ?? '');
-      if (!getContact(app, ctx.locationId, cid)) throw notFound('Kontakt nicht gefunden');
+      if (!getContact(app, ctx.locationId, cid)) throw notFound("Contact not found");
       return { awarded: awardBadge(app, g, cid, b, ctx.user?.name ?? 'Team', String(ctx.body?.reason ?? '')) };
     });
     router.delete('/api/community/badges/:bid/award/:contactId', 'location', (ctx) => {
@@ -200,8 +200,8 @@ export const communityGamifyModule: Module = {
       const g = mustGroup(ctx.locationId, ctx.params.id);
       const cid = String(ctx.body?.contact_id ?? '');
       const pts = Math.round(Number(ctx.body?.points));
-      if (!Number.isFinite(pts) || pts === 0 || Math.abs(pts) > 10_000) throw bad('Punkte: eine Zahl zwischen -10000 und 10000 (nicht 0)');
-      if (!db.get('SELECT 1 FROM community_members WHERE group_id = ? AND contact_id = ?', g.id, cid)) throw notFound('Diese Person ist kein Mitglied der Gruppe');
+      if (!Number.isFinite(pts) || pts === 0 || Math.abs(pts) > 10_000) throw bad("Points: a number between -10000 and 10000 (not 0)");
+      if (!db.get('SELECT 1 FROM community_members WHERE group_id = ? AND contact_id = ?', g.id, cid)) throw notFound("This person is not a member of the group");
       award(app, g, cid, pts, 'manual', String(ctx.body?.reason ?? '').slice(0, 120), ctx.user?.id ?? 'api');
       return { points: memberPoints(app, g.id, cid) };
     });
@@ -209,7 +209,7 @@ export const communityGamifyModule: Module = {
       const g = mustGroup(ctx.locationId, ctx.params.id);
       const type = String(ctx.query.get('type') ?? '') as keyof typeof RULE_LABELS;
       const value = Number(ctx.query.get('value') ?? 0);
-      if (!(type in RULE_LABELS) || type === 'manual') throw bad('Regel unbekannt');
+      if (!(type in RULE_LABELS) || type === 'manual') throw bad("Unknown rule");
       let n = 0;
       for (const m of db.all<{ contact_id: string }>('SELECT contact_id FROM community_members WHERE group_id = ? AND banned_at IS NULL LIMIT 5000', g.id)) if (statOf(app, g, m.contact_id, type) >= value) n++;
       return { qualifying: n };
@@ -219,7 +219,7 @@ export const communityGamifyModule: Module = {
     const perkOut = (p: Perk) => ({ id: p.id, level: p.level, kind: p.kind, title: p.title, body: p.kind === 'file' ? '' : p.body, note: p.note, filename: p.filename, size: p.size, has_file: !!p.file });
     const mustPerk = (loc: string, pid: string) => {
       const p = db.get<Perk>('SELECT * FROM community_perks WHERE id = ? AND location_id = ?', pid, loc);
-      if (!p) throw notFound('Vorteil nicht gefunden');
+      if (!p) throw notFound("Perk not found");
       return p;
     };
     router.get('/api/community/groups/:id/perks', 'location', (ctx) => {
@@ -228,7 +228,7 @@ export const communityGamifyModule: Module = {
     });
     router.post('/api/community/groups/:id/perks', 'location', (ctx) => {
       const g = mustGroup(ctx.locationId, ctx.params.id);
-      if (perksOf(app, g.id).length >= 100) throw bad('Es sind höchstens 100 Vorteile pro Gruppe möglich');
+      if (perksOf(app, g.id).length >= 100) throw bad("At most 100 perks per group are possible");
       const f = cleanPerk(ctx.body, groupSettings(g).levels);
       const row: Perk = { id: id(), location_id: ctx.locationId, group_id: g.id, body: '', note: '', file: '', filename: '', mime: '', size: 0, created_at: now(), ...(f as any) };
       // The file is checked before anything is stored, so a refused file leaves no half-made perk behind.
@@ -246,7 +246,7 @@ export const communityGamifyModule: Module = {
     });
     router.put('/api/community/perks/:pid/file', 'location', (ctx) => {
       const p = mustPerk(ctx.locationId, ctx.params.pid);
-      if (p.kind !== 'file') throw bad('Dieser Vorteil ist kein Download');
+      if (p.kind !== 'file') throw bad("This perk is not a download");
       const saved = savePerkFile(app, p, ctx.body?.name, ctx.body?.data);
       if (p.file && p.file !== saved.file) removePerkFile(app, p);
       db.update('community_perks', p.id, saved);
@@ -271,7 +271,7 @@ export const communityGamifyModule: Module = {
     });
     router.put('/api/community/channels/:cid/rules', 'location', (ctx) => {
       const ch = db.get<any>('SELECT * FROM community_channels WHERE id = ? AND location_id = ?', ctx.params.cid, ctx.locationId);
-      if (!ch) throw notFound('Kanal nicht gefunden');
+      if (!ch) throw notFound("Channel not found");
       const g = mustGroup(ctx.locationId, ch.group_id);
       const r = cleanRule(app, g, ctx.body);
       if (r.min_level <= 1 && !r.tier_ids.length) db.run('DELETE FROM community_channel_rules WHERE channel_id = ?', ch.id);
@@ -291,7 +291,7 @@ export const communityGamifyModule: Module = {
 
     // --- member pages -------------------------------------------------------------------------------------------------------------
     const perkCount = (gid: string) => db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_perks WHERE group_id = ?', gid)!.n + db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_channel_rules WHERE group_id = ? AND min_level > 1', gid)!.n;
-    ui.tabs.push((p, _m, g) => (perkCount(g.id) || groupSettings(g as any).level_unlocks.length ? [{ key: 'perks', href: `${kitOf(app).gHref(p, g)}/perks`, label: '🎁 Vorteile' }] : []));
+    ui.tabs.push((p, _m, g) => (perkCount(g.id) || groupSettings(g as any).level_unlocks.length ? [{ key: 'perks', href: `${kitOf(app).gHref(p, g)}/perks`, label: '🎁 Perks' }] : []));
 
     router.get('/portal/:p/community/g/:group/perks', 'public', (ctx) =>
       kitOf(app).withGroup(ctx, (p, m, g) => {
@@ -307,23 +307,23 @@ export const communityGamifyModule: Module = {
             if (!u.courses.length && !u.channels.length && !u.perks.length) return '';
             const open = level <= myLvl || staff;
             const rows = [
-              ...u.courses.map((c) => `<div class="cm-perk${open ? '' : ' locked'}"><span class="ic">🎓</span><div class="bd"><strong>Kurs: ${escapeHtml(c)}</strong><div class="muted small">${open ? 'Ist in deinem Kursbereich freigeschaltet.' : 'Öffnet sich automatisch.'}</div></div></div>`),
-              ...u.channels.map((c) => `<div class="cm-perk${open ? '' : ' locked'}"><span class="ic">💬</span><div class="bd"><strong>Kanal: ${escapeHtml(c)}</strong><div class="muted small">${open ? 'Du findest ihn im Feed.' : 'Öffnet sich automatisch.'}</div></div></div>`),
+              ...u.courses.map((c) => `<div class="cm-perk${open ? '' : ' locked'}"><span class="ic">🎓</span><div class="bd"><strong>Course: ${escapeHtml(c)}</strong><div class="muted small">${open ? 'Available in your course area.' : 'Unlocks automatically.'}</div></div></div>`),
+              ...u.channels.map((c) => `<div class="cm-perk${open ? '' : ' locked'}"><span class="ic">💬</span><div class="bd"><strong>Channel: ${escapeHtml(c)}</strong><div class="muted small">${open ? 'Find it in your feed.' : 'Unlocks automatically.'}</div></div></div>`),
               ...u.perks.map((pk) => {
                 let body = '';
                 if (open) {
                   if (pk.kind === 'coupon') body = `<div class="cm-code">${escapeHtml(pk.body)}</div>`;
-                  else if (pk.kind === 'link') body = `<p style="margin:6px 0 0"><a class="btn" href="${escapeHtml(pk.body)}" target="_blank" rel="noopener noreferrer">Öffnen</a></p>`;
-                  else if (pk.kind === 'file') body = pk.file ? `<p style="margin:6px 0 0"><a class="btn" href="${kit.gHref(p, g)}/perks/${encodeURIComponent(pk.id)}/download">Herunterladen${pk.filename ? ` (${escapeHtml(pk.filename)})` : ''}</a></p>` : '';
+                  else if (pk.kind === 'link') body = `<p style="margin:6px 0 0"><a class="btn" href="${escapeHtml(pk.body)}" target="_blank" rel="noopener noreferrer">Open</a></p>`;
+                  else if (pk.kind === 'file') body = pk.file ? `<p style="margin:6px 0 0"><a class="btn" href="${kit.gHref(p, g)}/perks/${encodeURIComponent(pk.id)}/download">Download${pk.filename ? ` (${escapeHtml(pk.filename)})` : ''}</a></p>` : '';
                   else body = `<div class="prose small">${kit.renderText(p, pk.body, false)}</div>`;
                 }
-                return `<div class="cm-perk${open ? '' : ' locked'}"><span class="ic">${KIND_ICON[pk.kind] ?? '🎁'}</span><div class="bd"><strong>${escapeHtml(pk.title)}</strong>${pk.note && open ? `<div class="muted small">${escapeHtml(pk.note)}</div>` : ''}${open ? body : `<div class="muted small">🔒 Wird mit Level ${level} freigeschaltet.</div>`}</div></div>`;
+                return `<div class="cm-perk${open ? '' : ' locked'}"><span class="ic">${KIND_ICON[pk.kind] ?? '🎁'}</span><div class="bd"><strong>${escapeHtml(pk.title)}</strong>${pk.note && open ? `<div class="muted small">${escapeHtml(pk.note)}</div>` : ''}${open ? body : `<div class="muted small">🔒 Unlocks at level ${level}.</div>`}</div></div>`;
               }),
             ].join('');
-            return `<section class="cm-box cm-lvl"><h3>${open ? '✅' : '🔒'} ${escapeHtml(l.name)} <small>ab ${l.points} Punkten${open ? '' : ` · noch ${Math.max(0, l.points - mine)}`}</small></h3>${rows}</section>`;
+            return `<section class="cm-box cm-lvl"><h3>${open ? '✅' : '🔒'} ${escapeHtml(l.name)} <small>at ${l.points} points${open ? '' : ` · ${Math.max(0, l.points - mine)} more needed`}</small></h3>${rows}</section>`;
           })
           .join('');
-        return kit.frame(p, m, `Vorteile · ${g.name}`, `${kit.groupHead(p, g)}${kit.groupTabs(p, m, g, 'perks')}<div style="max-width:760px"><p class="muted">Du bist auf Level ${myLvl} mit ${mine} Punkten. Mit jedem Level öffnet sich mehr.</p>${blocks || '<div class="cm-box cm-empty"><p>Hier gibt es noch keine Vorteile.</p></div>'}</div>`);
+        return kit.frame(p, m, `Perks · ${g.name}`, `${kit.groupHead(p, g)}${kit.groupTabs(p, m, g, 'perks')}<div style="max-width:760px"><p class="muted">You are level ${myLvl} with ${mine} points. Each level unlocks more.</p>${blocks || '<div class="cm-box cm-empty"><p>No perks are available yet.</p></div>'}</div>`);
       }),
     );
     router.get('/portal/:p/community/g/:group/perks/:pid/download', 'public', (ctx) =>
@@ -331,8 +331,8 @@ export const communityGamifyModule: Module = {
         const kit = kitOf(app);
         const pk = db.get<Perk>('SELECT * FROM community_perks WHERE id = ? AND group_id = ?', ctx.params.pid, g.id);
         const lvl = levelFor(memberPoints(app, g.id, m.contact.id), groupSettings(g as any).levels);
-        if (!pk || pk.kind !== 'file' || (lvl < pk.level && !CAN.moderate(kit.roleOf(g, m.contact.id)))) return kit.errorPage(p, m, 'Diese Datei gibt es nicht oder sie ist noch gesperrt.', 404);
-        return perkFileResponse(app, pk) ?? kit.errorPage(p, m, 'Die Datei fehlt.', 404);
+        if (!pk || pk.kind !== 'file' || (lvl < pk.level && !CAN.moderate(kit.roleOf(g, m.contact.id)))) return kit.errorPage(p, m, 'This file was not found or is still locked.', 404);
+        return perkFileResponse(app, pk) ?? kit.errorPage(p, m, 'The file is missing.', 404);
       }),
     );
 
@@ -340,7 +340,7 @@ export const communityGamifyModule: Module = {
     ui.profileView.push((_p, _m, groups, them) => {
       const e = earnedBy(app, groups.map((g) => g.id), them.id);
       if (!e.length) return '';
-      return `<div class="cm-box" style="margin:0 0 18px"><strong>Abzeichen</strong><div class="cm-badges" style="margin-top:8px">${e.map((x) => `<span class="cm-badge" title="${escapeHtml(x.badge.description)}"><i${x.badge.color ? ` style="background:${escapeHtml(x.badge.color)}"` : ''}>${escapeHtml(x.badge.emoji || '🏅')}</i>${escapeHtml(x.badge.name)}</span>`).join('')}</div></div>`;
+      return `<div class="cm-box" style="margin:0 0 18px"><strong>Badges</strong><div class="cm-badges" style="margin-top:8px">${e.map((x) => `<span class="cm-badge" title="${escapeHtml(x.badge.description)}"><i${x.badge.color ? ` style="background:${escapeHtml(x.badge.color)}"` : ''}>${escapeHtml(x.badge.emoji || '🏅')}</i>${escapeHtml(x.badge.name)}</span>`).join('')}</div></div>`;
     });
     ui.side.push((p, m, g) => {
       const kit = kitOf(app);
@@ -352,7 +352,7 @@ export const communityGamifyModule: Module = {
       const mine = earnedBy(app, [g.id], m.contact.id).slice(0, 6);
       const open = badgesOf(app, g.id).length - earnedBy(app, [g.id], m.contact.id).length;
       if (!items.length && !mine.length) return '';
-      return `${items.length ? `<div class="cm-box"><h3>Bei Level ${lvl + 1} öffnet sich</h3><ul class="small" style="margin:0;padding-left:18px">${items.slice(0, 5).map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul><p class="muted small" style="margin:8px 0 0">Noch ${Math.max(0, (s.levels[lvl]?.points ?? 0) - pts)} Punkte · <a href="${kit.gHref(p, g)}/perks">alle Vorteile</a></p></div>` : ''}${mine.length ? `<div class="cm-box"><h3>Meine Abzeichen</h3><div class="cm-badges">${mine.map((x) => `<span class="cm-badge" title="${escapeHtml(x.badge.description)}"><i${x.badge.color ? ` style="background:${escapeHtml(x.badge.color)}"` : ''}>${escapeHtml(x.badge.emoji || '🏅')}</i>${escapeHtml(x.badge.name)}</span>`).join('')}</div>${open > 0 ? `<p class="muted small" style="margin:8px 0 0">${open} weitere zu holen</p>` : ''}</div>` : ''}`;
+      return `${items.length ? `<div class="cm-box"><h3>Unlocks at level ${lvl + 1}</h3><ul class="small" style="margin:0;padding-left:18px">${items.slice(0, 5).map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul><p class="muted small" style="margin:8px 0 0">${Math.max(0, (s.levels[lvl]?.points ?? 0) - pts)} more points · <a href="${kit.gHref(p, g)}/perks">all perks</a></p></div>` : ''}${mine.length ? `<div class="cm-box"><h3>My badges</h3><div class="cm-badges">${mine.map((x) => `<span class="cm-badge" title="${escapeHtml(x.badge.description)}"><i${x.badge.color ? ` style="background:${escapeHtml(x.badge.color)}"` : ''}>${escapeHtml(x.badge.emoji || '🏅')}</i>${escapeHtml(x.badge.name)}</span>`).join('')}</div>${open > 0 ? `<p class="muted small" style="margin:8px 0 0">${open} more to earn</p>` : ''}</div>` : ''}`;
     });
     ui.notificationIcon.push((k) => (k === 'badge' ? '🏅' : k === 'perk' ? '🎁' : undefined));
     ui.notificationTarget.push((p, n) => {

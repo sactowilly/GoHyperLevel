@@ -37,11 +37,12 @@ describe('codes', () => {
 describe('admin', () => {
   it('issues, lists, checks, adjusts and switches off cards; the ledger cannot be changed', async () => {
     const contact = (await t.api.post('/api/contacts', { first_name: 'Greta', email: 'greta@example.com' })).data;
-    expect((await t.api.post('/api/gift-cards', { amount_cents: 50 })).data.error).toMatch(/1 € bis/);
-    expect((await t.api.post('/api/gift-cards', { amount_cents: 1000, expires_at: '2020-01-01' })).data.error).toMatch(/Zukunft/);
+    expect((await t.api.post('/api/gift-cards', { amount_cents: 50 })).data.error).toMatch(/€1 to €1,000,000/);
+    expect((await t.api.post('/api/gift-cards', { amount_cents: 1000, expires_at: '2020-01-01' })).data.error).toMatch(/must be in the future/i);
     const r = await t.api.post('/api/gift-cards', { amount_cents: 5000, contact_id: contact.id, recipient_name: 'Greta', recipient_email: 'greta@example.com', message: 'Viel Spaß!', send: true });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data).toMatchObject({ initial_cents: 5000, balance_cents: 5000, available_cents: 5000, state: 'active', contact_name: 'Greta', sent: { status: 'logged', to: 'greta@example.com' } });
+    expect(t.app.db.get<any>(`SELECT summary FROM activities WHERE contact_id = ? AND type = 'gift_card.sent'`, contact.id)?.summary).toMatch(/^Gift card .* sent to greta@example\.com$/);
     const card = r.data;
     const list = (await t.api.get('/api/gift-cards')).data;
     expect(list).toMatchObject({ count: 1, outstanding_cents: 5000 });
@@ -49,16 +50,16 @@ describe('admin', () => {
     expect((await t.api.get(`/api/gift-cards?q=${card.code.slice(-4)}`)).data.cards).toHaveLength(1);
     expect((await t.api.post('/api/gift-cards/check', { code: card.code.toLowerCase() })).data.balance_cents).toBe(5000);
     expect((await t.api.post(`/api/gift-cards/${card.id}/adjust`, { amount_cents: -6000, note: 'zu viel' })).status).toBe(409);
-    expect((await t.api.post(`/api/gift-cards/${card.id}/adjust`, { amount_cents: -1000 })).data.error).toMatch(/Grund/);
+    expect((await t.api.post(`/api/gift-cards/${card.id}/adjust`, { amount_cents: -1000 })).data.error).toMatch(/reason is missing/i);
     expect((await t.api.post(`/api/gift-cards/${card.id}/adjust`, { amount_cents: 1000, note: 'Entschädigung' })).data.balance_cents).toBe(6000);
     const detail = (await t.api.get(`/api/gift-cards/${card.id}`)).data;
-    expect(detail.ledger.map((l: any) => [l.kind_label, l.amount_cents])).toEqual([['Ausgegeben', 5000], ['Korrektur', 1000]]);
-    expect(() => t.app.db.run('UPDATE gift_card_ledger SET amount_cents = 1 WHERE card_id = ?', card.id)).toThrow(/unveränderbar/);
-    expect(() => t.app.db.run('DELETE FROM gift_card_ledger WHERE card_id = ?', card.id)).toThrow(/unveränderbar/);
+    expect(detail.ledger.map((l: any) => [l.kind_label, l.amount_cents])).toEqual([['Issued', 5000], ['Correction', 1000]]);
+    expect(() => t.app.db.run('UPDATE gift_card_ledger SET amount_cents = 1 WHERE card_id = ?', card.id)).toThrow(/Gift card ledger entries cannot be changed/);
+    expect(() => t.app.db.run('DELETE FROM gift_card_ledger WHERE card_id = ?', card.id)).toThrow(/Gift card ledger entries cannot be changed/);
     expect((await t.api.patch(`/api/gift-cards/${card.id}`, { status: 'disabled' })).data.state).toBe('disabled');
-    expect((await t.api.post('/api/gift-cards/redeem', { code: card.code, amount_cents: 100 })).data.error).toMatch(/gesperrt/);
+    expect((await t.api.post('/api/gift-cards/redeem', { code: card.code, amount_cents: 100 })).data.error).toMatch(/blocked/i);
     expect((await t.api.patch(`/api/gift-cards/${card.id}`, { status: 'active', expires_at: new Date(Date.now() - 864e5).toISOString() })).data.state).toBe('expired');
-    expect((await t.api.post('/api/gift-cards/redeem', { code: card.code, amount_cents: 100 })).data.error).toMatch(/abgelaufen/);
+    expect((await t.api.post('/api/gift-cards/redeem', { code: card.code, amount_cents: 100 })).data.error).toMatch(/has expired/i);
     expect((await t.api.patch(`/api/gift-cards/${card.id}`, { expires_at: '' })).data.state).toBe('active');
     const mail = t.app.db.get<any>(`SELECT subject, body FROM messages WHERE channel = 'email' ORDER BY created_at DESC LIMIT 1`);
     // the code went to the recipient's address directly (not through the inbox), so no message row names it
@@ -73,8 +74,8 @@ describe('admin', () => {
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data).toMatchObject({ amount_cents: 1800, card: { balance_cents: 0, state: 'used' } });
     expect(t.app.db.get<any>('SELECT status, paid_cents FROM invoices WHERE id = ?', inv.id)).toEqual({ status: 'sent', paid_cents: 1800 });
-    expect(t.app.db.get<any>('SELECT method, note FROM invoice_payments WHERE invoice_id = ?', inv.id)).toEqual({ method: 'Gutschein', note: maskCode(card.code) });
-    expect((await t.api.post('/api/gift-cards/redeem', { code: card.code, amount_cents: 1 })).data.error).toMatch(/kein Guthaben/);
+    expect(t.app.db.get<any>('SELECT method, note FROM invoice_payments WHERE invoice_id = ?', inv.id)).toEqual({ method: 'Gift card', note: maskCode(card.code) });
+    expect((await t.api.post('/api/gift-cards/redeem', { code: card.code, amount_cents: 1 })).data.error).toMatch(/no balance left/i);
   });
 });
 
@@ -83,19 +84,20 @@ describe('pay page', () => {
     const card = (await t.api.post('/api/gift-cards', { amount_cents: 20000 })).data;
     const inv = await invoice(5000);
     const page = (await t.api.get(`/i/${inv.public_token}`)).data as string;
-    expect(page).toContain('Gutschein einlösen');
+    expect(page).toContain('redeem a gift card');
     const r = await t.api.raw(`/i/${inv.public_token}/pay-options`, { method: 'POST', headers: form, redirect: 'manual' });
     const sid = r.headers.get('location')!.split('/')[2];
     const bad = await t.api.raw(`/pay/${sid}/gift`, { method: 'POST', headers: form, body: 'code=AAAA-BBBB-CCCC-DDDD' });
-    expect(await bad.text()).toContain('Diesen Gutscheincode gibt es nicht');
+    expect(await bad.text()).toContain("This gift card code does not exist");
     const ok = await t.api.raw(`/pay/${sid}/gift`, { method: 'POST', headers: form, body: `code=${card.code}`, redirect: 'manual' });
     expect(ok.status).toBe(303);
     const pp = (await t.api.get(`/pay/${sid}`)).data as string;
-    expect(pp).toContain('Mit Gutschein bezahlen');
+    expect(pp).toContain('Pay with a gift card');
     expect(t.app.db.get<any>('SELECT amount_cents, gift_cents FROM pay_sessions WHERE id = ?', sid)).toEqual({ amount_cents: 0, gift_cents: 5950 });
     const go = await t.api.raw(`/pay/${sid}/go`, { method: 'POST', headers: form, body: 'provider=giftcard', redirect: 'manual' });
     expect(go.headers.get('location')).toBe(`http://localhost/i/${inv.public_token}`);
     expect(t.app.db.get<any>('SELECT status FROM invoices WHERE id = ?', inv.id)!.status).toBe('paid');
+    expect(t.app.db.get<any>('SELECT actor FROM invoice_audit WHERE invoice_id = ? AND actor LIKE \'Automatic%\' ORDER BY at DESC LIMIT 1', inv.id)?.actor).toBe('Automatic (gift card)');
     expect(t.app.db.get<any>('SELECT balance_cents FROM gift_cards WHERE id = ?', card.id)!.balance_cents).toBe(20000 - 5950);
     expect(t.app.db.get<any>('SELECT status, provider FROM pay_sessions WHERE id = ?', sid)).toEqual({ status: 'paid', provider: 'giftcard' });
   });
@@ -113,8 +115,8 @@ describe('pay page', () => {
     expect(r.data.checkout_url).toMatch(/\/pay\/ps_/);
     const sid = r.data.checkout_url.split('/').pop();
     const pp = (await t.api.get(`/pay/${sid}`)).data as string;
-    expect(pp).toContain('Weiter mit Stripe');
-    expect(pp).toContain('Gutscheincode');
+    expect(pp).toContain('Continue with Stripe');
+    expect(pp).toContain('Gift card code');
     await t.api.raw(`/pay/${sid}/gift`, { method: 'POST', headers: form, body: `code=${card.code}`, redirect: 'manual' });
     const go = await t.api.raw(`/pay/${sid}/go`, { method: 'POST', headers: form, body: 'provider=giftcard', redirect: 'manual' });
     expect(go.headers.get('location')).toMatch(/\/book\/paid\//);

@@ -85,10 +85,10 @@ export async function tell(app: App, t: Tell): Promise<void> {
     if (!user?.email) continue;
     const prefs = db.get<{ email: number }>('SELECT email FROM feedback_prefs WHERE user_id = ?', u);
     if (prefs && prefs.email === 0) continue;
-    const lines = [`Hallo ${String(user.name || '').split(' ')[0] || ''},`, '', t.title, ...(body ? ['', body] : []), '', `Auftrag öffnen: ${base}${url}`];
+    const lines = [`Hello ${String(user.name || '').split(' ')[0] || ''},`, '', t.title, ...(body ? ['', body] : []), '', `Open order: ${base}${url}`];
     for (const a of t.actions ?? []) lines.push(`${a.title}: ${base}${q(t.path, t.locationId, a.action)}`);
-    if (t.actions?.length) lines.push('', 'Die Links öffnen die Seite in der App – erst dort bestätigst du.');
-    lines.push('', 'Viele Grüße', brand);
+    if (t.actions?.length) lines.push('', 'The links open the page in the app. Confirm your decision there.');
+    lines.push('', 'Best regards,', brand);
     const text = lines.join('\n');
     let html = textToHtml(text);
     for (const link of new Set(lines.filter((l) => l.includes(`${base}/`)).map((l) => l.slice(l.indexOf(base))))) html = html.replace(escapeHtml(link), `<a href="${escapeHtml(link)}">${escapeHtml(link)}</a>`);

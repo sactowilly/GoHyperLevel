@@ -190,7 +190,7 @@ describe('custom domains and the agent', () => {
     const site = (await t.api.get('/api/funnels')).data[0];
     await t.api.patch(`/api/funnels/${site.id}`, { domain: 'kunde-test.de' });
     expect(await getWithHost('/', 'www.kunde-test.de')).toContain('<html');
-    expect(await getWithHost('/impressum', 'kunde-test.de')).toContain('Impressum');
+    expect(await getWithHost('/impressum', 'kunde-test.de')).toContain('Legal notice');
     expect((await t.api.patch(`/api/funnels/${site.id}`, { domain: 'localhost' })).status).toBe(400);
 
     expect((await t.api.raw('/api/agent/domains')).status).toBe(404);
@@ -218,6 +218,18 @@ describe('custom domains and the agent', () => {
     const page = await t.api.get(`/p/${f.slug}`);
     expect(page.data).not.toContain(`pf_${foreignForm.id}`);
     t.api.setLocation(own);
+  });
+});
+
+describe('location country and region settings', () => {
+  it('validates and persists the location country code and structured address', async () => {
+    const address_data = { addressLines: ['10 Downing Street'], locality: 'London', administrativeArea: '', postalCode: 'SW1A 2AA', sortingCode: '' };
+    expect((await t.api.patch('/api/location', { country_code: 'GB', address_data })).status).toBe(200);
+    expect((await t.api.get('/api/location')).data).toMatchObject({ country_code: 'GB', address_data });
+    expect((await t.api.get('/api/me')).data.locations.find((l: any) => l.id === t.api.location)).toMatchObject({ country_code: 'GB', currency_code: 'GBP' });
+    expect((await t.api.patch('/api/location', { country_code: 'ZZ' })).status).toBe(400);
+    const created = await t.api.post('/api/locations', { name: 'Toronto Office', country_code: 'CA' });
+    expect(created.data.country_code).toBe('CA');
   });
 });
 

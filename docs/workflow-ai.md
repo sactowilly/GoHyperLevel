@@ -1,8 +1,8 @@
-# AI workflow builder (KI-Workflow-Builder)
+# AI workflow builder (AI workflow builder)
 
-In **Automationen** the buttons **Mit KI erstellen** (list) and **Mit KI ändern** (editor) turn a plain-language description – "when somebody fills in the contact form, tag them *lead*, send a welcome mail and follow up after two days if no appointment was booked" – into a workflow. The AI works with the **real building blocks** of HyperLevel (the live workflow catalogue) and the ids that exist in your sub-account, its answer is **checked against that catalogue**, and you see a **preview with a list of what is new or changed** before anything is saved.
+In **Automations** the buttons **Create with AI** (list) and **Edit with AI** (editor) turn a plain-language description – "when somebody fills in the contact form, tag them *lead*, send a welcome mail and follow up after two days if no appointment was booked" – into a workflow. The AI works with the **real building blocks** of HyperLevel (the live workflow catalogue) and the ids that exist in your sub-account, its answer is **checked against that catalogue**, and you see a **preview with a list of what is new or changed** before anything is saved.
 
-**The AI never publishes.** A new workflow is created as a **draft** (inactive); a change to an existing workflow is stored as that workflow's **draft** ("Als Entwurf speichern"), which you review and publish yourself in the editor (with versions and the test run).
+**The AI never publishes.** A new workflow is created as a **draft** (inactive); a change to an existing workflow is stored as that workflow's **draft** ("Save as draft"), which you review and publish yourself in the editor (with versions and the test run).
 
 - [Using it](#using-it)
 - [How the answer is checked](#how-the-answer-is-checked)
@@ -13,11 +13,11 @@ In **Automationen** the buttons **Mit KI erstellen** (list) and **Mit KI ändern
 
 ## Using it
 
-1. **Automationen → Mit KI erstellen** (or, inside a workflow, **Mit KI ändern**). The dialog tells you if no AI is set up and where to do that.
+1. **Automations → Create with AI** (or, inside a workflow, **Edit with AI**). The dialog tells you if no AI is set up and where to do that.
 2. Describe what should happen (up to 4000 characters). The examples in the dialog fill the field with one click. When changing a workflow, describe the change only – "wait three days instead of two and send an SMS first".
-3. **Entwurf erstellen.** It takes up to a minute. If the draft does not fit the catalogue the AI is told what is wrong and tries again – up to **three attempts** in total.
-4. The **preview** shows the AI's summary, **notes** about what you must set up first (a calendar, a WhatsApp template, a pipeline that does not exist yet) and **warnings**; then the trigger and every step, marked *neu*, *geändert* (with before and after), *verschoben* or *entfernt*.
-5. **Als Entwurf anlegen / speichern.** A new workflow opens in the editor, inactive. A change goes to the workflow's draft; the editor jumps to *Versionen*, where the draft can be compared and published. If the workflow already had a draft the AI builds on it and the dialog says that it will be replaced.
+3. **Create draft.** It takes up to a minute. If the draft does not fit the catalogue the AI is told what is wrong and tries again – up to **three attempts** in total.
+4. The **preview** shows the AI's summary, **notes** about what you must set up first (a calendar, a WhatsApp template, a pipeline that does not exist yet) and **warnings**; then the trigger and every step, marked *new*, *changed* (with before and after), *moved* or *removed*.
+5. **Create / save as draft.** A new workflow opens in the editor, inactive. A change goes to the workflow's draft; the editor jumps to *Versions*, where the draft can be compared and published. If the workflow already had a draft the AI builds on it and the dialog says that it will be replaced.
 
 Unsaved changes in the editor are not part of the request – the AI starts from the saved workflow or its draft.
 
@@ -25,21 +25,21 @@ Unsaved changes in the editor are not part of the request – the AI starts from
 
 The AI must answer with one JSON object (`name`, `summary`, `trigger`, `steps`, `settings`, `notes`). HyperLevel then checks it before it is shown or saved:
 
-- the **trigger and every step type** must exist in the catalogue (`/api/workflow-catalog`) – including every action other modules add (payment plans, dunning, quizzes, certificates, buttons …); built-in steps whose settings are not described anywhere (for example *KI-Agent ausführen*, Composio, plugins) are not offered to the AI;
+- the **trigger and every step type** must exist in the catalogue (`/api/workflow-catalog`) – including every action other modules add (payment plans, dunning, quizzes, certificates, buttons …); built-in steps whose settings are not described anywhere (for example *Run AI agent*, Composio, plugins) are not offered to the AI;
 - **required settings** must be present, **choices** must be one of the offered options, numbers must be numbers, times `HH:MM`, dates valid, conditions must use known comparisons;
-- **ids** (pipeline, stage, calendar, form, workflow, product, course, link, group) must exist in *your* sub-account and a stage must belong to its pipeline. An invented id is an error and is sent back. If the sub-account has none of something the step needs, the field stays empty and the preview says so ("muss im Editor noch ausgewählt werden") instead of failing;
-- unknown settings are removed (with a warning); nesting is limited to 6 levels and a workflow to 80 steps; jumps (*Springe zu*) must point at a step that exists;
+- **ids** (pipeline, stage, calendar, form, workflow, product, course, link, group) must exist in *your* sub-account and a stage must belong to its pipeline. An invented id is an error and is sent back. If the sub-account has none of something the step needs, the field stays empty and the preview says so ("must still be selected in the editor") instead of failing;
+- unknown settings are removed (with a warning); nesting is limited to 6 levels and a workflow to 80 steps; jumps (*Go to*) must point at a step that exists;
 - finally the steps go through the same check as saving a workflow by hand (module-specific cleaners included).
 
-Only an answer that passes all of this is shown. After three failed attempts you get the list of problems and nothing is saved. Every attempt is a logged AI call (purpose *KI-Workflow-Builder*, listed in the usage log of the KI-Assistent and counted against its monthly limit).
+Only an answer that passes all of this is shown. After three failed attempts you get the list of problems and nothing is saved. Every attempt is a logged AI call (purpose *AI workflow builder*, listed in the usage log of the AI assistant and counted against its monthly limit).
 
 ## Your own AI provider (BYOK)
 
-The builder uses the **KI-Assistent** of the sub-account (*Einstellungen → KI-Assistent*: Claude with your key, or OpenAI) – and, if you use the **KI-Anbieter registry** (*Einstellungen → KI-Anbieter (BYOK)*, or *Agentur → KI-Anbieter* for all sub-accounts), a connection you route to the **use "Workflows"** ("KI-Workflow-Builder"). Resolution order:
+The builder uses the **AI assistant** of the sub-account (*Settings → AI assistant*: Claude with your key, or OpenAI) – and, if you use the **AI provider registry** (*Settings → AI provider (BYOK)*, or *Agency → AI provider* for all sub-accounts), a connection you route to the **use "Workflows"** ("AI workflow builder"). Resolution order:
 
 1. the routing for the use **Workflows** (sub-account first, then the agency's);
 2. otherwise the routing for **quick texts** (use *Text*);
-3. otherwise the KI-Assistent's own provider and key.
+3. otherwise the AI assistant's own provider and key.
 
 So you can run the builder on a strong model (say, a flagship reasoning model) while quick replies use a cheaper one. Any text connection works – Anthropic, OpenAI and everything OpenAI-compatible (OpenRouter, Together, Groq, Mistral, Gemini's compatible endpoint, Azure, local models through Ollama or LM Studio). The dialog shows which provider and model is used. The **Denkstufe** (reasoning effort) of *quick texts* applies; a higher level gives better workflows and costs more tokens.
 
@@ -68,6 +68,6 @@ Area `workflows`:
 
 - The AI makes mistakes. **Read the preview, run the *Testlauf*, and activate yourself.** The check guarantees that the workflow is *valid*, not that it is *what you meant*.
 - It only knows the steps and triggers of this installation – features you have not set up (WhatsApp templates, Stripe, calendars) appear in the notes, not as invented ids.
-- Texts to customers are written in German (Du) unless you ask otherwise, with merge fields like `{{contact.first_name|du}}`. Review them – no prices, dates or promises are invented, but check anyway.
-- One request is up to three AI calls, each billed by your provider; the monthly limit of the KI-Assistent applies.
+- Customer-facing text is written in English by default, with merge fields such as `{{contact.first_name}}`. Review it – no prices, dates or promises are invented, but check anyway.
+- One request is up to three AI calls, each billed by your provider; the monthly limit of the AI assistant applies.
 - Proposals older than 30 days are deleted; applied workflows are of course kept.

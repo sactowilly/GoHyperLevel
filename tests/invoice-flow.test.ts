@@ -50,11 +50,11 @@ describe('the state machine (pure)', () => {
     expect(actionFor(inv({ status: 'paid', finalised_at: 'x' }), 'void')).toBe('storno');
     expect(actionFor(inv({ status: 'sent', finalised_at: 'x' }), 'sent')).toBe('none');
     for (const from of ['sent', 'paid']) expect(() => actionFor(inv({ status: from, finalised_at: 'x' }), 'draft')).toThrow(StateError);
-    expect(() => actionFor(inv({ status: 'paid', finalised_at: 'x' }), 'sent')).toThrow(/bezahlte/);
-    expect(() => actionFor(inv({ status: 'void', finalised_at: 'x' }), 'sent')).toThrow(/storniert/);
+    expect(() => actionFor(inv({ status: 'paid', finalised_at: 'x' }), 'sent')).toThrow(/paid invoice cannot be reopened/i);
+    expect(() => actionFor(inv({ status: 'void', finalised_at: 'x' }), 'sent')).toThrow(/cancelled invoice/i);
     expect(() => actionFor(inv({ status: 'void', finalised_at: 'x' }), 'paid')).toThrow(StateError);
-    expect(() => actionFor(inv({ status: 'sent', finalised_at: 'x' }), 'accepted')).toThrow(/Angebote/);
-    expect(() => actionFor(inv(), 'banane')).toThrow(/Unbekannt/);
+    expect(() => actionFor(inv({ status: 'sent', finalised_at: 'x' }), 'accepted')).toThrow(/Only quotes/i);
+    expect(() => actionFor(inv(), 'banane')).toThrow(/Unknown status/);
     // quotes: no tax document
     expect(actionFor(inv({ kind: 'estimate' }), 'sent')).toBe('send');
     expect(actionFor(inv({ kind: 'estimate', status: 'sent' }), 'accepted')).toBe('accept');
@@ -78,9 +78,9 @@ describe('the state machine (pure)', () => {
     expect(formatNumber(rangeCfg({ prefix: 'R', next: 5 }, 'invoice'), 5, '2026')).toBe('R5');
     const c = cleanRange({ prefix: 'RE-', with_year: true, year_reset: true, digits: 4, start: 1 }, rangeCfg({}, 'invoice'));
     expect(formatNumber(c, 7, '2026')).toBe('RE-2026-0007');
-    expect(() => cleanRange({ year_reset: true }, rangeCfg({}, 'invoice'))).toThrow(/Jahreszahl/);
-    expect(() => cleanRange({ prefix: 'a b' }, rangeCfg({}, 'invoice'))).toThrow(/Präfix/);
-    expect(() => cleanRange({ digits: 99 }, rangeCfg({}, 'invoice'))).toThrow(/Stellen/);
+    expect(() => cleanRange({ year_reset: true }, rangeCfg({}, 'invoice'))).toThrow(/Restart every year/);
+    expect(() => cleanRange({ prefix: 'a b' }, rangeCfg({}, 'invoice'))).toThrow(/Prefix/);
+    expect(() => cleanRange({ digits: 99 }, rangeCfg({}, 'invoice'))).toThrow(/Digits: a whole number from 0 to 10/);
     expect(rangeCfg({}, 'storno').prefix).toBe('ST-');
     expect(rangeCfg({ next_estimate: 77 }, 'estimate')).toMatchObject({ prefix: 'AN-', start: 77 });
   });
@@ -89,15 +89,15 @@ describe('the state machine (pure)', () => {
     const base = { kind: 'invoice', tax_mode: 'standard' as const, tax_note: '', items: [{ name: 'A', qty: 1, price_cents: 100000, tax_rate: 19 }], total_cents: 119000, seller: { name: 'S', address: 'Str 1', postal_code: '1', city: 'B', vat_id: 'DE811569869' }, buyer: { name: 'K', address: 'Weg 2', postal_code: '2', city: 'M' } };
     expect(checkCompliance(base)).toEqual({ errors: [], warnings: [] });
     const rc = checkCompliance({ ...base, tax_mode: 'reverse_charge', items: [{ name: 'A', qty: 1, price_cents: 1000, tax_rate: 19 }] });
-    expect(rc.errors.join(' ')).toMatch(/0 %/);
-    expect(rc.errors.join(' ')).toMatch(/Hinweistext/);
-    expect(rc.errors.join(' ')).toMatch(/USt-IdNr\. des Kunden/);
-    expect(checkCompliance({ ...base, seller: { ...base.seller, vat_id: '', tax_number: '' } }).warnings.join(' ')).toMatch(/Steuernummer oder USt-IdNr/);
-    expect(checkCompliance({ ...base, buyer: { name: '', address: '', postal_code: '', city: '' } }).warnings.join(' ')).toMatch(/Empfänger/);
+    expect(rc.errors.join(' ')).toMatch(/0%/);
+    expect(rc.errors.join(' ')).toMatch(/tax note/i);
+    expect(rc.errors.join(' ')).toMatch(/customer VAT ID/i);
+    expect(checkCompliance({ ...base, seller: { ...base.seller, vat_id: '', tax_number: '' } }).warnings.join(' ')).toMatch(/tax number or VAT ID/i);
+    expect(checkCompliance({ ...base, buyer: { name: '', address: '', postal_code: '', city: '' } }).warnings.join(' ')).toMatch(/customer: name/i);
     // a small invoice needs no recipient address (§ 33 UStDV)
     expect(checkCompliance({ ...base, total_cents: 20000, buyer: { name: '', address: '', postal_code: '', city: '' } }).warnings).toEqual([]);
-    expect(checkCompliance({ ...base, tax_mode: 'tax_free', tax_note: TAX_MODES.tax_free.note, items: [{ name: 'A', qty: 1, price_cents: 1000, tax_rate: 0 }] }).errors.join(' ')).toMatch(/Platzhalter/);
-    expect(checkCompliance({ ...base, supply_from: '2026-02-01', supply_to: '2026-01-01' }).errors.join(' ')).toMatch(/Leistungszeitraum/);
+    expect(checkCompliance({ ...base, tax_mode: 'tax_free', tax_note: TAX_MODES.tax_free.note, items: [{ name: 'A', qty: 1, price_cents: 1000, tax_rate: 0 }] }).errors.join(' ')).toMatch(/placeholder/i);
+    expect(checkCompliance({ ...base, supply_from: '2026-02-01', supply_to: '2026-01-01' }).errors.join(' ')).toMatch(/Service period/);
   });
 });
 
@@ -108,7 +108,7 @@ describe('finalising: number, freeze, snapshot', () => {
     const gone = await draft();
     expect((await t.api.del(`/api/invoices/${gone.id}`)).status).toBe(200);
     const r = await finalise(d.id);
-    expect(r.data).toMatchObject({ number: 'RE-1001', status: 'sent', locked: true, state: 'open', state_label: 'Festgeschrieben, offen' });
+    expect(r.data).toMatchObject({ number: 'RE-1001', status: 'sent', locked: true, state: 'open', state_label: 'Finalized, open' });
     expect(r.data.doc_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(r.data.finalised_at).toBeTruthy();
     expect(r.data.snapshot).toBeUndefined();
@@ -129,7 +129,7 @@ describe('finalising: number, freeze, snapshot', () => {
     const bad = await draft([item(5000, { tax_rate: 0 })], { tax_mode: 'reverse_charge' });
     const refused = await finalise(bad.id);
     expect(refused.status).toBe(400);
-    expect(refused.data.error).toMatch(/USt-IdNr/);
+    expect(refused.data.error).toMatch(/VAT ID/i);
     // finalise the rest in parallel
     const rs = await Promise.all([ds[0], ds[2], ds[3]].map((d) => finalise(d.id)));
     const nums = rs.map((r) => Number(String(r.data.number).replace('RE-', ''))).sort();
@@ -165,7 +165,7 @@ describe('finalising: number, freeze, snapshot', () => {
       const r = await t.api.patch(`/api/invoices/${inv.id}`, body);
       expect(r.status, JSON.stringify(body)).toBe(409);
       expect(r.data).toMatchObject({ locked: true });
-      expect(r.data.error).toMatch(/Storniere|festgeschrieben/i);
+      expect(r.data.error).toMatch(/Cancel the invoice|finalised/i);
     }
     // saving the same content again is no change
     expect((await t.api.patch(`/api/invoices/${inv.id}`, { items: base.items, title: 'Projekt', contact_id: contactId })).status).toBe(200);
@@ -177,7 +177,7 @@ describe('finalising: number, freeze, snapshot', () => {
     expect(after.doc_hash).toBe(base.doc_hash);
     // the changes are in the trail
     const trail = (await t.api.get(`/api/invoices/${inv.id}/audit`)).data;
-    expect(trail.filter((a: any) => a.action === 'invoice.amended').map((a: any) => a.detail).join(' ')).toMatch(/Hinweistext.*Fälligkeit|Fälligkeit.*Hinweistext/s);
+      expect(trail.filter((a: any) => a.action === 'invoice.amended').map((a: any) => a.detail).join(' ')).toMatch(/Note changed.*Due date changed|Due date changed.*Note changed/s);
     // nothing back to draft, no delete, no void by status
     expect((await t.api.patch(`/api/invoices/${inv.id}`, { status: 'draft' })).status).toBe(409);
     expect((await t.api.del(`/api/invoices/${inv.id}`)).status).toBe(409);
@@ -186,20 +186,20 @@ describe('finalising: number, freeze, snapshot', () => {
   it('the database enforces it, even for code that bypasses the routes', async () => {
     const inv = await issued([item(7000)]);
     const raw = (q: string, ...p: any[]) => () => t.app.db.run(q, ...p);
-    expect(raw('UPDATE invoices SET items = ? WHERE id = ?', '[]', inv.id)).toThrow(/Festgeschrieben/);
-    expect(raw('UPDATE invoices SET total_cents = 1 WHERE id = ?', inv.id)).toThrow(/Festgeschrieben/);
-    expect(raw('UPDATE invoices SET number = ? WHERE id = ?', 'RE-9999', inv.id)).toThrow(/Festgeschrieben/);
-    expect(raw('UPDATE invoices SET doc_hash = ? WHERE id = ?', 'x', inv.id)).toThrow(/Prüfsumme/);
-    expect(raw(`UPDATE invoices SET status = 'draft' WHERE id = ?`, inv.id)).toThrow(/Entwurf/);
-    expect(raw('DELETE FROM invoices WHERE id = ?', inv.id)).toThrow(/gelöscht/);
-    expect(raw('UPDATE invoice_audit SET detail = ? WHERE invoice_id = ?', 'x', inv.id)).toThrow(/unveränderlich/);
-    expect(raw('DELETE FROM invoice_audit WHERE invoice_id = ?', inv.id)).toThrow(/unveränderlich/);
+    expect(raw('UPDATE invoices SET items = ? WHERE id = ?', '[]', inv.id)).toThrow(/Finalized invoice/);
+    expect(raw('UPDATE invoices SET total_cents = 1 WHERE id = ?', inv.id)).toThrow(/Finalized invoice/);
+    expect(raw('UPDATE invoices SET number = ? WHERE id = ?', 'RE-9999', inv.id)).toThrow(/Finalized invoice/);
+    expect(raw('UPDATE invoices SET doc_hash = ? WHERE id = ?', 'x', inv.id)).toThrow(/snapshot and checksum are immutable/);
+    expect(raw(`UPDATE invoices SET status = 'draft' WHERE id = ?`, inv.id)).toThrow(/cannot be returned to draft/);
+    expect(raw('DELETE FROM invoices WHERE id = ?', inv.id)).toThrow(/cannot be deleted/);
+    expect(raw('UPDATE invoice_audit SET detail = ? WHERE invoice_id = ?', 'x', inv.id)).toThrow(/audit log is immutable/);
+    expect(raw('DELETE FROM invoice_audit WHERE invoice_id = ?', inv.id)).toThrow(/audit log is immutable/);
     // what stays open is open
     expect(raw('UPDATE invoices SET notes = ?, due_at = ? WHERE id = ?', 'ok', '2030-01-01T00:00:00Z', inv.id)).not.toThrow();
     // an erased contact only loses the link
     t.app.db.run('UPDATE invoices SET contact_id = NULL WHERE id = ?', inv.id);
     expect((await get(inv.id)).locked).toBe(true);
-    expect(raw('UPDATE invoices SET contact_id = ? WHERE id = ?', contactId, inv.id)).toThrow(/Kunde/); // a link is never added afterwards
+    expect(raw('UPDATE invoices SET contact_id = ? WHERE id = ?', contactId, inv.id)).toThrow(/customer/); // a link is never added afterwards
   });
 
   it('verifies the SHA-256 and notices tampering', async () => {
@@ -212,7 +212,7 @@ describe('finalising: number, freeze, snapshot', () => {
     t.app.db.run('UPDATE invoices SET total_cents = total_cents + 1, subtotal_cents = subtotal_cents + 1 WHERE id = ?', inv.id);
     const bad = (await t.api.get(`/api/invoices/${inv.id}/verify`)).data;
     expect(bad.ok).toBe(false);
-    expect(bad.checks.find((c: any) => c.name === 'Beträge').ok).toBe(false);
+    expect(bad.checks.find((c: any) => c.name === 'Amounts').ok).toBe(false);
     t.app.db.run('UPDATE invoices SET total_cents = total_cents - 1, subtotal_cents = subtotal_cents - 1 WHERE id = ?', inv.id);
     expect((await t.api.get(`/api/invoices/${inv.id}/verify`)).data.ok).toBe(true);
     // put the trigger back for the other tests
@@ -234,7 +234,7 @@ describe('finalising: number, freeze, snapshot', () => {
     // the invoice date as a calendar day of the sub-account (Berlin) – at 23:30 UTC that is already the next day
     expect((await get(a.id)).supply_from).toBe(new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date(a.issued_at)));
     const b = await issued([item()], { supply_from: '2026-01-01', supply_to: '2026-01-31' });
-    expect(await (await t.api.raw(`/i/${b.public_token}`)).text()).toContain('01.01.2026 – 31.01.2026');
+    expect(await (await t.api.raw(`/i/${b.public_token}`)).text()).toContain('2026-01-01 – 2026-01-31');
     expect((await t.api.post('/api/invoices', { contact_id: contactId, items: [item()], supply_from: '2026-02-01', supply_to: 'xx' })).status).toBe(400);
   });
 });
@@ -245,7 +245,7 @@ describe('Storno and credit notes', () => {
     const r = await t.api.post(`/api/invoices/${inv.id}/storno`, { reason: 'Falscher Kunde' });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     const { storno, original } = r.data;
-    expect(storno).toMatchObject({ kind: 'credit_note', credit_type: 'storno', number: 'ST-1001', ref_id: inv.id, status: 'sent', locked: true, doc_title: 'Stornorechnung' });
+    expect(storno).toMatchObject({ kind: 'credit_note', credit_type: 'storno', number: 'ST-1001', ref_id: inv.id, status: 'sent', locked: true, doc_title: 'Cancellation invoice' });
     expect(storno.total_cents).toBe(-inv.total_cents);
     expect(storno.tax_cents).toBe(-inv.tax_cents);
     expect(storno.subtotal_cents).toBe(-inv.subtotal_cents);
@@ -293,7 +293,7 @@ describe('Storno and credit notes', () => {
     // up to the rest (95,20 gross = 80,00 net) works, one more cent does not
     const rest = await t.api.post(`/api/invoices/${inv.id}/credit-note`, { items: [item(8001, { name: 'Rest' })] });
     expect(rest.status).toBe(409);
-    expect(rest.data.error).toMatch(/übersteigen/);
+    expect(rest.data.error).toMatch(/would exceed the invoice/);
     expect((await t.api.post(`/api/invoices/${inv.id}/credit-note`, { items: [{ name: 'x', qty: 0, price_cents: 100, tax_rate: 19 }] })).status).toBe(400);
     expect((await t.api.post(`/api/invoices/${inv.id}/credit-note`, { items: [{ name: 'x', qty: 1, price_cents: -100, tax_rate: 19 }] })).status).toBe(400);
     expect((await t.api.post(`/api/invoices/${(await draft()).id}/credit-note`, { items: [item()] })).status).toBe(409);
@@ -319,7 +319,7 @@ describe('Storno and credit notes', () => {
     const orig = issue(a.id);
     expect(orig.reversed_by).toBeTruthy();
     const rev = sql<any>('SELECT * FROM acc_entries WHERE id = ?', orig.reversed_by);
-    expect(rev.text).toContain(`Stornorechnung ${s.number}`);
+    expect(rev.text).toContain(`Cancellation invoice ${s.number}`);
     expect(rev.doc_ref).toBe(a.number);
     expect(lines(rev.id)).toEqual([['8400', 'S', 100000], ['1776', 'S', 19000], ['1400', 'H', 119000]]);
     // the Storno document itself is not booked a second time
@@ -331,7 +331,7 @@ describe('Storno and credit notes', () => {
     const ce = issue(gs.id);
     expect(ce).toBeTruthy();
     expect(ce.doc_ref).toBe(b.number);
-    expect(ce.text).toContain(`Gutschrift ${gs.number} zu Rechnung ${b.number}`);
+    expect(ce.text).toContain(`Credit note ${gs.number} for invoice ${b.number}`);
     expect(lines(ce.id)).toEqual([['8400', 'S', 10000], ['1776', 'S', 1900], ['1400', 'H', 11900]]);
     const open = openItems(t.app, loc, 'receivable', '2099-12-31').items;
     expect(open.find((i) => i.doc_ref === a.number)).toBeUndefined();
@@ -379,8 +379,8 @@ describe('payments', () => {
     const rows = (await get(inv.id)).payments;
     expect(rows.map((r: any) => [r.kind, r.amount_cents])).toEqual([['payment', 40000], ['payment', 79000]]);
     // payments are immutable rows
-    expect(() => t.app.db.run('UPDATE invoice_payments SET amount_cents = 1 WHERE invoice_id = ?', inv.id)).toThrow(/unveränderlich/);
-    expect(() => t.app.db.run('DELETE FROM invoice_payments WHERE invoice_id = ?', inv.id)).toThrow(/unveränderlich/);
+    expect(() => t.app.db.run('UPDATE invoice_payments SET amount_cents = 1 WHERE invoice_id = ?', inv.id)).toThrow(/Payments are immutable/);
+    expect(() => t.app.db.run('DELETE FROM invoice_payments WHERE invoice_id = ?', inv.id)).toThrow(/Payments are immutable/);
   });
 
   it('takes a payment back with a reversal row: the invoice is open again', async () => {
@@ -423,7 +423,7 @@ describe('payments', () => {
     const rows = (await get(inv.id)).payments;
     expect(rows.map((x: any) => [x.kind, x.amount_cents])).toEqual([['payment', 116620], ['skonto', 2380]]);
     const late = await issued([item(100000)], { skonto: { percent: 2, days: 14 }, issued_at: '2020-01-01T10:00:00Z' });
-    expect((await t.api.post(`/api/invoices/${late.id}/payments`, { amount_cents: 116620, skonto: true })).data.error).toMatch(/abgelaufen/);
+    expect((await t.api.post(`/api/invoices/${late.id}/payments`, { amount_cents: 116620, skonto: true })).data.error).toMatch(/period ended/i);
     expect((await t.api.post('/api/invoices', { contact_id: contactId, items: [item()], skonto: { percent: 99, days: 5 } })).status).toBe(400);
   });
 });
@@ -445,7 +445,7 @@ describe('partial and final invoices', () => {
     const g = await draft([item(1000)], { inv_type: 'final', deduct_ids: [a1.id] });
     const refused = await finalise(g.id);
     expect(refused.status).toBe(400);
-    expect(refused.data.error).toMatch(/schon in der Schlussrechnung/);
+    expect(refused.data.error).toMatch(/already been deducted in the final invoice/);
     // only partial invoices; the ledger books the remainder only
     const wrong = await draft([item(1000)], { inv_type: 'final', deduct_ids: [(await issued()).id] });
     expect((await finalise(wrong.id)).status).toBe(400);
@@ -463,11 +463,11 @@ describe('tax treatment and fields', () => {
     expect(empty.status).toBe(200);
     const r = await finalise(d.id);
     expect(r.status).toBe(400);
-    expect(r.data.error).toMatch(/Hinweistext/);
+    expect(r.data.error).toMatch(/tax note/i);
     await t.api.patch(`/api/invoices/${d.id}`, { tax_note: TAX_MODES.reverse_charge.note });
     expect((await finalise(d.id)).status).toBe(200);
     // the page and the document carry the text
-    expect(await (await t.api.raw(`/i/${d.public_token}`)).text()).toContain('Steuerschuldnerschaft des Leistungsempfängers');
+    expect(await (await t.api.raw(`/i/${d.public_token}`)).text()).toContain('Reverse charge: the recipient is liable for VAT');
   });
 
   it('small business: from the old setting; the page says § 19 and shows no tax', async () => {
@@ -483,7 +483,7 @@ describe('tax treatment and fields', () => {
   });
 
   it('validates VAT ID, Leitweg-ID and the bank data of the settings', async () => {
-    expect((await t.api.post('/api/invoices', { contact_id: contactId, items: [item()], buyer_vat_id: 'DE811569860' })).data.error).toMatch(/Prüfziffer/);
+    expect((await t.api.post('/api/invoices', { contact_id: contactId, items: [item()], buyer_vat_id: 'DE811569860' })).data.error).toMatch(/checksum/i);
     expect((await t.api.post('/api/invoices', { contact_id: contactId, items: [item()], buyer_vat_id: 'XX123' })).status).toBe(400);
     expect((await t.api.post('/api/invoices', { contact_id: contactId, items: [item()], leitweg_id: '04011000-1234512345-35' })).status).toBe(200);
     expect((await t.api.post('/api/invoices', { contact_id: contactId, items: [item()], leitweg_id: 'kein Leitweg' })).status).toBe(400);
@@ -526,13 +526,13 @@ describe('tax treatment and fields', () => {
     status = 500;
     const warn = await finalise((await mk()).id);
     expect(warn.status).toBe(200);
-    expect(warn.data.warnings.join(' ')).toMatch(/nicht über VIES geprüft/);
+    expect(warn.data.warnings.join(' ')).toMatch(/not checked through VIES/i);
     // a standard invoice with an invalid ID only warns
     answer = { isValid: false };
     status = 200;
     const std = await finalise((await draft([item()], { buyer_vat_id: 'FR12345678901' })).id);
     expect(std.status).toBe(200);
-    expect(std.data.warnings.join(' ')).toMatch(/VIES kennt/);
+    expect(std.data.warnings.join(' ')).toMatch(/VIES/i);
     delete t.app.services.viesFetch;
     await t.api.put('/api/invoice-settings', { vies_check: false });
   });
@@ -547,7 +547,7 @@ describe('number range settings', () => {
     // backwards is refused: numbers are never reused
     const back = await t.api.put('/api/invoice-settings', { ranges: { invoice: { next: last } } });
     expect(back.status).toBe(409);
-    expect(back.data.error).toMatch(/schon vergeben/);
+    expect(back.data.error).toMatch(/already taken/);
     // forward: the next invoice jumps
     expect((await t.api.put('/api/invoice-settings', { ranges: { invoice: { next: last + 10 } } })).status).toBe(200);
     expect((await issued()).number).toBe(`RE-${last + 10}`);
@@ -560,7 +560,7 @@ describe('number range settings', () => {
     expect((await t.api.post(`/api/invoices/${inv.id}/storno`, {})).data.storno.number).toBe(`STORNO-${year}-0001`);
     const inv2 = await issued();
     expect((await t.api.post(`/api/invoices/${inv2.id}/storno`, {})).data.storno.number).toBe(`STORNO-${year}-0002`);
-    expect((await t.api.put('/api/invoice-settings', { ranges: { invoice: { year_reset: true } } })).data.error).toMatch(/Jahreszahl/);
+    expect((await t.api.put('/api/invoice-settings', { ranges: { invoice: { year_reset: true } } })).data.error).toMatch(/Restart every year/);
     expect((await t.api.put('/api/invoice-settings', { ranges: { invoice: { prefix: 'bad prefix!' } } })).status).toBe(400);
     // the settings page can be used with a restricted login only in the settings area
     const m = await t.api.post('/api/users', { email: 'buch@example.com', name: 'Buch', password: 'geheim-12345', role: 'member', locations: [loc], permissions: ['payments'] });
@@ -570,7 +570,7 @@ describe('number range settings', () => {
   it('drafts of a manually numbered invoice are refused – numbers come from the range', async () => {
     const r = await t.api.post('/api/invoices', { contact_id: contactId, items: [item()], number: 'MEINE-1' });
     expect(r.status).toBe(400);
-    expect(r.data.error).toMatch(/fortlaufend/);
+    expect(r.data.error).toMatch(/consecutively and without gaps/);
     // quotes may carry a typed number
     const est = await t.api.post('/api/invoices', { kind: 'estimate', items: [item()], number: 'ANGEBOT-X' });
     expect(est.data.number).toBe('ANGEBOT-X');
@@ -585,7 +585,7 @@ describe('finalising through the function (other modules)', () => {
     const { invoice } = finaliseInvoice(t.app, loc, d.id);
     expect(invoice.number).toMatch(/^RE-\d+$/);
     expect(invoice.finalised_at).toBeTruthy();
-    expect(() => finaliseInvoice(t.app, loc, d.id)).toThrow(/schon festgeschrieben/);
+    expect(() => finaliseInvoice(t.app, loc, d.id)).toThrow(/already finalised/);
   });
 });
 

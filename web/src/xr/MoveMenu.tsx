@@ -5,8 +5,8 @@ import { useSpatial } from '../theme/store';
 import { Modal } from '../ui';
 
 /**
- * "Verschieben nach …": the way to move a card, a task or a widget without dragging it. Dragging needs a steady hand and a
- * pointer that stays pressed – with eyes and a pinch, or a controller in the air, that is the wrong tool. In the Raum-Modus
+ * "Move to…": the way to move a card, a task or a widget without dragging it. Dragging needs a steady hand and a
+ * pointer that stays pressed—with eyes and a pinch, or a controller in the air, that is the wrong tool. In spatial mode
  * every draggable thing gets this button: it opens a list of places, each a large target; one pinch moves the card.
  * Outside the Raum-Modus it renders nothing (the drag handles stay as they are).
  */
@@ -18,7 +18,7 @@ export interface MoveTarget {
   icon?: string;
 }
 
-export function MoveMenu({ what, targets, current, onMove, title = 'Verschieben nach …' }: { what: string; targets: MoveTarget[]; current?: string; onMove: (id: string) => void | Promise<unknown>; title?: string }) {
+export function MoveMenu({ what, targets, current, onMove, title = 'Move to…' }: { what: string; targets: MoveTarget[]; current?: string; onMove: (id: string) => void | Promise<unknown>; title?: string }) {
   const spatial = useSpatial();
   const [open, setOpen] = useState(false);
   if (!spatial) return null;
@@ -27,7 +27,7 @@ export function MoveMenu({ what, targets, current, onMove, title = 'Verschieben 
       <button
         type="button"
         className="btn secondary small sp-move-btn"
-        aria-label={`${what} verschieben`}
+        aria-label={`Move ${what}`}
         aria-haspopup="dialog"
         onClick={(e) => {
           e.stopPropagation();
@@ -36,7 +36,7 @@ export function MoveMenu({ what, targets, current, onMove, title = 'Verschieben 
         onPointerDown={(e) => e.stopPropagation()}
         draggable={false}
       >
-        <Icon name="move" size={16} /> Verschieben
+        <Icon name="move" size={16} /> Move
       </button>
       {/* In a portal: the card is transformed on hover (a fixed dialog inside it would be placed and clipped by the card), and the
           wrapper keeps clicks in the dialog from reaching the card's own click handler (React events bubble through portals). */}
@@ -60,7 +60,7 @@ export function MoveMenu({ what, targets, current, onMove, title = 'Verschieben 
                   >
                     <span className="sp-move-name">{t.label}</span>
                     {t.hint && <span className="muted small">{t.hint}</span>}
-                    {t.id === current && <span className="small">aktuell</span>}
+                    {t.id === current && <span className="small">current</span>}
                   </button>
                 ))}
               </div>

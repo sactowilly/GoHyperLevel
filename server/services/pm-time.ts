@@ -74,9 +74,9 @@ export interface TimeOut extends Omit<TimeRow, 'has_clock' | 'billable' | 'auto_
 /** The person doing the work: the signed-in user, or – with a key – the person named in `user_id`. */
 export function timeUser(app: App, locationId: string, actor: Actor, userId: unknown, manager: boolean): string {
   const wanted = userId ? String(userId) : actor.id;
-  if (!wanted) throw bad('Für diese Verbindung bitte user_id angeben (wessen Zeit?)');
-  if (wanted !== actor.id && !manager) throw bad('Zeit für andere Personen darf nur die Leitung erfassen oder stoppen');
-  if (!isTeamMember(app, locationId, wanted)) throw bad('Nutzer nicht gefunden oder ohne Zugriff');
+  if (!wanted) throw bad("For this connection please give user_id (whose time?)");
+  if (wanted !== actor.id && !manager) throw bad("Only management may record or stop time for other people");
+  if (!isTeamMember(app, locationId, wanted)) throw bad("User not found or without access");
   return wanted;
 }
 
@@ -107,7 +107,7 @@ export function timeOut(app: App, locationId: string, rows: TimeRow[]): TimeOut[
 
 const entryRow = (app: App, locationId: string, id: string): TimeRow => {
   const r = app.db.get<TimeRow>('SELECT * FROM pm_time_entries WHERE id = ? AND location_id = ?', String(id ?? ''), locationId);
-  if (!r) throw notFound('Zeiteintrag nicht gefunden');
+  if (!r) throw notFound("Time entry not found");
   return r;
 };
 
@@ -137,8 +137,8 @@ function assertFree(app: App, locationId: string, userId: string, from: Date, to
   const clash = overlapping(app, userId, from, to, exceptId)[0];
   if (!clash) return;
   const tz = tzOf(app, clash.location_id);
-  const hm = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: tz });
-  throw bad(`Überschneidung mit einem anderen Zeiteintrag (${hm(clash.started_at)}–${clash.ended_at ? hm(clash.ended_at) : 'läuft'}${clash.task_title ? `, ${clash.task_title}` : ''})`);
+  const hm = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: tz });
+  throw bad(`Overlaps with another time entry (${hm(clash.started_at)}–${clash.ended_at ? hm(clash.ended_at) : 'running'})`);
 }
 
 // --- locked weeks -------------------------------------------------------------------------------------
@@ -151,7 +151,7 @@ export function weekStatus(app: App, locationId: string, userId: string, week: s
 function assertEditableWeek(app: App, locationId: string, userId: string, startedAt: string, manager: boolean) {
   const week = mondayOf(dayOf(startedAt, tzOf(app, locationId)) ?? startedAt.slice(0, 10));
   const s = weekStatus(app, locationId, userId, week).status;
-  if ((s === 'approved' || s === 'submitted') && !manager) throw bad(s === 'approved' ? 'Diese Woche ist freigegeben – Änderungen nur durch die Leitung' : 'Diese Woche ist abgegeben – bitte zuerst zurückholen');
+  if ((s === 'approved' || s === 'submitted') && !manager) throw bad(s === 'approved' ? "This week is approved; changes by management only" : "This week has been submitted; please take it back first");
 }
 
 // --- timer ----------------------------------------------------------------------------------------------
@@ -175,11 +175,11 @@ function targetOf(app: App, locationId: string, b: any): Target {
     const t = taskRow(app, locationId, String(b.task_id));
     taskId = t.id;
     taskTitle = t.title;
-    if (projectId && projectId !== t.project_id) throw bad('Die Aufgabe gehört nicht zu diesem Projekt');
+    if (projectId && projectId !== t.project_id) throw bad("The task does not belong to this project");
     projectId = t.project_id;
   }
   const project = getProject(app, locationId, projectId ?? ensureDefaultProject(app, locationId));
-  if (project.status === 'archived') throw bad('Das Projekt ist archiviert');
+  if (project.status === 'archived') throw bad("The project is archived");
   return { taskId, taskTitle, projectId: project.id, project };
 }
 
@@ -210,7 +210,7 @@ export function startTimer(app: App, locationId: string, userId: string, b: any,
     ended_at: null,
     seconds: 0,
     has_clock: 1,
-    note: str(b.note, 'Notiz', { max: 500 }),
+    note: str(b.note, "Note", { max: 500 }),
     billable: b.billable !== undefined ? (b.billable ? 1 : 0) : target.project.billable ? 1 : 0,
     rate_cents: null,
     source: actor.via === 'mcp' || actor.via === 'api_key' || actor.via === 'agency_key' ? 'api' : 'timer',
@@ -252,22 +252,22 @@ export interface StopResult {
 /** Stops the person's running timer (wherever it runs). `at` lets someone who forgot it set the real end. */
 export function stopTimer(app: App, userId: string, b: any = {}): StopResult {
   const running = runningEntry(app, userId);
-  if (!running) throw new HttpError(409, 'Es läuft kein Timer');
+  if (!running) throw new HttpError(409, "No timer is running");
   return finishTimer(app, running, b);
 }
 
 function finishTimer(app: App, running: TimeRow, b: any): StopResult {
   let end = new Date();
   if (b.at) {
-    const iso = normDate(b.at, 'Ende');
+    const iso = normDate(b.at, "End");
     const t = Date.parse(iso!);
-    if (t < Date.parse(running.started_at)) throw bad('Das Ende liegt vor dem Start');
-    if (t > Date.now() + 60_000) throw bad('Das Ende liegt in der Zukunft');
+    if (t < Date.parse(running.started_at)) throw bad("The end is before the start");
+    if (t > Date.now() + 60_000) throw bad("The end is in the future");
     end = new Date(Math.min(t, Date.now()));
   } else if (end.getTime() - Date.parse(running.started_at) > MAX_ENTRY_SECONDS * 1000) {
-    throw bad('Der Timer läuft seit über 24 Stunden – bitte das tatsächliche Ende angeben');
+    throw bad("The timer has been running for over 24 hours; please give the actual end");
   }
-  const note = b.note !== undefined ? str(b.note, 'Notiz', { max: 500 }) : undefined;
+  const note = b.note !== undefined ? str(b.note, "Note", { max: 500 }) : undefined;
   const done = closeEntry(app, running, end, note !== undefined ? { note } : {});
   if (!done) return { entry: null, discarded: true };
   const out = timeOut(app, done.location_id, [done])[0];
@@ -282,7 +282,7 @@ function finishTimer(app: App, running: TimeRow, b: any): StopResult {
 function secondsOf(b: any): number | undefined {
   const raw = b.seconds !== undefined ? Number(b.seconds) : b.minutes !== undefined ? Number(b.minutes) * 60 : b.hours !== undefined ? Number(b.hours) * 3600 : undefined;
   if (raw === undefined) return undefined;
-  if (!Number.isFinite(raw)) throw bad('Dauer: Zahl erwartet');
+  if (!Number.isFinite(raw)) throw bad("Duration: a number expected");
   return Math.round(raw);
 }
 
@@ -297,28 +297,28 @@ export function addEntry(app: App, locationId: string, userId: string, b: any, a
   if (b.start_at) {
     const s = Date.parse(normDate(b.start_at, 'Start')!);
     let e: number;
-    if (b.end_at) e = Date.parse(normDate(b.end_at, 'Ende')!);
+    if (b.end_at) e = Date.parse(normDate(b.end_at, "End")!);
     else if (seconds !== undefined) e = s + seconds * 1000;
-    else throw bad('Ende oder Dauer angeben');
-    if (e <= s) throw bad('Das Ende liegt vor dem Start');
+    else throw bad("Give an end or a duration");
+    if (e <= s) throw bad("The end is before the start");
     seconds = Math.round((e - s) / 1000);
     startedAt = new Date(s).toISOString();
     endedAt = new Date(e).toISOString();
-    if (s > Date.now() + 5 * 60_000) throw bad('Der Start liegt in der Zukunft');
-    if (e > Date.now() + 5 * 60_000) throw bad('Das Ende liegt in der Zukunft');
+    if (s > Date.now() + 5 * 60_000) throw bad("The start is in the future");
+    if (e > Date.now() + 5 * 60_000) throw bad("The end is in the future");
   } else {
     // Only a duration on a day: no clock times, so it cannot overlap anything.
-    if (seconds === undefined) throw bad('Dauer (Minuten oder Stunden) oder Start und Ende angeben');
+    if (seconds === undefined) throw bad("Give a duration (minutes or hours) or a start and end");
     const day = b.date ? String(b.date).slice(0, 10) : todayIn(tz);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw bad('Datum als JJJJ-MM-TT');
-    if (day > todayIn(tz)) throw bad('Zeit lässt sich nicht für die Zukunft eintragen');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw bad("Date as YYYY-MM-DD");
+    if (day > todayIn(tz)) throw bad("Time cannot be entered for the future");
     startedAt = withDay(null, day, tz);
     endedAt = startedAt;
     clock = 0;
   }
-  if (seconds! < MIN_MANUAL_SECONDS) throw bad('Mindestens eine Minute');
-  if (seconds! > MAX_ENTRY_SECONDS) throw bad('Ein Eintrag darf höchstens 24 Stunden lang sein');
-  if (userId !== viewer.id && !viewer.manager) throw bad('Zeit für andere Personen einzutragen darf nur die Leitung');
+  if (seconds! < MIN_MANUAL_SECONDS) throw bad("At least one minute");
+  if (seconds! > MAX_ENTRY_SECONDS) throw bad("An entry may be at most 24 hours long");
+  if (userId !== viewer.id && !viewer.manager) throw bad("Only management may enter time for other people");
   assertEditableWeek(app, locationId, userId, startedAt, viewer.manager);
   if (clock) assertFree(app, locationId, userId, new Date(startedAt), new Date(endedAt));
   const row: TimeRow = {
@@ -332,7 +332,7 @@ export function addEntry(app: App, locationId: string, userId: string, b: any, a
     ended_at: endedAt,
     seconds: seconds!,
     has_clock: clock,
-    note: str(b.note, 'Notiz', { max: 500 }),
+    note: str(b.note, "Note", { max: 500 }),
     billable: b.billable !== undefined ? (b.billable ? 1 : 0) : target.project.billable ? 1 : 0,
     rate_cents: cleanRate(b.rate_cents),
     source: actor.via === 'mcp' || actor.via === 'api_key' || actor.via === 'agency_key' ? 'api' : 'manual',
@@ -355,21 +355,21 @@ export function addEntry(app: App, locationId: string, userId: string, b: any, a
 function cleanRate(v: unknown): number | null {
   if (v === undefined || v === null || v === '') return null;
   const n = Math.round(Number(v));
-  if (!Number.isFinite(n) || n < 0 || n > 10_000_000) throw bad('Stundensatz: Cent zwischen 0 und 10.000.000');
+  if (!Number.isFinite(n) || n < 0 || n > 10_000_000) throw bad("Hourly rate: cents between 0 and 10,000,000");
   return n;
 }
 
 export function updateEntry(app: App, locationId: string, entryId: string, b: any, viewer: Viewer): TimeOut {
   const r = entryRow(app, locationId, entryId);
-  if (r.user_id !== viewer.id && !viewer.manager) throw bad('Nur eigene Zeiteinträge bearbeiten');
-  if (r.invoice_id) throw bad('Dieser Eintrag ist schon abgerechnet');
-  if (!r.ended_at) throw bad('Der Timer läuft noch – erst stoppen');
+  if (r.user_id !== viewer.id && !viewer.manager) throw bad("Only edit your own time entries");
+  if (r.invoice_id) throw bad("This entry has already been billed");
+  if (!r.ended_at) throw bad("The timer is still running; stop it first");
   assertEditableWeek(app, locationId, r.user_id, r.started_at, viewer.manager);
   const patch: Record<string, any> = {};
-  if (b.note !== undefined) patch.note = str(b.note, 'Notiz', { max: 500 });
+  if (b.note !== undefined) patch.note = str(b.note, "Note", { max: 500 });
   if (b.billable !== undefined) patch.billable = b.billable ? 1 : 0;
   if (b.rate_cents !== undefined) {
-    if (!viewer.manager) throw bad('Stundensätze ändert nur die Leitung');
+    if (!viewer.manager) throw bad("Only management changes hourly rates");
     patch.rate_cents = cleanRate(b.rate_cents);
   }
   if (b.task_id !== undefined || b.project_id !== undefined) {
@@ -383,24 +383,24 @@ export function updateEntry(app: App, locationId: string, entryId: string, b: an
   if (r.has_clock && (b.start_at !== undefined || b.end_at !== undefined || secondsOf(b) !== undefined)) {
     const s = b.start_at !== undefined ? Date.parse(normDate(b.start_at, 'Start')!) : Date.parse(r.started_at);
     const sec = secondsOf(b);
-    const e = b.end_at !== undefined ? Date.parse(normDate(b.end_at, 'Ende')!) : sec !== undefined ? s + sec * 1000 : Date.parse(r.ended_at);
-    if (e <= s) throw bad('Das Ende liegt vor dem Start');
-    if (e > Date.now() + 5 * 60_000) throw bad('Das Ende liegt in der Zukunft');
+    const e = b.end_at !== undefined ? Date.parse(normDate(b.end_at, "End")!) : sec !== undefined ? s + sec * 1000 : Date.parse(r.ended_at);
+    if (e <= s) throw bad("The end is before the start");
+    if (e > Date.now() + 5 * 60_000) throw bad("The end is in the future");
     seconds = Math.round((e - s) / 1000);
-    if (seconds < MIN_MANUAL_SECONDS) throw bad('Mindestens eine Minute');
-    if (seconds > MAX_ENTRY_SECONDS) throw bad('Ein Eintrag darf höchstens 24 Stunden lang sein');
+    if (seconds < MIN_MANUAL_SECONDS) throw bad("At least one minute");
+    if (seconds > MAX_ENTRY_SECONDS) throw bad("An entry may be at most 24 hours long");
     assertFree(app, locationId, r.user_id, new Date(s), new Date(e), r.id);
     startedAt = new Date(s).toISOString();
     endedAt = new Date(e).toISOString();
     Object.assign(patch, { started_at: startedAt, ended_at: endedAt, seconds });
   } else if (!r.has_clock && (secondsOf(b) !== undefined || b.date !== undefined)) {
     const sec = secondsOf(b) ?? r.seconds;
-    if (sec < MIN_MANUAL_SECONDS || sec > MAX_ENTRY_SECONDS) throw bad('Dauer zwischen einer Minute und 24 Stunden');
+    if (sec < MIN_MANUAL_SECONDS || sec > MAX_ENTRY_SECONDS) throw bad("Duration between one minute and 24 hours");
     patch.seconds = sec;
     if (b.date !== undefined) {
       const day = String(b.date).slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw bad('Datum als JJJJ-MM-TT');
-      if (day > todayIn(tz)) throw bad('Zeit lässt sich nicht für die Zukunft eintragen');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw bad("Date as YYYY-MM-DD");
+      if (day > todayIn(tz)) throw bad("Time cannot be entered for the future");
       patch.started_at = withDay(null, day, tz);
       patch.ended_at = patch.started_at;
       assertEditableWeek(app, locationId, r.user_id, patch.started_at, viewer.manager);
@@ -413,8 +413,8 @@ export function updateEntry(app: App, locationId: string, entryId: string, b: an
 
 export function deleteEntry(app: App, locationId: string, entryId: string, viewer: Viewer) {
   const r = entryRow(app, locationId, entryId);
-  if (r.user_id !== viewer.id && !viewer.manager) throw bad('Nur eigene Zeiteinträge löschen');
-  if (r.invoice_id) throw bad('Dieser Eintrag ist schon abgerechnet');
+  if (r.user_id !== viewer.id && !viewer.manager) throw bad("Only delete your own time entries");
+  if (r.invoice_id) throw bad("This entry has already been billed");
   if (r.ended_at) assertEditableWeek(app, locationId, r.user_id, r.started_at, viewer.manager);
   app.db.run('DELETE FROM pm_time_entries WHERE id = ?', r.id);
   return { ok: true };
@@ -465,7 +465,7 @@ export function timesheetOf(app: App, locationId: string, userId: string, anyDay
   const rows = new Map<string, { key: string; task_id: string | null; project_id: string | null; title: string; project_name: string; days: Record<string, number>; billable_days: Record<string, number>; total: number }>();
   for (const e of entries) {
     const key = e.task_id ?? `p:${e.project_id ?? ''}`;
-    const row = rows.get(key) ?? { key, task_id: e.task_id, project_id: e.project_id, title: e.task_title || e.project_name || 'Ohne Aufgabe', project_name: e.project_name, days: {}, billable_days: {}, total: 0 };
+    const row = rows.get(key) ?? { key, task_id: e.task_id, project_id: e.project_id, title: e.task_title || e.project_name || "No task", project_name: e.project_name, days: {}, billable_days: {}, total: 0 };
     row.days[e.day] = (row.days[e.day] ?? 0) + e.seconds;
     if (e.billable) row.billable_days[e.day] = (row.billable_days[e.day] ?? 0) + e.seconds;
     row.total += e.seconds;
@@ -493,20 +493,20 @@ export function submitWeek(app: App, locationId: string, userId: string, anyDay:
   const tz = tzOf(app, locationId);
   const week = mondayOf(/^\d{4}-\d{2}-\d{2}$/.test(anyDay) ? anyDay : todayIn(tz));
   const cur = weekStatus(app, locationId, userId, week).status;
-  if (cur === 'approved') throw bad('Diese Woche ist schon freigegeben');
+  if (cur === 'approved') throw bad("This week is already approved");
   if (runningEntry(app, userId)) {
     const r = runningEntry(app, userId)!;
     const d = dayOf(r.started_at, tz)!;
-    if (d >= week && d <= addDays(week, 6)) throw bad('Es läuft noch ein Timer – bitte zuerst stoppen');
+    if (d >= week && d <= addDays(week, 6)) throw bad("A timer is still running; please stop it first");
   }
   const entries = listEntries(app, locationId, { user_id: userId, from: week, to: addDays(week, 6), limit: 5000 }, { id: userId, manager: true });
-  if (!entries.length) throw bad('In dieser Woche ist keine Zeit eingetragen');
+  if (!entries.length) throw bad("No time is entered in this week");
   app.db.tx(() => {
     app.db.run(`UPDATE pm_time_entries SET approval = 'submitted', updated_at = ? WHERE id IN (${entries.map(() => '?').join(',')})`, now(), ...entries.map((e) => e.id));
     app.db.run(`INSERT INTO pm_timesheets (location_id, user_id, week, status, submitted_at, note) VALUES (?, ?, ?, 'submitted', ?, '') ON CONFLICT(location_id, user_id, week) DO UPDATE SET status = 'submitted', submitted_at = excluded.submitted_at, decided_by = NULL, decided_at = NULL, note = ''`, locationId, userId, week, now());
   });
   const who = team(app, locationId).find((p) => p.id === userId)?.name ?? actor.name;
-  for (const m of managersOf(app, locationId)) if (m !== userId) notifyUser(app, { locationId, userId: m, kind: 'timesheet', title: `Zeiten zur Freigabe: ${who}`, body: `Woche ab ${week.split('-').reverse().join('.')}`, ref: `timesheet:${userId}:${week}:${now().slice(0, 16)}` });
+  for (const m of managersOf(app, locationId)) if (m !== userId) notifyUser(app, { locationId, userId: m, kind: 'timesheet', title: `Timesheet awaiting approval: ${who}`, body: `Week starting ${week}`, ref: `timesheet:${userId}:${week}:${now().slice(0, 16)}` });
   app.events.emit(locationId, 'timesheet.submitted', { userId, week });
   return timesheetOf(app, locationId, userId, week);
 }
@@ -521,18 +521,18 @@ function managersOf(app: App, locationId: string): string[] {
 }
 
 export function decideWeek(app: App, locationId: string, userId: string, anyDay: string, decision: string, note: string, actor: Actor, viewer: Viewer) {
-  if (!viewer.manager) throw bad('Zeiten freigeben darf nur die Leitung');
-  if (!['approve', 'reject', 'reopen'].includes(decision)) throw bad('Entscheidung: approve, reject oder reopen');
+  if (!viewer.manager) throw bad("Only management may approve times");
+  if (!['approve', 'reject', 'reopen'].includes(decision)) throw bad("Decision: approve, reject or reopen");
   const week = mondayOf(/^\d{4}-\d{2}-\d{2}$/.test(anyDay) ? anyDay : todayIn(tzOf(app, locationId)));
   const cur = weekStatus(app, locationId, userId, week);
-  if (cur.status === 'open' && decision !== 'reopen') throw bad('Diese Woche wurde noch nicht abgegeben');
+  if (cur.status === 'open' && decision !== 'reopen') throw bad("This week has not been submitted yet");
   const next = decision === 'approve' ? 'approved' : decision === 'reject' ? 'rejected' : 'open';
   const inWeek = listEntries(app, locationId, { user_id: userId, from: week, to: addDays(week, 6), limit: 5000 }, { id: userId, manager: true }).filter((e) => !e.running);
   app.db.tx(() => {
     if (inWeek.length) app.db.run(`UPDATE pm_time_entries SET approval = ?, updated_at = ? WHERE id IN (${inWeek.map(() => '?').join(',')})`, next === 'open' ? 'open' : next, now(), ...inWeek.map((e) => e.id));
-    app.db.run(`INSERT INTO pm_timesheets (location_id, user_id, week, status, decided_by, decided_at, note) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(location_id, user_id, week) DO UPDATE SET status = excluded.status, decided_by = excluded.decided_by, decided_at = excluded.decided_at, note = excluded.note`, locationId, userId, week, next, actor.id, now(), str(note, 'Hinweis', { max: 500 }));
+    app.db.run(`INSERT INTO pm_timesheets (location_id, user_id, week, status, decided_by, decided_at, note) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(location_id, user_id, week) DO UPDATE SET status = excluded.status, decided_by = excluded.decided_by, decided_at = excluded.decided_at, note = excluded.note`, locationId, userId, week, next, actor.id, now(), str(note, "Note", { max: 500 }));
   });
-  if (next !== 'open') notifyUser(app, { locationId, userId, kind: 'timesheet', title: next === 'approved' ? 'Deine Zeiten wurden freigegeben' : 'Deine Zeiten wurden abgelehnt', body: `Woche ab ${week.split('-').reverse().join('.')}${note ? ` – ${note}` : ''}`, ref: `timesheet-decision:${userId}:${week}:${next}:${now().slice(0, 16)}` });
+  if (next !== 'open') notifyUser(app, { locationId, userId, kind: 'timesheet', title: next === 'approved' ? 'Your timesheet was approved' : 'Your timesheet was rejected', body: `Week starting ${week}${note ? ` — ${note}` : ''}`, ref: `timesheet-decision:${userId}:${week}:${next}:${now().slice(0, 16)}` });
   app.events.emit(locationId, 'timesheet.decided', { userId, week, status: next });
   return timesheetOf(app, locationId, userId, week);
 }
@@ -570,15 +570,15 @@ export function listRates(app: App, locationId: string) {
 export function setRate(app: App, locationId: string, b: any) {
   const projectId = b.project_id ? getProject(app, locationId, String(b.project_id)).id : null;
   const userId = b.user_id ? String(b.user_id) : null;
-  if (!userId) throw bad('Person angeben (der Satz des Projekts steht im Projekt selbst)');
-  if (!isTeamMember(app, locationId, userId)) throw bad('Nutzer nicht gefunden oder ohne Zugriff');
+  if (!userId) throw bad("Give a person (the project's rate is in the project itself)");
+  if (!isTeamMember(app, locationId, userId)) throw bad("User not found or without access");
   const where = 'location_id = ? AND project_id IS ? AND user_id = ?';
   if (b.rate_cents === null || b.rate_cents === '') {
     app.db.run(`DELETE FROM pm_rates WHERE ${where}`, locationId, projectId, userId);
     return { ok: true, removed: true };
   }
   const rate = cleanRate(b.rate_cents);
-  if (rate === null) throw bad('Stundensatz fehlt');
+  if (rate === null) throw bad("Hourly rate is missing");
   const cur = app.db.get<{ id: string }>(`SELECT id FROM pm_rates WHERE ${where}`, locationId, projectId, userId);
   if (cur) app.db.run('UPDATE pm_rates SET rate_cents = ?, updated_at = ? WHERE id = ?', rate, now(), cur.id);
   else app.db.insert('pm_rates', { id: newId(), location_id: locationId, project_id: projectId, user_id: userId, rate_cents: rate, created_at: now(), updated_at: now() });
@@ -603,13 +603,13 @@ export function reportOf(app: App, locationId: string, f: TimeFilter & { group?:
         const c = app.db.get<any>('SELECT first_name, last_name, email, company FROM contacts WHERE id = ? AND location_id = ?', cid, locationId);
         contactNames.set(cid, c ? ([c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || '') : '');
       }
-      return { key: `c:${cid}`, label: contactNames.get(cid) || 'Kunde' };
+      return { key: `c:${cid}`, label: contactNames.get(cid) || "Customer" };
     }
     if (p?.company_id) {
       const name = app.db.get<any>('SELECT name FROM companies WHERE id = ? AND location_id = ?', p.company_id, locationId)?.name;
       if (name) return { key: `co:${p.company_id}`, label: name };
     }
-    return { key: '-', label: 'Ohne Kunde' };
+    return { key: '-', label: 'No customer' };
   };
   const rows = new Map<string, { key: string; label: string; seconds: number; billable_seconds: number; entries: number; color?: string }>();
   for (const e of entries) {
@@ -618,7 +618,7 @@ export function reportOf(app: App, locationId: string, f: TimeFilter & { group?:
     let color: string | undefined;
     switch (group) {
       case 'user':
-        [key, label] = [e.user_id, e.user_name || 'Unbekannt'];
+        [key, label] = [e.user_id, e.user_name || "Unknown"];
         break;
       case 'client': {
         const c = clientOf(e.project_id);
@@ -626,7 +626,7 @@ export function reportOf(app: App, locationId: string, f: TimeFilter & { group?:
         break;
       }
       case 'task':
-        [key, label] = [e.task_id ?? `p:${e.project_id}`, e.task_title || e.project_name || 'Ohne Aufgabe'];
+        [key, label] = [e.task_id ?? `p:${e.project_id}`, e.task_title || e.project_name || "No task"];
         break;
       case 'day':
         [key, label] = [e.day, e.day];
@@ -635,7 +635,7 @@ export function reportOf(app: App, locationId: string, f: TimeFilter & { group?:
         key = label = mondayOf(e.day);
         break;
       default:
-        [key, label, color] = [e.project_id ?? '-', e.project_name || 'Ohne Projekt', e.project_color];
+        [key, label, color] = [e.project_id ?? '-', e.project_name || "No project", e.project_color];
     }
     const r = rows.get(key) ?? { key, label, seconds: 0, billable_seconds: 0, entries: 0, color };
     r.seconds += e.seconds;
@@ -696,7 +696,7 @@ export function unbilledSummary(app: App, locationId: string, f: BillingInput) {
     const p = r.project_id ? projects.get(r.project_id) : undefined;
     const rate = rateFor(app, locationId, r.user_id, r.project_id, r.rate_cents);
     const bs = billedSeconds(r.seconds, settings.round_up_minutes);
-    const row = byProject.get(key) ?? { project_id: key, name: p?.name ?? 'Ohne Projekt', entries: 0, seconds: 0, billed_seconds: 0, amount_cents: 0, contact_id: p ? projectContact(app, locationId, p) : null, no_rate: false };
+    const row = byProject.get(key) ?? { project_id: key, name: p?.name ?? "No project", entries: 0, seconds: 0, billed_seconds: 0, amount_cents: 0, contact_id: p ? projectContact(app, locationId, p) : null, no_rate: false };
     row.entries++;
     row.seconds += r.seconds;
     row.billed_seconds += bs;
@@ -724,17 +724,17 @@ export interface InvoiceResult {
 export function invoiceFromTime(app: App, locationId: string, b: BillingInput, actor: Actor): InvoiceResult {
   const settings = getSettings(app, locationId);
   const project = b.project_id ? getProject(app, locationId, String(b.project_id)) : undefined;
-  if (!project && !b.entry_ids?.length) throw bad('Projekt oder Zeiteinträge angeben');
+  if (!project && !b.entry_ids?.length) throw bad("Give a project or time entries");
   const rows = billableEntries(app, locationId, { ...b, project_id: project?.id });
-  if (!rows.length) throw bad(settings.approval_required && !b.include_unapproved ? 'Keine freigegebenen, abrechenbaren Zeiten gefunden' : 'Keine abrechenbaren Zeiten gefunden');
-  if (rows.length > 2000) throw bad('Zu viele Einträge – bitte den Zeitraum einschränken');
+  if (!rows.length) throw bad(settings.approval_required && !b.include_unapproved ? "No approved, billable times found" : "No billable times found");
+  if (rows.length > 2000) throw bad("Too many entries; please narrow down the period");
   const projects = new Map(app.db.all<ProjectRow>('SELECT * FROM pm_projects WHERE location_id = ?', locationId).map((p) => [p.id, p]));
   // One customer per invoice: a request for several projects with different customers is refused.
   const customers = new Set(rows.map((r) => (r.project_id && projects.get(r.project_id) ? projectContact(app, locationId, projects.get(r.project_id)!) : null) ?? ''));
   let contactId: string | null = b.contact_id ? String(b.contact_id) : null;
-  if (contactId && !app.db.get('SELECT 1 AS x FROM contacts WHERE id = ? AND location_id = ?', contactId, locationId)) throw bad('Kontakt nicht gefunden');
+  if (contactId && !app.db.get('SELECT 1 AS x FROM contacts WHERE id = ? AND location_id = ?', contactId, locationId)) throw bad("Contact not found");
   if (!contactId) {
-    if (customers.size > 1) throw bad('Die Einträge gehören zu verschiedenen Kunden – bitte pro Projekt abrechnen');
+    if (customers.size > 1) throw bad("The entries belong to different customers; please bill per project");
     contactId = [...customers][0] || null;
   }
   const tz = tzOf(app, locationId);
@@ -757,15 +757,15 @@ export function invoiceFromTime(app: App, locationId: string, b: BillingInput, a
         break;
       case 'project':
         key = r.project_id ?? '-';
-        name = p?.name ?? 'Leistungen';
+        name = p?.name ?? "Services";
         break;
       case 'entry':
         key = r.id;
-        name = `${stamp(day)} – ${r.task_title || p?.name || 'Leistung'}${r.note ? `: ${r.note}` : ''}`;
+        name = `${stamp(day)} – ${r.task_title || p?.name || "Service"}${r.note ? `: ${r.note}` : ''}`;
         break;
       default:
         key = r.task_id ?? `p:${r.project_id}`;
-        name = r.task_title || p?.name || 'Leistung';
+        name = r.task_title || p?.name || "Service";
     }
     const k = `${key}|${rate}`;
     const l = lines.get(k) ?? { name, description: '', seconds: 0, rate, ids: [], days: new Set<string>() };
@@ -778,7 +778,7 @@ export function invoiceFromTime(app: App, locationId: string, b: BillingInput, a
     const days = [...l.days].sort();
     return {
       name: l.name.slice(0, 300),
-      description: `${days.length > 1 ? `${stamp(days[0])} – ${stamp(days[days.length - 1])}` : stamp(days[0])} · ${hours2(l.seconds).toLocaleString('de-DE')} Std. à ${centsToMoney(l.rate, 'EUR')}`,
+      description: `${days.length > 1 ? `${stamp(days[0])} – ${stamp(days[days.length - 1])}` : stamp(days[0])} · ${hours2(l.seconds).toLocaleString('en-GB')} hours at ${centsToMoney(l.rate, 'EUR')}`,
       // four decimals (what an invoice line takes): 20 minutes are 0,3333 h – rounded to 0,33 h every such line lost 18 seconds of pay
       qty: Math.round((l.seconds / 3600) * 10000) / 10000,
       price_cents: l.rate,
@@ -786,10 +786,10 @@ export function invoiceFromTime(app: App, locationId: string, b: BillingInput, a
       ...(settings.tax_rate !== null || b.tax_rate !== undefined ? { tax_rate: Number(b.tax_rate ?? settings.tax_rate) } : {}),
     };
   });
-  if (!items.some((i) => i.price_cents > 0)) throw bad('Es ist kein Stundensatz hinterlegt (Projekt, Person oder Standard) – bitte zuerst einen Satz festlegen');
+  if (!items.some((i) => i.price_cents > 0)) throw bad("No hourly rate is set (project, person or default); please set a rate first");
   const range = [b.from, b.to].filter(Boolean).map((d) => stamp(String(d)));
-  const title = str(b.title, 'Titel', { max: 300 }) || `${project?.name ?? 'Leistungen'}${range.length ? ` (${range.join(' – ')})` : ''}`;
-  const invoice = createInvoice(app, locationId, { contact_id: contactId, title, items, notes: str(b.notes, 'Hinweise', { max: 5000 }), currency: 'EUR' });
+  const title = str(b.title, "Title", { max: 300 }) || `${project?.name ?? "Services"}${range.length ? ` (${range.join(' – ')})` : ''}`;
+  const invoice = createInvoice(app, locationId, { contact_id: contactId, title, items, notes: str(b.notes, "Notes", { max: 5000 }), currency: 'EUR' });
   const t = now();
   try {
     app.db.tx(() => {
@@ -819,7 +819,7 @@ export function autoStopTimers(app: App, at = new Date()): number {
     const done = closeEntry(app, r, end, { auto_stopped: 1 });
     n++;
     if (done) app.services.audit?.({ action: 'pm.time.auto_stop', actor: 'System', locationId: r.location_id, entityId: r.id, summary: `Timer nach ${Math.round(limit / 3600)} Stunden gestoppt`, userId: r.user_id });
-    if (done) notifyUser(app, { locationId: r.location_id, userId: r.user_id, kind: 'timer', title: 'Dein Timer wurde automatisch gestoppt', body: `${r.task_title || 'Zeiterfassung'} lief länger als ${Math.round(limit / 3600)} Stunden – bitte die Zeit prüfen.`, taskId: r.task_id, projectId: r.project_id, ref: `timer-auto:${r.id}` });
+    if (done) notifyUser(app, { locationId: r.location_id, userId: r.user_id, kind: 'timer', title: 'Your timer stopped automatically', body: `${r.task_title || "Time tracking"} ran for more than ${Math.round(limit / 3600)} hours — please review your time.`, taskId: r.task_id, projectId: r.project_id, ref: `timer-auto:${r.id}` });
   }
   return n;
 }

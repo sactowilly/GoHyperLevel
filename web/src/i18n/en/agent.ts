@@ -3,21 +3,19 @@ import type { Catalog } from '../registry';
 /** English – the assistant's panel (web/src/agent/Panel.tsx, Strg/⌘+J): chat, history, tool cards, confirmations, voice. */
 export default {
   // safety modes
-  'Nur lesen': 'Read only',
-  'Vor Änderungen fragen': 'Ask before changes',
-  'Termin buchen': 'Book appointments',
-  Autonom: 'Autonomous',
+
+
   // tool cards
   läuft: 'running',
   erledigt: 'done',
   gesperrt: 'blocked',
   wartet: 'waiting',
   'nicht ausgeführt': 'not run',
-  'läuft …': 'running …',
+
   Fehler: 'Error',
-  'gesperrt (Nur lesen)': 'blocked (read only)',
+
   abgelehnt: 'declined',
-  'zur Freigabe': 'awaiting approval',
+
   offen: 'open',
   'Rückgängig: {label}': 'Undo: {label}',
   Rückgängig: 'Undo',
@@ -25,11 +23,11 @@ export default {
   Ergebnis: 'Result',
   // where a conversation came from
   Workflow: 'Workflow',
-  Zeitplan: 'Schedule',
-  'Auto-Antwort': 'Auto-reply',
+
+
   App: 'App',
   MCP: 'MCP',
-  Fokus: 'Focus',
+
   // confirmation card
   Bestätigung: 'Confirmation',
   'Geht nach außen oder ist nicht rückgängig zu machen – bitte prüfen': 'Goes out or cannot be undone – please check',
@@ -39,7 +37,7 @@ export default {
   Ablehnen: 'Decline',
   ja: 'yes',
   nein: 'no',
-  'Kopie an': 'Cc',
+
   Betreff: 'Subject',
   Text: 'Text',
   Nachricht: 'Message',
@@ -52,12 +50,11 @@ export default {
   Firma: 'Company',
   Betrag: 'Amount',
   Wert: 'Value',
-  'Summe (Cent)': 'Total (cents)',
-  'Preis (Cent)': 'Price (cents)',
+
+
   'Fällig am': 'Due on',
-  Beginn: 'Start',
-  Ende: 'End',
-  Datum: 'Date',
+
+
   Status: 'Status',
   Tags: 'Tags',
   Tag: 'Tag',
@@ -68,13 +65,10 @@ export default {
   Kontakt: 'Contact',
   Deal: 'Deal',
   Pipeline: 'Pipeline',
-  Phase: 'Stage',
-  Rechnung: 'Invoice',
-  Zuständig: 'Owner',
+
   // errors for people
-  'Keine Verbindung zum Server – prüf das Netz und versuch es noch einmal.': 'No connection to the server – check the network and try again.',
-  'Deine Anmeldung ist abgelaufen – bitte neu anmelden.': 'Your sign-in has expired – please sign in again.',
-  'Der Server antwortet gerade nicht – versuch es in einem Moment noch einmal.': 'The server is not answering right now – try again in a moment.',
+
+
   'Nochmal senden': 'Send again',
   'Gestoppt.': 'Stopped.',
   'Ich habe nichts verstanden – bitte noch einmal sprechen.': 'I did not catch that – please speak again.',

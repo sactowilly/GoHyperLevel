@@ -87,15 +87,15 @@ export const deepgramOpen: SttOpener = (ctx, o, h) => {
       } else if (t) h.onPartial?.(`${text} ${t}`.trim());
     } else if (m.type === 'UtteranceEnd') emit(true);
     else if (m.type === 'SpeechStarted') h.onSpeechStarted?.();
-    else if (m.type === 'Error' || m.err_code) h.onError(new VoiceError(`Deepgram: ${String(m.description ?? m.err_msg ?? m.message ?? 'Fehler').slice(0, 200)}`, false, 0, 'deepgram'));
+    else if (m.type === 'Error' || m.err_code) h.onError(new VoiceError(`Deepgram: ${String(m.description ?? m.err_msg ?? m.message ?? "Error").slice(0, 200)}`, false, 0, 'deepgram'));
   };
   sock.onerror = () => {
-    if (!closed) h.onError(new VoiceError('Deepgram: WebSocket-Fehler', true, 0, 'deepgram'));
+    if (!closed) h.onError(new VoiceError('Deepgram: WebSocket error', true, 0, 'deepgram'));
   };
   sock.onclose = (ev) => {
     const wasOpen = !closed;
     end();
-    if (wasOpen && ev?.code !== 1000) h.onError(new VoiceError(`Deepgram: Verbindung beendet (${ev?.code ?? '?'}${ev?.reason ? `: ${String(ev.reason).slice(0, 100)}` : ''})`, true, 0, 'deepgram'));
+    if (wasOpen && ev?.code !== 1000) h.onError(new VoiceError(`Deepgram: Connection closed (${ev?.code ?? '?'}${ev?.reason ? `: ${String(ev.reason).slice(0, 100)}` : ''})`, true, 0, 'deepgram'));
     h.onClose?.();
   };
   return {
@@ -128,7 +128,7 @@ export const assemblyaiOpen: SttOpener = async (ctx, o, h) => {
   // The key never goes into a URL: a short-lived token does.
   const tr = await ctx.fetch(`https://${host}/v3/token?expires_in_seconds=300`, { method: 'GET', headers });
   const tj: any = await tr.json().catch(() => null);
-  if (!tr.ok || !tj?.token) throw new VoiceError(`AssemblyAI: Echtzeit-Token nicht erhalten (HTTP ${tr.status})`, tr.status === 429 || tr.status >= 500, tr.status, 'assemblyai');
+  if (!tr.ok || !tj?.token) throw new VoiceError(`AssemblyAI: failed to get a real-time token (HTTP ${tr.status})`, tr.status === 429 || tr.status >= 500, tr.status, 'assemblyai');
   const q = new URLSearchParams({ sample_rate: '8000', encoding: 'pcm_mulaw', format_turns: 'false', token: tj.token });
   if (langOf(o.language) !== 'en') q.set('speech_model', 'universal-streaming-multilingual');
   if (o.endpointMs) q.set('min_end_of_turn_silence_when_confident', String(Math.max(160, Math.min(2000, o.endpointMs))));
@@ -153,12 +153,12 @@ export const assemblyaiOpen: SttOpener = async (ctx, o, h) => {
     } else if (m.error) h.onError(new VoiceError(`AssemblyAI: ${String(m.error).slice(0, 200)}`, false, 0, 'assemblyai'));
   };
   sock.onerror = () => {
-    if (!closed) h.onError(new VoiceError('AssemblyAI: WebSocket-Fehler', true, 0, 'assemblyai'));
+    if (!closed) h.onError(new VoiceError('AssemblyAI: WebSocket error', true, 0, 'assemblyai'));
   };
   sock.onclose = (ev) => {
     const wasOpen = !closed;
     closed = true;
-    if (wasOpen && ev?.code && ev.code !== 1000) h.onError(new VoiceError(`AssemblyAI: Verbindung beendet (${ev.code}${ev.reason ? `: ${String(ev.reason).slice(0, 100)}` : ''})`, true, 0, 'assemblyai'));
+    if (wasOpen && ev?.code && ev.code !== 1000) h.onError(new VoiceError(`AssemblyAI: Connection closed (${ev.code}${ev.reason ? `: ${String(ev.reason).slice(0, 100)}` : ''})`, true, 0, 'assemblyai'));
     h.onClose?.();
   };
   return {

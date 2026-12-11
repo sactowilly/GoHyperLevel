@@ -11,7 +11,7 @@ import { registerActions, registerTriggers, requireText, text as fill } from '..
 import type { Tool } from './mcp.js';
 
 /**
- * Kommentar-zu-DM (ManyChat style) for Instagram and Facebook pages. A rule says: when a comment (on all posts or one post/reel)
+ * Comment-to-DM (ManyChat style) for Instagram and Facebook pages. A rule says: when a comment (on all posts or one post/reel)
  * contains a keyword, answer publicly with one of several rotating texts and send a private reply – a direct message with a
  * lead magnet link and buttons –, create or update the contact, tag it and start a workflow. Story replies with a keyword work
  * the same way. Comments arrive on the Meta webhook (`comments` for Instagram, `feed` for pages) through
@@ -19,7 +19,7 @@ import type { Tool } from './mcp.js';
  * account safe. Also here: the workflow action for messages with buttons / quick replies. Docs: docs/comment-to-dm.md.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, any>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 /** Hard cap of private replies per account and hour, below Meta's own limit. */
 const ACCOUNT_DMS_PER_HOUR = 200;
@@ -28,16 +28,16 @@ const HOUR = 3600_000;
 const TOOLS: Tool[] = [
   {
     name: 'ghl_ig_comment_rules',
-    title: 'Kommentar-zu-DM-Regeln',
+    title: 'Comment-to-DM rules',
     description:
-      'Verwaltet die Regeln für Instagram-/Facebook-Kommentare und Story-Antworten: action list (Standard), create, update, delete, events (letzte Treffer) oder test (prüft einen Beispieltext, ohne etwas zu senden). Eine Regel: name, kind comment|story_reply, platform instagram|facebook|both, scope all|post (+ media_id), keywords [..], match_mode contains|exact|any, public_replies [..] (rotieren), dm_text, link_url, link_label, buttons [{type: url|reply, title, value}], tags [..], workflow_id, max_per_hour, enabled. Meta erlaubt eine private Antwort je Kommentar.',
+      'Manage rules for Instagram/Facebook comments and story replies: action list (default), create, update, delete, events (recent matches), or test (checks sample text without sending anything). A rule has name, kind comment|story_reply, platform instagram|facebook|both, scope all|post (+ media_id), keywords [..], match_mode contains|exact|any, public_replies [..] (rotated), dm_text, link_url, link_label, buttons [{type: url|reply, title, value}], tags [..], workflow_id, max_per_hour, and enabled. Meta allows one private reply per comment.',
     inputSchema: obj(
       {
         ...LOC,
         action: { type: 'string', enum: ['list', 'create', 'update', 'delete', 'events', 'test'] },
         rule_id: { type: 'string' },
-        rule: { type: 'object', description: 'Felder der Regel (bei create/update)' },
-        text: { type: 'string', description: 'Beispielkommentar (bei test)' },
+        rule: { type: 'object', description: 'Rule fields (for create/update)' },
+        text: { type: 'string', description: 'Sample comment (for test)' },
         platform: { type: 'string', enum: ['instagram', 'facebook'] },
         media_id: { type: 'string' },
       },
@@ -62,7 +62,7 @@ const TOOLS: Tool[] = [
         case 'test':
           return call.api('POST', '/api/ig-comments/test', { body: { text: a.text, platform: a.platform, media_id: a.media_id }, location: L });
         default:
-          throw new Error('action: list, create, update, delete, events oder test');
+          throw new Error("Action must be list, create, update, delete, events, or test");
       }
     },
   },
@@ -144,12 +144,12 @@ export const igCommentsModule: Module = {
     registerTriggers(app, [
       {
         type: 'igcomment.matched',
-        label: 'Kommentar-Stichwort getroffen (Instagram/Facebook)',
+        label: "Comment keyword matched (Instagram/Facebook)",
         category: 'marketing',
-        summary: 'Ein Kommentar oder eine Story-Antwort trifft eine Regel unter Kommentar-zu-DM.',
-        doc: 'Der Kontakt ist der Kommentierende (wird angelegt oder wiedererkannt). {{event.text}} ist der Kommentar, {{event.keyword}} das getroffene Stichwort, {{event.dm_sent}} ob die private Nachricht rausging, {{event.platform}} instagram oder facebook. Die Regel startet die gewählte Workflow-Vorlage selbst – dieser Auslöser ist für zusätzliche Abläufe.',
-        fields: [{ key: 'rule_id', label: 'Nur Regel (ID)', type: 'text' }, { key: 'platform', label: 'Nur Plattform', type: 'select', options: [['instagram', 'Instagram'], ['facebook', 'Facebook']] }],
-        sample: { ruleId: 'r1', rule: { id: 'r1', name: 'Stichwort „guide“' }, kind: 'comment', platform: 'instagram', commentId: '178…', mediaId: '179…', text: 'Guide bitte 🙏', keyword: 'guide', dm_sent: true, public_reply_sent: true },
+        summary: 'A comment or story reply matches a Comment-to-DM rule.',
+        doc: 'The contact is the person who commented (created or matched to an existing contact). {{event.text}} is the comment, {{event.keyword}} is the matching keyword, {{event.dm_sent}} indicates whether the private message was sent, and {{event.platform}} is instagram or facebook. The rule starts its selected workflow template; use this trigger for additional workflows.',
+        fields: [{ key: 'rule_id', label: 'Only this rule (ID)', type: 'text' }, { key: 'platform', label: 'Only this platform', type: 'select', options: [['instagram', 'Instagram'], ['facebook', 'Facebook']] }],
+        sample: { ruleId: 'r1', rule: { id: 'r1', name: 'Keyword “guide”' }, kind: 'comment', platform: 'instagram', commentId: '178…', mediaId: '179…', text: 'Please send the guide 🙏', keyword: 'guide', dm_sent: true, public_reply_sent: true },
         keywords: 'instagram facebook kommentar manychat stichwort keyword dm lead magnet story',
       },
     ]);
@@ -164,8 +164,8 @@ export const igCommentsModule: Module = {
       const ch = channelOf(ev.platform);
       const known = [ev.from_id, alt].filter(Boolean).map((x) => identityOf(loc, ch, x!)).find((x) => x && getContact(app, loc, x.contact_id));
       if (known) return { id: known.contact_id, created: false };
-      const name = ev.from_username ? `@${ev.from_username}` : ev.from_name || `${CHANNEL_LABEL[ch]}-Kontakt`;
-      const c = upsertContact(app, loc, { name, ...(ev.from_username ? { custom: { instagram: `@${ev.from_username}` } } : {}) }, { source: 'Kommentar-zu-DM', tags: [ch] }).contact;
+      const name = ev.from_username ? `@${ev.from_username}` : ev.from_name || `${CHANNEL_LABEL[ch]}-Contact`;
+      const c = upsertContact(app, loc, { name, ...(ev.from_username ? { custom: { instagram: `@${ev.from_username}` } } : {}) }, { source: 'Comment-to-DM', tags: [ch] }).contact;
       for (const ext of new Set([ev.from_id, alt].filter(Boolean) as string[])) db.run('INSERT OR IGNORE INTO meta_identities (location_id, channel, external_id, contact_id, name, created_at) VALUES (?, ?, ?, ?, ?, ?)', loc, ch, ext, c.id, name.slice(0, 120), now());
       return { id: c.id, created: true };
     }
@@ -182,9 +182,9 @@ export const igCommentsModule: Module = {
     const overLimit = (rule: Rule, exceptEvent: string) => {
       const since = new Date(Date.now() - HOUR).toISOString();
       const perRule = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM igc_events WHERE rule_id = ? AND created_at > ? AND id != ? AND status IN ('processing', 'done', 'failed')`, rule.id, since, exceptEvent)!.n;
-      if (perRule >= rule.max_per_hour) return `Grenze der Regel erreicht (${rule.max_per_hour} pro Stunde)`;
+      if (perRule >= rule.max_per_hour) return `Rule limit reached (${rule.max_per_hour} per hour)`;
       const perAccount = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM igc_events WHERE location_id = ? AND created_at > ? AND dm_status = 'sent'`, rule.location_id, since)!.n;
-      if (perAccount >= ACCOUNT_DMS_PER_HOUR) return `Grenze des Kontos erreicht (${ACCOUNT_DMS_PER_HOUR} private Antworten pro Stunde)`;
+      if (perAccount >= ACCOUNT_DMS_PER_HOUR) return `Account limit reached (${ACCOUNT_DMS_PER_HOUR} private replies per hour)`;
       return '';
     };
 
@@ -206,7 +206,7 @@ export const igCommentsModule: Module = {
       const loc = ev.location_id;
       const rule = ev.rule_id ? ruleOf(loc, ev.rule_id) : undefined;
       const finish = (patch: Partial<EventRow>): void => void db.update('igc_events', ev.id, { ...patch, done_at: now() });
-      if (!rule) return finish({ status: 'skipped', error: 'Regel nicht mehr vorhanden' });
+      if (!rule) return finish({ status: 'skipped', error: "Rule no longer exists" });
       const limited = overLimit(rule, ev.id);
       if (limited) {
         db.run('UPDATE igc_events SET status = ? WHERE id = ?', 'rate_limited', ev.id);
@@ -240,14 +240,14 @@ export const igCommentsModule: Module = {
           publicStatus = 'sent';
         } catch (e) {
           publicStatus = 'failed';
-          errors.push(`Antwort: ${(e as Error).message}`);
+          errors.push(`Reply: ${(e as Error).message}`);
         }
       }
       // the person becomes a contact whatever happened to the messages
       const c = contactFor(loc, ev, recipient);
       if (rule.tags.length) addTags(app, loc, c.id, rule.tags);
-      if (dm === 'sent') recordOutbound(loc, c.id, ch, describeButtons(content.text, content.buttons), providerId, 'Kommentar-zu-DM');
-      logActivity(app, loc, c.id, 'igcomment.matched', `${CHANNEL_LABEL[ch]}-Kommentar „${ev.text.slice(0, 80)}“ traf ${rule.name}${dm === 'sent' ? ' – Direktnachricht gesendet' : dm === 'failed' ? ' – Direktnachricht fehlgeschlagen' : ''}`);
+      if (dm === 'sent') recordOutbound(loc, c.id, ch, describeButtons(content.text, content.buttons), providerId, "Comment to DM");
+      logActivity(app, loc, c.id, 'igcomment.matched', `${CHANNEL_LABEL[ch]} comment “${ev.text.slice(0, 80)}” matched ${rule.name}${dm === 'sent' ? ' – direct message sent' : dm === 'failed' ? ' – direct message failed' : ''}`);
       const data = { contactId: c.id, ruleId: rule.id, rule: { id: rule.id, name: rule.name }, kind: ev.kind, platform: ev.platform, commentId: ev.comment_id, mediaId: ev.media_id, text: ev.text, keyword: ev.keyword, dm_sent: dm === 'sent', public_reply_sent: publicStatus === 'sent' };
       finish({ status: dm === 'failed' && publicStatus !== 'sent' ? 'failed' : 'done', dm_status: dm, public_status: publicStatus, contact_id: c.id, error: errors.join(' · ').slice(0, 500) });
       app.events.emit(loc, 'igcomment.matched', data);
@@ -327,7 +327,7 @@ export const igCommentsModule: Module = {
       let dm = 'sent';
       let error = '';
       try {
-        const r = await app.services.metaSend(e.locationId, { contactId: e.data.contactId, channel: 'instagram', body: describeButtons(content.text, content.buttons), source: 'Story-Antwort', payload: (to: string) => ({ recipient: { id: to }, messaging_type: 'RESPONSE', message: messengerMessage(content.text, content.buttons) }) });
+        const r = await app.services.metaSend(e.locationId, { contactId: e.data.contactId, channel: 'instagram', body: describeButtons(content.text, content.buttons), source: 'Story reply', payload: (to: string) => ({ recipient: { id: to }, messaging_type: 'RESPONSE', message: messengerMessage(content.text, content.buttons) }) });
         if (r.status === 'failed') throw new Error(r.error);
       } catch (err) {
         dm = 'failed';
@@ -357,7 +357,7 @@ export const igCommentsModule: Module = {
       return { ...r, once_per_person: !!r.once_per_person, stats: { matches: Number(s.total) || 0, dms: Number(s.dms) || 0, replies: Number(s.replies) || 0, failed: Number(s.failed) || 0, last_at: s.last_at ?? null } };
     };
     const checkRefs = (loc: string, f: RuleInput) => {
-      if (f.workflow_id && !db.get('SELECT 1 FROM workflows WHERE id = ? AND location_id = ?', f.workflow_id, loc)) throw bad('Workflow nicht gefunden');
+      if (f.workflow_id && !db.get('SELECT 1 FROM workflows WHERE id = ? AND location_id = ?', f.workflow_id, loc)) throw bad("Workflow not found");
     };
     const onceFrom = (b: any, cur?: Rule) => (b?.once_per_person === undefined ? (cur ? cur.once_per_person : 1) : b.once_per_person ? 1 : 0);
 
@@ -380,7 +380,7 @@ export const igCommentsModule: Module = {
     router.post('/api/ig-comments/rules', 'location', (ctx) => {
       const f = cleanRule(ctx.body);
       checkRefs(ctx.locationId, f);
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM igc_rules WHERE location_id = ?', ctx.locationId)!.n >= 100) throw bad('Höchstens 100 Regeln je Sub-Account');
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM igc_rules WHERE location_id = ?', ctx.locationId)!.n >= 100) throw bad("At most 100 rules per sub-account");
       const row = { id: id(), location_id: ctx.locationId, ...f, once_per_person: onceFrom(ctx.body), reply_index: 0, enabled: f.enabled ? 1 : 0, created_at: now(), updated_at: now() };
       db.insert('igc_rules', row);
       return ruleOut(ruleOf(ctx.locationId, row.id)!);
@@ -405,25 +405,25 @@ export const igCommentsModule: Module = {
     router.get('/api/ig-comments/media', 'location', async (ctx) => {
       const platform = ctx.query.get('platform') === 'facebook' ? 'facebook' : 'instagram';
       const ids = kit()?.ids(ctx.locationId);
-      if (!kit() || !ids) throw bad('Meta ist nicht eingerichtet (Einstellungen → Kanäle)');
+      if (!kit() || !ids) throw bad("Meta is not set up (Settings → Channels)");
       if (platform === 'instagram') {
-        if (!ids.instagram) throw bad('Instagram ist nicht eingerichtet (Einstellungen → Kanäle)');
+        if (!ids.instagram) throw bad("Instagram is not set up (Settings → Channels)");
         const r = await kit()!.graph(ctx.locationId, 'instagram', 'GET', `${ids.ig_account_id}/media?fields=id,caption,media_type,permalink,timestamp&limit=25`);
-        return (r?.data ?? []).map((m: any) => ({ id: String(m.id), label: String(m.caption ?? m.media_type ?? 'Beitrag').replace(/\s+/g, ' ').slice(0, 90), type: String(m.media_type ?? ''), url: String(m.permalink ?? ''), at: m.timestamp ?? null }));
+        return (r?.data ?? []).map((m: any) => ({ id: String(m.id), label: String(m.caption ?? m.media_type ?? "Post").replace(/\s+/g, ' ').slice(0, 90), type: String(m.media_type ?? ''), url: String(m.permalink ?? ''), at: m.timestamp ?? null }));
       }
-      if (!ids.messenger) throw bad('Facebook ist nicht eingerichtet (Einstellungen → Kanäle)');
+      if (!ids.messenger) throw bad("Facebook is not set up (Settings → Channels)");
       const r = await kit()!.graph(ctx.locationId, 'messenger', 'GET', `${ids.page_id}/posts?fields=id,message,permalink_url,created_time&limit=25`);
-      return (r?.data ?? []).map((m: any) => ({ id: String(m.id), label: String(m.message ?? 'Beitrag').replace(/\s+/g, ' ').slice(0, 90), type: 'post', url: String(m.permalink_url ?? ''), at: m.created_time ?? null }));
+      return (r?.data ?? []).map((m: any) => ({ id: String(m.id), label: String(m.message ?? "Post").replace(/\s+/g, ' ').slice(0, 90), type: 'post', url: String(m.permalink_url ?? ''), at: m.created_time ?? null }));
     });
     /** Subscribes the Facebook page to `feed` (keeping the message fields) and the Instagram account to `comments`. */
     router.post('/api/ig-comments/subscribe', 'location', async (ctx) => {
       const ids = kit()?.ids(ctx.locationId);
-      if (!kit() || !ids) throw bad('Meta ist nicht eingerichtet (Einstellungen → Kanäle)');
+      if (!kit() || !ids) throw bad("Meta is not set up (Settings → Channels)");
       const res: Record<string, { ok: boolean; info?: string; error?: string }> = {};
       if (ids.messenger) {
         try {
           await kit()!.graph(ctx.locationId, 'messenger', 'POST', `${ids.page_id}/subscribed_apps?subscribed_fields=messages,messaging_postbacks,message_deliveries,message_reads,message_reactions,feed`);
-          res.facebook = { ok: true, info: 'Seite abonniert: Kommentare (feed) und Nachrichten' };
+          res.facebook = { ok: true, info: 'Subscribed page to comments (feed) and messages' };
         } catch (e) {
           res.facebook = { ok: false, error: (e as Error).message };
         }
@@ -431,18 +431,18 @@ export const igCommentsModule: Module = {
       if (ids.instagram) {
         try {
           await kit()!.graph(ctx.locationId, 'instagram', 'POST', `${ids.ig_account_id}/subscribed_apps?subscribed_fields=comments,messages`);
-          res.instagram = { ok: true, info: 'Instagram-Konto abonniert: Kommentare (comments) und Nachrichten' };
+          res.instagram = { ok: true, info: 'Subscribed Instagram account to comments and messages' };
         } catch (e) {
-          res.instagram = { ok: false, error: `${(e as Error).message} – das Feld „comments“ lässt sich auch in der Meta-App unter Webhooks → Instagram abonnieren` };
+          res.instagram = { ok: false, error: `${(e as Error).message}; the “comments” field can also be subscribed in the Meta app under Webhooks → Instagram` };
         }
       }
-      if (!Object.keys(res).length) throw bad('Weder Facebook-Seite noch Instagram-Konto sind eingerichtet (Einstellungen → Kanäle)');
-      auditLog(app, ctx, ctx.locationId, 'igcomments.subscribe', `Webhook-Abo für Kommentare gesetzt (${Object.entries(res).map(([k, v]) => `${k}: ${v.ok ? 'ok' : 'Fehler'}`).join(', ')})`);
+      if (!Object.keys(res).length) throw bad("Neither a Facebook page nor an Instagram account is set up (Settings → Channels)");
+      auditLog(app, ctx, ctx.locationId, 'igcomments.subscribe', `Comment webhook subscription updated (${Object.entries(res).map(([k, v]) => `${k}: ${v.ok ? 'ok' : "Error"}`).join(', ')})`);
       return { results: res };
     });
     const mustRule = (ctx: Ctx) => {
       const r = ruleOf(ctx.locationId, ctx.params.id);
-      if (!r) throw notFound('Regel nicht gefunden');
+      if (!r) throw notFound("Rule not found");
       return r;
     };
     router.patch('/api/ig-comments/rules/:id', 'location', (ctx) => {
@@ -463,19 +463,19 @@ export const igCommentsModule: Module = {
       {
         meta: {
           type: 'meta_buttons_send',
-          label: 'Nachricht mit Buttons senden (Instagram/Messenger/WhatsApp)',
+          label: "Send message with buttons (Instagram/Messenger/WhatsApp)",
           category: 'messaging',
           icon: 'chat',
-          summary: 'Sendet eine Nachricht mit Antwort-Buttons, Link-Button oder Quick-Replies.',
-          doc: 'Nur innerhalb von 24 Stunden nach der letzten Nachricht des Kontakts. Instagram/Messenger: bis zu 3 Buttons (Link oder Antwort) – nur Antworten gehen auch als Quick-Replies (bis 13). WhatsApp: bis zu 3 Antwort-Buttons oder ein Link-Button. Tippt jemand einen Button an, kommt sein Titel als Nachricht zurück („Nachricht empfangen“ mit Filter auf den Text).',
-          needs: 'Einstellungen → Kanäle (Meta)',
+        summary: 'Send a message with reply buttons, a link button, or quick replies.',
+          doc: 'Only within 24 hours of the contact’s last message. Instagram/Messenger: up to 3 buttons (link or reply); reply buttons can also be sent as quick replies (up to 13). WhatsApp: up to 3 reply buttons or one link button. When someone taps a button, its title is returned as a message (use “Message received” and filter by the text).',
+          needs: 'Settings → Channels (Meta)',
           fields: [
-            { key: 'channel', label: 'Kanal', type: 'select', options: [['instagram', 'Instagram'], ['messenger', 'Messenger'], ['whatsapp', 'WhatsApp']], default: 'instagram' },
-            { key: 'text', label: 'Text', type: 'textarea', required: true, default: 'Wie möchtest du weitermachen?' },
-            { key: 'buttons', label: 'Buttons', type: 'rows', addLabel: '+ Button', rows: [{ key: 'type', label: 'Art', type: 'select', options: [['reply', 'Antwort'], ['url', 'Link']] }, { key: 'title', label: 'Beschriftung (max. 20)', type: 'text' }, { key: 'value', label: 'Link oder Antworttext', type: 'text' }] },
-            { key: 'style', label: 'Instagram/Messenger: Darstellung', type: 'select', options: [['auto', 'Automatisch'], ['buttons', 'Buttons'], ['quick', 'Quick-Replies']], default: 'auto' },
+            { key: 'channel', label: "Channel", type: 'select', options: [['instagram', 'Instagram'], ['messenger', 'Messenger'], ['whatsapp', 'WhatsApp']], default: 'instagram' },
+            { key: 'text', label: 'Text', type: 'textarea', required: true, default: 'How would you like to continue?' },
+            { key: 'buttons', label: 'Buttons', type: 'rows', addLabel: '+ Button', rows: [{ key: 'type', label: 'Type', type: 'select', options: [['reply', 'Reply'], ['url', 'Link']] }, { key: 'title', label: 'Label (max. 20)', type: 'text' }, { key: 'value', label: 'Link or reply text', type: 'text' }] },
+            { key: 'style', label: 'Instagram/Messenger: display', type: 'select', options: [['auto', "Automatic"], ['buttons', 'Buttons'], ['quick', 'Quick Replies']], default: 'auto' },
           ],
-          sample: { channel: 'instagram', text: 'Welchen Guide möchtest du?', buttons: [{ type: 'reply', title: 'Anfänger', value: 'anfaenger' }, { type: 'reply', title: 'Profi', value: 'profi' }] },
+          sample: { channel: 'instagram', text: 'Which guide would you like?', buttons: [{ type: 'reply', title: 'Beginner', value: 'beginner' }, { type: 'reply', title: "Pro", value: 'pro' }] },
         },
         run: async (run, step, vars) => {
           const channel: MetaChannel = ['instagram', 'messenger', 'whatsapp'].includes(step.channel) ? step.channel : 'instagram';
@@ -487,7 +487,7 @@ export const igCommentsModule: Module = {
           } catch (e) {
             throw new Error((e as Error).message);
           }
-          if (!buttons.length) throw new Error('Mindestens ein Button');
+          if (!buttons.length) throw new Error("At least one button");
           const style = ['buttons', 'quick'].includes(step.style) ? step.style : 'auto';
           // validate the shape for the channel before anything is stored
           if (channel === 'whatsapp') whatsappInteractive('0', text, buttons);
@@ -499,7 +499,7 @@ export const igCommentsModule: Module = {
             payload: (to: string) => (channel === 'whatsapp' ? whatsappInteractive(to, text, buttons) : { recipient: { id: to }, messaging_type: 'RESPONSE', message: messengerMessage(text, buttons, style) }),
           });
           if (r.status === 'failed') throw new Error(r.error);
-          return `Nachricht mit ${buttons.length} Button${buttons.length === 1 ? '' : 's'} gesendet (${CHANNEL_LABEL[channel]})`;
+          return `Message with ${buttons.length} button${buttons.length === 1 ? '' : 's'} sent (${CHANNEL_LABEL[channel]})`;
         },
       },
     ]);

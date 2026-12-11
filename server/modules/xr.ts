@@ -44,8 +44,8 @@ export const xrModule: Module = {
 
     /** The signed-in person; keys, MCP connections and read-only connections have no layout of their own to change. */
     const person = (ctx: Ctx, mutating = false) => {
-      if (!ctx.user || ctx.via === 'agency_key' || ctx.via === 'api_key' || ctx.via === 'mcp') throw new HttpError(403, 'Das geht nur mit persönlicher Anmeldung');
-      if (mutating && ctx.scope === 'read') throw new HttpError(403, 'Diese Verbindung darf nur lesen');
+      if (!ctx.user || ctx.via === 'agency_key' || ctx.via === 'api_key' || ctx.via === 'mcp') throw new HttpError(403, "This only works with a personal sign-in");
+      if (mutating && ctx.scope === 'read') throw new HttpError(403, "This connection is read-only");
       return ctx.user;
     };
 

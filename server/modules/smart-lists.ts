@@ -21,11 +21,11 @@ const MAX_LISTS = 200;
 const TOOLS: Tool[] = [
   {
     name: 'ghl_smart_lists',
-    title: 'Smart Lists',
+    title: "Smart lists",
     description:
-      'Gespeicherte Kontakt-Ansichten (Smart Lists) eines Projekts: Name, Filter, sichtbare Spalten, Sortierung und ob die Liste fürs Team geteilt oder privat ist. ' +
-      'Private Listen sieht nur, wer sie angelegt hat (mit einem API-Schlüssel nur die geteilten). Die Kontakte einer Liste liefert ghl_smart_list_contacts.',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' } }, additionalProperties: false },
+      'List saved contact views (Smart Lists) for a project: name, filters, visible columns, sorting, and whether the list is shared with the team or private. ' +
+      'Only the creator can see private lists (API keys can see shared lists only). Use ghl_smart_list_contacts to list contacts in a smart list.',
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
       const list: any[] = await call.api('GET', '/api/smart-lists', { location: a.location_id });
@@ -34,8 +34,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_smart_list_contacts',
-    title: 'Kontakte einer Smart List',
-    description: `Die Kontakte einer Smart List (list_id aus ghl_smart_lists) mit Filter und Sortierung der Liste, seitenweise (limit bis 200, offset). Mit sort/dir lässt sich anders sortieren: ${SORT_KEYS.join(', ')} oder custom.<feld>. Es gelten die Datensatz-Rechte der Person.`,
+    title: 'List contacts in a smart list',
+    description: `List contacts in a Smart List (list_id from ghl_smart_lists), using the list's filters and sorting, with pagination (limit up to 200, offset). Override sorting with sort/dir: ${SORT_KEYS.join(', ')} or custom.<field>. The user's record permissions apply.`,
     inputSchema: {
       type: 'object',
       properties: { location_id: { type: 'string' }, list_id: { type: 'string' }, limit: { type: 'number' }, offset: { type: 'number' }, sort: { type: 'string' }, dir: { type: 'string', enum: ['asc', 'desc'] } },
@@ -97,12 +97,12 @@ export const smartListsModule: Module = {
     });
     const load = (ctx: Ctx, listId: string): ListRow => {
       const l = smartListById(app, ctx.locationId, listId, ctx);
-      if (!l) throw notFound('Smart List nicht gefunden');
+      if (!l) throw notFound("Smart list not found");
       return l;
     };
     const visibilityOf = (ctx: Ctx, v: unknown): 'shared' | 'private' => {
       if (v !== 'private') return 'shared';
-      if (!ctx.user) throw bad('Private Smart Lists gibt es nur mit Anmeldung – mit einem API-Schlüssel ist jede Liste geteilt');
+      if (!ctx.user) throw bad("Private smart lists only exist with a sign-in; with an API key every list is shared");
       return 'private';
     };
 
@@ -115,7 +115,7 @@ export const smartListsModule: Module = {
 
     router.post('/api/smart-lists', 'location', (ctx) => {
       const b = ctx.body ?? {};
-      if ((db.get<{ n: number }>('SELECT COUNT(*) AS n FROM smart_lists WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= MAX_LISTS) throw bad(`Höchstens ${MAX_LISTS} Smart Lists je Sub-Account`);
+      if ((db.get<{ n: number }>('SELECT COUNT(*) AS n FROM smart_lists WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= MAX_LISTS) throw bad(`At most ${MAX_LISTS} smart lists per sub-account`);
       const row = {
         id: id(),
         location_id: ctx.locationId,
@@ -137,7 +137,7 @@ export const smartListsModule: Module = {
 
     router.patch('/api/smart-lists/:id', 'location', (ctx) => {
       const l = load(ctx, ctx.params.id);
-      if (!canEdit(ctx, l)) throw new HttpError(403, 'Diese Smart List kann nur ändern, wer sie angelegt hat (oder ein Admin, wenn sie geteilt ist)');
+      if (!canEdit(ctx, l)) throw new HttpError(403, "Only the person who created this smart list can change it (or an admin, if it is shared)");
       const b = ctx.body ?? {};
       const patch: Record<string, unknown> = { updated_at: now() };
       if (b.name !== undefined) patch.name = str(b.name, 'Name', { required: true, max: 100 });
@@ -147,7 +147,7 @@ export const smartListsModule: Module = {
       if (b.sort_dir !== undefined) patch.sort_dir = cleanDir(b.sort_dir);
       if (b.visibility !== undefined) {
         const next = visibilityOf(ctx, b.visibility);
-        if (next !== l.visibility && l.owner_id !== me(ctx)) throw new HttpError(403, 'Nur wer die Liste angelegt hat, kann sie teilen oder privat machen');
+        if (next !== l.visibility && l.owner_id !== me(ctx)) throw new HttpError(403, "Only the person who created the list can share it or make it private");
         patch.visibility = next;
       }
       db.update('smart_lists', l.id, patch, ctx.locationId);
@@ -157,7 +157,7 @@ export const smartListsModule: Module = {
     router.delete('/api/smart-lists/:id', 'location', (ctx) => {
       const l = smartListById(app, ctx.locationId, ctx.params.id, ctx);
       if (!l) return { ok: true };
-      if (!canEdit(ctx, l)) throw new HttpError(403, 'Diese Smart List kann nur löschen, wer sie angelegt hat (oder ein Admin, wenn sie geteilt ist)');
+      if (!canEdit(ctx, l)) throw new HttpError(403, "Only the person who created this smart list can delete it (or an admin, if it is shared)");
       db.run('DELETE FROM smart_lists WHERE id = ? AND location_id = ?', l.id, ctx.locationId);
       return { ok: true };
     });

@@ -4,7 +4,7 @@ import { MODEL_RE } from './ai-presets.js';
 /**
  * Voice settings per sub-account (defaults for text to speech and speech to text, the phone agent's engine,
  * defaults of the HyperLevel Agent panel, voicemail and call summaries) and per-user preferences of the panel.
- * Which provider is used comes from the BYOK registry's routing ("Sprachausgabe" / "Transkription"); the
+ * Which provider is used comes from the BYOK registry's routing ("Text to speech" / "Transcription"); the
  * connection ids here are optional overrides per use.
  */
 
@@ -15,7 +15,7 @@ export interface VoiceSettings {
   tts: { connection_id: string; model: string; voice: string; language: string; speed: number; instructions: string };
   stt: { connection_id: string; model: string; language: string };
   phone: {
-    /** "Stimme & Spracherkennung": Twilio's own (default) or the sub-account's provider. */
+    /** Voice and speech recognition: Twilio (default) or the sub-account's provider. */
     engine: (typeof PHONE_ENGINES)[number];
     /** own provider: live stream (Twilio Media Streams), recorded turns (<Record> → <Play>) or automatic. */
     transport: (typeof PHONE_TRANSPORTS)[number];
@@ -30,7 +30,7 @@ export interface VoiceSettings {
     endpoint_ms: number;
     /** The caller may interrupt the agent. */
     barge_in: boolean;
-    /** Say "Einen Moment bitte" when the answer takes long. */
+    /** Play a short filler phrase when the answer takes a while. */
     filler: boolean;
   };
   agent: { read_aloud: boolean; auto_send: boolean };
@@ -40,8 +40,8 @@ export interface VoiceSettings {
 
 export function defaultVoiceSettings(): VoiceSettings {
   return {
-    tts: { connection_id: '', model: '', voice: '', language: 'de', speed: 1, instructions: '' },
-    stt: { connection_id: '', model: '', language: 'de' },
+    tts: { connection_id: '', model: '', voice: '', language: 'en', speed: 1, instructions: '' },
+    stt: { connection_id: '', model: '', language: 'en' },
     phone: { engine: 'twilio', transport: 'auto', tts_connection_id: '', tts_model: '', tts_voice: '', stt_connection_id: '', stt_model: '', tts_ws: false, endpoint_ms: 700, barge_in: true, filler: true },
     agent: { read_aloud: false, auto_send: false },
     voicemail_transcribe: false,
@@ -69,59 +69,59 @@ const bool = (v: unknown) => v === true || v === 'true' || v === 1;
 const id = (v: unknown, field: string) => str(v, field, { max: 120 });
 const modelId = (v: unknown, field: string) => {
   const m = str(v, field, { max: 160 });
-  if (m && !MODEL_RE.test(m)) throw bad(`${field}: bitte die Modell-ID des Anbieters (Buchstaben, Ziffern, . _ - : / @ +).`);
+  if (m && !MODEL_RE.test(m)) throw bad(`${field}: please use the provider's model ID (letters, digits, . _ - : / @ +).`);
   return m;
 };
 /** Voice ids as providers write them (letters, digits, spaces, . _ - : ' ( ) / @ +). */
 export const VOICE_RE = /^[\p{L}\p{N} _.:'()/@+-]{1,120}$/u;
 const voiceId = (v: unknown, field: string) => {
   const s = str(v, field, { max: 120 });
-  if (s && !VOICE_RE.test(s)) throw bad(`${field}: ungültige Zeichen`);
+  if (s && !VOICE_RE.test(s)) throw bad(`${field}: invalid characters`);
   return s;
 };
 export const LANG_RE = /^[a-z]{2,3}([-_][A-Za-z]{2,4})?$/;
 const lang = (v: unknown, field: string) => {
   const s = str(v, field, { max: 12 });
-  if (s && !LANG_RE.test(s)) throw bad(`${field}: bitte ein Sprachkürzel wie de oder de-DE`);
-  return s || 'de';
+  if (s && !LANG_RE.test(s)) throw bad(`${field}: please give a language code such as en or en-GB`);
+  return s || 'en';
 };
 
 /** Validates a settings patch from the browser; connection ids are checked by the module against the registry. */
 export function cleanVoiceSettings(b: any, cur: VoiceSettings): VoiceSettings {
   const out: VoiceSettings = JSON.parse(JSON.stringify(cur));
   const t = obj(b.tts);
-  if (t.connection_id !== undefined) out.tts.connection_id = id(t.connection_id, 'Verbindung Sprachausgabe');
-  if (t.model !== undefined) out.tts.model = modelId(t.model, 'Modell Sprachausgabe');
-  if (t.voice !== undefined) out.tts.voice = voiceId(t.voice, 'Stimme');
-  if (t.language !== undefined) out.tts.language = lang(t.language, 'Sprache');
+  if (t.connection_id !== undefined) out.tts.connection_id = id(t.connection_id, 'Text-to-speech connection');
+  if (t.model !== undefined) out.tts.model = modelId(t.model, 'Text-to-speech model');
+  if (t.voice !== undefined) out.tts.voice = voiceId(t.voice, "Voice");
+  if (t.language !== undefined) out.tts.language = lang(t.language, "Language");
   if (t.speed !== undefined) {
     const v = num(t.speed, NaN);
-    if (!Number.isFinite(v) || v < 0.5 || v > 2) throw bad('Sprechtempo: 0,5 bis 2');
+    if (!Number.isFinite(v) || v < 0.5 || v > 2) throw bad("Speaking rate: 0.5 to 2");
     out.tts.speed = Math.round(v * 100) / 100;
   }
-  if (t.instructions !== undefined) out.tts.instructions = str(t.instructions, 'Stil-Anweisung', { max: 500 });
+  if (t.instructions !== undefined) out.tts.instructions = str(t.instructions, "Style instruction", { max: 500 });
   const s = obj(b.stt);
-  if (s.connection_id !== undefined) out.stt.connection_id = id(s.connection_id, 'Verbindung Spracherkennung');
-  if (s.model !== undefined) out.stt.model = modelId(s.model, 'Modell Spracherkennung');
-  if (s.language !== undefined) out.stt.language = lang(s.language, 'Sprache der Spracherkennung');
+  if (s.connection_id !== undefined) out.stt.connection_id = id(s.connection_id, 'Speech recognition connection');
+  if (s.model !== undefined) out.stt.model = modelId(s.model, 'Speech recognition model');
+  if (s.language !== undefined) out.stt.language = lang(s.language, 'Speech recognition language');
   const p = obj(b.phone);
   if (p.engine !== undefined) {
-    if (!PHONE_ENGINES.includes(p.engine)) throw bad('Telefon: Twilio oder eigener Anbieter');
+    if (!PHONE_ENGINES.includes(p.engine)) throw bad("Phone: Twilio or your own provider");
     out.phone.engine = p.engine;
   }
   if (p.transport !== undefined) {
-    if (!PHONE_TRANSPORTS.includes(p.transport)) throw bad('Übertragung: automatisch, Live-Stream oder Aufnahme-Runden');
+    if (!PHONE_TRANSPORTS.includes(p.transport)) throw bad("Delivery: automatic, live stream or recording rounds");
     out.phone.transport = p.transport;
   }
-  if (p.tts_connection_id !== undefined) out.phone.tts_connection_id = id(p.tts_connection_id, 'Verbindung Telefon-Stimme');
-  if (p.tts_model !== undefined) out.phone.tts_model = modelId(p.tts_model, 'Modell Telefon-Stimme');
-  if (p.tts_voice !== undefined) out.phone.tts_voice = voiceId(p.tts_voice, 'Telefon-Stimme');
-  if (p.stt_connection_id !== undefined) out.phone.stt_connection_id = id(p.stt_connection_id, 'Verbindung Telefon-Spracherkennung');
-  if (p.stt_model !== undefined) out.phone.stt_model = modelId(p.stt_model, 'Modell Telefon-Spracherkennung');
+  if (p.tts_connection_id !== undefined) out.phone.tts_connection_id = id(p.tts_connection_id, 'Phone text-to-speech connection');
+  if (p.tts_model !== undefined) out.phone.tts_model = modelId(p.tts_model, 'Phone text-to-speech model');
+  if (p.tts_voice !== undefined) out.phone.tts_voice = voiceId(p.tts_voice, 'Phone voice');
+  if (p.stt_connection_id !== undefined) out.phone.stt_connection_id = id(p.stt_connection_id, 'Phone speech recognition connection');
+  if (p.stt_model !== undefined) out.phone.stt_model = modelId(p.stt_model, 'Phone speech recognition model');
   for (const k of ['tts_ws', 'barge_in', 'filler'] as const) if (p[k] !== undefined) out.phone[k] = bool(p[k]);
   if (p.endpoint_ms !== undefined) {
     const v = Math.round(num(p.endpoint_ms, NaN));
-    if (!Number.isFinite(v) || v < 300 || v > 2500) throw bad('Pause bis zur Antwort: 300 bis 2500 ms');
+    if (!Number.isFinite(v) || v < 300 || v > 2500) throw bad("Pause until the reply: 300 to 2500 ms");
     out.phone.endpoint_ms = v;
   }
   const a = obj(b.agent);
@@ -160,7 +160,7 @@ export function cleanUserPrefs(b: any, cur: VoiceUserPrefs): VoiceUserPrefs {
     if (b[k] === undefined) continue;
     out[k] = b[k] === null ? null : bool(b[k]);
   }
-  if (b.voice !== undefined) out.voice = voiceId(b.voice, 'Stimme');
-  if (b.connection_id !== undefined) out.connection_id = id(b.connection_id, 'Verbindung');
+  if (b.voice !== undefined) out.voice = voiceId(b.voice, "Voice");
+  if (b.connection_id !== undefined) out.connection_id = id(b.connection_id, "Connection");
   return out;
 }

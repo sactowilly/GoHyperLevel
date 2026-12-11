@@ -3,7 +3,7 @@
 $.on('result',function(res){
   var d=$.done,h=document.createElement('h2');
   d.textContent='';
-  h.textContent=res.title||'Dein Ergebnis';d.appendChild(h);
+  h.textContent=res.title||'Your result';d.appendChild(h);
   if(res.values){
     var box=document.createElement('div');
     box.className='pf-vals';

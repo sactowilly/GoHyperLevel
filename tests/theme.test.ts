@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ALWAYS_VISIBLE, DEPT_LEVELS, DEPT_PALETTES, ICON_PACKS, MODULE_IDS, PREF_DEFAULTS, THEME_IDS } from '../server/services/appearance-model';
+import { ALWAYS_VISIBLE, DEPT_LEVELS, DEPT_PALETTES, ICON_PACKS, MODULE_IDS, MODULE_SECTIONS, PREF_DEFAULTS, THEME_IDS } from '../server/services/appearance-model';
 import { alpha, contrast, deriveAccent, ensureContrast, fromOklch, hexToRgb, luminance, mix, onColor, rgbToHex, toOklch } from '../web/src/theme/color';
 import { buildCss, buildVars, modeTokens, resolveAccent } from '../web/src/theme/css';
 import { DEPTS, DEPT_OF_ROUTE, deptColors } from '../web/src/theme/depts';
@@ -22,6 +22,27 @@ describe('brand mark without an own logo', () => {
       expect(src, f).not.toMatch(/(?:b|branding|brand|name)\)?\.slice\(0, 1\)\.toUpperCase\(\)/);
       expect(src, f).not.toMatch(/name === 'HyperLevel'|\|\| 'G'\)/);
     }
+  });
+});
+
+describe('English appearance settings', () => {
+  it('labels the branding visibility preset in English', () => {
+    expect(read('web/src/theme/BrandingLook.tsx')).toContain('<Field label="Starter profile">');
+  });
+
+  it('uses an English label for every selectable module section', () => {
+    expect(MODULE_SECTIONS.find((section) => section.id === 'tools')?.label).toBe('Tools');
+    expect(MODULE_SECTIONS.find((section) => section.id === 'revenue')?.modules.find(([route]) => route === 'sepa')?.[1]).toBe('SEPA direct debit');
+  });
+
+  it('keeps icon-pack descriptions in English', () => {
+    const source = read('web/src/theme/Appearance.tsx');
+    expect(source).toContain("bold: [\"Strong\", 'Thick, rounded strokes.']");
+    expect(source).not.toContain('Dicke, abgerundete Linien.');
+    expect(source).toContain('defaultValue="Focus ring"');
+    expect(source).toContain('aria-label="Example input field"');
+    expect(source).not.toContain('Fokus-Ring');
+    expect(source).not.toContain('Beispiel-Eingabefeld');
   });
 });
 
@@ -174,11 +195,18 @@ describe('theme gallery', () => {
 });
 
 describe('department colours', () => {
+  it('shows English area names while retaining stable route and department IDs', () => {
+    expect(DEPTS.find((d) => d.id === 'pages')?.label).toBe('Pages & funnels');
+    expect(DEPTS.find((d) => d.id === 'system')?.label).toBe('Settings & help');
+    expect(DEPTS.map((d) => d.id)).toContain('pages');
+    expect(DEPTS.map((d) => d.id)).toContain('system');
+  });
+
   it('maps every menu route to a department and covers every department', () => {
     const main = read('web/src/main.tsx');
-    const routes = [...main.matchAll(/\[\s*'([\w-]+)',\s*'[\w]+',\s*'[^']+',\s*'[^']*'\s*\]/g)].map((m) => m[1]);
+    const routes = [...main.matchAll(/\[\s*['"]([\w-]+)['"],\s*['"]([\w]+)['"],\s*['"][^'"]+['"],\s*['"][^'"]*['"]\s*\]/g)].map((m) => m[1]);
     expect(routes.length).toBeGreaterThan(30);
-    for (const r of routes) expect(DEPT_OF_ROUTE[r], `Bereich für ${r}`).toBeTruthy();
+    for (const r of routes) expect(DEPT_OF_ROUTE[r], `Department for ${r}`).toBeTruthy();
     const ids = DEPTS.map((d) => d.id) as string[];
     for (const d of Object.values(DEPT_OF_ROUTE)) expect(ids).toContain(d);
     for (const id of ids) expect(Object.values(DEPT_OF_ROUTE), id).toContain(id);
@@ -233,7 +261,7 @@ describe('department colours', () => {
 
 describe('menu and icon pack consistency', () => {
   const main = read('web/src/main.tsx');
-  const nav = [...main.matchAll(/\[\s*'([\w-]+)',\s*'([\w]+)',\s*'[^']+',\s*'[^']*'\s*\]/g)].map((m) => ({ route: m[1], icon: m[2] }));
+  const nav = [...main.matchAll(/\[\s*['"]([\w-]+)['"],\s*['"]([\w]+)['"],\s*['"][^'"]+['"],\s*['"][^'"]*['"]\s*\]/g)].map((m) => ({ route: m[1], icon: m[2] }));
 
   it('lists every menu entry as hideable or always visible', () => {
     for (const { route } of nav) expect([...MODULE_IDS, ...ALWAYS_VISIBLE], route).toContain(route);

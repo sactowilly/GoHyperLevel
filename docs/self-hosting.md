@@ -1,5 +1,3 @@
-**English** · [Deutsch](self-hosting.de.md)
-
 # Self-hosting
 
 > Step-by-step guides for every way to run HyperLevel (Docker, Coolify, Railway/Render, Hostinger, plain Node): [docs/deploy/](deploy/README.md). Every variable with an explanation: [`.env.example`](../.env.example).
@@ -29,7 +27,7 @@ All variables are optional except `PGHL_BASE_URL`; much of it can also be set in
 | --- | --- |
 | `PGHL_ADMIN_EMAIL`, `PGHL_ADMIN_PASSWORD` | Creates the admin on the first start (otherwise setup happens in the browser; the password needs at least 8 characters) |
 | `PGHL_ADMIN_NAME` | Display name of that admin (default: the e-mail address) |
-| `PGHL_COMPANY_NAME` | Name of the first sub-account (default “Meine Firma”) |
+| `PGHL_COMPANY_NAME` | Name of the first sub-account (default “My company”) |
 
 ### Keys and security
 
@@ -59,8 +57,8 @@ All variables are optional except `PGHL_BASE_URL`; much of it can also be set in
 | `PGHL_CLOUD_MODE=1` | Hosted cloud version on this instance: pricing page `/cloud`, sign-up `/start`, Stripe billing, operator console under *Agency → Cloud* (default off) – [docs/cloud.md](cloud.md) |
 | `PGHL_CLOUD_SITES_DOMAIN` | Cloud mode: a separate domain for customers' websites (`<slug>.<domain>`, DNS `*.<domain>` to the server) – customer websites never run under the login address, customers' own domains only after the TXT record ([docs/cloud.md](cloud.md#customer-sites-their-own-origin-and-verified-domains)) |
 | `PGHL_CLOUD_DOMAIN`, `PGHL_CLOUD_TRIAL_DAYS`, `PGHL_CLOUD_CARD_REQUIRED` | Cloud mode: customers get `<name>.<domain>` (empty: all use `PGHL_BASE_URL`), trial in days (0–90, default 14) and whether Stripe asks for a card at sign-up (`1`/`0`); the last two can be changed in the console |
-| `PGHL_HQ_LOCATION` | Cloud mode: the operator's sub-account (HQ) in which every customer account runs along as a contact and deal in “Kunden (Cloud)” – sign-up, trial, subscription, plan change, dunning, cancellation; anonymised on deletion (empty = off) – [docs/cloud.md](cloud.md#cloud--hq-crm-bridge) |
-| `PGHL_LANDING_LOCATION`, `PGHL_LANDING_FORM` | Landing page waitlist: sub-account and form id that `POST /api/public/landing/waitlist` writes to (empty form = the newest “Warteliste & Newsletter”; empty sub-account = off) – [docs/company-playbook.md](company-playbook.md#landing-page-waitlist-dogfooding) |
+| `PGHL_HQ_LOCATION` | Cloud mode: the operator's sub-account (HQ) in which every customer account runs along as a contact and deal in “Cloud customers” – sign-up, trial, subscription, plan change, dunning, cancellation; anonymised on deletion (empty = off) – [docs/cloud.md](cloud.md#cloud--hq-crm-bridge) |
+| `PGHL_LANDING_LOCATION`, `PGHL_LANDING_FORM` | Landing page waitlist: sub-account and form ID that `POST /api/public/landing/waitlist` writes to (empty form = the newest “Waitlist & Newsletter”; empty sub-account = off) – [docs/company-playbook.md](company-playbook.md#landing-page-waitlist-dogfooding) |
 | `PGHL_CLOUD_WAITLIST` | Waitlist instead of sign-up: `1` = on (also with Stripe, and on the home page without cloud mode), `0` = off; empty = on as long as cloud mode has no Stripe key. Then nobody creates an account or pays; `/cloud`, `/start` and the home page show self-hosting and the waitlist form – [docs/cloud.md](cloud.md#waitlist-mode) |
 | `PGHL_CLOUD_STRIPE_SECRET_KEY`, `PGHL_CLOUD_STRIPE_WEBHOOK_SECRET` | Cloud mode: the operator's Stripe access; taken over once as long as nothing is set under *Agency → SaaS → Settings* |
 | `PGHL_LANDING=1` | The project's public home page (gohyperlevel.com) at `/` (English), `/de`, `/vergleich`, `/vergleich/highlevel` and `/sitemap.xml` – only on its own address (`PGHL_BASE_URL`); every other domain (customer login, cloud subdomain) stays with the app. Default off: `/` is then the web app – [docs/landing.md](landing.md) |
@@ -75,7 +73,7 @@ All variables are optional except `PGHL_BASE_URL`; much of it can also be set in
 | `PGHL_OPENAI_API_KEY` | Optional: OpenAI key for the AI assistant of every sub-account that uses OpenAI without its own or an agency key ([docs/ai-assistant.md](ai-assistant.md#ai-provider-anthropic-or-openai)) |
 | `PGHL_COMPOSIO_API_KEY` | Optional: the agency's Composio key instead of *Agency → Integrations → Setup* ([docs/connectors.md](connectors.md)) |
 | `PGHL_GENMEDIA_MAX_IMAGE_MB`, `PGHL_GENMEDIA_MAX_VIDEO_MB`, `PGHL_GENMEDIA_MAX_AUDIO_MB`, `PGHL_GENMEDIA_TIMEOUT_MIN` | AI Studio: the largest result that is stored (default 30 / 200 / 60 MB) and after how many minutes a job gives up (default 15 / 20 / 45 per kind) – [docs/genmedia.md](genmedia.md) |
-| `PGHL_SUBSCRIPTION_SIGNIN=off`, `PGHL_HOSTED=1`, `PGHL_CHATGPT_SIGNIN_APPROVED=1` | Subscription sign-in (“Sign in with ChatGPT”): turn it off completely · this installation is run as a hosted/paid service for others (sign-in off until OpenAI has approved) · OpenAI has approved ([docs/ai-providers.md](ai-providers.md#subscription-sign-in-mit-chatgpt-anmelden-mit-claude-verbinden)) |
+| `PGHL_SUBSCRIPTION_SIGNIN=off`, `PGHL_HOSTED=1`, `PGHL_CHATGPT_SIGNIN_APPROVED=1` | Subscription sign-in (“Sign in with ChatGPT”): turn it off completely · this installation is run as a hosted/paid service for others (sign-in off until OpenAI has approved) · OpenAI has approved ([docs/ai-providers.md](ai-providers.md#subscription-sign-in)) |
 
 ### Integrations
 
@@ -128,7 +126,7 @@ All variables are optional except `PGHL_BASE_URL`; much of it can also be set in
 ## With Docker (recommended)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/BAISESYSTEMS/GoHyperLevel/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/sactowilly/GoHyperLevel/main/scripts/install.sh | bash
 ```
 
 The script asks for the domain and the admin e-mail, generates a password and `PGHL_SECRET`, writes `.env` and starts `docker-compose.yml` with Caddy (automatic HTTPS). By hand: `cp .env.example .env`, set the values, `docker compose --profile caddy up -d`. Without `PGHL_ADMIN_EMAIL`/`PGHL_ADMIN_PASSWORD` you create the first account in the browser (setup page).
@@ -262,7 +260,7 @@ Meta delivers messages to `https://<domain>/hooks/meta/<locationId>` (GET to ver
 
 1. Enter the **Account SID** and **Auth Token** from the Twilio console. If SMS is already set up through Twilio (*E-mail & SMS*), telephony uses those details as long as the fields stay empty. The token is stored encrypted (AES-256-GCM with the key from `data/secret`) and never shown again.
 2. **Load numbers from Twilio → Connect**: sets the two webhooks on the Twilio number (*A call comes in* → `/hooks/twilio/voice/<locationId>`, *Call status changes* → `/hooks/twilio/voice-status/<locationId>`, both POST). By hand it is under Twilio → Phone Numbers → number → Voice Configuration; the addresses are shown in the settings.
-3. **Forward to** = your mobile number (several ring at once), **ring time** shorter than your mobile voicemail, **availability** (during business hours / always / never), **business hours** per weekday in the sub-account's time zone, **greeting** (placeholder `{{location.name}}`, German computer voice), voicemail on/off, maximum length, transcription (Twilio, up to 2 minutes, reliable only in English), e-mail to the team on a voicemail or a missed call.
+3. **Forward to** = your mobile number (several ring at once), **ring time** shorter than your mobile voicemail, **availability** (during business hours / always / never), **business hours** per weekday in the sub-account's time zone, **greeting** (placeholder `{{location.name}}`, English computer voice), voicemail on/off, maximum length, transcription (Twilio, up to 2 minutes, reliable only in English), e-mail to the team on a voicemail or a missed call.
 4. **Test call to my phone** checks credentials and numbers.
 
 How it works:

@@ -3,8 +3,8 @@ import type { Catalog } from '../registry';
 /** English – mark as spam and block sender (pages/InboxSpam.tsx). */
 export default {
   Spam: 'Spam',
-  Belästigung: 'Harassment',
-  Sonstiges: 'Other',
+
+
   Blockiert: 'Blocked',
   '{m} Nachrichten, {c} Anrufe abgefangen': '{m} messages, {c} calls intercepted',
   'Blockierung aufgehoben': 'Unblocked',

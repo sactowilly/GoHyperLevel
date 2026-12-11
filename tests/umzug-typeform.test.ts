@@ -21,17 +21,17 @@ describe('Typeform: pure parts', () => {
   it('chooses the data center', () => {
     expect(typeformBase('')).toBe('https://api.typeform.com');
     expect(typeformBase('EU')).toBe('https://api.eu.typeform.com');
-    expect(() => typeformBase('evil.example.com')).toThrow(/Rechenzentrum/);
+    expect(() => typeformBase('evil.example.com')).toThrow(/data center/i);
   });
   it('maps question types', () => {
     const f = (type: string, extra: any = {}) => typeformField({ id: 'x', type, title: 'T', ...extra });
     expect(f('short_text', { validations: { required: true } })).toEqual({ label: 'T', type: 'text', required: true });
-    expect(f('yes_no')).toMatchObject({ type: 'radio', options: ['Ja', 'Nein'] });
+    expect(f('yes_no')).toMatchObject({ type: 'radio', options: ['Yes', 'No'] });
     expect(f('legal')).toMatchObject({ type: 'checkbox' });
     expect(f('multiple_choice', { properties: { choices: [{ label: 'A' }], allow_multiple_selection: true } })).toMatchObject({ type: 'checkbox', options: ['A'] });
     expect(f('nps')).toMatchObject({ type: 'number' });
     expect(f('statement')).toBeUndefined();
-    expect(f('file_upload')?.label).toContain('Datei-Upload bei Typeform');
+    expect(f('file_upload')?.label).toContain('Typeform file upload');
     expect(f('short_text', { title: 'Hallo {{field:abc}} *du*' })?.label).toBe('Hallo … du');
   });
   it('opens groups', () => {
@@ -42,12 +42,12 @@ describe('Typeform: pure parts', () => {
     const f = typeformForm(fake.forms[0]);
     expect(f.ext).toBe('f:F1');
     expect(f.fields).toHaveLength(13);
-    expect(f.note).toContain('Logik');
-    expect(f.note).toContain('1 Blöcke');
+    expect(f.note).toContain('Typeform logic');
+    expect(f.note).toContain('1 blocks without answers');
   });
   it('reads answers as text', () => {
     expect(answerText({ type: 'choices', choices: { labels: ['A', 'B'], other: 'C' } })).toEqual(['A', 'B', 'C']);
-    expect(answerText({ type: 'boolean', boolean: false })).toBe('Nein');
+    expect(answerText({ type: 'boolean', boolean: false })).toBe('No');
     expect(answerText({ type: 'date', date: '2024-04-02T00:00:00Z' })).toBe('2024-04-02');
     expect(answerText({ type: 'number', number: 0 })).toBe('0');
   });
@@ -95,7 +95,7 @@ describe('Typeform: import', () => {
     const job = await h.run({ source: 'typeform', parts: ['submissions'] });
     expect(job.status, job.error).toBe('done');
     expect(h.lines(job).submissions.skipped).toBe(6);
-    expect(job.warnings.join(' ')).toContain('Teil „Formulare“ mitnehmen');
+    expect(job.warnings.join(' ')).toContain('Include the Forms part');
     expect(h.count('form_submissions')).toBe(0);
     await h.undo(job.id);
   });
@@ -112,7 +112,7 @@ describe('Typeform: import', () => {
     if (!h.email('anna@example.com')) h.t.app.db.insert('contacts', { id: 'c-anna', location_id: h.loc(), first_name: 'Anna', last_name: '', email: 'anna@example.com', phone: '', tags: '[]', custom: '{}', created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
     imported = await h.run({ source: 'typeform', parts: ['forms', 'submissions'] });
     expect(imported.status, imported.error).toBe('done');
-    const f = form('Kontaktformular (aus Typeform, bitte prüfen)')!;
+    const f = form('Kontaktformular (from Typeform, review required)')!;
     expect(f).toBeTruthy();
     const fields = JSON.parse(f.fields);
     expect(fields.map((x: any) => x.type)).toEqual(['text', 'email', 'phone', 'textarea', 'radio', 'checkbox', 'radio', 'checkbox', 'select', 'number', 'date', 'text', 'text', 'consent']);
@@ -121,10 +121,10 @@ describe('Typeform: import', () => {
     const list = subs(f.id);
     expect(list).toHaveLength(5);
     expect(list[0].created_at).toBe('2024-03-01T10:00:00.000Z');
-    expect(list[0].data).toMatchObject({ 'Wie heißt du?': 'Anna Alt', Interessen: ['CRM', 'E-Mail'], 'Rückruf gewünscht?': 'Ja', 'Wie zufrieden?': '4', Wunschtermin: '2024-04-02' });
-    expect(list[0].data.Anhang).toContain('Datei bei Typeform');
+    expect(list[0].data).toMatchObject({ 'Wie heißt du?': 'Anna Alt', Interessen: ['CRM', 'E-Mail'], 'Rückruf gewünscht?': 'Yes', 'Wie zufrieden?': '4', Wunschtermin: '2024-04-02' });
+    expect(list[0].data.Anhang).toContain('File hosted by Typeform');
     expect(list[1].data.Interessen).toEqual(['CRM', 'Sonstiges']);
-    expect(list[1].data['Rückruf gewünscht?']).toBe('Nein');
+    expect(list[1].data['Rückruf gewünscht?']).toBe('No');
     expect(list[4].data['Verstecktes Feld: utm_source']).toBe('newsletter');
     expect(list[4].data['Verstecktes Feld: leer']).toBeUndefined();
     expect(list[0].meta).toMatchObject({ referer: 'https://muster.example.com/kontakt', import: 'Typeform' });
@@ -134,7 +134,7 @@ describe('Typeform: import', () => {
     expect(list[2].contact_id).toBe(anna.id);
     expect(list[1].contact_id).toBeNull();
     expect(h.email('ben@example.com')).toBeUndefined();
-    expect(form('Umfrage (aus Typeform, bitte prüfen)')).toBeTruthy();
+    expect(form('Umfrage (from Typeform, review required)')).toBeTruthy();
     expect(h.lines(imported).submissions.created).toBe(6);
     expect(h.count('form_submissions')).toBe(6);
     expect(h.count('consent_events')).toBe(0);
@@ -145,12 +145,12 @@ describe('Typeform: import', () => {
     expect(job.status, job.error).toBe('done');
     expect(h.email('ben@example.com')).toMatchObject({ first_name: 'Ben', last_name: 'Bau' });
     expect(h.email('cleo@example.com')).toBeTruthy();
-    expect(h.ledger('cleo@example.com')).toMatchObject([{ action: 'declined', channel: 'email', source_label: 'Umzug aus Typeform' }]);
+    expect(h.ledger('cleo@example.com')).toMatchObject([{ action: 'declined', channel: 'email', source_label: 'Import from Typeform' }]);
     expect(h.ledger('cleo@example.com')[0].note).toContain('Kontaktformular');
     const l = h.lines(job);
     expect(l.contacts).toMatchObject({ created: 2, updated: 1 });
     expect(l.submissions).toMatchObject({ created: 0, updated: 6 });
-    const f = form('Kontaktformular (aus Typeform, bitte prüfen)')!;
+    const f = form('Kontaktformular (from Typeform, review required)')!;
     expect(subs(f.id).filter((s: any) => s.contact_id).length).toBe(4);
     expect(h.count('form_submissions')).toBe(6);
   });

@@ -13,6 +13,8 @@ import { openIfSealed, sealSecret, sealSettings } from '../core/secrets.js';
 import { snapshotInto } from './backups.js';
 import { eraseLocations } from '../services/cloud-export.js';
 import { forgetUser } from '../services/user-erase.js';
+import { isCountryRegion } from '../../shared/region-options.js';
+import { defaultCurrencyForRegion } from '../../shared/region-currencies.js';
 
 const SESSION_DAYS = 30;
 const loginAttempts = new Map<string, { n: number; until: number }>();
@@ -48,8 +50,8 @@ function userOut(u: any) {
 /** New passwords: 8 to 1024 characters (scrypt input stays bounded). */
 function checkPassword(v: unknown, field: string): string {
   const pw = str(v, field, { required: true });
-  if (pw.length < 8) throw bad('Passwort braucht mindestens 8 Zeichen');
-  if (pw.length > 1024) throw bad('Passwort ist zu lang');
+  if (pw.length < 8) throw bad("The password needs at least 8 characters");
+  if (pw.length > 1024) throw bad("The password is too long");
   return pw;
 }
 
@@ -87,15 +89,15 @@ export function keyUserFor(app: App, ctx: Ctx, raw: unknown): string | null {
   const userId = typeof raw === 'string' ? raw.trim() : '';
   if (!userId) return null;
   const me = ctx.user;
-  if (!me || ctx.viaApiKey) throw new HttpError(403, 'Schlüssel nur mit Anmeldung an Nutzer binden');
+  if (!me || ctx.viaApiKey) throw new HttpError(403, "Keys can only be bound to a user when you are signed in");
   const u = app.db.get('SELECT id, role, locations, permissions FROM users WHERE id = ?', userId);
-  if (!u) throw bad('Nutzer nicht gefunden');
+  if (!u) throw bad("User not found");
   const locs: string[] = JSON.parse(u.locations || '[]');
-  if (u.role !== 'admin' && !locs.includes(ctx.locationId!)) throw bad('Dieser Nutzer hat keinen Zugriff auf den Sub-Account');
+  if (u.role !== 'admin' && !locs.includes(ctx.locationId!)) throw bad("This user has no access to the sub-account");
   if (me.role !== 'admin' && u.id !== me.id) {
-    if (u.role === 'admin') throw new HttpError(403, 'Nur Agentur-Admins binden Schlüssel an Admins');
+    if (u.role === 'admin') throw new HttpError(403, "Only agency admins can bind keys to admins");
     const theirs: string[] | null = u.permissions ? JSON.parse(u.permissions) : null;
-    if (me.permissions && (!theirs || theirs.some((p) => !me.permissions!.includes(p)))) throw new HttpError(403, 'Dieser Nutzer hat Bereiche, die du selbst nicht hast');
+    if (me.permissions && (!theirs || theirs.some((p) => !me.permissions!.includes(p)))) throw new HttpError(403, "This user has areas that you do not have yourself");
   }
   return u.id;
 }
@@ -108,6 +110,8 @@ export function createLocation(db: any, name: string, timezone = 'Europe/Berlin'
     email: extra.email ?? '',
     phone: extra.phone ?? '',
     address: extra.address ?? '',
+    country_code: extra.country_code ?? 'DE',
+    address_data: JSON.stringify(extra.address_data ?? {}),
     website: extra.website ?? '',
     settings: extra.settings ?? { email: { provider: 'log' }, sms: { provider: 'log' } },
     created_at: now(),
@@ -117,8 +121,8 @@ export function createLocation(db: any, name: string, timezone = 'Europe/Berlin'
   db.insert('pipelines', {
     id: id(),
     location_id: loc.id,
-    name: 'Vertrieb',
-    stages: ['Neuer Lead', 'Kontaktiert', 'Termin gebucht', 'Angebot', 'Gewonnen'].map((n) => ({ id: id(8), name: n })),
+    name: "Sales",
+    stages: ['New lead', 'Contacted', 'Appointment booked', 'Quote', 'Won'].map((n) => ({ id: id(8), name: n })),
     created_at: now(),
   });
   return loc;
@@ -172,6 +176,7 @@ export const coreModule: Module = {
     ],
     // Read-only keys (scope "read"): only GET and read-only MCP tools, e.g. an agent that may look into a mailbox but never send.
     ['005-api-key-scope', `ALTER TABLE api_keys ADD COLUMN scope TEXT NOT NULL DEFAULT 'write';`],
+    ['006-location-region', `ALTER TABLE locations ADD COLUMN country_code TEXT NOT NULL DEFAULT 'DE'; ALTER TABLE locations ADD COLUMN address_data TEXT NOT NULL DEFAULT '{}';`],
   ],
   register(app) {
     const { db, router } = app;
@@ -183,12 +188,12 @@ export const coreModule: Module = {
     }));
 
     router.post('/api/auth/setup', 'public', (ctx) => {
-      if (db.get('SELECT id FROM users LIMIT 1')) throw new HttpError(409, 'Schon eingerichtet');
-      const email = str(ctx.body.email, 'E-Mail', { required: true }).toLowerCase();
-      const password = checkPassword(ctx.body.password, 'Passwort');
+      if (db.get('SELECT id FROM users LIMIT 1')) throw new HttpError(409, "Already set up");
+      const email = str(ctx.body.email, 'Email', { required: true }).toLowerCase();
+      const password = checkPassword(ctx.body.password, "Password");
       const user = { id: id(), email, name: str(ctx.body.name, 'Name') || email, password_hash: hashPassword(password), role: 'admin', locations: [], created_at: now() };
       db.insert('users', user);
-      createLocation(db, str(ctx.body.locationName, 'Firma') || 'Meine Firma', str(ctx.body.timezone, 'Zeitzone') || 'Europe/Berlin');
+      createLocation(db, str(ctx.body.locationName, "Company") || "My company", str(ctx.body.timezone, "Time zone") || 'Europe/Berlin');
       startSession(ctx, app, user.id);
       return { user: userOut({ ...user, locations: '[]' }) };
     });
@@ -196,14 +201,14 @@ export const coreModule: Module = {
     router.post('/api/auth/login', 'public', async (ctx) => {
       const key = ctx.ip;
       const att = loginAttempts.get(key);
-      if (att && att.until > Date.now()) throw new HttpError(429, 'Zu viele Versuche, bitte kurz warten');
-      const email = str(ctx.body.email, 'E-Mail', { required: true, max: 320 }).toLowerCase();
+      if (att && att.until > Date.now()) throw new HttpError(429, "Too many attempts; please wait a moment");
+      const email = str(ctx.body.email, 'Email', { required: true, max: 320 }).toLowerCase();
       // Login policy (login-policy module): password sign-in off here, or SSO enforced for the domain.
       const refused = app.services.passwordRefused?.(ctx, email);
       if (refused) throw new HttpError(403, refused);
       if (accountLocked(email)) {
         app.services.audit?.({ ctx, action: 'login.locked', summary: email });
-        throw new HttpError(429, 'Zu viele Fehlversuche für dieses Konto – bitte in 15 Minuten wieder');
+        throw new HttpError(429, "Too many failed attempts for this account; please try again in 15 minutes");
       }
       const failed = (what: string, userId?: string) => {
         const n = (att?.n ?? 0) + 1;
@@ -217,7 +222,7 @@ export const coreModule: Module = {
       const password = String(ctx.body.password ?? '').slice(0, 1024);
       if (!(await verifyPasswordAsync(password, u?.password_hash)) || !u) {
         failed('login.failed', u?.id);
-        throw new HttpError(401, 'E-Mail oder Passwort falsch');
+        throw new HttpError(401, "Wrong email or password");
       }
       // Optional second factor (twofactor module): ask for the code before starting a session.
       const second = app.services.secondFactor?.(u, ctx.body.code, ctx) ?? 'ok';
@@ -226,7 +231,7 @@ export const coreModule: Module = {
       if (second === 'invalid') {
         // Wrong codes count against the account too: guessing 6 digits from many IPs must not work.
         failed('login.2fa_failed', u.id);
-        throw new HttpError(401, 'Code falsch');
+        throw new HttpError(401, "Wrong code");
       }
       loginAttempts.delete(key);
       accountFails.delete(email);
@@ -247,22 +252,22 @@ export const coreModule: Module = {
       const u = ctx.user!;
       const locs =
         u.role === 'admin'
-          ? db.all('SELECT id, name, timezone FROM locations ORDER BY name')
-          : db.all(`SELECT id, name, timezone FROM locations WHERE id IN (SELECT value FROM json_each(?)) ORDER BY name`, JSON.stringify(u.locations));
+          ? db.all('SELECT id, name, timezone, country_code FROM locations ORDER BY name')
+          : db.all(`SELECT id, name, timezone, country_code FROM locations WHERE id IN (SELECT value FROM json_each(?)) ORDER BY name`, JSON.stringify(u.locations));
       // Modules add fields of their own to the user (app.services.meFields, e.g. the UI language of modules/language.ts).
       const extra = ((app.services.meFields ?? []) as ((user: typeof u) => Record<string, unknown>)[]).reduce((o, fn) => ({ ...o, ...fn(u) }), {});
-      return { user: { ...extra, ...u }, locations: visibleLocations(app, u, locs) };
+      return { user: { ...extra, ...u }, locations: visibleLocations(app, u, locs).map((location) => ({ ...location, currency_code: defaultCurrencyForRegion(location.country_code) ?? 'USD' })) };
     });
 
     router.post('/api/me/password', 'user', async (ctx) => {
       const u = db.get('SELECT * FROM users WHERE id = ?', ctx.user!.id)!;
       // A stolen session must not be able to guess the current password at full speed.
-      if (accountLocked(`pw:${u.id}`)) throw new HttpError(429, 'Zu viele Fehlversuche – bitte in 15 Minuten wieder');
+      if (accountLocked(`pw:${u.id}`)) throw new HttpError(429, 'Too many failed attempts. Try again in 15 minutes.');
       if (!(await verifyPasswordAsync(String(ctx.body.current ?? '').slice(0, 1024), u.password_hash))) {
         accountFails.get(`pw:${u.id}`)!.push(Date.now());
-        throw bad('Aktuelles Passwort falsch');
+        throw bad("Current password is wrong");
       }
-      const next = checkPassword(ctx.body.next, 'Neues Passwort');
+      const next = checkPassword(ctx.body.next, "New password");
       db.run('UPDATE users SET password_hash = ? WHERE id = ?', await hashPasswordAsync(next), u.id);
       app.services.audit?.({ ctx, action: 'me.password.change', summary: u.email });
       // Other devices must sign in again with the new password.
@@ -274,9 +279,9 @@ export const coreModule: Module = {
     // --- users (agency level) ----------------------------------------------
     router.get('/api/users', 'admin', () => db.all('SELECT * FROM users ORDER BY created_at').map(userOut));
     router.post('/api/users', 'admin', async (ctx) => {
-      const email = str(ctx.body.email, 'E-Mail', { required: true }).toLowerCase();
-      if (db.get('SELECT id FROM users WHERE email = ?', email)) throw bad('E-Mail schon vergeben');
-      const password = checkPassword(ctx.body.password, 'Passwort');
+      const email = str(ctx.body.email, 'Email', { required: true }).toLowerCase();
+      if (db.get('SELECT id FROM users WHERE email = ?', email)) throw bad("This email is already in use");
+      const password = checkPassword(ctx.body.password, "Password");
       const u = {
         id: id(),
         email,
@@ -297,8 +302,8 @@ export const coreModule: Module = {
       if (Array.isArray(ctx.body.locations)) patch.locations = ctx.body.locations.map(String);
       // null (or omitted list) = access to every area.
       if (ctx.body.permissions !== undefined) patch.permissions = cleanPermissions(ctx.body.permissions);
-      if (ctx.body.password) patch.password_hash = await hashPasswordAsync(checkPassword(ctx.body.password, 'Passwort'));
-      if (ctx.params.id === ctx.user!.id && patch.role === 'member') throw bad('Du kannst dir die Admin-Rolle nicht selbst nehmen');
+      if (ctx.body.password) patch.password_hash = await hashPasswordAsync(checkPassword(ctx.body.password, "Password"));
+      if (ctx.params.id === ctx.user!.id && patch.role === 'member') throw bad('You cannot remove your own admin role');
       if (patch.permissions === null) {
         db.run('UPDATE users SET permissions = NULL WHERE id = ?', ctx.params.id);
         delete patch.permissions;
@@ -312,7 +317,7 @@ export const coreModule: Module = {
       return userOut(db.get('SELECT * FROM users WHERE id = ?', ctx.params.id));
     });
     router.delete('/api/users/:id', 'admin', (ctx) => {
-      if (ctx.params.id === ctx.user!.id) throw bad('Du kannst dich nicht selbst löschen');
+      if (ctx.params.id === ctx.user!.id) throw bad("You cannot delete yourself");
       // The login and what is private to it (AI chats, own credentials, private views …); the team's records keep the name.
       db.tx(() => {
         if (db.run('DELETE FROM users WHERE id = ?', ctx.params.id).changes) forgetUser(app, ctx.params.id);
@@ -323,12 +328,14 @@ export const coreModule: Module = {
     // --- locations (sub-accounts) -------------------------------------------
     router.get('/api/locations', 'admin', (ctx) => visibleLocations(app, ctx.user, parseRows(db.all('SELECT * FROM locations ORDER BY name'), ['settings'])).map((l) => ({ ...l, settings: maskSettings(l.settings) })));
     router.post('/api/locations', 'admin', (ctx) => {
-      const tz = str(ctx.body.timezone, 'Zeitzone') || 'Europe/Berlin';
-      if (!isValidTz(tz)) throw bad('Unbekannte Zeitzone');
-      return createLocation(db, str(ctx.body.name, 'Name', { required: true, max: 120 }), tz, ctx.body);
+      const tz = str(ctx.body.timezone, "Time zone") || 'Europe/Berlin';
+      if (!isValidTz(tz)) throw bad("Unknown time zone");
+      const countryCode = ctx.body.country_code ?? 'DE';
+      if (!isCountryRegion(countryCode)) throw bad('Unknown country or region');
+      return createLocation(db, str(ctx.body.name, 'Name', { required: true, max: 120 }), tz, { ...ctx.body, country_code: countryCode });
     });
     router.delete('/api/locations/:id', 'admin', (ctx) => {
-      if (db.get<{ n: number }>('SELECT COUNT(*) n FROM locations')!.n <= 1) throw bad('Der letzte Sub-Account kann nicht gelöscht werden');
+      if (db.get<{ n: number }>('SELECT COUNT(*) n FROM locations')!.n <= 1) throw bad("The last sub-account cannot be deleted");
       if (!/^[A-Za-z0-9_-]+$/.test(ctx.params.id)) throw notFound();
       // Everything of the sub-account goes – also rows without a foreign key (web hook payloads, tracked links …) and the people's
       // files (form uploads, HR documents, certificates, imports, recordings …). The media library stays (pages of other
@@ -345,8 +352,16 @@ export const coreModule: Module = {
       const cur = app.location(ctx.locationId)!;
       const patch: Record<string, any> = {};
       for (const k of ['name', 'email', 'phone', 'address', 'website', 'logo_url']) if (ctx.body[k] !== undefined) patch[k] = str(ctx.body[k], k, { max: 500 });
+      if (ctx.body.country_code !== undefined) {
+        if (!isCountryRegion(ctx.body.country_code)) throw bad('Unknown country or region');
+        patch.country_code = ctx.body.country_code;
+      }
+      if (ctx.body.address_data !== undefined) {
+        if (!ctx.body.address_data || typeof ctx.body.address_data !== 'object' || Array.isArray(ctx.body.address_data)) throw bad('Address details must be an object');
+        patch.address_data = JSON.stringify(ctx.body.address_data);
+      }
       if (ctx.body.timezone !== undefined) {
-        if (!isValidTz(ctx.body.timezone)) throw bad('Unbekannte Zeitzone');
+        if (!isValidTz(ctx.body.timezone)) throw bad("Unknown time zone");
         patch.timezone = ctx.body.timezone;
       }
       if (ctx.body.settings) {
@@ -368,7 +383,7 @@ export const coreModule: Module = {
       ),
     );
     router.post('/api/api-keys', 'location', (ctx) => {
-      if (ctx.viaApiKey) throw new HttpError(403, 'API-Schlüssel können keine Schlüssel anlegen');
+      if (ctx.viaApiKey) throw new HttpError(403, "API keys cannot create keys");
       const userId = keyUserFor(app, ctx, ctx.body.user_id);
       const key = `pghl_${token(24)}`;
       const row = { id: id(), location_id: ctx.locationId, name: str(ctx.body.name, 'Name') || 'API', key_hash: sha256(key), prefix: key.slice(0, 10), user_id: userId, scope: ctx.body.scope === 'read' ? 'read' : 'write', created_at: now() };
@@ -385,7 +400,7 @@ export const coreModule: Module = {
     router.get('/api/webhooks', 'location', (ctx) => parseRows(db.all('SELECT * FROM webhooks WHERE location_id = ?', ctx.locationId), ['events']).map((h) => ({ ...h, secret: openIfSealed(app, h.secret) })));
     router.post('/api/webhooks', 'location', (ctx) => {
       const url = str(ctx.body.url, 'URL', { required: true, max: 2000 });
-      if (!/^https?:\/\//.test(url)) throw bad('URL muss mit http(s):// beginnen');
+      if (!/^https?:\/\//.test(url)) throw bad("URL must start with http(s)://");
       const secret = token(18);
       const row = { id: id(), location_id: ctx.locationId, url, events: Array.isArray(ctx.body.events) && ctx.body.events.length ? ctx.body.events.map(String).slice(0, 100) : ['*'], secret: sealSecret(app, secret), active: 1, created_at: now() };
       db.insert('webhooks', row);
@@ -411,23 +426,23 @@ export const coreModule: Module = {
           });
           db.run('UPDATE webhooks SET last_status = ? WHERE id = ?', `${r.status} ${e.type}`, h.id);
         } catch (err) {
-          db.run('UPDATE webhooks SET last_status = ? WHERE id = ?', `Fehler: ${(err as Error).message}`, h.id);
+          db.run('UPDATE webhooks SET last_status = ? WHERE id = ?', `Error: ${(err as Error).message}`, h.id);
         }
       }
     });
 
     // --- uploads (images for funnels, logos) --------------------------------
     router.post('/api/uploads', 'location', (ctx) => {
-      const name = str(ctx.body.name, 'Dateiname', { required: true, max: 200 });
+      const name = str(ctx.body.name, "File name", { required: true, max: 200 });
       const m = String(ctx.body.data ?? '').match(/^data:([\w/+.-]+);base64,(.+)$/);
-      if (!m) throw bad('Erwarte eine data:-URL');
+      if (!m) throw bad("A data: URL is expected");
       const mime = m[1];
       // No SVG: served from our own origin it could carry script.
-      if (!/^(image\/(png|jpeg|gif|webp)|application\/pdf)$/.test(mime)) throw bad('Nur PNG, JPG, GIF, WebP oder PDF');
+      if (!/^(image\/(png|jpeg|gif|webp)|application\/pdf)$/.test(mime)) throw bad("Only PNG, JPG, GIF, WebP or PDF");
       const buf = Buffer.from(m[2], 'base64');
-      if (buf.length > 8 * 1024 * 1024) throw bad('Datei größer als 8 MB');
+      if (buf.length > 8 * 1024 * 1024) throw bad("File larger than 8 MB");
       // The bytes must match the claimed type (no HTML or scripts disguised as images).
-      if (!contentMatches(mime, buf)) throw bad('Dateiinhalt passt nicht zum Dateityp');
+      if (!contentMatches(mime, buf)) throw bad("The file content does not match the file type");
       mkdirSync(uploadDir, { recursive: true });
       // The stored name's extension comes from the checked type, never from the client's file name.
       const file = `${id(20)}${extFor(mime)}`;

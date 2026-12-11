@@ -1,5 +1,3 @@
-**English** · [Deutsch](video-studio.de.md)
-
 # Video studio (OpenShorts)
 
 A long video (podcast, webinar, interview, livestream) becomes AI-picked 9:16 shorts with subtitles and hook text. In the sub-account under **Marketing → Video studio**: paste a link or upload a file, review and adjust the clips, then schedule them directly in the **Social Planner** (Postiz) on this sub-account's channels.
@@ -108,7 +106,7 @@ Besides **Clips**, every finished job has the **Recycling** tab. The AI assistan
 | Content | When you click **Apply** it becomes … |
 | --- | --- |
 | Blog post (title, short description, Markdown with `##` sections, SEO title/description, tags) | … a **draft** in the blog of the chosen website. The video sits after the introduction: for YouTube sources the YouTube video, otherwise the best clip; cover image = YouTube thumbnail. |
-| Newsletter (subject, preview text, introduction, 3 key points, button) | … a **campaign draft** in the e-mail designer: “Hallo {{contact.first_name\|du}},”, video block, key points, the best clips (with a thumbnail as soon as the browser has captured one) and footer – who gets it and when is up to you in the campaign. |
+| Newsletter (subject, preview text, introduction, 3 key points, button) | … a **campaign draft** in the e-mail designer: “Hello {{contact.first_name\|}},”, video block, key points, the best clips (with a thumbnail as soon as the browser has captured one) and footer – who gets it and when is up to you in the campaign. |
 | LinkedIn post, X thread, Instagram caption, Facebook post | … a **draft in the Social Planner** on the matching channels of the sub-account (approve it in Postiz). The X thread goes out as a thread (replies), Instagram gets the best clip as a Reel. |
 | YouTube description with chapters + 10 title ideas | … an entry in the **YouTube Studio** tab (choose a title, copy the description). |
 | Podcast show notes (summary, chapters, key points, quotes) | … a document under *Project → Documents* (needs an https address of HyperLevel); otherwise copy. |

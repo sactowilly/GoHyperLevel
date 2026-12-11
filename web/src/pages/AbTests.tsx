@@ -11,18 +11,18 @@ import { SortableGrid } from '../sortable/Sortable';
 type Tone = 'gray' | 'green' | 'red' | 'blue' | 'yellow' | 'purple';
 // German labels (message ids of the sites catalog), shown through t()
 const GOALS: [string, string][] = [
-  ['form', 'Formular abgeschickt'],
+  ['form', "Form submitted"],
   ['booking', 'Termin gebucht'],
-  ['purchase', 'Kauf (Stripe-Kauf-Link)'],
-  ['page', 'Zielseite besucht'],
+  ['purchase', "Purchase (Stripe payment link)"],
+  ['page', "Target page visited"],
 ];
 const STATUS: Record<string, [string, Tone]> = { draft: ['Entwurf', 'gray'], running: ['läuft', 'green'], paused: ['pausiert', 'yellow'], ended: ['beendet', 'blue'] };
 const VERDICT: Record<string, [string, Tone]> = {
   control: ['Original', 'gray'],
-  too_early: ['zu früh', 'gray'],
-  better: ['besser ✓', 'green'],
+  too_early: ["too early", 'gray'],
+  better: ["better ✓", 'green'],
   worse: ['schlechter', 'red'],
-  no_difference: ['kein klarer Unterschied', 'yellow'],
+  no_difference: ["no clear difference", 'yellow'],
 };
 /** "12 %" / "12,5 %" in German (as before), "12%" / "12.5%" in English. */
 const percent = (text: string | number) => (getLocale() === SOURCE_LOCALE ? `${text} %` : `${text}%`);
@@ -68,7 +68,7 @@ function GoalPicker({ goal, onChange, funnel, pageId }: { goal: any; onChange: (
   );
 }
 
-const ANY: Record<string, string> = { form: 'jedes Formular', booking: 'jeder Kalender', purchase: 'jedes Produkt' };
+const ANY: Record<string, string> = { form: "any form", booking: "any calendar", purchase: "any product" };
 /** The goal as one line; `goal_label` and `goal_target` come from the server. */
 function goalText(test: any) {
   const any = ANY[test.goal?.type];

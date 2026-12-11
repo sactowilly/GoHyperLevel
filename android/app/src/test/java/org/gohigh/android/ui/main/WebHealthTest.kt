@@ -36,7 +36,7 @@ class WebHealthTest {
     }
 
     @Test fun reloadNeedsAPageToReload() {
-        // reload() on a WebView without a page does nothing – that is why „Neu laden“ never helped on a blank screen
+        // reload() on a WebView without a page does nothing – that is why „New laden“ never helped on a blank screen
         assertEquals(RestorePolicy.ReloadAction.LOAD_HOME, RestorePolicy.reloadAction(null, base))
         assertEquals(RestorePolicy.ReloadAction.LOAD_HOME, RestorePolicy.reloadAction("", base))
         assertEquals(RestorePolicy.ReloadAction.LOAD_HOME, RestorePolicy.reloadAction("about:blank", base))
@@ -83,19 +83,19 @@ class WebHealthTest {
     }
 
     @Test fun certificateErrorsAreExplained() {
-        assertTrue(SslProblem.describe(0).contains("noch nicht gültig"))
-        assertTrue(SslProblem.describe(1).contains("abgelaufen"))
-        assertTrue(SslProblem.describe(1).contains("Uhrzeit"))
-        assertTrue(SslProblem.describe(2).contains("Namen"))
-        assertTrue(SslProblem.describe(3).contains("vertraut"))
-        assertTrue(SslProblem.describe(4).contains("Datum"))
-        assertTrue(SslProblem.describe(5).contains("ungültig"))
-        assertTrue(SslProblem.describe(99).contains("ungültig"))
+        assertTrue(SslProblem.describe(0).contains("not yet valid"))
+        assertTrue(SslProblem.describe(1).contains("expired"))
+        assertTrue(SslProblem.describe(1).contains("date and time"))
+        assertTrue(SslProblem.describe(2).contains("server name"))
+        assertTrue(SslProblem.describe(3).contains("untrusted"))
+        assertTrue(SslProblem.describe(4).contains("date is invalid"))
+        assertTrue(SslProblem.describe(5).contains("invalid"))
+        assertTrue(SslProblem.describe(99).contains("invalid"))
     }
 
     @Test fun theReasonSaysWhoEndedTheProcess() {
-        assertTrue(RenderCrashTracker.describe(true).contains("abgestürzt"))
-        assertTrue(RenderCrashTracker.describe(false).contains("Arbeitsspeicher"))
+        assertTrue(RenderCrashTracker.describe(true).contains("crashed"))
+        assertTrue(RenderCrashTracker.describe(false).contains("memory"))
     }
 
     // ------------------------------------------------------------------ is the page alive?
@@ -129,7 +129,7 @@ class WebHealthTest {
         // nothing in #root – flag or not
         assertEquals(PageVerdict.EMPTY, PageHealth.judge(PageProbe(root = true, children = 0)))
         assertEquals(PageVerdict.EMPTY, PageHealth.judge(PageProbe(root = true, children = 0, mounted = true, guard = true)))
-        // the web's own "Die App konnte nicht starten" page has content, but it is the failure page
+        // the web app's own "The app could not start" page has content, but it is still the failure page
         assertEquals(PageVerdict.WEB_FALLBACK, PageHealth.judge(PageProbe(root = true, children = 1, fallback = true, guard = true)))
         // other pages of the server (download page, public pages) are not the app
         assertEquals(PageVerdict.NOT_AN_APP_PAGE, PageHealth.judge(PageProbe(root = false)))
@@ -257,19 +257,19 @@ class WebHealthTest {
     @Test fun logKeepsTheNewestAndCountsRepeats() {
         var t = 0L
         val log = WebLog(capacity = 5, clock = { t })
-        repeat(8) { i -> t = i * 1000L; log.add("JS", "Fehler $i") }
+        repeat(8) { i -> t = i * 1000L; log.add("JS", "Error $i") }
         val s = log.snapshot()
         assertEquals(5, s.size)
-        assertEquals("Fehler 3", s.first().text)
-        assertEquals("Fehler 7", s.last().text)
+        assertEquals("Error 3", s.first().text)
+        assertEquals("Error 7", s.last().text)
         t = 9_000
-        log.add("JS", "Fehler 7")
-        log.add("JS", "Fehler 7")
+        log.add("JS", "Error 7")
+        log.add("JS", "Error 7")
         assertEquals(3, log.snapshot().last().count)
         assertEquals(9_000, log.snapshot().last().at)
-        assertTrue(log.lines(1, ZoneOffset.UTC).single().endsWith("JS: Fehler 7 (3×)"))
+        assertTrue(log.lines(1, ZoneOffset.UTC).single().endsWith("JS: Error 7 (3×)"))
         // another kind with the same text is its own line
-        log.add("HTTP", "Fehler 7")
+        log.add("HTTP", "Error 7")
         assertEquals(2, log.snapshot().takeLast(2).map { it.kind }.toSet().size)
         log.add("JS", "   ")
         assertEquals("HTTP", log.snapshot().last().kind)
@@ -294,13 +294,13 @@ class WebHealthTest {
         var t = 5_000L
         val log = WebLog(clock = { t })
         log.add("JS", "Uncaught SyntaxError: Unexpected token")
-        log.setStatus(LoadState.EMPTY, "Leer", "$base/app/contacts?token=secret#frag")
+        log.setStatus(LoadState.EMPTY, "Empty", "$base/app/contacts?token=secret#frag")
         val saved = log.toJson()
         val again = WebLog(clock = { t })
         again.restore(saved)
         assertEquals(LoadState.EMPTY, again.status.state)
         assertEquals(5_000, again.status.at)
-        assertEquals("Leer", again.status.detail)
+        assertEquals("Empty", again.status.detail)
         assertEquals("Uncaught SyntaxError: Unexpected token", again.snapshot().single().text)
         // broken or missing data leaves the log as it is
         again.restore("{ broken")
@@ -368,7 +368,7 @@ class WebHealthTest {
         assertEquals("74.0.3729.136", ua.versionName)
         assertTrue(ua.tooOld)
         assertEquals("74.0.3729.136", ua.label)
-        assertEquals("unbekannt", WebViewInfo(null, null).label)
+        assertEquals("unknown", WebViewInfo(null, null).label)
         assertNull(WebViewInfo.fromUserAgent(null).versionName)
     }
 
@@ -387,10 +387,10 @@ class WebHealthTest {
 
     @Test fun theErrorScreenSaysWhyAndHintsAtAnOldWebView() {
         val old = FallbackInfo(LoadState.EMPTY, FallbackInfo.reasonFor(LoadState.EMPTY), listOf("20:00:01 JS: boom"), WebViewInfo("com.google.android.webview", "74.0.3729.136"))
-        assertEquals("Die Seite lädt nicht", FallbackInfo.TITLE)
+        assertEquals("The page isn't loading", FallbackInfo.TITLE)
         assertTrue(old.tooOld)
         assertEquals("com.google.android.webview", old.updatePackage)
-        assertTrue(old.reason.contains("nichts angezeigt"))
+        assertTrue(old.reason.contains("did not display anything"))
         val fine = old.copy(webView = WebViewInfo("com.google.android.webview", "129.0.6668.100"))
         assertFalse(fine.tooOld)
         assertNull(fine.updatePackage)
@@ -401,14 +401,14 @@ class WebHealthTest {
     }
 
     @Test fun reasonsAreReadable() {
-        assertTrue(FallbackInfo.reasonFor(LoadState.NO_FINISH).contains("30 Sekunden"))
-        assertTrue(FallbackInfo.reasonFor(LoadState.WEB_FALLBACK).contains("nicht starten"))
-        assertTrue(FallbackInfo.reasonFor(LoadState.NO_ANSWER).contains("antwortet nicht"))
+        assertTrue(FallbackInfo.reasonFor(LoadState.NO_FINISH).contains("30 seconds"))
+        assertTrue(FallbackInfo.reasonFor(LoadState.WEB_FALLBACK).contains("could not start"))
+        assertTrue(FallbackInfo.reasonFor(LoadState.NO_ANSWER).contains("not responding"))
         assertEquals(
-            "Der Web-Prozess der Anzeige ist abgestürzt. Zweimal innerhalb einer Minute.",
+            "The web renderer crashed. Twice within a minute.",
             FallbackInfo.reasonFor(LoadState.RENDERER_LOOP, RenderCrashTracker.describe(true)),
         )
-        assertEquals("Der Server antwortete mit Fehler 502.", FallbackInfo.reasonFor(LoadState.HTTP_ERROR, "Der Server antwortete mit Fehler 502."))
+        assertEquals("The server returned error 502.", FallbackInfo.reasonFor(LoadState.HTTP_ERROR, "The server returned error 502."))
     }
 
     @Test fun theDiagnosticsReportHasWhatTheTeamNeedsAndNothingPrivate() {
@@ -424,15 +424,15 @@ class WebHealthTest {
             reason = FallbackInfo.reasonFor(LoadState.EMPTY),
             zone = ZoneOffset.UTC,
         )
-        assertTrue(text.startsWith("Weiße Seite in der HyperLevel-App: Die Seite ist geladen, aber die Web-App hat nichts angezeigt."))
+        assertTrue(text.startsWith("Blank page in the HyperLevel app: The page loaded, but the web app did not display anything."))
         assertTrue(text, text.contains("App: 1.0.2 (3)"))
-        assertTrue(text.contains("Gerät: Google Pixel 7, Android 14 (SDK 34)"))
-        assertTrue(text.contains("WebView: com.google.android.webview 74.0.3729.136 – zu alt (mindestens $MIN_WEBVIEW_MAJOR nötig)"))
+        assertTrue(text.contains("Device: Google Pixel 7, Android 14 (SDK 34)"))
+        assertTrue(text.contains("WebView: com.google.android.webview 74.0.3729.136 – unsupported. Version $MIN_WEBVIEW_MAJOR or later is required."))
         assertTrue(text.contains("Server: crm.example.com\n"))
         assertFalse(text.contains("secret"))
         assertFalse(text.contains("/some/path"))
-        assertTrue(text, text.contains("Status: Seite leer – die Web-App ist nicht gestartet (vor 12 s, 00:16:40)"))
-        assertTrue(text.contains("Seite: $base/app/contacts"))
+        assertTrue(text, text.contains("Status: The page is blank. The web app did not start. (12s ago, 00:16:40)"))
+        assertTrue(text.contains("Page: $base/app/contacts"))
         assertTrue(text.contains("- 20:41:03 JS: Uncaught SyntaxError\n- 20:41:04 HTTP: 404 /assets/x.js"))
     }
 
@@ -441,8 +441,8 @@ class WebHealthTest {
         val long = DiagnosticsReport.build("1", "d", "https://a.example", WebViewInfo(null, null), WebStatus(), lines, 0, "r")
         assertTrue(long.length <= DiagnosticsReport.MAX_REPORT)
         val none = DiagnosticsReport.build("1", "d", "https://a.example", WebViewInfo("p", "129.0"), WebStatus(), emptyList(), 0, "r")
-        assertTrue(none.endsWith("Keine Fehler aufgezeichnet."))
-        assertFalse(none.contains("zu alt"))
+        assertTrue(none.endsWith("No errors recorded."))
+        assertFalse(none.contains("unsupported"))
         assertNotNull(none)
     }
 }

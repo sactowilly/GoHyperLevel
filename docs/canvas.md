@@ -18,7 +18,7 @@ the editor is React + SVG, the scene is plain JSON, exports are rendered by Hype
 | Draw | Rectangle `R`, ellipse `O`, diamond `D`, line `L`, arrow `A`, pen `P` (smoothed, pressure-aware), text `T` (or double-click), sticky note `S`, frame `F`, eraser `X` |
 | Arrows | Start or end an arrow on a shape and it **sticks**: it follows when the shape moves. Straight, elbow or curved, with heads and a label (double-click) |
 | Frames / artboards | Presets Desktop 1440, Tablet 834, Mobile 390, Social 1080×1080 / 1080×1350 / 1200×675, Story, A4, Slide 16:9. Things dropped inside belong to the frame and move with it |
-| Insert | Images (upload, drag & drop, paste with `Ctrl V`, media library, **KI-Studio**), icons from the app's icon set, tables (paste from Excel), charts (bar, line, area, pie, donut), templates, Mermaid text, **live CRM cards** |
+| Insert | Images (upload, drag & drop, paste with `Ctrl V`, media library, **AI Studio**), icons from the app's icon set, tables (paste from Excel), charts (bar, line, area, pie, donut), templates, Mermaid text, **live CRM cards** |
 | Style | Colours, fill, stroke, opacity, corners, font, size – and **Handgezeichnet**: the same shapes in a sketchy hand-drawn look |
 | Select | Click, `⇧` click, marquee, lasso (`Q` or `Ctrl` + drag), `Ctrl A`; groups select as one |
 | Arrange | Smart guides and grid snapping, align and distribute, z-order (`[` `]`), group `Ctrl G`, lock `Ctrl L`, hide, layers panel |
@@ -37,8 +37,8 @@ API / MCP. They are ordinary elements: edit them like anything you draw.
 * A board belongs to one sub-account. The creator is the **owner**; agency admins count as owners everywhere.
 * **Team access** decides what everyone else with the `canvas` right in that sub-account may do:
   `edit`, `view` (look and comment) or `none` (private). The owner can give single people a different role
-  (*Teilen → Team*).
-* **Public link** (*Teilen → Öffentlicher Link*): read-only page with zoom and pan, no login, refreshes
+  (*Share → Team*).
+* **Public link** (*Share → Public link*): read-only page with zoom and pan, no login, refreshes
   itself. CRM cards show no live data there. Up to 10 links per board, each revocable, with a view counter.
 * **API keys and MCP connections** act for the whole sub-account (like every other API). A read-only key
   cannot draw.
@@ -52,17 +52,17 @@ API / MCP. They are ordinary elements: edit them like anything you draw.
   the **current** record, refresh every minute and open it on double-click. Each card is read with the
   viewer's own rights: a member without the `helpdesk` area sees an error card instead of a ticket, records
   of other sub-accounts never show. Public links and exports of shared pages never contain live data.
-* **Aufs Canvas:** contact, company, ticket, pipeline and workflow pages have an *Aufs Canvas* button that puts the
+* **Aufs Canvas:** contact, company, ticket, pipeline and workflow pages have an *Add to canvas* button that puts the
   record as a live card (a workflow as a diagram) on an existing or a new board and opens the board right there.
-* **Sticky note → task or deal:** select notes (or any shape with text) → *Als Aufgabe* / *Als Deal*. The
+* **Sticky note → task or deal:** select notes (or any shape with text) → *As task* / *As deal*. The
   first line becomes the title, an amount like „5.000 €“ the deal value. The note is replaced by a live card
   of the new record. Every write runs the regular route (same rights, validation, audit log).
-* **Workflow → diagram:** *⋯ → Workflow als Diagramm* draws trigger, steps and branches of an automation
+* **Workflow → diagram:** *⋯ → Workflow diagram* draws trigger, steps and branches of an automation
   as a flowchart; the frame links back to the workflow.
-* **Flowchart → workflow draft:** *⋯ → Flussdiagramm → Workflow-Entwurf* turns a flowchart into a **draft**
+* **Flowchart → workflow draft:** *⋯ → Flowchart → Workflow draft* turns a flowchart into a **draft**
   workflow (start → trigger, shapes → steps such as e-mail, SMS, wait, tag, task, diamonds → if/else). Nothing
   runs until you review and switch it on.
-* **Frames → funnel pages:** *⋯ → Rahmen → Funnel-Seiten* (or *Als Funnel-Seiten* in the inspector) creates
+* **Frames → funnel pages:** *⋯ → Frames → Funnel pages* (or *As funnel pages* in the inspector) creates
   one page per frame, left to right: large or bold text becomes headings, other text paragraphs, coloured
   shapes with text buttons, images stay images.
 
@@ -71,29 +71,29 @@ API / MCP. They are ordinary elements: edit them like anything you draw.
 *Export* renders the whole board, the selection or one frame as **PNG** (1–4×, optionally transparent or
 dark), **SVG** (text stays text) or **PDF** (vector; one page per frame if you like). From there:
 
-* *In Mediathek / verwenden …* stores the image in the media library and offers it as a **social post draft**
+* *Add to media library / use …* stores the image in the media library and offers it as a **social post draft**
   (Social Planner), an **e-mail campaign draft**, a **funnel page** image or just a link.
 * The same exports are available to agents (`ghl_canvas_export`) and as links
   (`GET /api/canvas/:id/export?format=png&frame_id=…`).
 
 ## AI
 
-* **KI zeichnen lassen** (`K` on the board, or on the board overview): describe a flowchart, mind map, org chart,
+* **Ask AI to draw** (`K` on the board, or on the board overview): describe a flowchart, mind map, org chart,
   diagram or wireframe in one sentence. The result is a normal, editable drawing (nodes, bound arrows,
   groups as frames) placed at a free spot. With a selection the text is used as context.
-* **Auswahl erklären** – writes a short summary of the selection as a note next to it.
-* **In Aufgaben verwandeln** – derives tasks from the selection and lays them out as live task cards.
-* **Layout aufräumen** – arranges connected shapes (tree, flow or grid) without any AI call.
+* **Explain selection** – writes a short summary of the selection as a note next to it.
+* **Turn into tasks** – derives tasks from the selection and lays them out as live task cards.
+* **Tidy layout** – arranges connected shapes (tree, flow or grid) without any AI call.
 
-It uses the sub-account's AI connection (*Einstellungen → KI*, purpose „Canvas“) and counts against the
+It uses the sub-account's AI connection (*Settings → AI*, purpose “Canvas”) and counts against the
 monthly AI limit. Without a connection the buttons answer with a clear error; everything else works.
 
 ## Agents and MCP
 
 Every board is an API, so agents work on the very same objects people see. Edits appear **live** for
-everyone watching, with a **labelled agent cursor** (the name of the key or „KI-Agent (im Auftrag von …)“).
+everyone watching, with a **labelled agent cursor** (the name of the key or “AI agent (on behalf of …)”).
 A click on a person (or agent) in the header **follows** them: your view stays centred on their cursor until you pan,
-zoom or press ✕. *Team ist hier → Mauszeiger anderer zeigen: Aus* hides the others' cursors and stops sending yours
+zoom or press ✕. *Team is here → Show other cursors: Off* hides the others' cursors and stops sending yours
 ([Live-Zusammenarbeit](collaboration.md)).
 
 | Tool | Does |
@@ -109,9 +109,9 @@ zoom or press ✕. *Team ist hier → Mauszeiger anderer zeigen: Aus* hides the 
 | `ghl_canvas_export` | PNG / SVG / PDF into the media library, returns the URL |
 | `ghl_canvas_comment` | Comment on an element or spot; `@Name` notifies |
 
-The **HyperLevel Agent** (Ctrl/⌘ + J) offers these tools automatically (group „Canvas“); while a board is open
-it knows which one. Try: *„Zeichne die Kundenreise für unseren Onlinekurs auf dieses Board“*, *„Lege für jede
-Notiz hier eine Aufgabe an“*, *„Exportiere den Rahmen ‚Mobil‘ als PNG und mach daraus einen Social-Post-Entwurf“*.
+The **HyperLevel Agent** (Ctrl/⌘ + J) offers these tools automatically (group “Canvas”); while a board is open
+it knows which one. Try: *“Draw the customer journey for our online course on this board”*, *“Create one for every
+note here as a task”*, or *“Export the ‘Mobile’ frame as a PNG and make it a social post draft”*.
 Claude, ChatGPT and Codex use the same tools over `/mcp`. Tool results include a `link` to the board
 (`/app/canvas/<id>?focus=<ids>` opens it zoomed to what was just drawn).
 
@@ -121,7 +121,7 @@ A board is a flat list of elements with stable ids; coordinates are board units 
 `x`/`y` is the top-left corner, `y` grows downwards. Pure JSON – this is what the API stores and agents read.
 
 ```json
-{ "id": "a1", "type": "rect", "x": 0, "y": 0, "w": 160, "h": 90, "text": "Prüfen", "fill": "#a5d8ff", "sketch": true }
+{ "id": "a1", "type": "rect", "x": 0, "y": 0, "w": 160, "h": 90, "text": "Review", "fill": "#a5d8ff", "sketch": true }
 { "id": "a2", "type": "arrow", "start": { "id": "a1" }, "end": { "id": "b7" }, "route": "elbow", "text": "ok" }
 ```
 

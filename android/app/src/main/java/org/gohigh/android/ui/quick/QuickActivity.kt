@@ -119,12 +119,12 @@ fun QuickHost(action: String, intent: Intent, onClose: () -> Unit) {
     val auth by g.session.status.collectAsState()
     if (auth != AuthStatus.ACTIVE) {
         QuickSheet("HyperLevel", R.drawable.ic_lock, onClose) {
-            Text("Bitte zuerst in der App anmelden – danach funktionieren alle Schnellaktionen.", style = MaterialTheme.typography.bodyLarge)
+            Text("Sign in to the app to use quick actions.", style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.height(16.dp))
             Button(onClick = {
                 ctx.startActivity(Intent(ctx, MainActivity::class.java).setAction(MainActivity.ACTION_SIGN_IN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 onClose()
-            }, modifier = Modifier.fillMaxWidth()) { Text("Zur Anmeldung") }
+            }, modifier = Modifier.fillMaxWidth()) { Text("Go to sign in") }
         }
         return
     }
@@ -136,7 +136,7 @@ fun QuickHost(action: String, intent: Intent, onClose: () -> Unit) {
         QuickActivity.DEAL -> json?.let { runCatching { ApiJson.decodeFromString(Deal.serializer(), it) }.getOrNull() }?.let { DealScreen(it, onClose) } ?: onClose()
         QuickActivity.APPOINTMENT -> json?.let { runCatching { ApiJson.decodeFromString(Appointment.serializer(), it) }.getOrNull() }?.let { AppointmentScreen(it, onClose) } ?: onClose()
         QuickActivity.CALLBACK -> json?.let { runCatching { ApiJson.decodeFromString(CallItem.serializer(), it) }.getOrNull() }?.let {
-            CallScreen(it.contactName?.takeIf { n -> n.isNotBlank() } ?: it.otherNumber ?: "Unbekannt", it.otherNumber, it.contactId, it.summary, it.locationId, onClose)
+            CallScreen(it.contactName?.takeIf { n -> n.isNotBlank() } ?: it.otherNumber ?: "Unknown", it.otherNumber, it.contactId, it.summary, it.locationId, onClose)
         } ?: onClose()
         QuickActivity.CALL -> CallPickScreen(loc, onClose)
         QuickActivity.VOICE -> VoiceScreen(loc, onClose)
@@ -158,14 +158,14 @@ private fun rememberRunner(): Pair<Busy, (suspend () -> String) -> Unit> {
                 WorkScheduler.refreshNow(ctx)
                 Busy.Done(msg)
             } catch (e: Exception) {
-                Busy.Failed(e.message ?: "Fehler")
+                Busy.Failed(e.message ?: "Error")
             }
         }
     }
     return busy to run
 }
 
-// ------------------------------------------------------------------ Antworten
+// ------------------------------------------------------------------ Replies
 
 @Composable
 fun ReplyScreen(conversationId: String, contactName: String, onClose: () -> Unit) {
@@ -188,7 +188,7 @@ fun ReplyScreen(conversationId: String, contactName: String, onClose: () -> Unit
             loadError = e.message
         }
     }
-    QuickSheet(detail?.contact?.name?.ifBlank { null } ?: contactName.ifBlank { "Antworten" }, R.drawable.ic_reply, onClose, subtitle = detail?.locationName?.ifBlank { null }) {
+    QuickSheet(detail?.contact?.name?.ifBlank { null } ?: contactName.ifBlank { "Reply" }, R.drawable.ic_reply, onClose, subtitle = detail?.locationName?.ifBlank { null }) {
         if (busy is Busy.Done) {
             DoneView(busy.message, onClose)
             return@QuickSheet
@@ -201,19 +201,19 @@ fun ReplyScreen(conversationId: String, contactName: String, onClose: () -> Unit
             ChannelChips(channels, channel) { channel = it }
             Spacer(Modifier.height(8.dp))
         }
-        Field(text, { text = it }, "Nachricht", minLines = 3, trailing = { MicButton(speech) })
+        Field(text, { text = it }, "Message", minLines = 3, trailing = { MicButton(speech) })
         ErrorText(busy)
         Spacer(Modifier.height(12.dp))
-        PrimaryButton("Senden", busy, enabled = text.isNotBlank(), icon = R.drawable.ic_send) {
+        PrimaryButton("Send", busy, enabled = text.isNotBlank(), icon = R.drawable.ic_send) {
             run {
                 g.api.reply(conversationId, ReplyRequest(channel = channel, body = text.trim()))
-                "Gesendet" + (channel?.let { " per ${channelLabel(it)}" } ?: "")
+                "Sent" + (channel?.let { " per ${channelLabel(it)}" } ?: "")
             }
         }
         TextButton(onClick = {
             ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DeepLinks.conversation(g.settings.baseUrl, conversationId, detail?.locationId?.ifBlank { null })), ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             onClose()
-        }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Ganzen Verlauf öffnen") }
+        }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Open conversation") }
     }
 }
 
@@ -250,9 +250,9 @@ private fun Bubble(m: ChatMessage) {
     }
 }
 
-// ------------------------------------------------------------------ Aufgabe
+// ------------------------------------------------------------------ Tasks
 
-enum class Due(val label: String) { TODAY("Heute"), TOMORROW("Morgen"), NEXT_WEEK("Nächste Woche"), NONE("Ohne") }
+enum class Due(val label: String) { TODAY("Today"), TOMORROW("Tomorrow"), NEXT_WEEK("Next week"), NONE("None") }
 
 fun Due.date(today: LocalDate): LocalDate? = when (this) {
     Due.TODAY -> today
@@ -274,14 +274,14 @@ fun TaskScreen(initialLocation: String?, onClose: () -> Unit, initialTitle: Stri
     val effective = location ?: pickLocation(null, g.settings.defaultLocation, locations)
     val (busy, run) = rememberRunner()
     val speech = rememberSpeech { title = if (title.isBlank()) it else "$title $it" }
-    QuickSheet("Neue Aufgabe", R.drawable.ic_task_alt, onClose) {
+    QuickSheet("New task", R.drawable.ic_task_alt, onClose) {
         if (busy is Busy.Done) {
             DoneView(busy.message, onClose)
             return@QuickSheet
         }
-        Field(title, { title = it }, "Was ist zu tun?", trailing = { MicButton(speech) })
+        Field(title, { title = it }, "What needs doing?", trailing = { MicButton(speech) })
         Spacer(Modifier.height(12.dp))
-        Text("Fällig", style = MaterialTheme.typography.labelLarge)
+        Text("Due", style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.height(6.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Due.entries.forEach { d -> FilterChip(selected = due == d, onClick = { due = d }, label = { Text(d.label) }) }
@@ -294,18 +294,18 @@ fun TaskScreen(initialLocation: String?, onClose: () -> Unit, initialTitle: Stri
         Field(description, { description = it }, "Details (optional)", minLines = 2)
         ErrorText(busy)
         Spacer(Modifier.height(14.dp))
-        PrimaryButton("Aufgabe speichern", busy, enabled = title.isNotBlank() && effective != null, icon = R.drawable.ic_check) {
+        PrimaryButton("Save task", busy, enabled = title.isNotBlank() && effective != null, icon = R.drawable.ic_check) {
             run {
                 val day = due.date(LocalDate.now())
                 g.api.createTask(CreateTaskRequest(effective!!, title.trim(), description.trim().ifBlank { null }, day?.toString()))
-                "Aufgabe gespeichert" + (day?.let { " – ${Fmt.dayLabel(it, LocalDate.now())}" } ?: "")
+                "Task saved" + (day?.let { " – ${Fmt.dayLabel(it, LocalDate.now())}" } ?: "")
             }
         }
-        if (effective == null && locations.size > 1) Text("Bitte ein Projekt wählen", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        if (effective == null && locations.size > 1) Text("Select a project", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
 }
 
-// ------------------------------------------------------------------ Kontakt
+// ------------------------------------------------------------------ Contacts
 
 @Composable
 fun ContactScreen(initialLocation: String?, onClose: () -> Unit) {
@@ -322,31 +322,31 @@ fun ContactScreen(initialLocation: String?, onClose: () -> Unit) {
     val effective = location ?: pickLocation(null, g.settings.defaultLocation, locations)
     val (busy, run) = rememberRunner()
     val speech = rememberSpeech { note = (note + " " + it).trim() }
-    QuickSheet("Neuer Kontakt", R.drawable.ic_person_add, onClose) {
+    QuickSheet("New contact", R.drawable.ic_person_add, onClose) {
         if (busy is Busy.Done) {
             DoneView(busy.message, onClose)
             return@QuickSheet
         }
         Row {
-            Field(first, { first = it }, "Vorname", modifier = Modifier.weight(1f))
+            Field(first, { first = it }, "First name", modifier = Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
-            Field(last, { last = it }, "Nachname", modifier = Modifier.weight(1f))
+            Field(last, { last = it }, "Last name", modifier = Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
-        Field(phone, { phone = it }, "Telefon", keyboard = KeyboardType.Phone)
+        Field(phone, { phone = it }, "Phone", keyboard = KeyboardType.Phone)
         Spacer(Modifier.height(8.dp))
         Field(email, { email = it }, "E-Mail", keyboard = KeyboardType.Email)
         Spacer(Modifier.height(8.dp))
-        Field(company, { company = it }, "Firma")
+        Field(company, { company = it }, "Company")
         Spacer(Modifier.height(8.dp))
-        Field(note, { note = it }, "Notiz", minLines = 2, trailing = { MicButton(speech) })
+        Field(note, { note = it }, "Note", minLines = 2, trailing = { MicButton(speech) })
         if (locations.size > 1) {
             Spacer(Modifier.height(10.dp))
             LocationPicker(locations, effective, { location = it })
         }
         ErrorText(busy)
         Spacer(Modifier.height(14.dp))
-        PrimaryButton("Kontakt anlegen", busy, enabled = first.isNotBlank() && effective != null, icon = R.drawable.ic_person_add) {
+        PrimaryButton("Create contact", busy, enabled = first.isNotBlank() && effective != null, icon = R.drawable.ic_person_add) {
             run {
                 val c = g.api.createContact(
                     CreateContactRequest(
@@ -372,7 +372,7 @@ fun NoteScreen(initialLocation: String?, onClose: () -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     val (busy, run) = rememberRunner()
     val speech = rememberSpeech { text = (text + " " + it).trim() }
-    QuickSheet(if (contactId == null) "Notiz zu Kontakt" else contactName, R.drawable.ic_edit_note, onClose, subtitle = if (contactId == null) "Kontakt wählen" else "Notiz hinzufügen") {
+    QuickSheet(if (contactId == null) "Contact note" else contactName, R.drawable.ic_edit_note, onClose, subtitle = if (contactId == null) "Select contact" else "Add note") {
         if (busy is Busy.Done) {
             DoneView(busy.message, onClose)
             return@QuickSheet
@@ -383,16 +383,16 @@ fun NoteScreen(initialLocation: String?, onClose: () -> Unit) {
                 contactName = it.name
             }
         } else {
-            Field(text, { text = it }, "Notiz", minLines = 4, trailing = { MicButton(speech) })
+            Field(text, { text = it }, "Note", minLines = 4, trailing = { MicButton(speech) })
             ErrorText(busy)
             Spacer(Modifier.height(14.dp))
-            PrimaryButton("Notiz speichern", busy, enabled = text.isNotBlank(), icon = R.drawable.ic_check) {
+            PrimaryButton("Save note", busy, enabled = text.isNotBlank(), icon = R.drawable.ic_check) {
                 run {
                     g.api.addNote(NoteRequest(contactId!!, text.trim()))
-                    "Notiz gespeichert"
+                    "Note saved"
                 }
             }
-            TextButton(onClick = { contactId = null }) { Text("Anderen Kontakt wählen") }
+            TextButton(onClick = { contactId = null }) { Text("Select another contact") }
         }
     }
 }
@@ -417,16 +417,16 @@ fun DealScreen(deal: Deal, onClose: () -> Unit) {
             DoneView(busy.message, onClose)
             return@QuickSheet
         }
-        Text("In Phase verschieben", style = MaterialTheme.typography.labelLarge)
+        Text("Move to stage", style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.height(6.dp))
         val stages = pipeline?.stages.orEmpty()
-        if (stages.isEmpty()) Text("Phasen werden geladen…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (stages.isEmpty()) Text("Loading stages…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             stages.forEach { s ->
                 FilterChip(
                     selected = s.id == deal.stageId,
                     enabled = busy !is Busy.Working,
-                    onClick = { if (s.id != deal.stageId) run { g.api.moveDeal(deal.id, s.id); "Verschoben nach „${s.name}“" } },
+                    onClick = { if (s.id != deal.stageId) run { g.api.moveDeal(deal.id, s.id); "Moved to “${s.name}”" } },
                     label = { Text(s.name) },
                 )
             }
@@ -434,7 +434,7 @@ fun DealScreen(deal: Deal, onClose: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         Row {
             Button(
-                onClick = { run { g.api.setDealStatus(deal.id, "won"); "Gewonnen 🎉" } },
+                onClick = { run { g.api.setDealStatus(deal.id, "won"); "Won 🎉" } },
                 enabled = busy !is Busy.Working,
                 colors = ButtonDefaults.buttonColors(containerColor = Brand.Success),
                 modifier = Modifier.weight(1f).height(50.dp),
@@ -442,11 +442,11 @@ fun DealScreen(deal: Deal, onClose: () -> Unit) {
             ) {
                 Icon(painterResource(R.drawable.ic_emoji_events), null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Gewonnen")
+                Text("Won")
             }
             Spacer(Modifier.width(10.dp))
             OutlinedButton(
-                onClick = { run { g.api.setDealStatus(deal.id, "lost"); "Als verloren markiert" } },
+                onClick = { run { g.api.setDealStatus(deal.id, "lost"); "Marked as lost" } },
                 enabled = busy !is Busy.Working,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier.weight(1f).height(50.dp),
@@ -454,18 +454,18 @@ fun DealScreen(deal: Deal, onClose: () -> Unit) {
             ) {
                 Icon(painterResource(R.drawable.ic_thumb_down), null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Verloren")
+                Text("Lost")
             }
         }
         ErrorText(busy)
         TextButton(onClick = {
             ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DeepLinks.opportunities(g.settings.baseUrl, deal.locationId)), ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             onClose()
-        }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("In der Pipeline öffnen") }
+        }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Open in pipeline") }
     }
 }
 
-// ------------------------------------------------------------------ Termin
+// ------------------------------------------------------------------ Appointment
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -480,7 +480,7 @@ fun AppointmentScreen(a: Appointment, onClose: () -> Unit) {
     fun open(intent: Intent) {
         runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
-    QuickSheet(a.title.ifBlank { "Termin" }, R.drawable.ic_event, onClose, subtitle = listOf("$day $time".trim(), a.contactName.orEmpty(), a.calendarName.orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")) {
+    QuickSheet(a.title.ifBlank { "Appointment" }, R.drawable.ic_event, onClose, subtitle = listOf("$day $time".trim(), a.contactName.orEmpty(), a.calendarName.orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")) {
         if (busy is Busy.Done) {
             DoneView(busy.message, onClose)
             return@QuickSheet
@@ -490,10 +490,10 @@ fun AppointmentScreen(a: Appointment, onClose: () -> Unit) {
             Spacer(Modifier.height(10.dp))
         }
         Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
-            if (!a.phone.isNullOrBlank()) ActionTile(R.drawable.ic_call, "Anrufen") { open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + a.phone))) }
-            if (!a.address.isNullOrBlank()) ActionTile(R.drawable.ic_directions, "Navigieren") { open(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(a.address)))) }
+            if (!a.phone.isNullOrBlank()) ActionTile(R.drawable.ic_call, "Call") { open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + a.phone))) }
+            if (!a.address.isNullOrBlank()) ActionTile(R.drawable.ic_directions, "Directions") { open(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(a.address)))) }
             if (!a.meetingUrl.isNullOrBlank()) ActionTile(R.drawable.ic_videocam, "Meeting") { open(Intent(Intent.ACTION_VIEW, Uri.parse(a.meetingUrl))) }
-            ActionTile(R.drawable.ic_today, "Kalender") {
+            ActionTile(R.drawable.ic_today, "Calendar") {
                 open(Intent(Intent.ACTION_VIEW, Uri.parse(DeepLinks.calendars(g.settings.baseUrl, a.locationId)), ctx, MainActivity::class.java))
                 onClose()
             }
@@ -502,21 +502,21 @@ fun AppointmentScreen(a: Appointment, onClose: () -> Unit) {
         Text("Status: " + statusLabel(a.status), style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.height(6.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (a.status != "confirmed") StatusChip("Bestätigen", R.drawable.ic_check, busy) { run { g.api.setAppointmentStatus(a.id, "confirmed"); "Termin bestätigt" } }
-            StatusChip("Erschienen", R.drawable.ic_how_to_reg, busy) { run { g.api.setAppointmentStatus(a.id, "showed"); "Als erschienen markiert" } }
-            StatusChip("Nicht erschienen", R.drawable.ic_event_busy, busy) { run { g.api.setAppointmentStatus(a.id, "noshow"); "Als nicht erschienen markiert" } }
-            StatusChip("Absagen", R.drawable.ic_cancel, busy) { run { g.api.setAppointmentStatus(a.id, "cancelled"); "Termin abgesagt" } }
+            if (a.status != "confirmed") StatusChip("Confirm", R.drawable.ic_check, busy) { run { g.api.setAppointmentStatus(a.id, "confirmed"); "Appointment confirmed" } }
+            StatusChip("Attended", R.drawable.ic_how_to_reg, busy) { run { g.api.setAppointmentStatus(a.id, "showed"); "Marked as attended" } }
+            StatusChip("No-show", R.drawable.ic_event_busy, busy) { run { g.api.setAppointmentStatus(a.id, "noshow"); "Marked as a no-show" } }
+            StatusChip("Cancel appointment", R.drawable.ic_cancel, busy) { run { g.api.setAppointmentStatus(a.id, "cancelled"); "Appointment cancelled" } }
         }
         ErrorText(busy)
     }
 }
 
 private fun statusLabel(s: String) = when (s) {
-    "confirmed" -> "bestätigt"
-    "cancelled" -> "abgesagt"
-    "showed" -> "erschienen"
-    "noshow" -> "nicht erschienen"
-    "booked", "new" -> "gebucht"
+    "confirmed" -> "confirmed"
+    "cancelled" -> "cancelled"
+    "showed" -> "attended"
+    "noshow" -> "no-show"
+    "booked", "new" -> "booked"
     else -> s.ifBlank { "–" }
 }
 
@@ -536,7 +536,7 @@ private fun ActionTile(icon: Int, label: String, onClick: () -> Unit) {
     }
 }
 
-// ------------------------------------------------------------------ Anrufen / Rückruf
+// ------------------------------------------------------------------ Call / callback
 
 @Composable
 fun CallScreen(name: String, number: String?, contactId: String?, summary: String?, locationId: String?, onClose: () -> Unit, onBack: (() -> Unit)? = null) {
@@ -549,7 +549,7 @@ fun CallScreen(name: String, number: String?, contactId: String?, summary: Strin
             return@QuickSheet
         }
         if (!number.isNullOrBlank()) {
-            PrimaryButton("Mit dem Handy anrufen", Busy.Idle, icon = R.drawable.ic_call) {
+            PrimaryButton("Call from your phone", Busy.Idle, icon = R.drawable.ic_call) {
                 runCatching { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 onClose()
             }
@@ -557,31 +557,31 @@ fun CallScreen(name: String, number: String?, contactId: String?, summary: Strin
         }
         if (!contactId.isNullOrBlank()) {
             OutlinedButton(
-                onClick = { run { g.api.clickToCall(contactId).message ?: "Dein Telefon klingelt gleich" } },
+                onClick = { run { g.api.clickToCall(contactId).message ?: "Your phone will ring shortly" } },
                 enabled = busy !is Busy.Working,
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(16.dp),
             ) {
                 Icon(painterResource(R.drawable.ic_phone_callback), null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Über HyperLevel anrufen (Twilio)")
+                Text("Call through HyperLevel (Twilio)")
             }
             Text(
-                "HyperLevel ruft zuerst dich an und verbindet dann – mit deiner Firmennummer.",
+                "HyperLevel calls you first, then connects the call using your business number.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),
                 textAlign = TextAlign.Start,
             )
         }
-        if (number.isNullOrBlank() && contactId.isNullOrBlank()) Text("Keine Nummer bekannt.", style = MaterialTheme.typography.bodyMedium)
+        if (number.isNullOrBlank() && contactId.isNullOrBlank()) Text("No phone number on file.", style = MaterialTheme.typography.bodyMedium)
         ErrorText(busy)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            if (onBack != null) TextButton(onClick = onBack) { Text("Anderer Kontakt") }
+            if (onBack != null) TextButton(onClick = onBack) { Text("Another contact") }
             TextButton(onClick = {
                 ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DeepLinks.calls(g.settings.baseUrl, locationId)), ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 onClose()
-            }) { Text("Anrufliste öffnen") }
+            }) { Text("Open call history") }
         }
     }
 }
@@ -591,15 +591,15 @@ fun CallPickScreen(initialLocation: String?, onClose: () -> Unit) {
     var picked by remember { mutableStateOf<org.gohigh.android.api.ContactItem?>(null) }
     val p = picked
     if (p == null) {
-        QuickSheet("Anrufen", R.drawable.ic_call, onClose, subtitle = "Kontakt wählen") {
+        QuickSheet("Call", R.drawable.ic_call, onClose, subtitle = "Select contact") {
             ContactSearch(initialLocation?.takeIf { it != org.gohigh.android.api.ALL_LOCATIONS }) { picked = it }
         }
     } else {
-        CallScreen(p.name.ifBlank { p.phone ?: "Kontakt" }, p.phone, p.id, p.company, p.locationId, onClose, onBack = { picked = null })
+        CallScreen(p.name.ifBlank { p.phone ?: "Contact" }, p.phone, p.id, p.company, p.locationId, onClose, onBack = { picked = null })
     }
 }
 
-// ------------------------------------------------------------------ Sprach-Notiz
+// ------------------------------------------------------------------ Voice note
 
 @Composable
 fun VoiceScreen(initialLocation: String?, onClose: () -> Unit) {
@@ -614,9 +614,9 @@ fun VoiceScreen(initialLocation: String?, onClose: () -> Unit) {
     fun send(t: String, loc: String) = run {
         val r = g.api.capture(CaptureRequest(loc, t))
         val label = r.label.ifBlank { t }.take(80)
-        if (r.kind == "note") "Notiz gespeichert: $label" else "Aufgabe erstellt: $label"
+        if (r.kind == "note") "Note saved: $label" else "Task created: $label"
     }
-    val speech = rememberSpeech(prompt = "Was soll ich notieren?", onCancel = { if (text.isBlank()) onClose() }) { heard ->
+    val speech = rememberSpeech(prompt = "What would you like to capture?", onCancel = { if (text.isBlank()) onClose() }) { heard ->
         text = heard
         // One tap: if the project is clear, save right away.
         pickLocation(location ?: initialLocation, g.settings.defaultLocation, locations)?.let { send(heard, it) }
@@ -627,7 +627,7 @@ fun VoiceScreen(initialLocation: String?, onClose: () -> Unit) {
             speech.start()
         }
     }
-    QuickSheet("Sprach-Notiz", R.drawable.ic_mic, onClose, subtitle = "Wird zur Aufgabe – oder zur Notiz, wenn ein Kontakt genannt wird") {
+    QuickSheet("Voice note", R.drawable.ic_mic, onClose, subtitle = "Creates a task, or a note if you mention a contact") {
         when (busy) {
             is Busy.Done -> {
                 DoneView(busy.message, onClose)
@@ -646,13 +646,13 @@ fun VoiceScreen(initialLocation: String?, onClose: () -> Unit) {
         if (text.isBlank()) {
             Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Surface(onClick = { speech.start() }, shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary) {
-                    Icon(painterResource(R.drawable.ic_mic), "Sprechen", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(22.dp).size(36.dp))
+                    Icon(painterResource(R.drawable.ic_mic), "Speak", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(22.dp).size(36.dp))
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Tippen und sprechen", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Tap to speak", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(8.dp))
-            Field(text, { text = it }, "…oder tippen", minLines = 2)
+            Field(text, { text = it }, "…or type", minLines = 2)
         } else {
             Field(text, { text = it }, "Text", minLines = 3, trailing = { MicButton(speech) })
             if (locations.size > 1) {
@@ -661,7 +661,7 @@ fun VoiceScreen(initialLocation: String?, onClose: () -> Unit) {
             }
             ErrorText(busy)
             Spacer(Modifier.height(14.dp))
-            PrimaryButton("Speichern", busy, enabled = text.isNotBlank() && effective != null, icon = R.drawable.ic_check) { send(text.trim(), effective!!) }
+            PrimaryButton("Save", busy, enabled = text.isNotBlank() && effective != null, icon = R.drawable.ic_check) { send(text.trim(), effective!!) }
         }
     }
 }

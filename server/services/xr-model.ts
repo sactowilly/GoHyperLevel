@@ -59,7 +59,7 @@ export interface WorkspaceLayout {
 
 const finite = (v: unknown, label: string): number => {
   const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
-  if (!Number.isFinite(n)) throw new Error(`${label} muss eine Zahl sein`);
+  if (!Number.isFinite(n)) throw new Error(`${label} must be a number`);
   return n;
 };
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
@@ -75,9 +75,9 @@ export function wrapAngle(a: number): number {
   return r;
 }
 
-export function cleanPose(raw: unknown, label = 'Position'): Pose {
+export function cleanPose(raw: unknown, label = "Item"): Pose {
   const o = obj(raw);
-  if (!o) throw new Error(`${label}: Objekt mit x, y, z erwartet`);
+  if (!o) throw new Error(`${label}: an object with x, y, z expected`);
   const r = XR_LIMITS.reach;
   return {
     x: round(clamp(finite(o.x, `${label}.x`), -r, r)),
@@ -93,11 +93,11 @@ const ID = /^[A-Za-z0-9_-]{1,64}$/;
 /** A board layout; entries for widgets that are not on the board are dropped (the board may have changed since). */
 export function cleanBoardLayout(raw: unknown, widgetIds: Iterable<string>): BoardXrLayout {
   const o = obj(raw);
-  if (!o) throw new Error('Layout: Objekt erwartet');
+  if (!o) throw new Error("Layout: an object expected");
   const known = new Set(widgetIds);
   const src = obj(o.panels) ?? {};
   const keys = Object.keys(src);
-  if (keys.length > XR_LIMITS.panels * 4) throw new Error('Zu viele Panels im Layout');
+  if (keys.length > XR_LIMITS.panels * 4) throw new Error("Too many panels in the layout");
   const panels: Record<string, Pose> = {};
   for (const id of keys) {
     if (!ID.test(id) || !known.has(id)) continue;
@@ -115,10 +115,10 @@ export function cleanBoardLayout(raw: unknown, widgetIds: Iterable<string>): Boa
 
 export function cleanCanvasLayout(raw: unknown): CanvasXrLayout {
   const o = obj(raw);
-  if (!o) throw new Error('Layout: Objekt erwartet');
-  const plane = cleanPose(o.plane, 'Fläche');
+  if (!o) throw new Error("Layout: an object expected");
+  const plane = cleanPose(o.plane, 'Plane');
   const p = obj(o.plane)!;
-  return { v: 1, plane: { ...plane, curve: round(clamp(p.curve === undefined ? 0 : finite(p.curve, 'Krümmung'), 0, 1), 3) } };
+  return { v: 1, plane: { ...plane, curve: round(clamp(p.curve === undefined ? 0 : finite(p.curve, 'Curvature'), 0, 1), 3) } };
 }
 
 /** A route below /app: lower-case page, up to three more segments, no query, nothing that could leave the app. */
@@ -165,12 +165,12 @@ export function normalizeSizes(sizes: number[], minShare: number = XR_LIMITS.min
 
 export function cleanWorkspace(raw: unknown): WorkspaceLayout {
   const o = obj(raw);
-  if (!o) throw new Error('Layout: Objekt erwartet');
-  if (!Array.isArray(o.panels) || !o.panels.length) throw new Error('Mindestens ein Panel angeben');
-  if (o.panels.length > XR_LIMITS.workspacePanels) throw new Error(`Höchstens ${XR_LIMITS.workspacePanels} Panels nebeneinander`);
+  if (!o) throw new Error("Layout: an object expected");
+  if (!Array.isArray(o.panels) || !o.panels.length) throw new Error("Give at least one panel");
+  if (o.panels.length > XR_LIMITS.workspacePanels) throw new Error(`At most ${XR_LIMITS.workspacePanels} panels side by side`);
   const panels = o.panels.map((p, i) => {
     const e = obj(p);
-    if (!e || !isWorkspaceRoute(e.route)) throw new Error(`Panel ${i + 1}: ungültige Seite`);
+    if (!e || !isWorkspaceRoute(e.route)) throw new Error(`Panel ${i + 1}: invalid page`);
     return { route: e.route, size: e.size === undefined ? 1 : finite(e.size, `Panel ${i + 1}.size`) };
   });
   const shares = normalizeSizes(panels.map((p) => p.size));

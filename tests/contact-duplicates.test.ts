@@ -78,9 +78,9 @@ describe('finding', () => {
     expect(g.contacts.map((x: any) => x.id).sort()).toEqual([a, b, c].sort());
     expect(g).toMatchObject({ confidence: 'high', keep: a });
     expect(g.reasons).toEqual(expect.arrayContaining(['email', 'phone']));
-    expect(g.contacts.find((x: any) => x.id === b).counts).toMatchObject({ Notizen: 1, Aufgaben: 1, Deals: 1, Nachrichten: 1, Rechnungen: 1 });
+    expect(g.contacts.find((x: any) => x.id === b).counts).toMatchObject({ Notes: 1, Tasks: 1, Deals: 1, Messages: 1, Invoices: 1 });
     expect(r.groups.some((x: any) => x.contacts.some((c2: any) => c2.id === other))).toBe(false);
-    expect(r.reasons.email).toBe('Gleiche E-Mail-Adresse');
+    expect(r.reasons.email).toBe('Same email address');
     expect((await t.api.get('/api/contact-duplicates?min=high')).data.groups.length).toBeGreaterThan(0);
   });
 
@@ -91,7 +91,7 @@ describe('finding', () => {
     expect(await has()).toBe(true);
     const near = (await t.api.get(`/api/contact-duplicates/for?contact_id=${a}`)).data;
     expect(near.map((x: any) => x.id)).toEqual([b]);
-    expect(near[0].reason_labels).toEqual(['Gleiche E-Mail-Adresse']);
+    expect(near[0].reason_labels).toEqual(['Same email address']);
     expect((await t.api.post('/api/contact-duplicates/ignore', { contact_ids: [a] })).status).toBe(400);
     expect((await t.api.post('/api/contact-duplicates/ignore', { contact_ids: [a, b] })).data).toMatchObject({ ok: true, pairs: 1 });
     expect(await has()).toBe(false);
@@ -116,9 +116,9 @@ describe('merging', () => {
     expect(p.custom.find((x: any) => x.key === 'custom.branche')).toMatchObject({ keep: 'Bau', from: 'Handel', differs: true, pick: 'keep' });
     expect(p.custom.find((x: any) => x.key === 'custom.größe')).toMatchObject({ keep: '', from: '50', pick: 'from' });
     expect(p.tags.merged.sort()).toEqual(['kunde', 'lead']);
-    expect(p.moves).toEqual(expect.arrayContaining([{ label: 'Notizen', from: 1, keep: 0 }, { label: 'Deals', from: 1, keep: 0 }]));
+    expect(p.moves).toEqual(expect.arrayContaining([{ label: 'Notes', from: 1, keep: 0 }, { label: 'Deals', from: 1, keep: 0 }]));
     expect(p.reasons.map((x: any) => x.key)).toContain('email');
-    expect(p.notes.join(' ')).toMatch(/Nicht stören/);
+    expect(p.notes.join(' ')).toMatch(/Do Not Disturb/);
     expect(p.frozen_invoices).toBe(0);
     expect((await t.api.get(`/api/contact-duplicates/preview?keep_id=${keep}&from_id=${keep}`)).status).toBe(400);
     expect((await t.api.get(`/api/contact-duplicates/preview?keep_id=${keep}&from_id=gibtsnicht`)).status).toBe(404);
@@ -152,7 +152,7 @@ describe('merging', () => {
 
     const r = await t.api.post('/api/contact-duplicates/merge', { keep_id: keep, from_id: from, picks: { phone: 'from', 'custom.branche': 'from', assigned_to: 'from' } });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
-    expect(r.data.moved).toMatchObject({ Notizen: 1, Aufgaben: 1, Deals: 1, Nachrichten: 1, Rechnungen: 1 });
+    expect(r.data.moved).toMatchObject({ Notes: 1, Tasks: 1, Deals: 1, Messages: 1, Invoices: 1 });
     expect(r.data.dropped).toBeGreaterThanOrEqual(1);
 
     // the second contact is gone, the kept one has everything
@@ -179,7 +179,7 @@ describe('merging', () => {
     // the lead score keyed by the second contact fell away with it
     expect(rows('SELECT 1 FROM lead_scores WHERE contact_id = ?', from)).toHaveLength(0);
     // the journal has it as one entry with a clear label
-    expect(decodeURIComponent(r.headers.get('x-undo-label') ?? '')).toMatch(/^Kontakte zusammengeführt: .*Olga Ost.*\+.*Olga Ost/);
+    expect(decodeURIComponent(r.headers.get('x-undo-label') ?? '')).toMatch(/^Contacts merged: .*Olga Ost.*\+.*Olga Ost/);
 
     // Rückgängig: every row is where it was
     const u = await t.api.post(`/api/undo/${undoId(r)}`, {});
@@ -216,7 +216,7 @@ describe('merging', () => {
     const draft = (await t.api.post('/api/invoices', { contact_id: from, items: [{ name: 'Später', qty: 1, price_cents: 500, tax_rate: 19 }] })).data;
     const p = (await t.api.get(`/api/contact-duplicates/preview?keep_id=${keep}&from_id=${from}`)).data;
     expect(p.frozen_invoices).toBe(1);
-    expect(p.notes.join(' ')).toMatch(/festgeschriebene Rechnung verliert/);
+    expect(p.notes.join(' ')).toMatch(/finalized invoice will lose their contact link/);
     const refused = await t.api.post('/api/contact-duplicates/merge', { keep_id: keep, from_id: from });
     expect(refused.status).toBe(409);
     expect(refused.data).toMatchObject({ code: 'frozen_invoices', count: 1 });
@@ -292,6 +292,10 @@ describe('who may merge', () => {
   });
 
   it('is offered to AI tools', () => {
-    expect((t.app.services.mcpTools as { name: string }[]).map((x) => x.name)).toContain('ghl_contact_duplicates');
+    const tool = (t.app.services.mcpTools as any[]).find((x) => x.name === 'ghl_contact_duplicates');
+    expect(tool).toMatchObject({
+      title: 'Find duplicate contacts',
+      description: expect.stringContaining('List groups of likely duplicate contacts'),
+    });
   });
 });

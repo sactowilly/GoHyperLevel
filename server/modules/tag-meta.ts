@@ -48,12 +48,12 @@ export const tagMetaModule: Module = {
     }));
     router.patch('/api/tags/:id', 'location', (ctx) => {
       const t = db.get('SELECT * FROM tags WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!t) throw notFound('Tag nicht gefunden');
+      if (!t) throw notFound("Tag not found");
       const patch: Record<string, unknown> = {};
       if (ctx.body.color !== undefined) patch.color = asHttp(() => cleanColor(ctx.body.color));
       if (ctx.body.category_id !== undefined) {
         const cid = ctx.body.category_id ? String(ctx.body.category_id) : null;
-        if (cid && !category(ctx.locationId, cid)) throw bad('Kategorie nicht gefunden');
+        if (cid && !category(ctx.locationId, cid)) throw bad("Category not found");
         patch.category_id = cid;
       }
       if (Object.keys(patch).length) db.update('tags', t.id, patch, ctx.locationId);
@@ -68,8 +68,8 @@ export const tagMetaModule: Module = {
     );
     router.post('/api/tag-categories', 'location', (ctx) => {
       const name = str(ctx.body.name, 'Name', { required: true, max: 60 });
-      if (db.get('SELECT 1 AS x FROM tag_categories WHERE location_id = ? AND name = ?', ctx.locationId, name)) throw bad('Eine Kategorie mit diesem Namen gibt es schon');
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM tag_categories WHERE location_id = ?', ctx.locationId)!.n >= 200) throw bad('Höchstens 200 Kategorien');
+      if (db.get('SELECT 1 AS x FROM tag_categories WHERE location_id = ? AND name = ?', ctx.locationId, name)) throw bad("A category with this name already exists");
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM tag_categories WHERE location_id = ?', ctx.locationId)!.n >= 200) throw bad("At most 200 categories");
       const pos = db.get<{ p: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS p FROM tag_categories WHERE location_id = ?', ctx.locationId)!.p;
       const row = { id: id(), location_id: ctx.locationId, name, color: asHttp(() => cleanColor(ctx.body.color)), position: pos, created_at: now() };
       db.insert('tag_categories', row);
@@ -77,11 +77,11 @@ export const tagMetaModule: Module = {
     });
     router.patch('/api/tag-categories/:id', 'location', (ctx) => {
       const c = category(ctx.locationId, ctx.params.id);
-      if (!c) throw notFound('Kategorie nicht gefunden');
+      if (!c) throw notFound("Category not found");
       const patch: Record<string, unknown> = {};
       if (ctx.body.name !== undefined) {
         patch.name = str(ctx.body.name, 'Name', { required: true, max: 60 });
-        if (db.get('SELECT 1 AS x FROM tag_categories WHERE location_id = ? AND name = ? AND id != ?', ctx.locationId, patch.name as string, c.id)) throw bad('Eine Kategorie mit diesem Namen gibt es schon');
+        if (db.get('SELECT 1 AS x FROM tag_categories WHERE location_id = ? AND name = ? AND id != ?', ctx.locationId, patch.name as string, c.id)) throw bad("A category with this name already exists");
       }
       if (ctx.body.color !== undefined) patch.color = asHttp(() => cleanColor(ctx.body.color));
       if (ctx.body.position !== undefined) patch.position = Math.max(0, Math.min(10_000, Math.round(Number(ctx.body.position) || 0)));
@@ -90,7 +90,7 @@ export const tagMetaModule: Module = {
     });
     // The tags stay; they only lose the category (ON DELETE SET NULL – the undo entry puts them back in).
     router.delete('/api/tag-categories/:id', 'location', (ctx) => {
-      if (!db.run('DELETE FROM tag_categories WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound('Kategorie nicht gefunden');
+      if (!db.run('DELETE FROM tag_categories WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound("Category not found");
       return { ok: true };
     });
 
@@ -110,13 +110,13 @@ export const tagMetaModule: Module = {
       undo.register(
         'tag_category',
         tableEntity(app, {
-          noun: 'Tag-Kategorie',
-          plural: 'Tag-Kategorien',
+          noun: 'Tag category',
+          plural: 'Tag categories',
           area: 'settings',
           table: 'tag_categories',
           title: (r) => String(r.name),
           contactCol: null,
-          fields: { name: { label: 'Name' }, color: { label: 'Farbe' }, position: { label: 'Reihenfolge' } },
+          fields: { name: { label: 'Name' }, color: { label: "Colour" }, position: { label: "Order" } },
         }),
       );
       undo.track({ method: 'PATCH', pattern: '/api/tag-categories/:id', entity: 'tag_category' });

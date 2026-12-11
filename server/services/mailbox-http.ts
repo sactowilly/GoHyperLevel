@@ -43,7 +43,7 @@ export async function mailRequest(label: string, fetcher: typeof fetch, token: T
         signal: AbortSignal.timeout(init.timeoutMs ?? 30_000),
       });
     } catch (e) {
-      const err = new MailError(`${label} nicht erreichbar: ${(e as Error).message}`, 0);
+      const err = new MailError(`${label} not reachable: ${(e as Error).message}`, 0);
       // a write that got no answer may have been carried out (the caller must not just repeat a send)
       err.unknownOutcome = (init.method ?? 'GET') !== 'GET' && outcomeUnknown(e);
       throw err;
@@ -51,8 +51,8 @@ export async function mailRequest(label: string, fetcher: typeof fetch, token: T
     if (r.status === 401 && attempt === 0) continue;
     const json: Json = r.status === 204 || r.status === 202 ? {} : await r.json().catch(() => ({}));
     if (r.ok || init.allow?.includes(r.status)) return { status: r.status, json, headers: r.headers };
-    const msg = String(json?.error?.message ?? json?.error_description ?? (typeof json?.error === 'string' ? json.error : '') ?? '').slice(0, 300) || `Fehler ${r.status}`;
+    const msg = String(json?.error?.message ?? json?.error_description ?? (typeof json?.error === 'string' ? json.error : '') ?? '').slice(0, 300) || `Error ${r.status}`;
     throw new MailError(`${label}: ${msg}`, r.status, Number(r.headers.get('retry-after')) || 0);
   }
-  throw new MailError(`${label}: Anmeldung abgelehnt`, 401);
+  throw new MailError(`${label}: Authentication rejected`, 401);
 }

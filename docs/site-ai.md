@@ -1,10 +1,10 @@
 # Funnel & Website AI
 
-Back to the [README](../README.md) · the website builder itself: [docs/sites.md](sites.md) (DE).
+Back to the [README](../README.md) · the website builder itself: [docs/sites.md](sites.md).
 
-Describe what you need – "a landing page for my painting business in Cologne, goal: quote requests" – and the AI builds a **landing page, a funnel with steps or a multi-page website**: first a **page plan**, then the blocks of every page. Both answers are **checked against the blocks of the website builder** and the forms, calendars and products of your sub-account, you see a **preview and a list of what changes**, and the result is saved as a **draft only**: a new site is not public until you click *Veröffentlichen*, a change to an existing page lands in the editor as unsaved changes after a **restore point** was taken.
+Describe what you need – "a landing page for my painting business in Cologne, goal: quote requests" – and the AI builds a **landing page, a funnel with steps or a multi-page website**: first a **page plan**, then the blocks of every page. Both answers are **checked against the blocks of the website builder** and the forms, calendars and products of your sub-account, you see a **preview and a list of what changes**, and the result is saved as a **draft only**: a new site is not public until you click *Publish*, a change to an existing page lands in the editor as unsaved changes after a **restore point** was taken.
 
-Inside the page builder an **AI side panel** works on the selected section or the whole page – "make this section shorter", "add an FAQ", "rewrite in du-Form" – and the same service writes **blog posts** and the text of **e-mail text blocks**. The same pipeline also drafts **custom AI agents** – see [docs/agent.md](agent.md#build-with-ai).
+Inside the page builder an **AI side panel** works on the selected section or the whole page – "make this section shorter", "add an FAQ", "rewrite in an informal tone" – and the same service writes **blog posts** and the text of **e-mail text blocks**. The same pipeline also drafts **custom AI agents** – see [docs/agent.md](agent.md#build-with-ai).
 
 - [Creating a site with AI](#creating-a-site-with-ai)
 - [The AI panel in the builder](#the-ai-panel-in-the-builder)
@@ -19,25 +19,25 @@ Inside the page builder an **AI side panel** works on the selected section or th
 
 ## Creating a site with AI
 
-**Funnels & Websites → Mit KI erstellen.** The dialog is a short chat:
+**Funnels & Websites → Create with AI.** The dialog is a short chat:
 
-1. **Brief.** A greeting, suggestion chips (they fill in an example), radio cards for **what to build** (Landingpage – one page, one goal; Funnel – several steps; Website – several pages with a menu) and the **goal** (enquiries → form, appointments → calendar, sales → product & checkout, information → contact), your business, offer and audience, anything else that matters (prices, wanted pages or steps), **tone** (friendly, professional, casual, premium, bold), **du or Sie** and the **language (German or English)**. Below it: the estimated cost, the model and how much of this month's AI budget is used.
-2. **Page plan.** The AI proposes the site's name, a design (one of the gallery templates' looks: colours, fonts, corners) and the pages with their building blocks. Rename or remove pages, then *Seiten schreiben*.
+1. **Brief.** A greeting, suggestion chips (they fill in an example), radio cards for **what to build** (landing page – one page, one goal; funnel – several steps; website – several pages with a menu) and the **goal** (enquiries → form, appointments → calendar, sales → product & checkout, information → contact), your business, offer and audience, anything else that matters (prices, wanted pages or steps), and **tone** (friendly, professional, casual, premium, bold). The generated copy is English. Below it: the estimated cost, the model and how much of this month's AI budget is used.
+2. **Page plan.** The AI proposes the site's name, a design (one of the gallery templates' looks: colours, fonts, corners) and the pages with their building blocks. Rename or remove pages, then *Write pages*.
 3. **Review.** Notes on what is still to do (calendar, product, company data, placeholders), the cost, and a **preview of every page** in the chosen design – forms and calendars show as examples.
-4. **Als Entwurf anlegen.** The site is created **unpublished** with:
+4. **Create as draft.** The site is created **unpublished** with:
    - the design tokens, header, menu (websites) and footer of the chosen gallery look;
    - a **form** (name, e-mail, consent) when a page has one and it pointed at none of yours – after sending it leads to the thank-you page; your **calendar** in calendar blocks;
-   - **Impressum and Datenschutz** (and **Widerruf** when something is sold) from the company data of *Einwilligung & Recht* – the same generator the templates use; without company data the pages keep a placeholder and the result says so.
+   - **legal notice and privacy policy** (and **cancellation policy** when something is sold) from the company data of *Consent & legal* – the same generator the templates use; without company data the pages keep a placeholder and the result says so.
 
-The editor opens with a purple banner *KI-Entwurf – noch nicht öffentlich* and the button **Veröffentlichen**.
+The editor opens with a purple banner *AI draft – not public yet* and the button **Publish**.
 
 ## The AI panel in the builder
 
-**KI-Assistent** (purple button next to undo/redo) opens a side panel; ✕ or Esc closes it, the editor stays usable while it is open.
+**AI assistant** (purple button next to undo/redo) opens a side panel; ✕ or Esc closes it, the editor stays usable while it is open.
 
-- **Scope:** *Abschnitt* (the section that holds what you selected in the structure) or *Ganze Seite*.
-- **Suggestions** for a section: *Kürzer machen*, *FAQ hinzufügen*, *In Du-Form umschreiben*, *In Sie-Form umschreiben*, *Nutzen betonen*, *Aufruf ergänzen*; for the page: *Seite neu schreiben*, *Mehr Vertrauen*, *Kürzer & klarer*, *Alles in Du-Form*. Or type your own instruction (Ctrl/⌘ + Enter sends). Tone, du/Sie and language are radio cards.
-- **Review:** the answer comes back as a proposal – the sections that are new, changed or removed (unchanged ones are counted), a preview of the changed sections in your site's design and the cost. *Übernehmen* first stores a **restore point**, then puts the result into the editor **unsaved**; *Speichern* makes it live. *Rückgängig* in the chat and the list of restore points bring the earlier state back into the editor.
+- **Scope:** *Section* (the section that holds what you selected in the structure) or *Entire page*.
+- **Suggestions** for a section: *Make shorter*, *Add FAQ*, *Rewrite in an informal tone*, *Rewrite in a formal tone*, *Emphasise benefits*, *Add a call to action*; for the page: *Rewrite page*, *Build trust*, *Shorter and clearer*, *Use an informal tone throughout*. Or type your own instruction (Ctrl/⌘ + Enter sends). Tone, formality, and language are radio cards.
+- **Review:** the answer comes back as a proposal – the sections that are new, changed or removed (unchanged ones are counted), a preview of the changed sections in your site's design and the cost. *Apply* first stores a **restore point**, then puts the result into the editor **unsaved**; *Save* makes it live. *Undo* in the chat and the list of restore points bring the earlier state back into the editor.
 - A section command only changes the selected section (and may add new ones after it). The section keeps its settings, and every block it keeps keeps its **styling** (colours, spacing, device settings) – only the texts change.
 
 ## How the answer is checked
@@ -55,16 +55,16 @@ A failed check goes back to the AI with the list of problems – **up to three a
 
 ## Drafts, restore points, undo
 
-- **New sites are drafts.** While a site is an AI draft, every public address answers 404 – `/p/<site>`, its pages, deeper paths, `sitemap.xml`, a connected domain. The editor and its preview work as usual. *Veröffentlichen* (banner, or `POST /api/site-ai/drafts/:funnelId/publish`) takes it live; the audit log records who did.
+- **New sites are drafts.** While a site is an AI draft, every public address answers 404 – `/p/<site>`, its pages, deeper paths, `sitemap.xml`, a connected domain. The editor and its preview work as usual. *Publish* (banner, or `POST /api/site-ai/drafts/:funnelId/publish`) takes it live; the audit log records who did.
 - **Page and section changes never save themselves.** They land in the editor; the editor's own undo (Ctrl/⌘ + Z) works on them, and a **restore point** with the editor's state before the change is stored on the server (the last 20 per page, kept 30 days). Restoring puts it back into the editor (or, via the API with `save: true`, saves it – then the undo journal records that as a page edit).
 
 ## Model, cost and the monthly limit
 
-The AI runs on the KI-Assistent of the sub-account (*Einstellungen → KI-Assistent*: Claude with your key, or OpenAI) – or on a connection of the **KI-Anbieter registry** routed to the use **"Funnel & Website AI"** (`sites`), falling back to quick texts (`text`); see [docs/ai-providers.md](ai-providers.md). Every request shows an **estimate** first (tokens by page count on the model's price), and is refused when the **monthly limit** of the KI-Assistent is reached or would not cover it. Every AI call is logged (purposes *Funnel & Website AI* and *KI-Texter*) and counts against the limit; a run shows its real cost. A site is two calls (plan, pages), plus retries.
+The AI runs on the sub-account's AI assistant (*Settings → AI assistant*: Claude with your key, or OpenAI) – or on a connection in the **AI provider registry** routed to the **"Funnel & Website AI"** use (`sites`), falling back to quick texts (`text`); see [docs/ai-providers.md](ai-providers.md). Every request shows an **estimate** first (tokens by page count at the model's price), and is refused when the AI assistant's **monthly limit** is reached or would not cover it. Every AI call is logged (purposes *Funnel & Website AI* and *AI writer*) and counts against the limit; a run shows its real cost. A site is two calls (plan, pages), plus retries.
 
 ## AI writer
 
-**Mit KI schreiben** next to a blog post's content and **Text mit KI** in the e-mail designer's text block reuse the same service (model routing, estimate, limit, checks): topic, optional instruction, length (blog: about 400 / 800 / 1500 words), du/Sie, language, and – when there is text already – *Überarbeiten* or *Neu schreiben*. A blog post comes back as title, excerpt and Markdown (an empty title or excerpt is filled in); an e-mail text keeps merge fields like `{{contact.first_name|du}}`. *Übernehmen* puts it into the editor unsaved.
+**Write with AI** next to a blog post's content and **Text with AI** in the e-mail designer's text block reuse the same service (model routing, estimate, limit, checks): topic, optional instruction, length (blog: about 400 / 800 / 1500 words), formality, language, and – when there is text already – *Revise* or *Rewrite*. A blog post comes back as title, excerpt and Markdown (an empty title or excerpt is filled in); an e-mail text keeps merge fields like `{{contact.first_name|du}}`. *Apply* puts it into the editor unsaved.
 
 ## What is sent
 
@@ -72,7 +72,7 @@ To the AI provider you chose: your brief or instruction, the block schema and th
 
 ## API and MCP
 
-Area `funnels`. All routes answer in German; `409` when the AI is off, has no key or the budget is used up, `422` after three failed attempts, `429` after 30 requests per hour per sub-account.
+Area `funnels`. All routes return English messages; `409` when the AI is off, has no key or the budget is used up, `422` after three failed attempts, `429` after 30 requests per hour per sub-account.
 
 | Route | |
 | --- | --- |
@@ -103,7 +103,7 @@ Area `funnels`. All routes answer in German; `409` when the AI is off, has no ke
 
 - The AI writes text and structure, not pictures: add images, logos and videos yourself.
 - The check guarantees a **valid** page, not a **true** one – read it, replace the placeholders, then publish.
-- Legal pages are generated in German from your company data; for an English site check them.
+- Legal pages use English starter text and jurisdiction-specific references. Review and adapt them to your business and local requirements before publishing.
 - All routes, the writer included, belong to the area *Funnels & Websites*: a client login without that area does not get the writer in the e-mail designer either.
 - Unsaved changes in the editor are part of a builder command (the editor sends them); a site created by the dialog starts from the brief only.
 - Custom values (`{{custom_values.key}}`) in AI texts are filled on published pages like everywhere else ([docs/custom-values.md](custom-values.md)).

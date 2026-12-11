@@ -22,7 +22,7 @@ export async function streamPost(path: string, body: unknown, onEvent: (e: Agent
   if (!r.ok || !type.includes('event-stream') || !r.body) {
     const data = type.includes('json') ? await r.json().catch(() => null) : null;
     if (r.status === 401) window.dispatchEvent(new Event('pghl:logout'));
-    throw new Error(data?.error || `Fehler ${r.status}`);
+    throw new Error(data?.error || `Error ${r.status}`);
   }
   const reader = r.body.getReader();
   const decoder = new TextDecoder();
@@ -55,7 +55,7 @@ export function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result).replace(/^data:[^,]*,/, ''));
-    r.onerror = () => reject(new Error('Datei konnte nicht gelesen werden'));
+    r.onerror = () => reject(new Error("The file could not be read"));
     r.readAsDataURL(file);
   });
 }

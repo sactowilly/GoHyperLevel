@@ -43,7 +43,7 @@ export function redact(text: string): { text: string; counts: RedactCounts } {
   const counts: RedactCounts = { email: 0, phone: 0, iban: 0 };
   let out = String(text ?? '').replace(EMAIL, () => {
     counts.email++;
-    return '[E-Mail]';
+    return '[email]';
   });
   out = out.replace(IBAN, (m) => {
     if (!ibanValid(m)) return m;
@@ -53,7 +53,7 @@ export function redact(text: string): { text: string; counts: RedactCounts } {
   out = out.replace(PHONE, (m) => {
     if (!phoneLike(m)) return m;
     counts.phone++;
-    return '[Telefon]';
+    return '[phone]';
   });
   return { text: out, counts };
 }

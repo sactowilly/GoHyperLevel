@@ -21,7 +21,7 @@ const asHttp = <T>(fn: () => T): T => {
   }
 };
 
-const STATUS: Record<string, string> = { open: 'offen', won: 'gewonnen', lost: 'verloren', abandoned: 'aufgegeben' };
+const STATUS: Record<string, string> = { open: 'Open', won: 'Won', lost: 'Lost', abandoned: 'Abandoned' };
 const MAX_EXPORT = 20_000;
 
 export const dealListModule: Module = {
@@ -32,7 +32,7 @@ export const dealListModule: Module = {
     /** The ids of the body that are deals of this sub-account the person may see (record access). */
     const ownDeals = (ctx: Ctx): { id: string; pipeline_id: string; stage_id: string }[] => {
       const ids = Array.isArray(ctx.body?.ids) ? [...new Set<string>(ctx.body.ids.map(String))].filter(Boolean).slice(0, 1000) : [];
-      if (!ids.length) throw bad('ids: die gewählten Deals angeben');
+      if (!ids.length) throw bad("ids: give the chosen deals");
       const scope = scopeClause(resolve(app, ctx), 'deals', 'o');
       return db.all(
         `SELECT o.id, o.pipeline_id, o.stage_id FROM opportunities o WHERE o.location_id = ? AND o.id IN (${ids.map(() => '?').join(',')})${scope ? ` AND ${scope.sql}` : ''}`,
@@ -50,9 +50,9 @@ export const dealListModule: Module = {
       if (action === 'stage') {
         const stageId = String(ctx.body.stage_id ?? '');
         const target = ctx.body.pipeline_id ? getPipeline(app, ctx.locationId, String(ctx.body.pipeline_id)) : null;
-        if (ctx.body.pipeline_id && !target) throw bad('Pipeline nicht gefunden');
-        if (target && !target.stages.some((s: any) => s.id === stageId)) throw bad('Stufe gehört nicht zur Pipeline');
-        if (!stageId) throw bad('stage_id fehlt');
+        if (ctx.body.pipeline_id && !target) throw bad("Pipeline not found");
+        if (target && !target.stages.some((s: any) => s.id === stageId)) throw bad("The stage does not belong to the pipeline");
+        if (!stageId) throw bad("stage_id is missing");
         db.tx(() => {
           for (const d of deals) {
             const p = target ?? getPipeline(app, ctx.locationId, d.pipeline_id);
@@ -68,7 +68,7 @@ export const dealListModule: Module = {
         });
       } else if (action === 'owner') {
         const owner = ctx.body.assigned_to ? String(ctx.body.assigned_to) : null;
-        if (owner && !db.get(`SELECT 1 AS x FROM users WHERE id = ? AND (role = 'admin' OR EXISTS (SELECT 1 FROM json_each(users.locations) WHERE value = ?))`, owner, ctx.locationId)) throw bad('Unbekannte Person');
+        if (owner && !db.get(`SELECT 1 AS x FROM users WHERE id = ? AND (role = 'admin' OR EXISTS (SELECT 1 FROM json_each(users.locations) WHERE value = ?))`, owner, ctx.locationId)) throw bad("Unknown person");
         db.tx(() => {
           for (const d of deals) {
             asHttp(() => updateOpportunity(app, ctx.locationId, d.id, { assigned_to: owner }));
@@ -77,7 +77,7 @@ export const dealListModule: Module = {
         });
       } else if (action === 'delete') {
         if (deals.length) count = db.run(`DELETE FROM opportunities WHERE location_id = ? AND id IN (${deals.map(() => '?').join(',')})`, ctx.locationId, ...deals.map((d) => d.id)).changes;
-      } else throw bad('Unbekannte Aktion (stage, owner, delete)');
+      } else throw bad("Unknown action (stage, owner, delete)");
       return { count, skipped };
     });
 
@@ -111,7 +111,7 @@ export const dealListModule: Module = {
       const pipes = new Map(parseRows(db.all('SELECT id, name, stages FROM pipelines WHERE location_id = ?', ctx.locationId), ['stages']).map((p) => [p.id, p]));
       const users = new Map(db.all<{ id: string; name: string }>('SELECT id, name FROM users').map((u) => [u.id, u.name]));
       const props = dealProps(app, ctx.locationId);
-      const header = ['Name', 'Kontakt', 'E-Mail', 'Telefon', 'Firma', 'Pipeline', 'Stufe', 'Status', 'Wert', 'Währung', 'Zuständig', 'Erwarteter Abschluss', 'Quelle', 'Verlustgrund', 'Tags', 'Angelegt', 'Geändert', ...props.map((p) => p.label)];
+      const header = ['Name', "Contact", 'Email', "Phone", "Company", 'Pipeline', 'Stage', 'Status', "Value", "Currency", 'Owner', "Expected close", "Source", 'Loss reason', 'Tags', "Created", "Changed", ...props.map((p) => p.label)];
       const lines = rows.map((r) => {
         const p = pipes.get(r.pipeline_id);
         const cell = (v: unknown) => (v === null || v === undefined ? '' : Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v));
@@ -153,7 +153,7 @@ export const dealListModule: Module = {
         action: (_b: unknown, a: unknown) => (!a ? 'delete' : 'bulk'),
         groupLabel: (ctx: Ctx, rows: unknown[]) => {
           const n = rows.length;
-          const what = ctx.body?.action === 'delete' ? 'gelöscht' : ctx.body?.action === 'owner' ? 'neu zugewiesen' : 'in andere Stufe verschoben';
+          const what = ctx.body?.action === 'delete' ? 'deleted' : ctx.body?.action === 'owner' ? 'reassigned' : 'moved to another stage';
           return `${n} ${n === 1 ? 'Deal' : 'Deals'} ${what}`;
         },
       });

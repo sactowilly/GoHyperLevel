@@ -52,18 +52,18 @@ const DEFAULT_ACTIONS = [
 const MCP_TOOLS: Tool[] = [
   {
     name: 'ghl_list_agents',
-    title: 'KI-Agenten auflisten',
-    description: 'Die eigenen KI-Agenten eines Sub-Accounts (id, Name, Rolle, Modus) – für ghl_run_agent. Private Agenten nur für die Person, die sie angelegt hat.',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } }, required: ['location_id'], additionalProperties: false },
+    title: 'List AI agents',
+    description: 'List custom AI agents in a sub-account (id, name, role, mode) for ghl_run_agent. Private agents are visible only to the person who created them.',
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } }, required: ['location_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => (await call.api('GET', '/api/agents', { location: a.location_id })).map((x: any) => ({ id: x.id, name: x.name, emoji: x.emoji, description: x.description, mode: x.mode, starters: x.starters })),
   },
   {
     name: 'ghl_run_agent',
-    title: 'KI-Agent ausführen',
+    title: "Run AI agent",
     description:
-      'Führt einen eigenen KI-Agenten mit einem Auftrag aus (z. B. „Fasse die offenen Deals zusammen“). Der Agent arbeitet mit den Rechten der Person, die ihn angelegt hat, nur in diesem Sub-Account und in seinem Sicherheitsmodus; Aktionen, die eine Bestätigung brauchen, landen unter KI-Agenten → Freigaben. Kostet Tokens (Monatslimit des Sub-Accounts).',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, agent_id: { type: 'string', description: 'aus ghl_list_agents' }, prompt: { type: 'string' } }, required: ['location_id', 'agent_id', 'prompt'], additionalProperties: false },
+      'Run a custom AI agent with a task (for example, “Summarize the open deals”). The agent uses the creator’s permissions, stays within this sub-account, and follows its safety mode. Actions that need approval appear under AI agents → Approvals. Uses tokens from the sub-account monthly limit.',
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, agent_id: { type: 'string', description: 'From ghl_list_agents' }, prompt: { type: 'string' } }, required: ['location_id', 'agent_id', 'prompt'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     run: async (call, a) => {
       const r = await call.api('POST', '/api/agent/run', { location: a.location_id, body: { agent_id: a.agent_id, prompt: a.prompt } });
@@ -99,12 +99,12 @@ export const agentConnectModule: Module = {
       const known = new Set(actionTools().map((t) => t.name));
       const list = Array.isArray(v) && v.length ? v.map(String) : DEFAULT_ACTIONS;
       const out = [...new Set(list.filter((n) => known.has(n)))].slice(0, MAX_OPERATIONS);
-      if (!out.length) throw bad('Bitte mindestens ein Werkzeug wählen.');
+      if (!out.length) throw bad("Please choose at least one tool.");
       return out;
     };
     /** Routes that act as a person: sub-account API keys get a clean 403 instead of a crash. */
     const userOf = (ctx: Ctx): User => {
-      if (!ctx.user) throw new HttpError(403, 'Nur mit Anmeldung (nicht mit einem API-Schlüssel)');
+      if (!ctx.user) throw new HttpError(403, "Sign-in required (not an API key)");
       return ctx.user;
     };
     router.get('/api/agent/gpt-actions/keys', 'location', (ctx) => {
@@ -114,10 +114,10 @@ export const agentConnectModule: Module = {
     router.get('/api/agent/gpt-actions/tools', 'location', () => actionTools().map((t) => ({ name: t.name, title: t.title, group: t.group, klass: t.klass, default: DEFAULT_ACTIONS.includes(t.name) })));
     router.post('/api/agent/gpt-actions/keys', 'location', (ctx) => {
       const u = ctx.user;
-      if (!u || ctx.via !== 'session') throw new HttpError(403, 'Schlüssel bitte angemeldet im Browser anlegen.');
-      if (svc().agencySettings().gpt_actions_enabled === false) throw new HttpError(403, 'Custom-GPT-Aktionen sind für diese Agentur ausgeschaltet.');
+      if (!u || ctx.via !== 'session') throw new HttpError(403, "Please create keys while signed in to the browser.");
+      if (svc().agencySettings().gpt_actions_enabled === false) throw new HttpError(403, "Custom GPT actions are turned off for this agency.");
       const b = ctx.body ?? {};
-      if (b.allow_sensitive && u.role !== 'admin') throw new HttpError(403, 'Versenden, Löschen und Zahlungen kann nur ein Agentur-Admin freigeben.');
+      if (b.allow_sensitive && u.role !== 'admin') throw new HttpError(403, "Only an agency admin can approve sending, deleting and payments.");
       const key = `${KEY_PREFIX}${token(32)}`;
       const row = { id: id(), location_id: ctx.locationId, user_id: u.id, name: str(b.name, 'Name', { max: 80 }) || 'Custom GPT', prefix: key.slice(0, 12), key_hash: sha256(key), tools: JSON.stringify(pickTools(b.tools)), allow_write: b.allow_write ? 1 : 0, allow_sensitive: b.allow_write && b.allow_sensitive ? 1 : 0, created_at: now() };
       db.insert('agent_gpt_keys', row);
@@ -126,7 +126,7 @@ export const agentConnectModule: Module = {
     router.delete('/api/agent/gpt-actions/keys/:id', 'location', (ctx) => {
       const u = userOf(ctx);
       const k = db.get('SELECT * FROM agent_gpt_keys WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!k || (u.role !== 'admin' && k.user_id !== u.id)) throw notFound('Schlüssel nicht gefunden');
+      if (!k || (u.role !== 'admin' && k.user_id !== u.id)) throw notFound("Key not found");
       db.run('DELETE FROM agent_gpt_keys WHERE id = ?', k.id);
       return { ok: true, id: k.id, name: k.name };
     });
@@ -147,16 +147,16 @@ export const agentConnectModule: Module = {
             'x-openai-isConsequential': t.klass !== 'read',
             requestBody: { required: true, content: { 'application/json': { schema } } },
             responses: {
-              '200': { description: 'Ergebnis', content: { 'application/json': { schema: { type: 'object', properties: { result: {} }, additionalProperties: true } } } },
-              '401': { description: 'Schlüssel fehlt oder ungültig' },
-              '403': { description: 'Nicht erlaubt (nur lesen, fehlende Rechte)' },
+              '200': { description: "Result", content: { 'application/json': { schema: { type: 'object', properties: { result: {} }, additionalProperties: true } } } },
+              '401': { description: 'Key is missing or invalid' },
+              '403': { description: 'Not allowed (read-only or missing permissions)' },
             },
           },
         };
       }
       return {
         openapi: '3.1.0',
-        info: { title: `HyperLevel – ${locationName}`.slice(0, 100), version: '1.0.0', description: 'CRM-Aktionen für einen Custom GPT: Kontakte, Deals, Aufgaben, Posteingang, Tickets, Berichte. Jede Aktion läuft mit den Rechten des Schlüssels und landet im Protokoll.' },
+        info: { title: `HyperLevel – ${locationName}`.slice(0, 100), version: '1.0.0', description: 'CRM actions for a Custom GPT: contacts, deals, tasks, inbox, tickets, and reports. Each action uses the key’s permissions and is recorded in the activity log.' },
         servers: [{ url: app.baseUrl() }],
         paths,
         components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer' } }, schemas: {} },
@@ -175,15 +175,15 @@ export const agentConnectModule: Module = {
     router.post('/api/agent/gpt-actions/tools/:name', 'public', async (ctx) => {
       const bearer = String(ctx.req.headers.authorization ?? '').match(/^Bearer\s+(.+)$/i)?.[1] ?? '';
       const fail = (status: number, error: string) => ({ __raw: true as const, status, headers: { 'content-type': 'application/json; charset=utf-8', ...(status === 401 ? { 'www-authenticate': 'Bearer realm="gpt-actions"' } : {}) }, body: JSON.stringify({ error }) });
-      if (!bearer.startsWith(KEY_PREFIX)) return fail(401, 'Authorization: Bearer gha_… fehlt');
+      if (!bearer.startsWith(KEY_PREFIX)) return fail(401, 'Authorization: Bearer gha_… is missing');
       const k = db.get('SELECT * FROM agent_gpt_keys WHERE key_hash = ?', sha256(bearer));
-      if (!k) return fail(401, 'Ungültiger Schlüssel');
+      if (!k) return fail(401, 'Invalid key');
       const tools: string[] = JSON.parse(k.tools);
-      if (!tools.includes(ctx.params.name)) return fail(403, 'Dieses Werkzeug ist für den Schlüssel nicht freigegeben');
+      if (!tools.includes(ctx.params.name)) return fail(403, 'This tool is not enabled for the key');
       const owner = db.get('SELECT * FROM users WHERE id = ?', k.user_id);
-      if (!owner) return fail(401, 'Die Person hinter dem Schlüssel gibt es nicht mehr');
+      if (!owner) return fail(401, 'The user associated with this key no longer exists');
       const full = userFromRow(owner);
-      if (full.role !== 'admin' && !full.locations.includes(k.location_id)) return fail(403, 'Kein Zugriff mehr auf diesen Sub-Account');
+      if (full.role !== 'admin' && !full.locations.includes(k.location_id)) return fail(403, 'You no longer have access to this sub-account');
       const user: User = { ...full, name: `${full.name} (Custom GPT)`, role: 'member', locations: [k.location_id], permissions: full.role === 'admin' ? null : full.permissions };
       db.run('UPDATE agent_gpt_keys SET last_used_at = ? WHERE id = ?', now(), k.id);
       const args = ctx.body && typeof ctx.body === 'object' && !Array.isArray(ctx.body) ? ctx.body : {};
@@ -233,21 +233,21 @@ export const agentConnectModule: Module = {
     router.get('/api/mobile/agent/conversations/:id', 'user', (ctx) => {
       const loc = bodyLocation(app, ctx, ctx.query.get('location'));
       const c = db.get('SELECT * FROM agent_conversations WHERE id = ? AND user_id = ? AND location_id = ?', ctx.params.id, userOf(ctx).id, loc.id);
-      if (!c) throw notFound('Unterhaltung nicht gefunden');
+      if (!c) throw notFound("Conversation not found");
       return { id: c.id, title: c.title, status: c.status, items: uiItems(JSON.parse(c.messages || '[]')) };
     });
     router.post('/api/mobile/agent', 'user', async (ctx) => {
       const b = ctx.body ?? {};
       const loc = bodyLocation(app, ctx, b.location_id);
       ctx.skipAfterWrite = true;
-      const r = await svc().run({ user: userOf(ctx), locationId: loc.id, agentId: b.agent_id || null, conversationId: b.conversation_id || null, text: str(b.message, 'Nachricht', { required: true, max: 20_000 }), source: 'mobile', automatic: false, baseCtx: ctx });
+      const r = await svc().run({ user: userOf(ctx), locationId: loc.id, agentId: b.agent_id || null, conversationId: b.conversation_id || null, text: str(b.message, "Message", { required: true, max: 20_000 }), source: 'mobile', automatic: false, baseCtx: ctx });
       return mobileOut(r);
     });
     router.post('/api/mobile/agent/confirm', 'user', async (ctx) => {
       const b = ctx.body ?? {};
       const loc = bodyLocation(app, ctx, b.location_id);
       ctx.skipAfterWrite = true;
-      const r = await svc().confirm({ user: userOf(ctx), locationId: loc.id, pendingId: str(b.pending_id, 'Bestätigung', { required: true }), token: String(b.token ?? ''), approve: b.approve === true, baseCtx: ctx });
+      const r = await svc().confirm({ user: userOf(ctx), locationId: loc.id, pendingId: str(b.pending_id, "Confirmation", { required: true }), token: String(b.token ?? ''), approve: b.approve === true, baseCtx: ctx });
       return mobileOut(r);
     });
   },

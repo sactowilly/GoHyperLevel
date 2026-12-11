@@ -30,18 +30,18 @@ export interface TaxDef {
  * BU-Schlüssel follow DATEV's published list (3/2 = USt 19/7 %, 9/8 = Vorsteuer 19/7 %, 94 = § 13b 19 %).
  */
 export const TAX_CODES: Record<TaxCode, TaxDef> = {
-  none: { code: 'none', label: 'ohne Steuer', kind: 'none', rate: 0, datev: '' },
-  ust19: { code: 'ust19', label: 'Umsatzsteuer 19 %', kind: 'output', rate: 19, datev: '3', kz_base: '81' },
-  ust7: { code: 'ust7', label: 'Umsatzsteuer 7 %', kind: 'output', rate: 7, datev: '2', kz_base: '86' },
-  ust0: { code: 'ust0', label: 'Steuerfreier Umsatz (0 %)', kind: 'output', rate: 0, datev: '' },
-  ust_ig: { code: 'ust_ig', label: 'Innergemeinschaftliche Lieferung (steuerfrei)', kind: 'output', rate: 0, datev: '', kz_base: '41' },
-  ust_export: { code: 'ust_export', label: 'Ausfuhrlieferung (steuerfrei)', kind: 'output', rate: 0, datev: '', kz_base: '43' },
-  ust_rc: { code: 'ust_rc', label: 'Reverse Charge, Leistungsempfänger schuldet die Steuer (nicht steuerbar im Inland)', kind: 'output', rate: 0, datev: '', kz_base: '21' },
-  kl: { code: 'kl', label: 'Kleinunternehmer (§ 19 UStG, keine USt)', kind: 'output', rate: 0, datev: '' },
-  vst19: { code: 'vst19', label: 'Vorsteuer 19 %', kind: 'input', rate: 19, datev: '9', kz_tax: '66' },
-  vst7: { code: 'vst7', label: 'Vorsteuer 7 %', kind: 'input', rate: 7, datev: '8', kz_tax: '66' },
-  vst0: { code: 'vst0', label: 'Ohne Vorsteuer (0 %)', kind: 'input', rate: 0, datev: '' },
-  rc19: { code: 'rc19', label: 'Reverse Charge § 13b UStG 19 % (Steuerschuld beim Empfänger)', kind: 'rc_in', rate: 19, datev: '94', kz_base: '46', kz_tax: '47' },
+  none: { code: 'none', label: 'No tax', kind: 'none', rate: 0, datev: '' },
+  ust19: { code: 'ust19', label: 'Output VAT 19%', kind: 'output', rate: 19, datev: '3', kz_base: '81' },
+  ust7: { code: 'ust7', label: 'Output VAT 7%', kind: 'output', rate: 7, datev: '2', kz_base: '86' },
+  ust0: { code: 'ust0', label: 'Tax-free revenue (0%)', kind: 'output', rate: 0, datev: '' },
+  ust_ig: { code: 'ust_ig', label: 'Intra-Community supply (tax-free)', kind: 'output', rate: 0, datev: '', kz_base: '41' },
+  ust_export: { code: 'ust_export', label: 'Export supply (tax-free)', kind: 'output', rate: 0, datev: '', kz_base: '43' },
+  ust_rc: { code: 'ust_rc', label: 'Reverse charge; recipient is liable for tax (outside scope in Germany)', kind: 'output', rate: 0, datev: '', kz_base: '21' },
+  kl: { code: 'kl', label: 'Small business (§ 19 UStG; no VAT)', kind: 'output', rate: 0, datev: '' },
+  vst19: { code: 'vst19', label: 'Input VAT 19%', kind: 'input', rate: 19, datev: '9', kz_tax: '66' },
+  vst7: { code: 'vst7', label: 'Input VAT 7%', kind: 'input', rate: 7, datev: '8', kz_tax: '66' },
+  vst0: { code: 'vst0', label: 'No input VAT (0%)', kind: 'input', rate: 0, datev: '' },
+  rc19: { code: 'rc19', label: 'Reverse charge § 13b UStG 19% (recipient liable for tax)', kind: 'rc_in', rate: 19, datev: '94', kz_base: '46', kz_tax: '47' },
 };
 
 export const TAX_CODE_LIST = Object.values(TAX_CODES);
@@ -83,6 +83,6 @@ export function codeForRate(rate: number, side: 'output' | 'input'): TaxCode {
 
 export function cleanTaxCode(v: unknown, fallback: TaxCode = 'none'): TaxCode {
   if (v === undefined || v === null || v === '') return fallback;
-  if (!isTaxCode(v)) throw new Error(`Unbekannter Steuerschlüssel „${String(v).slice(0, 20)}“`);
+  if (!isTaxCode(v)) throw new Error(`Unknown tax code “${String(v).slice(0, 20)}”`);
   return v;
 }

@@ -8,7 +8,7 @@ import { getConfig, membersOf, slotsOfDay } from '../services/teamcal-engine.js'
 import { calendarById } from '../services/teamcal-book.js';
 
 /**
- * Kalender-KI (HighLevel "Calendar AI", docs/booking.md#calendar-ai): the agent sets up a calendar from a sentence and explains why a
+ * Calendar AI (HighLevel "Calendar AI", docs/booking.md#calendar-ai): the agent sets up a calendar from a sentence and explains why a
  * time is (not) bookable. The diagnosis reuses the calendar's own rules – the free slots of the day (team calendars: per person), the
  * conflict check of the calendar view (other appointments, buffers, the person's other calendars, Google/Outlook busy times, hours,
  * day/week limits, absences) – plus minimum notice, booking horizon and the slot grid. `GET /api/calendar-ai/explain`, MCP
@@ -16,26 +16,26 @@ import { calendarById } from '../services/teamcal-book.js';
  */
 
 const REASON: Record<Issue['kind'] | 'notice' | 'horizon' | 'grid' | 'past' | 'team' | 'inactive', string> = {
-  appointment: 'Ein anderer Termin liegt in dieser Zeit',
-  blocked: 'Die Zeit ist geblockt',
-  buffer: 'Der Puffer vor/nach einem anderen Termin greift',
-  person: 'Die Person hat in einem anderen Kalender einen Termin',
-  busy: 'Im verbundenen Google-/Outlook-/iCal-Kalender belegt',
-  hours: 'Außerhalb der buchbaren Zeiten',
-  limit: 'Das Tages- oder Wochenlimit ist erreicht',
-  absence: 'Die Person ist abwesend',
-  notice: 'Zu kurzfristig (Mindestvorlauf)',
-  horizon: 'Zu weit in der Zukunft (Buchungszeitraum)',
-  grid: 'Liegt nicht im Startzeit-Raster des Kalenders',
-  past: 'Liegt in der Vergangenheit',
-  team: 'Niemand aus dem Team ist frei',
-  inactive: 'Der Kalender ist deaktiviert',
+  appointment: 'Another appointment is scheduled at this time',
+  blocked: 'This time is blocked',
+  buffer: 'A buffer before or after another appointment applies',
+  person: 'This person has an appointment in another calendar',
+  busy: 'Busy in the connected Google, Outlook, or iCal calendar',
+  hours: 'Outside available booking hours',
+  limit: 'The daily or weekly limit has been reached',
+  absence: "The person is away",
+  notice: 'Too soon (minimum notice period)',
+  horizon: 'Too far in the future (booking window)',
+  grid: 'Does not match the calendar start-time interval',
+  past: 'This time is in the past',
+  team: 'No team member is available',
+  inactive: 'The calendar is inactive',
 };
 
 /** Why `start` is (not) bookable on `cal`: the day's free starts and the reasons that apply. Pure reads. */
 export function explainSlot(app: App, cal: CalendarRow, startIso: string, at = new Date()) {
   const start = new Date(startIso);
-  if (Number.isNaN(start.getTime())) throw bad('Ungültige Startzeit');
+  if (Number.isNaN(start.getTime())) throw bad("Invalid start time");
   const end = new Date(start.getTime() + cal.duration * 60_000);
   const ymd = ymdInTz(start, cal.timezone);
   const cfg = getConfig(app, cal.id);
@@ -50,12 +50,12 @@ export function explainSlot(app: App, cal: CalendarRow, startIso: string, at = n
   if (!cal.active) add('inactive');
   if (!bookable) {
     if (start.getTime() < at.getTime()) add('past');
-    else if (start.getTime() < at.getTime() + cal.min_notice * 3600_000) add('notice', { detail: `${cal.min_notice} Std. Vorlauf` });
+    else if (start.getTime() < at.getTime() + cal.min_notice * 3600_000) add('notice', { detail: `${cal.min_notice} hours' notice required` });
     if (ymd > addDaysYmd(ymdInTz(at, cal.timezone), cal.max_days)) add('horizon', { detail: `${cal.max_days} Tage` });
     const people = cfg.kind === 'single' ? [] : membersOf(app, cal.id).map((m) => m.user_id);
     for (const i of checkTime(app, cal, iso, end.toISOString(), { people })) add(i.kind, { detail: i.label || undefined, start_at: i.start_at, end_at: i.end_at });
     if (!reasons.length) {
-      if (!computeSlots(cal, ymd, [], at).includes(iso)) add('grid', { detail: `alle ${cal.interval} Min.` });
+      if (!computeSlots(cal, ymd, [], at).includes(iso)) add('grid', { detail: `Every ${cal.interval} minutes` });
       else if (team) add('team');
     }
   }
@@ -77,37 +77,37 @@ export function explainSlot(app: App, cal: CalendarRow, startIso: string, at = n
   };
 }
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
-const DAY = { type: 'array', items: { type: 'array', items: { type: 'string' } }, description: 'Zeitfenster wie [["09:00","12:00"],["13:00","17:00"]]; leer = geschlossen' };
+const DAY = { type: 'array', items: { type: 'array', items: { type: 'string' } }, description: 'Time ranges such as [["09:00","12:00"],["13:00","17:00"]]; empty means closed' };
 
 export const CALENDAR_AI_TOOLS: Tool[] = [
   {
     name: 'ghl_calendar_explain_slot',
-    title: 'Warum ist diese Zeit (nicht) buchbar?',
+    title: 'Why is this time (not) bookable?',
     description:
-      'Erklärt für einen Buchungskalender, ob eine Startzeit buchbar ist und warum nicht: anderer Termin, Puffer, Termin der Person in einem anderen Kalender, Google/Outlook belegt, außerhalb der Zeiten, Tages-/Wochenlimit, Abwesenheit, Mindestvorlauf, Buchungszeitraum, Raster, niemand aus dem Team frei. Dazu die freien Zeiten des Tages und die nächste freie Zeit. start ist ein ISO-Zeitstempel; nenne Zeiten in der Zeitzone des Kalenders (start_local).',
-    inputSchema: obj({ ...LOC, calendar_id: { type: 'string', description: 'Kalender-ID (aus ghl_calendar_types)' }, start: { type: 'string', description: 'ISO-Startzeit, z. B. 2026-11-03T09:00:00+01:00' } }, ['location_id', 'calendar_id', 'start']),
+      'Explains whether a start time can be booked in a booking calendar and why: another appointment, buffer, the person’s appointment in another calendar, Google or Outlook busy time, outside available hours, daily or weekly limit, absence, minimum notice, booking window, time interval, or no team member available. Also returns the day’s available times and the next available time. start is an ISO timestamp; report times in the calendar timezone (start_local).',
+    inputSchema: obj({ ...LOC, calendar_id: { type: 'string', description: 'Calendar ID (from ghl_calendar_types)' }, start: { type: 'string', description: 'Start time in ISO format, e.g. 2026-11-03T09:00:00+01:00' } }, ['location_id', 'calendar_id', 'start']),
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/calendar-ai/explain?calendar_id=${encodeURIComponent(a.calendar_id)}&start=${encodeURIComponent(a.start)}`, { location: a.location_id }),
   },
   {
     name: 'ghl_calendar_create',
-    title: 'Buchungskalender anlegen',
+    title: 'Create booking calendar',
     description:
-      'Legt einen Buchungskalender an – z. B. aus „30-Minuten-Erstgespräch, Mo–Fr 9–17 Uhr, 24 Stunden Vorlauf, 15 Minuten Puffer“. Rückgabe mit Buchungslink (url). Team, Fragen und Zahlung danach in der App (Kalender → Bearbeiten). Frage vor dem Anlegen nach, wenn Dauer oder Zeiten unklar sind.',
+      'Creates a booking calendar from a description, for example “30-minute introductory call, Monday–Friday 9:00–17:00, 24 hours’ notice, 15-minute buffer.” Returns a booking link (url). Configure the team, questions, and payment later in the app (Calendar → Edit). Ask before creating the calendar if the duration or hours are unclear.',
     inputSchema: obj(
       {
         ...LOC,
         name: { type: 'string' },
-        description: { type: 'string', description: 'Text auf der Buchungsseite' },
-        duration: { type: 'integer', minimum: 5, maximum: 720, description: 'Dauer in Minuten' },
-        interval: { type: 'integer', minimum: 5, maximum: 720, description: 'Startzeit-Raster in Minuten (Standard = Dauer)' },
-        buffer: { type: 'integer', minimum: 0, maximum: 240, description: 'Puffer vor/nach Terminen in Minuten' },
-        min_notice: { type: 'integer', minimum: 0, maximum: 720, description: 'Mindestvorlauf in Stunden (Standard 4)' },
-        max_days: { type: 'integer', minimum: 1, maximum: 730, description: 'Wie viele Tage im Voraus buchbar (Standard 60)' },
-        timezone: { type: 'string', description: 'IANA-Zeitzone, Standard die des Sub-Accounts' },
-        availability: { type: 'object', properties: Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, DAY])), additionalProperties: false, description: 'Buchbare Zeiten je Wochentag (mon … sun); fehlende Tage sind geschlossen' },
+        description: { type: 'string', description: 'Text shown on the booking page' },
+        duration: { type: 'integer', minimum: 5, maximum: 720, description: 'Duration in minutes' },
+        interval: { type: 'integer', minimum: 5, maximum: 720, description: 'Start-time interval in minutes (defaults to duration)' },
+        buffer: { type: 'integer', minimum: 0, maximum: 240, description: 'Buffer before or after appointments, in minutes' },
+        min_notice: { type: 'integer', minimum: 0, maximum: 720, description: 'Minimum notice in hours (default: 4)' },
+        max_days: { type: 'integer', minimum: 1, maximum: 730, description: 'How many days ahead bookings are allowed (default: 60)' },
+        timezone: { type: 'string', description: 'IANA timezone; defaults to the sub-account timezone' },
+        availability: { type: 'object', properties: Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, DAY])), additionalProperties: false, description: 'Available times by weekday (mon … sun); omitted days are closed' },
       },
       ['location_id', 'name', 'duration'],
     ),
@@ -126,7 +126,7 @@ export const calendarAiModule: Module = {
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...CALENDAR_AI_TOOLS];
     app.router.get('/api/calendar-ai/explain', 'location', (ctx) => {
       const cal = calendarById(app, String(ctx.query.get('calendar_id') ?? ''));
-      if (!cal || cal.location_id !== ctx.locationId) throw notFound('Kalender nicht gefunden');
+      if (!cal || cal.location_id !== ctx.locationId) throw notFound("Calendar not found");
       return explainSlot(app, cal, String(ctx.query.get('start') ?? ''));
     });
   },

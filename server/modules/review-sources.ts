@@ -22,7 +22,7 @@ import type { Tool } from './mcp.js';
 const LOW = 3;
 const DAY = 24 * 3600_000;
 const MASK = '••••••';
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 
 interface Conn {
   id: string;
@@ -45,9 +45,9 @@ interface Conn {
 const TOOLS: Tool[] = [
   {
     name: 'ghl_review_sources',
-    title: 'Bewertungen aller Plattformen',
+    title: 'Reviews across platforms',
     description:
-      'Bewertungen von Facebook, Trustpilot, ProvenExpert, Yelp, Tripadvisor und importierten Plattformen (Jameda, Kununu …) eines Projekts: action list (Standard; Filter source, max_rating), summary (Note und Anzahl je Plattform inkl. Google und eigener Anfragen), suggest (KI-Antwortentwurf, veröffentlicht nichts) oder reply (öffentliche Antwort – nur wo die Plattform-API das erlaubt, sonst kommt reply_link). Google-Bewertungen: ghl_google_reviews.',
+      'Reviews from Facebook, Trustpilot, ProvenExpert, Yelp, Tripadvisor, and imported platforms (Jameda, Kununu, and others) for a project. Actions: list (default; filter by source and max_rating), summary (rating and count per platform, including Google and your own requests), suggest (draft an AI reply; does not publish), or reply (public reply where the platform API allows it; otherwise returns reply_link). For Google reviews, use ghl_google_reviews.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -56,8 +56,8 @@ const TOOLS: Tool[] = [
         item_id: { type: 'string', description: 'ID der Bewertung (aus list)' },
         source: { type: 'string', description: 'facebook, trustpilot, provenexpert, yelp, tripadvisor oder import' },
         max_rating: { type: 'integer', minimum: 1, maximum: 5 },
-        text: { type: 'string', description: 'Antworttext (bei reply)' },
-        instruction: { type: 'string', description: 'Hinweis für den KI-Entwurf' },
+        text: { type: 'string', description: 'Reply text (for reply)' },
+        instruction: { type: 'string', description: 'AI reply guidance' },
       },
       required: ['location_id'],
       additionalProperties: false,
@@ -80,7 +80,7 @@ const TOOLS: Tool[] = [
         case 'reply':
           return call.api('POST', `/api/review-items/${iid}/reply`, { location: a.location_id, body: { text: a.text } });
         default:
-          throw new Error('action: list, summary, suggest oder reply');
+          throw new Error("action: list, summary, suggest or reply");
       }
     },
   },
@@ -108,7 +108,7 @@ function httpFor(app: App): Http {
     try {
       r = await f(url, { method: init.method ?? 'GET', headers, body, signal: AbortSignal.timeout(20_000) });
     } catch (e) {
-      throw new HttpError(502, `${new URL(url).host} nicht erreichbar: ${(e as Error).message}`);
+      throw new HttpError(502, `${new URL(url).host} not reachable: ${(e as Error).message}`);
     }
     const raw = await r.text();
     let data: any = null;
@@ -156,7 +156,7 @@ export const reviewSourcesModule: Module = {
     // --- connections ------------------------------------------------------------------------------------------------
     const connOf = (loc: string, key: string) => {
       const c = db.get<Conn>('SELECT * FROM review_connections WHERE id = ? AND location_id = ?', key, loc);
-      if (!c) throw notFound('Verbindung nicht gefunden');
+      if (!c) throw notFound("Connection not found");
       return c;
     };
     const secretsOf = (c: Conn): Record<string, string> => {
@@ -178,7 +178,7 @@ export const reviewSourcesModule: Module = {
         fetchUrl: async (url) => {
           if (app.services.reviewSourceFetch) return (await http(url)).text;
           const r = await safeFetch(url, { headers: { accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml' }, timeoutMs: 15_000, maxBytes: 2_000_000 });
-          if (!r.ok) throw new Error(`Feed nicht abrufbar (${r.status})`);
+          if (!r.ok) throw new Error(`Feed not retrievable (${r.status})`);
           return r.text();
         },
       };
@@ -212,7 +212,7 @@ export const reviewSourcesModule: Module = {
     /** Validates a connection's fields against its adapter; secrets are sealed, a masked or empty secret keeps the stored one. */
     const cleanFields = (source: string, b: any, cur?: Conn) => {
       const a = reviewAdapter(source);
-      if (!a) throw bad(`Unbekannte Plattform – möglich: ${reviewAdapters().map((x) => x.id).join(', ')}`);
+      if (!a) throw bad(`Unknown platform; possible: ${reviewAdapters().map((x) => x.id).join(', ')}`);
       const config = cur ? json(cur.config) : {};
       const secrets = cur ? secretsOf(cur) : {};
       const src = b.config && typeof b.config === 'object' ? { ...b, ...b.config } : b;
@@ -224,11 +224,11 @@ export const reviewSourcesModule: Module = {
           else if (v !== '' && v !== MASK) secrets[f.key] = str(v, f.label, { max: 1000 }).trim();
         } else config[f.key] = str(v, f.label, { max: 500 }).trim();
       }
-      for (const f of a.fields) if (f.required && !(f.secret ? secrets[f.key] : config[f.key])) throw bad(`${f.label} fehlt`);
-      for (const k of ['profile_url', 'rss_url']) if (config[k] && !/^https:\/\/\S+$/.test(config[k])) throw bad(`${k === 'rss_url' ? 'Feed' : 'Profil-Link'}: nur https-Adressen`);
+      for (const f of a.fields) if (f.required && !(f.secret ? secrets[f.key] : config[f.key])) throw bad(`${f.label} is missing`);
+      for (const k of ['profile_url', 'rss_url']) if (config[k] && !/^https:\/\/\S+$/.test(config[k])) throw bad(`${k === 'rss_url' ? 'Feed' : "Profile link"}: https addresses only`);
       if (source === 'facebook') {
         const ids = app.services.metaKit?.ids(cur?.location_id ?? b.__loc);
-        if (!ids?.pages?.some((p: any) => p.page_id === config.page_id && p.messenger)) throw bad('Diese Facebook-Seite ist nicht unter Einstellungen → Kanäle verbunden');
+        if (!ids?.pages?.some((p: any) => p.page_id === config.page_id && p.messenger)) throw bad("This Facebook page is not connected under Settings → Channels");
       }
       return { config, secrets };
     };
@@ -282,7 +282,7 @@ export const reviewSourcesModule: Module = {
       for (const r of fresh) {
         const low = r.rating !== null && r.rating <= LOW;
         if (r.contact_id) logActivity(app, c.location_id, r.contact_id, 'review.received', `${label}-Bewertung: ${r.rating ? stars(r.rating) : ''}${r.text ? ` – ${String(r.text).slice(0, 80)}` : ''}`);
-        if (low) void notifyTeam(app, c.location_id, `Neue ${label}-Bewertung: ${r.rating}★ von ${r.author}`, `${r.author} hat ${r.rating} von 5 Sternen gegeben:\n\n${r.text || '(ohne Text)'}\n\n${r.link ? `Ansehen: ${r.link}\n` : ''}Alle Bewertungen: ${app.baseUrl()}/app/reviews`);
+        if (low) void notifyTeam(app, c.location_id, `New ${label} review: ${r.rating}★ von ${r.author}`, `${r.author} left a ${r.rating}-star rating:\n\n${r.text || '(ohne Text)'}\n\n${r.link ? `View review: ${r.link}\n` : ''}All reviews: ${app.baseUrl()}/app/reviews`);
         app.events.emit(c.location_id, 'review.received', { contactId: r.contact_id ?? undefined, reviewId: r.id, source: c.source, platform: label, rating: r.rating, comment: r.text, author: r.author, link: r.link, low });
       }
       return { fetched: list.length, new: fresh.length };
@@ -290,7 +290,7 @@ export const reviewSourcesModule: Module = {
 
     const sync = async (c: Conn) => {
       const a = reviewAdapter(c.source);
-      if (!a) throw bad('Plattform nicht mehr verfügbar');
+      if (!a) throw bad("Platform no longer available");
       try {
         const r = await a.fetch(ctxFor(c));
         const out = store(c, r.reviews, { mirror: a.mirror });
@@ -334,9 +334,9 @@ export const reviewSourcesModule: Module = {
       facebook_pages: (app.services.metaKit?.ids(ctx.locationId)?.pages ?? []).filter((p: any) => p.messenger).map((p: any) => ({ page_id: p.page_id, page_name: p.page_name })),
     }));
     router.post('/api/review-sources', 'location', async (ctx) => {
-      const source = str(ctx.body?.source, 'Plattform', { required: true, max: 40 });
+      const source = str(ctx.body?.source, "Platform", { required: true, max: 40 });
       const { config, secrets } = cleanFields(source, { ...(ctx.body ?? {}), __loc: ctx.locationId });
-      if (db.get<{ n: number }>('SELECT COUNT(*) n FROM review_connections WHERE location_id = ?', ctx.locationId)!.n >= 30) throw bad('Höchstens 30 Bewertungsquellen je Sub-Account');
+      if (db.get<{ n: number }>('SELECT COUNT(*) n FROM review_connections WHERE location_id = ?', ctx.locationId)!.n >= 30) throw bad("At most 30 review sources per sub-account");
       const row = {
         id: id(),
         location_id: ctx.locationId,
@@ -376,10 +376,10 @@ export const reviewSourcesModule: Module = {
     /** CSV upload for the import adapter (header row: author/name, rating/sterne, text/kommentar, date/datum, link, id, reply). */
     router.post('/api/review-sources/:id/import', 'location', (ctx) => {
       const c = connOf(ctx.locationId, ctx.params.id);
-      if (c.source !== 'import') throw bad('CSV-Import gibt es nur für Import-Quellen');
+      if (c.source !== 'import') throw bad("CSV import only exists for import sources");
       const csv = str(ctx.body?.csv, 'CSV', { required: true, max: 3_000_000 });
       const list = reviewsFromCsv(csv, json(c.config).profile_url ?? '');
-      if (!list.length) throw bad('Keine Bewertungen gefunden – erste Zeile mit Spaltennamen wie author, rating, text, date');
+      if (!list.length) throw bad("No reviews found; the first row needs column names such as author, rating, text, date");
       // An upload is a look back: it is stored without announcing every old review.
       return store(c, list, { announce: ctx.body?.announce === true });
     });
@@ -387,18 +387,18 @@ export const reviewSourcesModule: Module = {
     router.post('/hooks/reviews/:id/:key', 'public', (ctx) => {
       const c = db.get<Conn>('SELECT * FROM review_connections WHERE id = ?', ctx.params.id);
       if (!c || c.source !== 'import' || !safeEqual(ctx.params.key, c.hook_key)) throw notFound();
-      if (!c.enabled) throw new HttpError(409, 'Quelle ist abgeschaltet');
+      if (!c.enabled) throw new HttpError(409, "The source is switched off");
       const body = ctx.body ?? {};
       const raw: unknown[] = Array.isArray(body) ? body : Array.isArray(body.reviews) ? body.reviews : [body];
       const list = raw.slice(0, 200).map((r) => (r && typeof r === 'object' ? reviewFromRecord(r as Record<string, unknown>, json(c.config).profile_url ?? '') : null)).filter((x): x is ReviewIn => !!x);
-      if (!list.length) throw bad('Keine Bewertung im Body (Felder: author, rating, text, date, link, id)');
+      if (!list.length) throw bad("No review in the body (fields: author, rating, text, date, link, id)");
       return { ok: true, ...store(c, list) };
     });
 
     // --- the unified list -----------------------------------------------------------------------------------------------
     const itemOf = (loc: string, key: string) => {
       const r = db.get<any>('SELECT * FROM review_items WHERE id = ? AND location_id = ?', key, loc);
-      if (!r) throw notFound('Bewertung nicht gefunden');
+      if (!r) throw notFound("Rating not found");
       return r;
     };
     const itemOut = (r: any, conns: Map<string, Conn>) => {
@@ -424,7 +424,7 @@ export const reviewSourcesModule: Module = {
         /* google-reviews not loaded */
       }
       const own = db.get<{ n: number; avg: number | null }>('SELECT COUNT(*) n, AVG(rating) avg FROM review_requests WHERE location_id = ? AND rating IS NOT NULL', loc);
-      if (own?.n) out.push({ source: 'own', label: 'Eigene Anfragen', rating: Math.round((own.avg ?? 0) * 10) / 10, total: own.n, url: '' });
+      if (own?.n) out.push({ source: 'own', label: "Own requests", rating: Math.round((own.avg ?? 0) * 10) / 10, total: own.n, url: '' });
       const rated = out.filter((x) => x.rating !== null && x.total > 0);
       const total = rated.reduce((s, x) => s + x.total, 0);
       return { platforms: out, overall: total ? { rating: Math.round((rated.reduce((s, x) => s + (x.rating ?? 0) * x.total, 0) / total) * 10) / 10, total } : null };
@@ -449,7 +449,7 @@ export const reviewSourcesModule: Module = {
     // --- replies and AI drafts ----------------------------------------------------------------------------------------
     const draft = async (loc: string, r: any, o: { tone?: unknown; instruction?: string; source: 'ai' | 'auto'; userId?: string | null }) => {
       const svc = app.services.reviewReplies;
-      if (!svc?.suggest) throw new HttpError(409, 'KI-Antworten sind nicht verfügbar');
+      if (!svc?.suggest) throw new HttpError(409, "AI replies are not available");
       const c = connMap(loc).get(r.connection_id);
       const out = await svc.suggest(loc, { author: r.author, rating: r.rating ?? (r.recommend ? 5 : 1), text: [r.title, r.text].filter(Boolean).join('\n'), language: r.language, published_at: r.published_at, platform: c ? labelOf(c) : r.source }, { tone: o.tone, instruction: o.instruction, userId: o.userId });
       db.run('UPDATE review_items SET reply_draft = ?, reply_draft_at = ?, reply_draft_source = ?, updated_at = ? WHERE id = ?', out.text, now(), o.source, now(), r.id);
@@ -457,12 +457,12 @@ export const reviewSourcesModule: Module = {
     };
     router.post('/api/review-items/:id/suggest-reply', 'location', async (ctx) => {
       const r = itemOf(ctx.locationId, ctx.params.id);
-      const out = await draft(ctx.locationId, r, { tone: ctx.body?.tone, instruction: str(ctx.body?.instruction, 'Hinweis', { max: 500 }), source: 'ai', userId: ctx.user?.id ?? null });
+      const out = await draft(ctx.locationId, r, { tone: ctx.body?.tone, instruction: str(ctx.body?.instruction, "Note", { max: 500 }), source: 'ai', userId: ctx.user?.id ?? null });
       return { ...out, item: itemOut(itemOf(ctx.locationId, r.id), connMap(ctx.locationId)) };
     });
     router.put('/api/review-items/:id/reply-draft', 'location', (ctx) => {
       const r = itemOf(ctx.locationId, ctx.params.id);
-      const t = str(ctx.body?.text, 'Entwurf', { required: true, max: MAX_REPLY });
+      const t = str(ctx.body?.text, 'Draft', { required: true, max: MAX_REPLY });
       db.run('UPDATE review_items SET reply_draft = ?, reply_draft_at = ?, reply_draft_source = ?, updated_at = ? WHERE id = ?', t, now(), r.reply_draft === t ? r.reply_draft_source : 'edited', now(), r.id);
       return itemOut(itemOf(ctx.locationId, r.id), connMap(ctx.locationId));
     });
@@ -474,12 +474,12 @@ export const reviewSourcesModule: Module = {
     /** Public reply through the platform's API; platforms without one answer 409 with the link to reply there. */
     router.post('/api/review-items/:id/reply', 'location', async (ctx) => {
       const r = itemOf(ctx.locationId, ctx.params.id);
-      const t = str(ctx.body?.text, 'Antwort', { required: true, max: MAX_REPLY }).trim();
+      const t = str(ctx.body?.text, 'Reply', { required: true, max: MAX_REPLY }).trim();
       const c = connMap(ctx.locationId).get(r.connection_id);
       const a = reviewAdapter(r.source);
-      if (!c || !a) throw notFound('Verbindung nicht gefunden');
+      if (!c || !a) throw notFound("Connection not found");
       const out = itemOut(r, connMap(ctx.locationId));
-      if (!out.can_reply || !a.reply) throw new HttpError(409, `${labelOf(c)} erlaubt hier keine Antwort über die API – bitte auf der Plattform antworten`, { reply_link: out.reply_link });
+      if (!out.can_reply || !a.reply) throw new HttpError(409, `${labelOf(c)} does not allow replies via the API here; please reply on the platform`, { reply_link: out.reply_link });
       await a.reply(ctxFor(c), r, t).catch((e) => {
         throw e instanceof HttpError ? e : new HttpError(502, (e as Error).message);
       });

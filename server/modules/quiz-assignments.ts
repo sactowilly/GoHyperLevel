@@ -91,7 +91,7 @@ export const quizAssignmentsModule: Module = {
     const assignmentOf = (loc: string, aid: string) => db.get<AssignmentRow>('SELECT * FROM assignments WHERE id = ? AND location_id = ?', aid, loc);
     const mustAssignment = (ctx: Ctx) => {
       const a = assignmentOf(ctx.locationId, ctx.params.id);
-      if (!a) throw notFound('Aufgabe nicht gefunden');
+      if (!a) throw notFound("Task not found");
       return a;
     };
     const out = (a: AssignmentRow) => {
@@ -107,30 +107,30 @@ export const quizAssignmentsModule: Module = {
     };
     const fields = (b: any, cur?: AssignmentRow) => {
       const kind = b.kind ?? cur?.kind ?? 'both';
-      if (!['text', 'file', 'both'].includes(kind)) throw bad('Abgabe: text, file oder both');
+      if (!['text', 'file', 'both'].includes(kind)) throw bad("Submission: text, file or both");
       return { kind, pass_required: b.pass_required === undefined ? (cur?.pass_required ?? 1) : b.pass_required ? 1 : 0, gate: b.gate === undefined ? (cur?.gate ?? 1) : b.gate ? 1 : 0 };
     };
 
     registerTriggers(app, [
       {
         type: 'assignment.submitted',
-        label: 'Aufgabe abgegeben',
+        label: "Assignment submitted",
         category: 'content',
-        summary: 'Jemand gibt eine Kurs-Aufgabe ab.',
-        doc: '{{event.assignment.title}} nennt die Aufgabe, {{event.attempt}} die Nummer der Abgabe. Passend für eine Benachrichtigung an die Kursleitung oder eine Aufgabe im Team.',
-        fields: [{ key: 'course_id', label: 'Nur für Kurs', type: 'text' }],
-        sample: { assignmentId: 'a1', courseId: 'k1', assignment: { id: 'a1', title: 'Konzept abgeben' }, course: { id: 'k1', title: 'Online-Kurs' }, attempt: 1 },
-        keywords: 'aufgabe abgabe kurs einreichen hausaufgabe',
+        summary: 'A member submits a course assignment.',
+        doc: '{{event.assignment.title}} is the assignment title; {{event.attempt}} is the submission number. Use this to notify the instructor or create a team task.',
+        fields: [{ key: 'course_id', label: 'Only this course', type: 'text' }],
+        sample: { assignmentId: 'a1', courseId: 'k1', assignment: { id: 'a1', title: 'Submit a concept' }, course: { id: 'k1', title: 'Online course' }, attempt: 1 },
+        keywords: 'assignment submission course submit homework',
       },
       {
         type: 'assignment.reviewed',
-        label: 'Aufgabe geprüft',
+        label: "Assignment reviewed",
         category: 'content',
-        summary: 'Die Kursleitung hat eine Abgabe bewertet (bestanden, nicht bestanden, bitte überarbeiten).',
-        doc: '{{event.status}} ist passed, failed oder revision; {{event.feedback}} die Rückmeldung.',
-        fields: [{ key: 'course_id', label: 'Nur für Kurs', type: 'text' }, { key: 'status', label: 'Nur Ergebnis', type: 'select', options: [['passed', 'bestanden'], ['failed', 'nicht bestanden'], ['revision', 'überarbeiten']] }],
-        sample: { assignmentId: 'a1', courseId: 'k1', assignment: { id: 'a1', title: 'Konzept abgeben' }, course: { id: 'k1', title: 'Online-Kurs' }, status: 'passed', feedback: 'Sehr gut!' },
-        keywords: 'aufgabe geprüft feedback bestanden überarbeiten',
+        summary: 'The instructor reviewed a submission (passed, failed, or needs revision).',
+        doc: '{{event.status}} is passed, failed, or revision; {{event.feedback}} contains the instructor’s feedback.',
+        fields: [{ key: 'course_id', label: 'Only this course', type: 'text' }, { key: 'status', label: 'Only this result', type: 'select', options: [['passed', 'Passed'], ['failed', 'Failed'], ['revision', 'Needs revision']] }],
+        sample: { assignmentId: 'a1', courseId: 'k1', assignment: { id: 'a1', title: 'Submit a concept' }, course: { id: 'k1', title: 'Online course' }, status: 'passed', feedback: 'Great work!' },
+        keywords: 'assignment review feedback passed needs revision',
       },
     ]);
     app.services.workflowTriggerFilters = {
@@ -147,26 +147,26 @@ export const quizAssignmentsModule: Module = {
     router.post('/api/assignments', 'location', (ctx) => {
       const b = ctx.body ?? {};
       const course = getCourse(app, ctx.locationId, String(b.course_id ?? ''));
-      if (!course) throw notFound('Kurs nicht gefunden');
+      if (!course) throw notFound("Course not found");
       const lesson = db.get<any>('SELECT * FROM course_lessons WHERE id = ? AND course_id = ? AND location_id = ?', String(b.lesson_id ?? ''), course.id, ctx.locationId);
-      if (!lesson) throw notFound('Lektion nicht gefunden');
-      if (db.get('SELECT 1 FROM assignments WHERE lesson_id = ?', lesson.id)) throw bad('Diese Lektion hat schon eine Aufgabe');
-      if (db.get('SELECT 1 FROM quizzes WHERE lesson_id = ?', lesson.id)) throw bad('Diese Lektion hat schon ein Quiz – eine Aufgabe bitte an einer anderen Lektion anlegen');
-      const row = { id: id(), location_id: ctx.locationId, course_id: course.id, lesson_id: lesson.id, title: str(b.title, 'Titel', { max: 160 }) || lesson.title, instructions: str(b.instructions, 'Anleitung', { max: 10_000 }), ...fields(b), created_at: now(), updated_at: now() };
+      if (!lesson) throw notFound("Lesson not found");
+      if (db.get('SELECT 1 FROM assignments WHERE lesson_id = ?', lesson.id)) throw bad("This lesson already has an assignment");
+      if (db.get('SELECT 1 FROM quizzes WHERE lesson_id = ?', lesson.id)) throw bad("This lesson already has a quiz; please create the assignment on another lesson");
+      const row = { id: id(), location_id: ctx.locationId, course_id: course.id, lesson_id: lesson.id, title: str(b.title, "Title", { max: 160 }) || lesson.title, instructions: str(b.instructions, "Guide", { max: 10_000 }), ...fields(b), created_at: now(), updated_at: now() };
       db.insert('assignments', row);
       return out(assignmentOf(ctx.locationId, row.id)!);
     });
     router.post('/api/assignments/submissions/:id/review', 'location', async (ctx) => {
       const s = db.get<SubmissionRow>('SELECT * FROM assignment_submissions WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!s) throw notFound('Abgabe nicht gefunden');
+      if (!s) throw notFound("Submission not found");
       const status = String(ctx.body?.status ?? '');
-      if (!['passed', 'failed', 'revision'].includes(status)) throw bad('Ergebnis: passed, failed oder revision');
-      if (s.status !== 'submitted') throw bad('Diese Abgabe ist schon bewertet');
-      return review(s, status as 'passed' | 'failed' | 'revision', str(ctx.body?.feedback, 'Rückmeldung', { max: 5000 }), ctx.user?.name ?? 'API', ctx);
+      if (!['passed', 'failed', 'revision'].includes(status)) throw bad("Result: passed, failed or revision");
+      if (s.status !== 'submitted') throw bad("This submission has already been graded");
+      return review(s, status as 'passed' | 'failed' | 'revision', str(ctx.body?.feedback, "Feedback", { max: 5000 }), ctx.user?.name ?? 'API', ctx);
     });
     router.get('/api/assignments/submissions/:id/file', 'location', (ctx): RawResult => {
       const s = db.get<SubmissionRow>('SELECT * FROM assignment_submissions WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!s?.file_path) throw notFound('Keine Datei');
+      if (!s?.file_path) throw notFound("No file");
       return fileResult(s);
     });
     router.get('/api/assignments/:id/submissions', 'location', (ctx) => {
@@ -180,8 +180,8 @@ export const quizAssignmentsModule: Module = {
       const a = mustAssignment(ctx);
       const b = ctx.body ?? {};
       const patch: Record<string, any> = { ...fields(b, a), updated_at: now() };
-      if (b.title !== undefined) patch.title = str(b.title, 'Titel', { required: true, max: 160 });
-      if (b.instructions !== undefined) patch.instructions = str(b.instructions, 'Anleitung', { max: 10_000 });
+      if (b.title !== undefined) patch.title = str(b.title, "Title", { required: true, max: 160 });
+      if (b.instructions !== undefined) patch.instructions = str(b.instructions, "Guide", { max: 10_000 });
       db.update('assignments', a.id, patch, ctx.locationId);
       return out(assignmentOf(ctx.locationId, a.id)!);
     });
@@ -194,20 +194,20 @@ export const quizAssignmentsModule: Module = {
     // --- files ---------------------------------------------------------------------------------------------------
     function fileResult(s: SubmissionRow): RawResult {
       const path = join(dir, s.file_path);
-      if (!/^[A-Za-z0-9]{10,40}\.[a-z0-9]{2,5}$/.test(s.file_path) || !existsSync(path)) throw notFound('Datei nicht mehr vorhanden');
-      const name = (s.file_name || 'abgabe').replace(/[^\w.\- ()äöüÄÖÜß]/g, '_');
+      if (!/^[A-Za-z0-9]{10,40}\.[a-z0-9]{2,5}$/.test(s.file_path) || !existsSync(path)) throw notFound("The file no longer exists");
+      const name = (s.file_name || 'submission').replace(/[^\w.\- ()äöüÄÖÜß]/g, '_');
       return { __raw: true, status: 200, headers: { 'content-type': s.file_mime, 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}`, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" }, body: readFileSync(path) };
     }
 
     /** A data: URL from the browser → a checked file on disk. */
     function storeFile(data: unknown, name: unknown): { file: string; mime: string; name: string } {
       const m = String(data ?? '').match(/^data:([\w/+.-]+);base64,([A-Za-z0-9+/=]+)$/);
-      if (!m) throw bad('Datei konnte nicht gelesen werden');
+      if (!m) throw bad("The file could not be read");
       const mime = m[1];
-      if (!FILE_TYPES.includes(mime)) throw bad('Erlaubt: PDF, PNG, JPG, ZIP, Word, Excel, PowerPoint, Text');
+      if (!FILE_TYPES.includes(mime)) throw bad("Allowed: PDF, PNG, JPG, ZIP, Word, Excel, PowerPoint, text");
       const buf = Buffer.from(m[2], 'base64');
-      if (buf.length > FILE_MAX) throw bad('Die Datei ist größer als 5 MB');
-      if (!buf.length || !contentMatches(mime, buf)) throw bad('Der Dateiinhalt passt nicht zum Dateityp');
+      if (buf.length > FILE_MAX) throw bad("The file is larger than 5 MB");
+      if (!buf.length || !contentMatches(mime, buf)) throw bad("The file content does not match the file type");
       mkdirSync(dir, { recursive: true });
       const file = `${id(20)}${extFor(mime)}`;
       writeFileSync(join(dir, file), buf);
@@ -225,20 +225,20 @@ export const quizAssignmentsModule: Module = {
 
     function submit(a: AssignmentRow, enrollmentId: string, contactId: string, input: { text: string; data?: unknown; fileName?: unknown }): SubmissionRow {
       const st = standing(a, contactId);
-      if (st.passed) throw bad('Diese Aufgabe ist schon bestanden.');
-      if (st.waiting) throw bad('Deine Abgabe wird noch geprüft.');
+      if (st.passed) throw bad("This assignment has already been passed.");
+      if (st.waiting) throw bad("Your submission is still being reviewed.");
       const text = String(input.text ?? '').trim().slice(0, 20_000);
       const hasFile = !!String(input.data ?? '');
-      if (a.kind === 'text' && !text) throw bad('Bitte einen Text eingeben.');
-      if (a.kind === 'file' && !hasFile) throw bad('Bitte eine Datei auswählen.');
-      if (a.kind === 'both' && !text && !hasFile) throw bad('Bitte einen Text eingeben oder eine Datei auswählen.');
+      if (a.kind === 'text' && !text) throw bad("Please enter some text.");
+      if (a.kind === 'file' && !hasFile) throw bad("Please choose a file.");
+      if (a.kind === 'both' && !text && !hasFile) throw bad("Please enter some text or choose a file.");
       const f = hasFile && a.kind !== 'text' ? storeFile(input.data, input.fileName) : undefined;
       const row = { id: id(), location_id: a.location_id, assignment_id: a.id, enrollment_id: enrollmentId, contact_id: contactId, attempt_no: st.list.length + 1, text: a.kind === 'file' ? '' : text, file_name: f?.name ?? '', file_mime: f?.mime ?? '', file_path: f?.file ?? '', status: 'submitted', feedback: '', reviewer: '', submitted_at: now(), reviewed_at: null };
       db.insert('assignment_submissions', row);
       const course = getCourse(app, a.location_id, a.course_id);
-      logActivity(app, a.location_id, contactId, 'assignment.submitted', `Aufgabe „${a.title}“ abgegeben (${course?.title ?? ''}, Abgabe ${row.attempt_no})`);
+      logActivity(app, a.location_id, contactId, 'assignment.submitted', `Submitted “${a.title}” (${course?.title ?? ''}, submission ${row.attempt_no})`);
       app.events.emit(a.location_id, 'assignment.submitted', { contactId, assignmentId: a.id, courseId: a.course_id, assignment: { id: a.id, title: a.title }, course: { id: a.course_id, title: course?.title ?? '' }, attempt: row.attempt_no, submissionId: row.id });
-      void Promise.resolve(app.services.pushNotify?.({ locationId: a.location_id, kind: 'courses', title: 'Aufgabe wartet auf Prüfung', body: a.title, url: '/app/quizzes/reviews', tag: `assignment-${row.id}` })).catch(() => undefined);
+      void Promise.resolve(app.services.pushNotify?.({ locationId: a.location_id, kind: 'courses', title: 'Assignment awaiting review', body: a.title, url: '/app/quizzes/reviews', tag: `assignment-${row.id}` })).catch(() => undefined);
       return row as SubmissionRow;
     }
 
@@ -247,15 +247,15 @@ export const quizAssignmentsModule: Module = {
       db.run('UPDATE assignment_submissions SET status = ?, feedback = ?, reviewer = ?, reviewed_at = ? WHERE id = ?', status, feedback, by, now(), s.id);
       const course = getCourse(app, a.location_id, a.course_id);
       if (status === 'passed') completeLesson(app, s.enrollment_id, a.lesson_id);
-      logActivity(app, a.location_id, s.contact_id, 'assignment.reviewed', `Aufgabe „${a.title}“: ${status === 'passed' ? 'bestanden' : status === 'failed' ? 'nicht bestanden' : 'bitte überarbeiten'}`);
+      logActivity(app, a.location_id, s.contact_id, 'assignment.reviewed', `Assignment “${a.title}”: ${status === 'passed' ? 'passed' : status === 'failed' ? 'failed' : 'needs revision'}`);
       app.events.emit(a.location_id, 'assignment.reviewed', { contactId: s.contact_id, assignmentId: a.id, courseId: a.course_id, assignment: { id: a.id, title: a.title }, course: { id: a.course_id, title: course?.title ?? '' }, status, feedback, attempt: s.attempt_no, submissionId: s.id });
-      auditLog(app, ctx, a.location_id, 'assignment.review', `Aufgabe „${a.title}“ bewertet: ${status}`, s.id, ctx ? undefined : by);
+      auditLog(app, ctx, a.location_id, 'assignment.review', `Assignment “${a.title}” reviewed: ${status}`, s.id, ctx ? undefined : by);
       void sendToContact(app, a.location_id, {
         contactId: s.contact_id,
         channel: 'email',
-        subject: `Rückmeldung zu deiner Aufgabe „${a.title}“`,
-        body: `Hallo ${getContact(app, a.location_id, s.contact_id)?.first_name || ''},\n\ndeine Abgabe zu „${a.title}“ wurde geprüft: ${status === 'passed' ? 'bestanden – glückwunsch!' : status === 'failed' ? 'leider nicht bestanden.' : 'bitte überarbeite sie noch einmal.'}${feedback ? `\n\nRückmeldung:\n${feedback}` : ''}\n\nZur Lektion: ${portalUrl(app, a.location_id)}/c/${encodeURIComponent(course?.slug ?? '')}/${encodeURIComponent(a.lesson_id)}\n\n${app.location(a.location_id)?.name ?? ''}`,
-        source: 'Kurse',
+        subject: `Feedback on your assignment “${a.title}”`,
+        body: `Hello ${getContact(app, a.location_id, s.contact_id)?.first_name || ''},\n\nYour submission for “${a.title}” has been reviewed: ${status === 'passed' ? 'passed — congratulations!' : status === 'failed' ? 'not passed.' : 'please revise and submit it again.'}${feedback ? `\n\nFeedback:\n${feedback}` : ''}\n\nOpen the lesson: ${portalUrl(app, a.location_id)}/c/${encodeURIComponent(course?.slug ?? '')}/${encodeURIComponent(a.lesson_id)}\n\n${app.location(a.location_id)?.name ?? ''}`,
+        source: 'Courses',
         ignoreDnd: true,
       }).catch(() => undefined);
       return db.get('SELECT * FROM assignment_submissions WHERE id = ?', s.id);

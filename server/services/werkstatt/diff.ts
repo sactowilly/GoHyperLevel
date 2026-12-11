@@ -1,7 +1,7 @@
 import type { Manifest } from './manifest.js';
 
 /**
- * What a new version changed against the one before it, in words ("Ändern lassen" → v2): permissions, entry
+ * What a new version changed against the one before it, in words ("Request a change" → v2): permissions, entry
  * points, size of the UI and server code. Shown in the chat, in the version list and in the build log.
  */
 
@@ -23,7 +23,7 @@ export interface VersionDiff {
   ui: { added: number; removed: number };
   server: { added: number; removed: number };
   steps_changed: boolean;
-  /** Plain German, one line each, for the chat card. */
+  /** Plain English, one line each, for the chat card. */
   summary: string[];
 }
 
@@ -52,11 +52,11 @@ export function lineDiff(a: string, b: string): { added: number; removed: number
 }
 
 const entryNames = (m: Manifest): string[] => [
-  ...(m.entries.page ? ['Seite'] : []),
-  ...(m.entries.panels ?? []).map((p) => `Panel „${p.title}“`),
-  ...(m.entries.widgets ?? []).map((w) => `Widget „${w.title}“`),
-  ...(m.entries.actions ?? []).map((a) => `Workflow-Aktion „${a.label}“`),
-  ...(m.entries.jobs ?? []).map((j) => `Job „${j.label}“`),
+  ...(m.entries.page ? ["Page"] : []),
+  ...(m.entries.panels ?? []).map((p) => `Panel “${p.title}”`),
+  ...(m.entries.widgets ?? []).map((w) => `Widget “${w.title}”`),
+  ...(m.entries.actions ?? []).map((a) => `Workflow action “${a.label}”`),
+  ...(m.entries.jobs ?? []).map((j) => `Job “${j.label}”`),
 ];
 
 export function diffVersions(prev: VersionLike, next: VersionLike): VersionDiff {
@@ -80,13 +80,13 @@ export function diffVersions(prev: VersionLike, next: VersionLike): VersionDiff 
     summary: [],
   };
   const s = d.summary;
-  if (d.scopes_added.length) s.push(`Neue Berechtigung${d.scopes_added.length === 1 ? '' : 'en'}: ${d.scopes_added.join(', ')} – braucht deine Bestätigung.`);
-  if (d.scopes_removed.length) s.push(`Weniger Berechtigungen: ${d.scopes_removed.join(', ')}.`);
-  if (d.entries_added.length) s.push(`Neu: ${d.entries_added.join(', ')}.`);
-  if (d.entries_removed.length) s.push(`Entfernt: ${d.entries_removed.join(', ')}.`);
-  if (ui.added || ui.removed) s.push(`Oberfläche: ${ui.added} Zeilen neu, ${ui.removed} entfernt.`);
-  if (server.added || server.removed) s.push(`Server-Logik: ${server.added} Zeilen neu, ${server.removed} entfernt.`);
-  if (steps_changed) s.push('Die deklarativen Schritte wurden angepasst.');
-  if (!s.length) s.push('Keine inhaltliche Änderung gegenüber der Vorversion.');
+  if (d.scopes_added.length) s.push(`New permission${d.scopes_added.length === 1 ? '' : 's'}: ${d.scopes_added.join(', ')}. Your approval is required.`);
+  if (d.scopes_removed.length) s.push(`Permissions removed: ${d.scopes_removed.join(', ')}.`);
+  if (d.entries_added.length) s.push(`Added: ${d.entries_added.join(', ')}.`);
+  if (d.entries_removed.length) s.push(`Removed: ${d.entries_removed.join(', ')}.`);
+  if (ui.added || ui.removed) s.push(`Interface: ${ui.added} lines added, ${ui.removed} removed.`);
+  if (server.added || server.removed) s.push(`Server logic: ${server.added} lines added, ${server.removed} removed.`);
+  if (steps_changed) s.push('Declarative steps were updated.');
+  if (!s.length) s.push('No content changes from the previous version.');
   return d;
 }

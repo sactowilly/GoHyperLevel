@@ -1,5 +1,3 @@
-**English** · [Deutsch](meta-channels.de.md)
-
 # WhatsApp, Messenger & Instagram
 
 WhatsApp Business (Cloud API), Facebook Messenger and Instagram Direct land directly in **Conversations** – next to e-mail, SMS and live chat. Each sub-account connects its own number and one or [several pages with their Instagram accounts](#multiple-pages-and-instagram-accounts).
@@ -43,6 +41,9 @@ Prerequisite: HyperLevel is reachable at a public **https** address (`PGHL_BASE_
 7. For messages from arbitrary people, the app needs **app review** (Advanced Access) for `pages_messaging` and `instagram_manage_messages`. Until then, it only works with people who have a role in the app.
 
 Names come from the Meta profile (`first_name/last_name` or `name/username`). If the permission is missing, the contact is called “Messenger contact” or “Instagram contact” and can be renamed.
+
+<a id="mehrere-seiten-und-instagram-konten"></a>
+<a id="multiple-pages-and-instagram-accounts"></a>
 
 ## Multiple pages and Instagram accounts
 
@@ -96,14 +97,14 @@ Messages to IDs that belong to no sub-account are ignored; the note is shown und
 ```bash
 # Text (only inside the 24-hour window)
 curl -X POST https://crm.example.com/api/messages -H "Authorization: Bearer $KEY" -H 'content-type: application/json' \
-  -d '{"contact_id":"…","channel":"whatsapp","body":"Passt Dienstag 10 Uhr?"}'
+  -d '{"contact_id":"…","channel":"whatsapp","body":"Does Tuesday at 10 work?"}'
 
 # Approved templates with their placeholders (slots)
 curl https://crm.example.com/api/messages/meta/templates -H "Authorization: Bearer $KEY"
 
 # Send a template (also works outside the window)
 curl -X POST https://crm.example.com/api/messages/meta -H "Authorization: Bearer $KEY" -H 'content-type: application/json' \
-  -d '{"contact_id":"…","channel":"whatsapp","template":{"name":"termin_erinnerung","language":"de","values":{"body.1":"Anna","body.2":"Dienstag"}}}'
+  -d '{"contact_id":"…","channel":"whatsapp","template":{"name":"appointment_reminder","language":"en","values":{"body.1":"Anna","body.2":"Tuesday"}}}'
 ```
 
 More endpoints: `GET /api/messages/meta/status?contact_id=` (channels, recipients, window state, `via` = page of the reply), `GET /api/messages/meta/media/:messageId` (file of an incoming message), `GET/PUT/DELETE /api/settings/meta` (with `pages`), `GET/POST /api/settings/meta/pages` (`{page_id, ig_account_id, page_token}`), `PATCH/DELETE /api/settings/meta/pages/:id`, `POST /api/settings/meta/test`, `POST /api/settings/meta/subscribe`, `GET /api/conversations?channel=whatsapp`. Public: `GET/POST /hooks/meta/:locationId` (Meta webhook).

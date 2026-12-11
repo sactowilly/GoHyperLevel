@@ -203,7 +203,7 @@ describe('streaming text to speech', () => {
   it('asks Cartesia, Deepgram and Azure for µ-law 8 kHz directly (Cartesia needs a voice id)', async () => {
     const audio = [Buffer.alloc(200, 9)];
     const c = ctxOf('cartesia', { authStyle: 'header:x-api-key' }, () => stream(audio));
-    await expect(collect(cartesiaStream(c.ctx, req()))).rejects.toThrow('Stimmen-ID');
+    await expect(collect(cartesiaStream(c.ctx, req()))).rejects.toThrow('voice ID');
     expect((await collect(cartesiaStream(c.ctx, req({ voice: 'v-1', model: 'sonic-3', speed: 1.3 })))).length).toBe(200);
     expect(c.seen[0].url).toBe('https://api.cartesia.ai/tts/bytes');
     expect(hdr(c.seen[0], 'cartesia-version')).toBe('2025-04-16');
@@ -226,16 +226,16 @@ describe('streaming text to speech', () => {
     const ok = ctxOf('google_speech', { authStyle: 'header:x-goog-api-key' }, () => new Response(JSON.stringify({ audioContent: wav.toString('base64') }), { status: 200 }));
     const out = await collect(googleStream(ok.ctx, req({ speed: 1.5 })));
     expect(out.length).toBe(800);
-    expect(ok.seen[0].json).toMatchObject({ audioConfig: { audioEncoding: 'MULAW', sampleRateHertz: 8000, speakingRate: 1.5 }, voice: { languageCode: 'de-DE', name: 'de-DE-Neural2-F' } });
+    expect(ok.seen[0].json).toMatchObject({ audioConfig: { audioEncoding: 'MULAW', sampleRateHertz: 8000, speakingRate: 1.5 }, voice: { languageCode: 'en-US', name: 'en-US-Neural2-F' } });
     const none = ctxOf('google_speech', {}, () => new Response('{}', { status: 200 }));
-    await expect(collect(googleStream(none.ctx, req()))).rejects.toThrow('keine Sprachausgabe');
+    await expect(collect(googleStream(none.ctx, req()))).rejects.toThrow('returned no audio output');
   });
 
   it('explains provider errors and marks the retryable ones', async () => {
     const e401 = ctxOf('openai', {}, () => new Response(JSON.stringify({ error: { message: 'Incorrect API key' } }), { status: 401 }));
-    await expect(collect(openaiStream(e401.ctx, req()))).rejects.toMatchObject({ message: 'OpenAI: Incorrect API key (HTTP 401) – Schlüssel prüfen', retryable: false, status: 401, provider: 'openai' });
+    await expect(collect(openaiStream(e401.ctx, req()))).rejects.toMatchObject({ message: 'OpenAI: Incorrect API key (HTTP 401) – check the API key', retryable: false, status: 401, provider: 'openai' });
     const e429 = ctxOf('elevenlabs', {}, () => new Response(JSON.stringify({ detail: { message: 'Too many' } }), { status: 429 }));
-    await expect(collect(elevenlabsStream(e429.ctx, req()))).rejects.toMatchObject({ retryable: true, message: expect.stringContaining('Limit erreicht') });
+    await expect(collect(elevenlabsStream(e429.ctx, req()))).rejects.toMatchObject({ retryable: true, message: expect.stringContaining('rate limit reached') });
     const e500 = ctxOf('cartesia', {}, () => new Response('Server kaputt', { status: 503 }));
     const err = await collect(cartesiaStream(e500.ctx, req({ voice: 'v' }))).catch((e) => e);
     expect(err).toBeInstanceOf(VoiceError);

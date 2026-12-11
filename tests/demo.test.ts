@@ -11,7 +11,7 @@ import { PRODUCT_ICON } from '../web/src/theme/brand-icon.js';
 
 /** 'EDEMOBLOCKED' when the guard refused the call somewhere down the error chain (clients re-wrap errors). */
 const errCode = (e: any): string | undefined => {
-  for (let x = e, i = 0; x && i < 5; x = x.cause, i++) if (x.code === 'EDEMOBLOCKED' || String(x.message ?? '').includes('Demo-Modus: Verbindung nach außen gesperrt')) return 'EDEMOBLOCKED';
+  for (let x = e, i = 0; x && i < 5; x = x.cause, i++) if (x.code === 'EDEMOBLOCKED' || String(x.message ?? '').includes('Demo mode: outbound connection blocked')) return 'EDEMOBLOCKED';
   return e?.code ?? e?.cause?.code;
 };
 
@@ -102,7 +102,7 @@ describe('demo mode write rules', () => {
 
   it('marks public pages as a demo, once', () => {
     const out = withDemoNote('<html><body class="x"><h1>Hallo</h1></body></html>');
-    expect(out).toMatch(/^<html><body class="x"><div role="note" data-pghl-demo[^>]*>Demo-Instanz/);
+    expect(out).toMatch(/^<html><body class="x"><div role="note" data-pghl-demo[^>]*>Demo instance/);
     expect(withDemoNote(out)).toBe(out);
     expect(withDemoNote('<p>ohne body</p>')).toContain(DEMO_PAGE_NOTE);
   });
@@ -137,9 +137,9 @@ describe('demo mode (PGHL_DEMO_MODE=1)', () => {
     expect(v).toMatchObject({ name: 'HyperLevel', demo: { enabled: true, login: { email: 'demo@example.com', password: 'demo1234' }, reset_hour: 3 } });
     expect(v.version).toMatch(/^\d+\.\d+\.\d+/);
     const n = (sql: string) => Number(t.app.db.get(sql)?.n ?? 0);
-    // The agency „Nordlicht Digital“ (white-label) and its five clients, each with a believable amount of data.
-    expect(t.app.db.all('SELECT name FROM locations ORDER BY name').map((r: any) => r.name)).toEqual(['Elektro Meyer', 'FitWerk Coaching', 'Nordlicht Digital', 'Praxis Sonnenweg', 'Rösterei Hafenbohne', 'Taktwerk Software']);
-    expect(n(`SELECT COUNT(*) n FROM locations WHERE json_extract(settings, '$.branding.name') = 'Nordlicht Digital'`)).toBe(5);
+    // The agency Northern Lights Digital (white label) and its five clients, each with a believable amount of data.
+    expect(t.app.db.all('SELECT name FROM locations ORDER BY name').map((r: any) => r.name)).toEqual(['FitWorks Coaching', 'Harbor Bean Roastery', 'Meyer Electric', 'Northern Lights Digital', 'ShiftWorks Software', 'Sun Path Clinic']);
+    expect(n(`SELECT COUNT(*) n FROM locations WHERE json_extract(settings, '$.branding.name') = 'Northern Lights Digital'`)).toBe(5);
     // The agency is the HyperLevel demo without a logo of its own: sidebar and login page show PRODUCT_ICON (web/src/theme/brand-icon.ts).
     expect((await t.api.get('/api/branding')).data).toMatchObject({ name: 'HyperLevel Demo', logo_url: '', mark_url: '', logo_dark_url: '', mark_dark_url: '' });
     expect(PRODUCT_ICON).toBe('/icon.svg');
@@ -176,7 +176,7 @@ describe('demo mode (PGHL_DEMO_MODE=1)', () => {
     ] as const) {
       const r = await (t.api as any)[method](path, body);
       expect(r.status, path).toBe(403);
-      expect(r.data.error).toContain('Demo-Modus');
+      expect(r.data.error).toContain('demo mode');
     }
     // Normal work is allowed – and an e-mail to a contact is only stored.
     const c = await t.api.post('/api/contacts', { first_name: 'Probe', email: 'probe@example.com' });
@@ -330,10 +330,10 @@ describe('demo seed: a thriving company everywhere', () => {
   });
 
   it('shows a growing SaaS book in the CEO cockpit (MRR, ARR, subscriptions, trials, a little churn)', async () => {
-    const saas = loc('Taktwerk Software');
+    const saas = loc('ShiftWorks Software');
     t.api.setLocation(saas);
     const list = (await t.api.get('/api/reports/dashboards')).data.dashboards as any[];
-    const cockpit = list.find((d) => d.name === 'CEO-Cockpit (SaaS)');
+    const cockpit = list.find((d) => d.name === 'CEO dashboard (SaaS)');
     expect(cockpit).toBeTruthy();
     const full = (await t.api.get(`/api/reports/dashboards/${cockpit.id}`)).data;
     const data = (await t.api.get(`/api/reports/dashboards/${cockpit.id}/data`)).data;
@@ -344,10 +344,10 @@ describe('demo seed: a thriving company everywhere', () => {
     expect(value('MRR')).toBeGreaterThan(4000);
     expect(value('ARR')).toBeGreaterThan(48_000);
     expect(value('ARR')).toBeCloseTo(value('MRR') * 12, 0);
-    expect(value('Aktive Abos')).toBeGreaterThanOrEqual(25);
-    expect(value('Laufende Testphasen')).toBeGreaterThanOrEqual(5);
-    expect(value('Kündigungen')).toBeGreaterThanOrEqual(1);
-    expect(value('Kündigungen')).toBeLessThan(8);
+    expect(value('Active subscriptions')).toBeGreaterThanOrEqual(25);
+    expect(value('Active trials')).toBeGreaterThanOrEqual(5);
+    expect(value('Cancellations')).toBeGreaterThanOrEqual(1);
+    expect(value('Cancellations')).toBeLessThan(8);
     // the book grew over eleven months and a few subscriptions have ended
     const subs = t.app.db.all(`SELECT created_at, json_extract(recurring, '$.active') a FROM invoices WHERE location_id = ? AND recurring IS NOT NULL ORDER BY created_at`, saas) as any[];
     expect(subs.filter((s) => s.a === 0).length).toBeGreaterThanOrEqual(2);
@@ -368,9 +368,9 @@ describe('demo seed: a thriving company everywhere', () => {
     expect(n('SELECT COUNT(*) n FROM course_reviews')).toBeGreaterThanOrEqual(8);
     expect(n('SELECT COUNT(*) n FROM course_paths')).toBeGreaterThanOrEqual(1);
     for (const l of seed.locations) expect(n('SELECT COUNT(*) n FROM courses WHERE location_id = ?', l.id), l.name).toBeGreaterThanOrEqual(1);
-    expect(n('SELECT COUNT(*) n FROM courses WHERE location_id = ?', loc('FitWerk Coaching'))).toBe(3);
+    expect(n('SELECT COUNT(*) n FROM courses WHERE location_id = ?', loc('FitWorks Coaching'))).toBe(3);
     // the Courses screen reads exactly this list
-    t.api.setLocation(loc('FitWerk Coaching'));
+    t.api.setLocation(loc('FitWorks Coaching'));
     const list = (await t.api.get('/api/courses')).data as any[];
     expect(list).toHaveLength(3);
     const enrol = (await t.api.get(`/api/courses/${list[0].id}/enrollments`)).data as any[];
@@ -452,7 +452,7 @@ describe('demo seed: a thriving company everywhere', () => {
       expect(n('SELECT COUNT(*) n FROM teamchat_messages m JOIN teamchat_channels c ON c.id = m.channel_id WHERE c.location_id = ?', l.id), l.name).toBeGreaterThanOrEqual(10);
       expect(n('SELECT COUNT(*) n FROM webinars WHERE location_id = ?', l.id), l.name).toBeGreaterThanOrEqual(1);
     }
-    t.api.setLocation(loc('Taktwerk Software'));
+    t.api.setLocation(loc('ShiftWorks Software'));
     const csat = (await t.api.get('/api/surveys/csat?days=365')).data.summary;
     expect(csat.count).toBeGreaterThanOrEqual(10);
     expect(csat.avg).toBeGreaterThanOrEqual(4);

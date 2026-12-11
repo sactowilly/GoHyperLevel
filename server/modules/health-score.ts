@@ -205,14 +205,14 @@ export const healthScoreModule: Module = {
     });
 
     router.get('/api/health/contacts/:id', 'location', (ctx) => {
-      if (!getContact(app, ctx.locationId, ctx.params.id)) throw notFound('Kontakt nicht gefunden');
+      if (!getContact(app, ctx.locationId, ctx.params.id)) throw notFound("Contact not found");
       const cfg = loadHelpdeskSettings(app, ctx.locationId).health;
       const r = compute(ctx.locationId, ctx.params.id)!;
       return { score: r.score, band: r.band, previous_score: r.previous?.score ?? null, enabled: cfg.enabled, signals: HEALTH_SIGNALS.map((k) => ({ key: k, label: SIGNAL_LABELS[k], score: r.signals[k], weight: cfg.weights[k] })), input: r.input };
     });
 
     router.post('/api/health/recompute', 'location', (ctx) => {
-      if (!loadHelpdeskSettings(app, ctx.locationId).health.enabled) throw bad('Der Health-Score ist ausgeschaltet');
+      if (!loadHelpdeskSettings(app, ctx.locationId).health.enabled) throw bad("The health score is turned off");
       const ids = db.all('SELECT id FROM contacts WHERE location_id = ? ORDER BY last_activity_at DESC LIMIT 5000', ctx.locationId);
       for (const r of ids) compute(ctx.locationId, r.id);
       return { count: ids.length };
@@ -227,7 +227,7 @@ export const healthScoreModule: Module = {
 
     /** Everything "Service" for the contact page: health, tickets, CSAT and NPS answers. */
     router.get('/api/contacts/:id/service', 'location', (ctx) => {
-      if (!getContact(app, ctx.locationId, ctx.params.id)) throw notFound('Kontakt nicht gefunden');
+      if (!getContact(app, ctx.locationId, ctx.params.id)) throw notFound("Contact not found");
       const cfg = loadHelpdeskSettings(app, ctx.locationId).health;
       const h = cfg.enabled ? compute(ctx.locationId, ctx.params.id) : null;
       const tickets = db

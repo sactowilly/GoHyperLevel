@@ -25,10 +25,10 @@ const ids = (v: unknown) => (Array.isArray(v) ? [...new Set(v.map(String).filter
 
 /** Steps with ids, at most 50 steps of 4,000 characters and 8 answers each; answers point at existing steps or '' (end). */
 export function cleanSteps(input: unknown): Step[] {
-  if (!Array.isArray(input) || !input.length) throw new Error('Mindestens ein Schritt');
+  if (!Array.isArray(input) || !input.length) throw new Error("At least one step");
   const steps = input.slice(0, 50).map((s: any, i: number) => ({
     id: typeof s?.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(s.id) ? s.id : id(8),
-    title: String(s?.title ?? '').trim().slice(0, 120) || `Schritt ${i + 1}`,
+    title: String(s?.title ?? '').trim().slice(0, 120) || `Step ${i + 1}`,
     text: String(s?.text ?? '').slice(0, 4000),
     options: Array.isArray(s?.options) ? s.options.slice(0, 8).map((o: any) => ({ label: String(o?.label ?? '').trim().slice(0, 80), next: String(o?.next ?? '') })).filter((o: { label: string }) => o.label) : [],
   }));
@@ -73,7 +73,7 @@ export const callScriptsModule: Module = {
       if (b.pipeline_ids !== undefined) out.pipeline_ids = own('pipelines', loc, ids(b.pipeline_ids));
       if (b.scorecard_id !== undefined) {
         const sc = b.scorecard_id ? String(b.scorecard_id) : null;
-        if (sc && !db.get('SELECT 1 AS x FROM call_scorecards WHERE id = ? AND location_id = ?', sc, loc)) throw bad('Scorecard nicht gefunden');
+        if (sc && !db.get('SELECT 1 AS x FROM call_scorecards WHERE id = ? AND location_id = ?', sc, loc)) throw bad("Scorecard not found");
         out.scorecard_id = sc;
       }
       if (b.active !== undefined) out.active = b.active ? 1 : 0;
@@ -88,12 +88,12 @@ export const callScriptsModule: Module = {
     });
     router.patch('/api/call-scripts/:id', 'location', (ctx) => {
       const cur = get(ctx.locationId, ctx.params.id);
-      if (!cur) throw notFound('Gesprächsleitfaden nicht gefunden');
+      if (!cur) throw notFound("Call script not found");
       db.update('call_scripts', cur.id, { ...fields(ctx.locationId, ctx.body ?? {}, true), updated_at: now() }, ctx.locationId);
       return get(ctx.locationId, cur.id);
     });
     router.delete('/api/call-scripts/:id', 'location', (ctx) => {
-      if (!db.run('DELETE FROM call_scripts WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound('Gesprächsleitfaden nicht gefunden');
+      if (!db.run('DELETE FROM call_scripts WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound("Call script not found");
       return { ok: true };
     });
 
@@ -105,7 +105,7 @@ export const callScriptsModule: Module = {
       const listId = ctx.query.get('list_id') ?? '';
       const contactId = ctx.query.get('contact_id') ?? '';
       const contact = contactId ? getContact(app, ctx.locationId, contactId) : undefined;
-      if (contactId && !contact) throw notFound('Kontakt nicht gefunden');
+      if (contactId && !contact) throw notFound("Contact not found");
       const all = parseRows(db.all('SELECT * FROM call_scripts WHERE location_id = ? AND active = 1 ORDER BY updated_at DESC', ctx.locationId), JSON_COLS);
       const pipes = contact ? db.all<{ pipeline_id: string }>(`SELECT DISTINCT pipeline_id FROM opportunities WHERE contact_id = ? AND location_id = ? AND status = 'open'`, contact.id, ctx.locationId).map((r) => r.pipeline_id) : [];
       const pick =
@@ -137,7 +137,7 @@ export const callScriptsModule: Module = {
             continue;
           }
           const pipelines = ids(it.pipeline_ids).map((p) => c.maps.pipelines?.get(p)).filter(Boolean);
-          db.insert('call_scripts', { id: id(), location_id: loc, name: String(it.name ?? 'Leitfaden').slice(0, 100), steps, dialer_list_ids: [], pipeline_ids: pipelines, scorecard_id: null, active: it.active === 0 ? 0 : 1, created_at: now(), updated_at: now() });
+          db.insert('call_scripts', { id: id(), location_id: loc, name: String(it.name ?? "Script").slice(0, 100), steps, dialer_list_ids: [], pipeline_ids: pipelines, scorecard_id: null, active: it.active === 0 ? 0 : 1, created_at: now(), updated_at: now() });
           n++;
         }
         c.created.call_scripts = n;
@@ -148,7 +148,7 @@ export const callScriptsModule: Module = {
     // --- undo ---------------------------------------------------------------------------------------------------------------
     const undo = app.services.undo as { register(type: string, e: unknown): void; track(rule: unknown): void } | undefined;
     if (undo) {
-      undo.register('call_script', tableEntity(app, { noun: 'Gesprächsleitfaden', plural: 'Gesprächsleitfäden', area: 'settings', table: 'call_scripts', title: (r) => String(r.name), contactCol: null, volatile: ['updated_at'], fields: { name: { label: 'Name' }, steps: { label: 'Schritte', fmt: 'json' }, active: { label: 'Aktiv' } } }));
+      undo.register('call_script', tableEntity(app, { noun: "Call script", plural: 'Call scripts', area: 'settings', table: 'call_scripts', title: (r) => String(r.name), contactCol: null, volatile: ['updated_at'], fields: { name: { label: 'Name' }, steps: { label: "Steps", fmt: 'json' }, active: { label: "Active" } } }));
       undo.track({ method: 'PATCH', pattern: '/api/call-scripts/:id', entity: 'call_script' });
       undo.track({ method: 'DELETE', pattern: '/api/call-scripts/:id', entity: 'call_script' });
     }

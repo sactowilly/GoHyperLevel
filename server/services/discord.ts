@@ -27,12 +27,12 @@ export class DiscordError extends Error {
 }
 
 export function discordErrorText(status: number, code: number, message: string): string {
-  if (status === 401) return 'Bot-Token ungültig';
-  if (code === 50007) return 'Kontakt nimmt keine Direktnachrichten vom Bot an (Datenschutz-Einstellung oder kein gemeinsamer Server)';
-  if (code === 50001 || code === 50013) return 'Dem Bot fehlt die Berechtigung für diesen Kanal';
-  if (code === 10003) return 'Kanal nicht gefunden';
-  if (status === 429) return 'Zu viele Anfragen – Discord bittet um eine kurze Pause';
-  return `Discord: ${message.slice(0, 200) || `Fehler ${status}`}`;
+  if (status === 401) return 'Invalid bot token';
+  if (code === 50007) return 'The contact does not accept direct messages from this bot (privacy setting or no shared server)';
+  if (code === 50001 || code === 50013) return 'The bot is missing permission to access this channel';
+  if (code === 10003) return "Channel not found";
+  if (status === 429) return 'Too many requests; Discord asks you to wait briefly';
+  return `Discord: ${message.slice(0, 200) || `Error ${status}`}`;
 }
 
 export async function discordCall<T = any>(fetcher: FetchLike, botToken: string, method: string, path: string, body?: unknown, timeoutMs = 15_000): Promise<T> {
@@ -45,7 +45,7 @@ export async function discordCall<T = any>(fetcher: FetchLike, botToken: string,
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (e) {
-    throw new DiscordError(0, 0, `Discord nicht erreichbar: ${(e as Error).message}`);
+    throw new DiscordError(0, 0, `Discord is unreachable: ${(e as Error).message}`);
   }
   if (r.status === 204) return undefined as T;
   const j: any = await r.json().catch(() => ({}));
@@ -106,18 +106,18 @@ export function parseMessage(d: any): DiscordInbound | null {
   const authorId = String(d.author.id ?? '');
   if (!SNOWFLAKE.test(id) || !SNOWFLAKE.test(channelId) || !SNOWFLAKE.test(authorId)) return null;
   const username = String(d.author.username ?? '').replace(/[^\w.]/g, '').slice(0, 64);
-  const name = String(d.member?.nick || d.author.global_name || username || 'Discord-Nutzer').slice(0, 120);
+  const name = String(d.member?.nick || d.author.global_name || username || 'Discord user').slice(0, 120);
   const atts: any[] = Array.isArray(d.attachments) ? d.attachments.filter((a: any) => isCdn(String(a?.url ?? ''))) : [];
   let media: DiscordMedia | null = null;
   if (atts.length) {
     const a = atts[0];
     const mime = String(a.content_type ?? '').split(';')[0].toLowerCase();
     const kind: DiscordMedia['kind'] = mime.startsWith('image/') ? 'image' : mime.startsWith('audio/') ? 'audio' : mime.startsWith('video/') ? 'video' : 'document';
-    media = { kind, url: String(a.url), mime: mime || undefined, filename: String(a.filename ?? 'datei').slice(0, 120), size: Number(a.size) || undefined };
+    media = { kind, url: String(a.url), mime: mime || undefined, filename: String(a.filename ?? 'file').slice(0, 120), size: Number(a.size) || undefined };
   }
-  const extra = atts.slice(media ? 1 : 0).map((a) => `📎 ${String(a.filename ?? 'Datei').slice(0, 120)}`);
+  const extra = atts.slice(media ? 1 : 0).map((a) => `📎 ${String(a.filename ?? "File").slice(0, 120)}`);
   let body = String(d.content ?? '').slice(0, TEXT_LIMIT * 2);
-  if (!body && media) body = media.kind === 'image' ? '📷 Bild' : media.kind === 'audio' ? '🎤 Audio' : media.kind === 'video' ? '🎬 Video' : `📄 ${media.filename}`;
+  if (!body && media) body = media.kind === 'image' ? '📷 Image' : media.kind === 'audio' ? '🎤 Audio' : media.kind === 'video' ? '🎬 Video' : `📄 ${media.filename}`;
   if (extra.length) body = [body, ...extra].filter(Boolean).join('\n');
   if (!body.trim()) return null;
   return { id, channelId, guildId: d.guild_id ? String(d.guild_id) : null, authorId, name, username, body, media, at: d.timestamp ? new Date(d.timestamp).toISOString() : new Date().toISOString() };
@@ -131,9 +131,9 @@ export function inviteUrl(appId: string): string {
 export const SUPPORT_COMMAND = {
   name: 'support',
   type: 1,
-  description: 'Nachricht an das Team schicken',
+  description: 'Send a message to the team',
   dm_permission: true,
-  options: [{ type: 3, name: 'nachricht', description: 'Deine Nachricht', required: true, max_length: 2000 }],
+  options: [{ type: 3, name: 'nachricht', description: 'Your message', required: true, max_length: 2000 }],
 };
 
 // --- Gateway -------------------------------------------------------------------------------
@@ -150,12 +150,12 @@ export interface WsLike {
 export type WsFactory = (url: string) => WsLike;
 
 const FATAL: Record<number, string> = {
-  4004: 'Bot-Token ungültig',
-  4010: 'Ungültiger Shard',
-  4011: 'Der Bot ist auf zu vielen Servern (Sharding nötig)',
-  4012: 'Ungültige API-Version',
-  4013: 'Ungültige Intents',
-  4014: 'Privileged Intent „Message Content“ fehlt – im Discord Developer Portal unter Bot einschalten',
+  4004: 'Invalid bot token',
+  4010: 'Invalid shard',
+  4011: 'The bot is in too many servers (sharding required)',
+  4012: 'Invalid API version',
+  4013: 'Invalid intents',
+  4014: 'Privileged intent “Message Content” is missing; enable it under Bot in the Discord Developer Portal',
 };
 
 export type GatewayStatus = 'idle' | 'connecting' | 'ready' | 'stopped' | 'error';

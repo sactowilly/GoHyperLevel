@@ -11,7 +11,7 @@ import { connectionOut, type OAuthConnection } from './oauth-connect.js';
  * Google Business Profile for a sub-account (OAuth connection per location, see oauth-connect):
  * pick the business location, read all reviews with their replies (feeds google-reviews instead of
  * the Places API), reply / edit / delete replies from the Bewertungen page and publish local posts
- * (text, image, call-to-action) – also as workflow action "Google-Beitrag erstellen" and MCP tools.
+ * (text, image, call-to-action) – also as the "Create Google post" workflow action and MCP tools.
  * Google must approve Business Profile API access for the Cloud project.
  */
 
@@ -20,16 +20,16 @@ export const GOOGLE_POST_ACTION = 'google_post';
 const TOOLS: Tool[] = [
   {
     name: 'ghl_reply_google_review',
-    title: 'Auf Google-Bewertung antworten',
+    title: 'Reply to a Google review',
     description:
-      'Antwortet öffentlich auf eine Google-Rezension (oder ändert die Antwort; mit delete: true wird sie gelöscht). Braucht ein verbundenes Google-Unternehmensprofil. review_id kommt aus ghl_google_reviews.',
+      'Publishes a public reply to a Google review, updates an existing reply, or deletes it when delete=true. Requires a connected Google Business Profile. Get review_id from ghl_google_reviews.',
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
-        review_id: { type: 'string', description: 'ID der Rezension (aus ghl_google_reviews)' },
-        reply: { type: 'string', description: 'Antworttext (höflich, ohne persönliche Daten, max. 4096 Zeichen)' },
-        delete: { type: 'boolean', description: 'true = vorhandene Antwort löschen' },
+        location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
+        review_id: { type: 'string', description: 'Review ID (from ghl_google_reviews)' },
+        reply: { type: 'string', description: 'Reply text; be polite and do not include personal data. Maximum 4,096 characters.' },
+        delete: { type: 'boolean', description: 'Set true to delete the existing reply' },
       },
       required: ['location_id', 'review_id'],
       additionalProperties: false,
@@ -43,16 +43,16 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_create_google_post',
-    title: 'Google-Beitrag erstellen',
-    description: 'Veröffentlicht sofort einen Beitrag im Google-Unternehmensprofil des Projekts (Text, optional Bild-URL und Button). Braucht ein verbundenes Unternehmensprofil.',
+    title: "Create Google post",
+    description: 'Immediately publishes a post to the project’s Google Business Profile (text, optional image URL, and button). Requires a connected profile.',
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
-        text: { type: 'string', description: 'Beitragstext, max. 1500 Zeichen' },
-        image_url: { type: 'string', description: 'Optional: öffentlich erreichbare https-Bild-URL (JPG/PNG)' },
-        cta_type: { type: 'string', enum: [...CTA_TYPES], description: 'Optional: Button – LEARN_MORE, BOOK, ORDER, SHOP, SIGN_UP oder CALL' },
-        cta_url: { type: 'string', description: 'Ziel-URL des Buttons (nicht bei CALL)' },
+        location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
+        text: { type: 'string', description: 'Post text, up to 1,500 characters' },
+        image_url: { type: 'string', description: 'Optional public HTTPS image URL (JPG or PNG)' },
+        cta_type: { type: 'string', enum: [...CTA_TYPES], description: 'Optional button: LEARN_MORE, BOOK, ORDER, SHOP, SIGN_UP, or CALL' },
+        cta_url: { type: 'string', description: 'Button destination URL; not used with CALL' },
       },
       required: ['location_id', 'text'],
       additionalProperties: false,
@@ -90,9 +90,9 @@ export const googleBusinessModule: Module = {
     const apiOf = (c: OAuthConnection) => businessApi(app.services.oauth.fetcher(), (force?: boolean) => app.services.oauth.token(c.id, force));
     const readyConn = (loc: string) => {
       const c = conn(loc);
-      if (!c) throw new HttpError(409, 'Google-Unternehmensprofil ist nicht verbunden (Einstellungen → Bewertungen)');
-      if (needsReconnect(c)) throw new HttpError(409, 'Google-Zugriff abgelaufen – bitte das Unternehmensprofil neu verbinden');
-      if (!isAccountName(c.settings.account) || !isLocationName(c.settings.location)) throw new HttpError(409, 'Erst den Standort des Unternehmensprofils wählen (Einstellungen → Bewertungen)');
+      if (!c) throw new HttpError(409, "Google Business Profile is not connected (Settings → Reviews)");
+      if (needsReconnect(c)) throw new HttpError(409, "Google access has expired; please reconnect the Business Profile");
+      if (!isAccountName(c.settings.account) || !isLocationName(c.settings.location)) throw new HttpError(409, "Choose the Business Profile location first (Settings → Reviews)");
       return c;
     };
     const asHttp = (e: unknown): never => {
@@ -168,7 +168,7 @@ export const googleBusinessModule: Module = {
     router.get('/api/google-reviews/business', 'location', (ctx) => status(ctx.locationId));
     router.get('/api/google-reviews/business/locations', 'location', async (ctx) => {
       const c = conn(ctx.locationId);
-      if (!c) throw new HttpError(409, 'Google-Unternehmensprofil ist nicht verbunden');
+      if (!c) throw new HttpError(409, "Google Business Profile is not connected");
       const api = apiOf(c);
       try {
         const out = [];
@@ -180,17 +180,17 @@ export const googleBusinessModule: Module = {
     });
     router.put('/api/google-reviews/business', 'location', async (ctx) => {
       const c = conn(ctx.locationId);
-      if (!c) throw new HttpError(409, 'Google-Unternehmensprofil ist nicht verbunden');
+      if (!c) throw new HttpError(409, "Google Business Profile is not connected");
       const account = String(ctx.body.account ?? '');
       const location = String(ctx.body.location ?? '');
-      if (!isAccountName(account) || !isLocationName(location)) throw bad('Konto oder Standort ungültig');
+      if (!isAccountName(account) || !isLocationName(location)) throw bad("Invalid account or location");
       let found;
       try {
         found = (await apiOf(c).listLocations(account)).find((l) => l.name === location);
       } catch (e) {
         return asHttp(e);
       }
-      if (!found) throw bad('Standort gehört nicht zu diesem Konto');
+      if (!found) throw bad("The location does not belong to this account");
       const placeBefore = db.get('SELECT place_id FROM google_places WHERE location_id = ?', ctx.locationId)?.place_id ?? '';
       const changed = c.settings.location !== location;
       // Same place as the Places-API setup: keep its reviews (they are adopted, not duplicated).
@@ -229,14 +229,14 @@ export const googleBusinessModule: Module = {
     // --- replies --------------------------------------------------------------------------
     const reviewFor = (loc: string, rid: string) => {
       const r = db.get('SELECT * FROM google_reviews WHERE id = ? AND location_id = ?', rid, loc);
-      if (!r) throw notFound('Bewertung nicht gefunden');
+      if (!r) throw notFound("Rating not found");
       const c = readyConn(loc);
       const m = String(r.review_key).match(/^(accounts\/[0-9]+)\/(locations\/[0-9]+)\/reviews\/([^/]+)$/);
-      if (!m || m[1] !== c.settings.account || m[2] !== c.settings.location) throw new HttpError(409, 'Diese Bewertung stammt nicht aus dem verbundenen Unternehmensprofil – bitte erst „Jetzt abrufen“');
+      if (!m || m[1] !== c.settings.account || m[2] !== c.settings.location) throw new HttpError(409, "This review is not from the connected Business Profile; please click “Fetch now” first");
       return { r, c, reviewId: m[3] };
     };
     router.post('/api/google-reviews/:id/reply', 'location', async (ctx) => {
-      const comment = str(ctx.body.comment, 'Antwort', { required: true, max: 4096 });
+      const comment = str(ctx.body.comment, 'Reply', { required: true, max: 4096 });
       const { r, c, reviewId } = reviewFor(ctx.locationId, ctx.params.id);
       let res;
       try {
@@ -262,12 +262,12 @@ export const googleBusinessModule: Module = {
     // --- local posts ------------------------------------------------------------------------
     const cleanPost = (b: any): LocalPostInput => {
       const summary = str(b.summary, 'Text', { required: true, max: 1500 });
-      const image_url = str(b.image_url, 'Bild-URL', { max: 1000 });
-      if (image_url && !/^https:\/\/[^\s]+$/.test(image_url)) throw bad('Bild-URL muss mit https:// beginnen');
+      const image_url = str(b.image_url, "Image URL", { max: 1000 });
+      if (image_url && !/^https:\/\/[^\s]+$/.test(image_url)) throw bad("Image URL must start with https://");
       const cta_type = str(b.cta_type, 'Button') as CtaType | '';
-      if (cta_type && !CTA_TYPES.includes(cta_type as CtaType)) throw bad('Unbekannter Button-Typ');
-      const cta_url = str(b.cta_url, 'Button-Link', { max: 1000 });
-      if (cta_type && cta_type !== 'CALL' && !/^https?:\/\/[^\s]+$/.test(cta_url)) throw bad(`Für „${CTA_LABEL[cta_type as CtaType]}“ fehlt der Link (https://…)`);
+      if (cta_type && !CTA_TYPES.includes(cta_type as CtaType)) throw bad("Unknown button type");
+      const cta_url = str(b.cta_url, "Button link", { max: 1000 });
+      if (cta_type && cta_type !== 'CALL' && !/^https?:\/\/[^\s]+$/.test(cta_url)) throw bad(`The link for “${CTA_LABEL[cta_type as CtaType]}” is missing (https://…)`);
       return { summary, image_url, cta_type, cta_url: cta_type && cta_type !== 'CALL' ? cta_url : '' };
     };
     async function createPost(loc: string, input: LocalPostInput, source: string, userId?: string) {
@@ -306,8 +306,8 @@ export const googleBusinessModule: Module = {
       ...(app.services.workflowActions ?? {}),
       [GOOGLE_POST_ACTION]: async (run: any, step: any, vars: Record<string, any>) => {
         const input = cleanPost({ summary: render(String(step.body ?? ''), vars).slice(0, 1500), image_url: step.image_url, cta_type: step.cta_type, cta_url: render(String(step.cta_url ?? ''), vars) });
-        const row = await createPost(run.location_id, input, 'Workflow');
-        return `Google-Beitrag veröffentlicht${row.state ? ` (${row.state})` : ''}`;
+        const row = await createPost(run.location_id, input, "workflow");
+        return `Google post published${row.state ? ` (${row.state})` : ''}`;
       },
     };
   },

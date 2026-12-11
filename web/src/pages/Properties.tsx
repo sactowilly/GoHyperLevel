@@ -5,7 +5,7 @@ import { act, Badge, Check, confirmAsk, Empty, Field, Input, Link, Modal, naviga
 import { TYPE_LABELS, objIcon, refreshAssocTypes, useAssocTypes } from './ObjectKit';
 
 /**
- * Eigenschaften (like HubSpot's property settings): custom properties of contacts (the existing
+ * Properties (like HubSpot's property settings): custom properties of contacts (the existing
  * custom fields), companies, deals and custom objects in one place, with groups and the
  * association labels of each object.
  */
@@ -19,40 +19,40 @@ function PropertyModal({ object, prop, groups, contact, onClose, onSaved }: { ob
   const types = contact ? ['text', 'textarea', 'number', 'date', 'select', 'checkbox', 'email', 'phone', 'url'] : Object.keys(TYPE_LABELS);
   const save = async () => {
     const body = { object, label: p.label, ...(prop ? {} : { key: p.key || undefined }), type: p.type, options: String(p.options).split(/\n|,/).map((o: string) => o.trim()).filter(Boolean), group_key: p.group_key, description: p.description, required: p.required, unique: p.unique };
-    const r = await act(() => (prop ? api.patch(`/api/properties/${prop.id}`, body) : api.post('/api/properties', body)), 'Gespeichert');
+    const r = await act(() => (prop ? api.patch(`/api/properties/${prop.id}`, body) : api.post('/api/properties', body)), "Saved");
     if (r) onSaved();
   };
   return (
-    <Modal title={prop ? `Eigenschaft „${prop.label}“` : 'Neue Eigenschaft'} onClose={onClose} footer={<button className="btn" disabled={!p.label.trim()} onClick={save}>Speichern</button>}>
+    <Modal title={prop ? `Property “${prop.label}”` : 'New property'} onClose={onClose} footer={<button className="btn" disabled={!p.label.trim()} onClick={save}>Save</button>}>
       <div className="grid2">
-        <Field label="Bezeichnung *" tour="prop-label">
-          <Input value={p.label} onChange={(v) => setP({ ...p, label: v })} autoFocus placeholder="z. B. Vertragsende" />
+        <Field label="Label *" tour="prop-label">
+          <Input value={p.label} onChange={(v) => setP({ ...p, label: v })} autoFocus placeholder="e.g. Contract end date" />
         </Field>
-        <Field label="Interner Name" hint={prop ? 'Lässt sich nicht mehr ändern' : 'Leer = aus der Bezeichnung'}>
+        <Field label="Internal name" hint={prop ? 'Cannot be changed later' : 'Leave blank to generate from the label'}>
           <Input value={p.key} onChange={(v) => setP({ ...p, key: v })} disabled={!!prop} placeholder="vertragsende" className="mono" />
         </Field>
-        <Field label="Typ" tour="prop-type">
+        <Field label="Type" tour="prop-type">
           <Select value={p.type} onChange={(v) => setP({ ...p, type: v })} options={types.map((t) => [t, TYPE_LABELS[t]] as [string, string])} />
         </Field>
-        <Field label="Gruppe" tour="prop-group">
-          <Select value={p.group_key} onChange={(v) => setP({ ...p, group_key: v })} placeholder="ohne Gruppe" options={groups.map((g) => [g.key, g.label] as [string, string])} />
+        <Field label="Group" tour="prop-group">
+          <Select value={p.group_key} onChange={(v) => setP({ ...p, group_key: v })} placeholder="No group" options={groups.map((g) => [g.key, g.label] as [string, string])} />
         </Field>
       </div>
       {(p.type === 'select' || p.type === 'multiselect') && (
-        <Field label="Optionen (eine pro Zeile)">
-          <Textarea value={p.options} onChange={(v) => setP({ ...p, options: v })} rows={4} placeholder={'Bronze\nSilber\nGold'} />
+        <Field label="Options (one per line)">
+          <Textarea value={p.options} onChange={(v) => setP({ ...p, options: v })} rows={4} placeholder={'Bronze\nSilver\nGold'} />
         </Field>
       )}
-      <Field label="Beschreibung" hint="Erscheint als Hilfe unter dem Feld">
+      <Field label="Description" hint="Shown as help text below the field">
         <Input value={p.description} onChange={(v) => setP({ ...p, description: v })} />
       </Field>
       {!contact && (
         <div className="row">
-          <Check checked={p.required} onChange={(v) => setP({ ...p, required: v })} label="Pflichtfeld" />
-          {!['checkbox', 'multiselect', 'textarea', 'file'].includes(p.type) && <Check checked={p.unique} onChange={(v) => setP({ ...p, unique: v })} label="Eindeutig (keine zwei Datensätze mit gleichem Wert)" />}
+          <Check checked={p.required} onChange={(v) => setP({ ...p, required: v })} label="Required" />
+          {!['checkbox', 'multiselect', 'textarea', 'file'].includes(p.type) && <Check checked={p.unique} onChange={(v) => setP({ ...p, unique: v })} label="Unique (no two records can have the same value)" />}
         </div>
       )}
-      {contact && <p className="muted small">Kontakt-Eigenschaften sind die eigenen Felder der Kontakte – Platzhalter {'{{contact.custom.<interner name>}}'}.</p>}
+      {contact && <p className="muted small">Contact properties are custom fields for contacts. Use the placeholder {'{{contact.custom.<internal_name>}}'}.</p>}
     </Modal>
   );
 }
@@ -61,20 +61,20 @@ function GroupModal({ object, group, onClose, onSaved }: { object: string; group
   const [label, setLabel] = useState(group?.label ?? '');
   return (
     <Modal
-      title={group ? 'Gruppe umbenennen' : 'Neue Gruppe'}
+      title={group ? 'Rename group' : 'New group'}
       onClose={onClose}
       footer={
         <button
           className="btn"
           disabled={!label.trim()}
-          onClick={async () => (await act(() => (group ? api.patch(`/api/property-groups/${group.id}`, { label }) : api.post('/api/property-groups', { object, label })), 'Gespeichert')) && onSaved()}
+          onClick={async () => (await act(() => (group ? api.patch(`/api/property-groups/${group.id}`, { label }) : api.post('/api/property-groups', { object, label })), "Saved")) && onSaved()}
         >
-          Speichern
+          Save
         </button>
       }
     >
       <Field label="Name">
-        <Input value={label} onChange={setLabel} autoFocus placeholder="z. B. Vertrieb" />
+        <Input value={label} onChange={setLabel} autoFocus placeholder="e.g. Sales" />
       </Field>
     </Modal>
   );
@@ -90,10 +90,10 @@ function AssocLabels({ object, objects }: { object: string; objects: any[] }) {
   return (
     <div className="card" data-tour="props-labels">
       <h2>
-        <Icon name="link" /> Verknüpfungs-Labels
+        <Icon name="link" /> Association labels
       </h2>
       <p className="muted small" style={{ marginTop: 0 }}>
-        Beschreiben, wie Datensätze zusammenhängen – z. B. Kontakt ↔ Firma: „Entscheider“, „Rechnungsempfänger“.
+        Describe how records relate to each other, e.g. a contact ↔ company relationship such as “Decision maker” or “Billing contact.”
       </p>
       {mine.map((l) => {
         const o = l.a_type === object ? l.b_type : l.a_type;
@@ -102,21 +102,21 @@ function AssocLabels({ object, objects }: { object: string; objects: any[] }) {
             <div className="grow">
               <Badge tone="purple">{l.name}</Badge> <span className="muted small">mit {label(o)}</span>
             </div>
-            <button className="icon-btn" aria-label={`Label ${l.name} löschen`} onClick={() => confirmAsk(`Label „${l.name}“ löschen? Es verschwindet von allen Verknüpfungen.`) && act(() => api.del(`/api/association-labels/${l.id}`)).then(all.reload)}>
+            <button className="icon-btn" aria-label={`Delete label ${l.name}`} onClick={() => confirmAsk(`Delete label “${l.name}”? It will be removed from all associations.`) && act(() => api.del(`/api/association-labels/${l.id}`)).then(all.reload)}>
               ✕
             </button>
           </div>
         );
       })}
-      {!mine.length && <p className="muted small">Noch keine Labels.</p>}
+      {!mine.length && <p className="muted small">No labels yet.</p>}
       <div className="row" style={{ marginTop: 8 }}>
         <div style={{ width: 130 }}>
           <Select value={other} onChange={setOther} placeholder="mit…" options={types.filter((t) => t.type !== 'task').map((t) => [t.type, t.label] as [string, string])} />
         </div>
         <div className="grow">
-          <Input value={name} onChange={setName} placeholder="Label, z. B. Entscheider" />
+          <Input value={name} onChange={setName} placeholder="Label, e.g. Decision maker" />
         </div>
-        <button className="btn" disabled={!other || !name.trim()} aria-label="Label anlegen" onClick={() => act(() => api.post('/api/association-labels', { a_type: object, b_type: other, name }), 'Label angelegt').then((r) => r && (setName(''), all.reload()))}>
+        <button className="btn" disabled={!other || !name.trim()} aria-label="Create label" onClick={() => act(() => api.post('/api/association-labels', { a_type: object, b_type: other, name }), 'Label created').then((r) => r && (setName(''), all.reload()))}>
           +
         </button>
       </div>
@@ -141,9 +141,9 @@ export function Properties({ object: initial }: { object?: string }) {
   const contact = obj.key === 'contact';
   return (
     <>
-      <PageHead title="Eigenschaften" sub="Eigene Felder für Kontakte, Firmen, Deals und eigene Objekte – mit Gruppen und Verknüpfungs-Labels">
+      <PageHead title="Properties" sub="Custom fields for contacts, companies, deals, and custom objects, with groups and association labels">
         <Link to="objects" className="btn secondary">
-          <Icon name="objects" /> Objekte
+          <Icon name="objects" /> Objects
         </Link>
       </PageHead>
       <Tabs tabs={objects.map((o) => [o.key, o.plural] as [string, string])} value={obj.key} onChange={(k) => (setObject(k), navigate(`properties/${k}`))} />
@@ -151,22 +151,22 @@ export function Properties({ object: initial }: { object?: string }) {
         <div className="grow" style={{ flex: '3 1 520px' }}>
           <div className="row list-tools" data-tour="props-tools">
             <div className="grow">
-              <Input value={q} onChange={setQ} placeholder="Eigenschaft suchen…" />
+              <Input value={q} onChange={setQ} placeholder="Search properties…" />
             </div>
             <button className="btn secondary" data-tour="props-new-group" onClick={() => setModal({ kind: 'group' })}>
-              + Gruppe
+              + Group
             </button>
             <button className="btn" data-tour="props-new" onClick={() => setModal({ kind: 'prop' })}>
-              + Eigenschaft
+              + Property
             </button>
           </div>
           <div className="table-wrap" data-tour="props-table">
             <table className="t props-table">
               <thead>
                 <tr>
-                  <th>Bezeichnung</th>
-                  <th>Interner Name</th>
-                  <th>Typ</th>
+                  <th>Description</th>
+                  <th>Internal name</th>
+                  <th>Type</th>
                   <th></th>
                   <th style={{ width: 80 }}></th>
                 </tr>
@@ -180,14 +180,14 @@ export function Properties({ object: initial }: { object?: string }) {
                 {!props.length && !groups.length && (
                   <tr>
                     <td colSpan={5}>
-                      <Empty>Noch keine eigenen Eigenschaften für {obj.plural}.</Empty>
+                      <Empty>No custom properties for {obj.plural} yet.</Empty>
                     </td>
                   </tr>
                 )}
                 <tr className="group-row">
                   <td colSpan={5}>
                     <button className="th-sort" onClick={() => setShowStd(!showStd)} aria-expanded={showStd}>
-                      {showStd ? '▾' : '▸'} Standard-Eigenschaften ({standard.length})
+                      {showStd ? '▾' : '▸'} Standard properties ({standard.length})
                     </button>
                   </td>
                 </tr>
@@ -198,7 +198,7 @@ export function Properties({ object: initial }: { object?: string }) {
                       <td className="mono muted">{s.key}</td>
                       <td>{TYPE_LABELS[s.type] ?? s.type}</td>
                       <td>
-                        <Badge>Standard</Badge>
+                        <Badge>Default</Badge>
                       </td>
                       <td></td>
                     </tr>
@@ -213,14 +213,14 @@ export function Properties({ object: initial }: { object?: string }) {
               <Icon name={objIcon(obj.icon)} /> {obj.plural}
             </h2>
             <p className="muted small" style={{ marginTop: 0 }}>
-              {obj.builtin ? 'Standard-Objekt' : `Eigenes Objekt · interner Name ${obj.key}`}
+              {obj.builtin ? 'Built-in object' : `Custom object · internal name ${obj.key}`}
               <br />
-              {props.length} eigene Eigenschaften · {groups.length} Gruppen
+              {props.length} custom properties · {groups.length} groups
             </p>
-            {obj.key === 'contact' && <p className="small">Werte stehen auf der Kontaktseite und in Platzhaltern {'{{contact.custom.…}}'}.</p>}
-            {obj.key === 'opportunity' && <p className="small">Werte bearbeitest du im Deal-Dialog der Pipeline.</p>}
-            {!obj.builtin && <Link to={`objects/${obj.key}`}>Zu den {obj.plural} →</Link>}
-            {obj.key === 'company' && <Link to="companies">Zu den Firmen →</Link>}
+            {obj.key === 'contact' && <p className="small">Values appear on the contact page and in placeholders such as {'{{contact.custom.…}}'}.</p>}
+            {obj.key === 'opportunity' && <p className="small">Edit values in the pipeline’s deal dialog.</p>}
+            {!obj.builtin && <Link to={`objects/${obj.key}`}>View {obj.plural} →</Link>}
+            {obj.key === 'company' && <Link to="companies">View companies →</Link>}
           </div>
           <AssocLabels object={obj.key} objects={objects} />
         </div>
@@ -240,10 +240,10 @@ function PropSection({ group, list, contact, onEdit, onEditGroup, reload }: { gr
             <strong>{group.label}</strong> <span className="muted small">({list.length})</span>
           </td>
           <td className="actions-cell">
-            <button className="icon-btn" aria-label={`Gruppe ${group.label} umbenennen`} onClick={() => onEditGroup(group)}>
+            <button className="icon-btn" aria-label={`Rename group ${group.label}`} onClick={() => onEditGroup(group)}>
               <Icon name="edit" size={14} />
             </button>
-            <button className="icon-btn" aria-label={`Gruppe ${group.label} löschen`} onClick={() => confirmAsk(`Gruppe „${group.label}“ löschen? Die Eigenschaften bleiben (ohne Gruppe).`) && act(() => api.del(`/api/property-groups/${group.id}`)).then(reload)}>
+            <button className="icon-btn" aria-label={`Delete group ${group.label}`} onClick={() => confirmAsk(`Delete group “${group.label}”? Its properties will remain without a group.`) && act(() => api.del(`/api/property-groups/${group.id}`)).then(reload)}>
               ✕
             </button>
           </td>
@@ -258,19 +258,19 @@ function PropSection({ group, list, contact, onEdit, onEditGroup, reload }: { gr
           <td className="mono muted">{p.key}</td>
           <td>
             {TYPE_LABELS[p.type] ?? p.type}
-            {p.options?.length ? <span className="muted small"> · {p.options.length} Optionen</span> : null}
+            {p.options?.length ? <span className="muted small"> · {p.options.length} Options</span> : null}
           </td>
           <td>
-            {p.required && <Badge tone="yellow">Pflicht</Badge>} {p.unique && <Badge tone="purple">eindeutig</Badge>}
+            {p.required && <Badge tone="yellow">Required</Badge>} {p.unique && <Badge tone="purple">Unique</Badge>}
           </td>
           <td className="actions-cell" onClick={(e) => e.stopPropagation()}>
-            <button className="icon-btn" aria-label={`${p.label} bearbeiten`} onClick={() => onEdit(p)}>
+            <button className="icon-btn" aria-label={`Edit ${p.label}`} onClick={() => onEdit(p)}>
               <Icon name="edit" size={14} />
             </button>
             <button
               className="icon-btn"
-              aria-label={`${p.label} löschen`}
-              onClick={() => confirmAsk(contact ? `„${p.label}“ löschen? Die Werte bleiben am Kontakt gespeichert.` : `„${p.label}“ löschen? Die gespeicherten Werte werden entfernt.`) && act(() => api.del(`/api/properties/${p.id}`)).then(reload)}
+              aria-label={`Delete ${p.label}`}
+              onClick={() => confirmAsk(contact ? `Delete “${p.label}”? Values will remain saved on the contact.` : `Delete “${p.label}”? Saved values will be removed.`) && act(() => api.del(`/api/properties/${p.id}`)).then(reload)}
             >
               ✕
             </button>

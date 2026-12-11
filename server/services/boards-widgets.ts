@@ -95,12 +95,12 @@ export interface ConfigField {
 }
 
 export const CATEGORIES: [key: string, label: string][] = [
-  ['zahlen', 'Zahlen & Diagramme'],
-  ['listen', 'Listen & Pipeline'],
-  ['planung', 'Planung & Posteingang'],
-  ['wissen', 'Wissen & Notizen'],
-  ['aktionen', 'Aktionen'],
-  ['extern', 'Einbettungen & Plugins'],
+  ['zahlen', 'Metrics & charts'],
+  ['listen', 'Lists & pipeline'],
+  ['planung', 'Planning & inbox'],
+  ['wissen', 'Knowledge & notes'],
+  ['aktionen', "Actions"],
+  ['extern', 'Embeds & plugins'],
 ];
 
 export interface WidgetCtx {
@@ -128,14 +128,14 @@ export interface WidgetDef {
   keywords?: string[];
   /** The API route whose member right and plan decide who sees the data, e.g. '/api/opportunities' */
   access?: string;
-  /** Name of that area for the message "Dafür fehlt dir das Recht …" */
+  /** Name of that area for the permission message. */
   accessLabel?: string;
   /** Default size in grid units (12 columns) and the limits for resizing */
   size: { w: number; h: number } & Partial<Limits>;
   /** `high`: touches the outside (addresses, buttons that start things) – an agent's patch with it always needs a confirmation */
   risk?: 'normal' | 'high';
   fields: ConfigField[];
-  /** More checks on a cleaned config (hosts, report queries …): German problems, empty = fine */
+  /** Additional checks on a cleaned config (hosts, report queries, and similar); an empty list means valid. */
   validate?: (config: Record<string, unknown>, env: { app: App; locationId: string }) => string[];
   data?: (w: WidgetCtx, config: Record<string, unknown>) => View | Promise<View>;
   /** Which module registered it ('core' for the built-in ones) */
@@ -165,12 +165,12 @@ const ID_VALUE = /^[A-Za-z0-9_:.-]{0,80}$/;
 function checkFields(type: string, fields: ConfigField[], depth = 0) {
   const seen = new Set<string>();
   for (const f of fields) {
-    if (!FIELD_KEY.test(f.key)) throw new Error(`Widget „${type}“: ungültiger Feldname „${f.key}“`);
-    if (seen.has(f.key)) throw new Error(`Widget „${type}“: Feld „${f.key}“ doppelt`);
+    if (!FIELD_KEY.test(f.key)) throw new Error(`Widget “${type}”: invalid field name “${f.key}”`);
+    if (seen.has(f.key)) throw new Error(`Widget “${type}”: field “${f.key}” appears twice`);
     seen.add(f.key);
-    if ((f.type === 'select' || f.type === 'multi') && !f.options?.length && !f.optionsFrom) throw new Error(`Widget „${type}“: Feld „${f.key}“ braucht options oder optionsFrom`);
+    if ((f.type === 'select' || f.type === 'multi') && !f.options?.length && !f.optionsFrom) throw new Error(`Widget “${type}”: field “${f.key}” needs options or optionsFrom`);
     if (f.type === 'list') {
-      if (!f.item?.length || depth > 0) throw new Error(`Widget „${type}“: Feld „${f.key}“ (list) braucht item (eine Ebene)`);
+      if (!f.item?.length || depth > 0) throw new Error(`Widget “${type}”: field “${f.key}” (list) needs item (one level)`);
       checkFields(type, f.item, depth + 1);
     }
   }
@@ -183,13 +183,13 @@ export class WidgetRegistry {
   private locked = new Set<string>();
 
   register(def: WidgetDef): void {
-    if (!TYPE.test(def.type)) throw new Error(`Widget-Typ „${def.type}“ ist ungültig (a–z, 0–9, _; beginnt mit einem Buchstaben)`);
-    if (!def.label?.trim() || !def.description?.trim()) throw new Error(`Widget „${def.type}“ braucht label und description`);
-    if (!def.size || !(def.size.w >= 1 && def.size.w <= 12) || !(def.size.h >= 1 && def.size.h <= 12)) throw new Error(`Widget „${def.type}“: size.w/h müssen 1–12 sein`);
-    if (!CATEGORIES.some(([k]) => k === def.category)) throw new Error(`Widget „${def.type}“: unbekannte Kategorie „${def.category}“`);
+    if (!TYPE.test(def.type)) throw new Error(`Widget type “${def.type}” is invalid (a–z, 0–9, _; starts with a letter)`);
+    if (!def.label?.trim() || !def.description?.trim()) throw new Error(`Widget “${def.type}” needs label and description`);
+    if (!def.size || !(def.size.w >= 1 && def.size.w <= 12) || !(def.size.h >= 1 && def.size.h <= 12)) throw new Error(`Widget “${def.type}”: size.w/h must be 1–12`);
+    if (!CATEGORIES.some(([k]) => k === def.category)) throw new Error(`Widget “${def.type}”: unknown category “${def.category}”`);
     checkFields(def.type, def.fields ?? []);
     const old = this.defs.get(def.type);
-    if (old && (this.locked.has(def.type) || (old.source ?? 'core') !== (def.source ?? 'core'))) throw new Error(`Widget-Typ „${def.type}“ ist schon vergeben (${old.source ?? 'core'})`);
+    if (old && (this.locked.has(def.type) || (old.source ?? 'core') !== (def.source ?? 'core'))) throw new Error(`Widget type “${def.type}” is already taken (${old.source ?? 'core'})`);
     this.defs.set(def.type, { ...def, source: def.source ?? 'core', fields: def.fields ?? [] });
   }
   /** The built-in widgets cannot be replaced by another module. */
@@ -253,63 +253,63 @@ function cleanValue(f: ConfigField, v: unknown, where: string, strict: boolean, 
   switch (f.type) {
     case 'text': {
       if (v === null || v === undefined || v === '') return f.default ?? '';
-      if (typeof v !== 'string' && typeof v !== 'number') return bad(`„${f.label}“ muss Text sein`);
+      if (typeof v !== 'string' && typeof v !== 'number') return bad(`“${f.label}” must be text`);
       return cleanLine(v, f.maxLength ?? 200);
     }
     case 'textarea': {
       if (v === null || v === undefined || v === '') return f.default ?? '';
-      if (typeof v !== 'string') return bad(`„${f.label}“ muss Text sein`);
+      if (typeof v !== 'string') return bad(`“${f.label}” must be text`);
       return cleanText(v, f.maxLength ?? 8000);
     }
     case 'url': {
       if (v === null || v === undefined || v === '') return '';
-      if (typeof v !== 'string' || v.length > 600 || /\s/.test(v.trim())) return bad(`„${f.label}“ ist keine gültige Adresse`);
+      if (typeof v !== 'string' || v.length > 600 || /\s/.test(v.trim())) return bad(`“${f.label}” is not a valid address`);
       return v.trim();
     }
     case 'number': {
       if (v === null || v === undefined || v === '') return f.default ?? null;
       const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
-      if (!Number.isFinite(n)) return bad(`„${f.label}“ muss eine Zahl sein`);
+      if (!Number.isFinite(n)) return bad(`“${f.label}” must be a number`);
       if ((f.min !== undefined && n < f.min) || (f.max !== undefined && n > f.max)) {
-        if (strict) return bad(`„${f.label}“ muss zwischen ${f.min ?? '−∞'} und ${f.max ?? '∞'} liegen`);
+        if (strict) return bad(`“${f.label}” must be between ${f.min ?? '−∞'} and ${f.max ?? '∞'}`);
         return Math.max(f.min ?? -Infinity, Math.min(f.max ?? Infinity, n));
       }
       return n;
     }
     case 'bool': {
       if (v === null || v === undefined || v === '') return f.default ?? false;
-      if (typeof v !== 'boolean') return bad(`„${f.label}“ muss ja oder nein sein`);
+      if (typeof v !== 'boolean') return bad(`“${f.label}” must be yes or no`);
       return v;
     }
     case 'select': {
       if (v === null || v === undefined || v === '') return f.default ?? '';
-      if (typeof v !== 'string') return bad(`„${f.label}“ muss ein Wert aus der Liste sein`);
+      if (typeof v !== 'string') return bad(`“${f.label}” must be a value from the list`);
       if (f.options) {
-        if (!f.options.some(([val]) => val === v)) return bad(`„${f.label}“: „${String(v).slice(0, 40)}“ ist nicht erlaubt (erlaubt: ${f.options.map(([val]) => val).join(', ')})`);
+        if (!f.options.some(([val]) => val === v)) return bad(`“${f.label}”: “${String(v).slice(0, 40)}” is not allowed (allowed: ${f.options.map(([val]) => val).join(', ')})`);
         return v;
       }
-      if (!ID_VALUE.test(v)) return bad(`„${f.label}“ ist keine gültige ID`);
+      if (!ID_VALUE.test(v)) return bad(`“${f.label}” is not a valid ID`);
       return v;
     }
     case 'multi': {
       if (v === null || v === undefined || v === '') return f.default ?? [];
-      if (!Array.isArray(v)) return bad(`„${f.label}“ muss eine Liste sein`);
+      if (!Array.isArray(v)) return bad(`“${f.label}” must be a list`);
       const out: string[] = [];
       for (const x of v.slice(0, f.maxItems ?? 20)) {
-        if (typeof x !== 'string') return bad(`„${f.label}“ muss eine Liste aus Text sein`);
-        if (f.options && !f.options.some(([val]) => val === x)) return bad(`„${f.label}“: „${x.slice(0, 40)}“ ist nicht erlaubt`);
-        if (!f.options && !ID_VALUE.test(x)) return bad(`„${f.label}“ enthält eine ungültige ID`);
+        if (typeof x !== 'string') return bad(`“${f.label}” must be a list of text`);
+        if (f.options && !f.options.some(([val]) => val === x)) return bad(`“${f.label}”: “${x.slice(0, 40)}” is not allowed`);
+        if (!f.options && !ID_VALUE.test(x)) return bad(`“${f.label}” contains an invalid ID`);
         if (!out.includes(x)) out.push(x);
       }
       return out;
     }
     case 'list': {
       if (v === null || v === undefined || v === '') return f.default ?? [];
-      if (!Array.isArray(v)) return bad(`„${f.label}“ muss eine Liste sein`);
-      if (v.length > (f.maxItems ?? 10)) return bad(`„${f.label}“: höchstens ${f.maxItems ?? 10} Einträge`);
+      if (!Array.isArray(v)) return bad(`“${f.label}” must be a list`);
+      if (v.length > (f.maxItems ?? 10)) return bad(`“${f.label}”: at most ${f.maxItems ?? 10} entries`);
       const out: Record<string, unknown>[] = [];
       for (const [i, entry] of v.entries()) {
-        if (!isObj(entry)) return bad(`„${f.label}“ #${i + 1} ist kein Eintrag`);
+        if (!isObj(entry)) return bad(`“${f.label}” #${i + 1} is not an entry`);
         const r = cleanFields(f.item!, entry, `${where} → ${f.label} #${i + 1}`, strict);
         errors.push(...r.errors);
         out.push(r.config);
@@ -318,9 +318,9 @@ function cleanValue(f: ConfigField, v: unknown, where: string, strict: boolean, 
     }
     case 'json': {
       if (v === null || v === undefined || v === '') return f.default ?? null;
-      if (!isObj(v)) return bad(`„${f.label}“ muss ein Objekt sein`);
+      if (!isObj(v)) return bad(`“${f.label}” must be an object`);
       const text = JSON.stringify(v);
-      if (text.length > (f.maxLength ?? 4000)) return bad(`„${f.label}“ ist zu groß`);
+      if (text.length > (f.maxLength ?? 4000)) return bad(`“${f.label}” is too large`);
       return JSON.parse(text);
     }
   }
@@ -329,7 +329,7 @@ function cleanValue(f: ConfigField, v: unknown, where: string, strict: boolean, 
 function cleanFields(fields: ConfigField[], input: Record<string, unknown>, where: string, strict: boolean): { config: Record<string, unknown>; errors: string[] } {
   const errors: string[] = [];
   const config: Record<string, unknown> = {};
-  if (strict) for (const k of Object.keys(input)) if (!fields.some((f) => f.key === k)) errors.push(`${where}: unbekanntes Feld „${k.slice(0, 40)}“`);
+  if (strict) for (const k of Object.keys(input)) if (!fields.some((f) => f.key === k)) errors.push(`${where}: unknown field “${k.slice(0, 40)}”`);
   for (const f of fields) {
     const v = cleanValue(f, input[f.key], where, strict, errors);
     if (v !== undefined) config[f.key] = v;
@@ -345,7 +345,7 @@ function cleanFields(fields: ConfigField[], input: Record<string, unknown>, wher
  */
 export function cleanConfig(def: WidgetDef, input: unknown, opts: { strict?: boolean; where?: string } = {}): { config: Record<string, unknown>; errors: string[] } {
   const src = isObj(input) ? input : {};
-  return cleanFields(def.fields, src, opts.where ?? `Widget „${def.label}“`, !!opts.strict);
+  return cleanFields(def.fields, src, opts.where ?? `Widget “${def.label}”`, !!opts.strict);
 }
 
 /** The values of a config that differ from the defaults of the type (for compact prompts and diffs). */

@@ -124,7 +124,7 @@ describe('email providers: settings, sending, delivery reports, inbound', () => 
     expect(r.data.webhook_url).toMatch(new RegExp(`/hooks/mail/resend/${loc}/[\\w-]{20,}$`));
     const s = await settings();
     expect(s.active).toBe('resend');
-    expect((await t.api.post('/api/settings/channels/mail/resend/test')).data.info).toContain('example.com (bestätigt)');
+    expect((await t.api.post('/api/settings/channels/mail/resend/test')).data.info).toContain('example.com (verified)');
     expect((await t.api.put('/api/settings/channels/mail/unknown', {})).status).toBe(404);
   });
 
@@ -183,7 +183,7 @@ describe('email providers: settings, sending, delivery reports, inbound', () => 
     const out = calls.at(-1)!;
     expect(out.body).toMatchObject({ FromEmailAddress: '"Malerei Paul" <info@example.com>', Destination: { ToAddresses: ['anna@example.com'] }, ConfigurationSetName: 'gohigh' });
     expect(out.headers['x-amz-date']).toMatch(/^\d{8}T\d{6}Z$/);
-    expect((await t.api.post('/api/settings/channels/mail/ses/test')).data.info).toContain('Sandbox');
+    expect((await t.api.post('/api/settings/channels/mail/ses/test')).data.info).toContain('sandbox');
     const id = t.app.db.get('SELECT provider_id FROM messages WHERE id = ?', m.id).provider_id;
     const url = (await settings()).providers.ses.webhook_url;
     // forged signature

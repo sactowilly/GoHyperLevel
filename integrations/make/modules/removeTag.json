@@ -1,7 +1,7 @@
 {
   "name": "removeTag",
-  "label": "Tag entfernen",
-  "description": "Entfernt Tags von einem Kontakt.",
+  "label": "Remove a tag",
+  "description": "Removes tags from a contact.",
   "type": "action",
   "typeId": 4,
   "connection": "gohigh",
@@ -17,20 +17,20 @@
   "expect": [
     {
       "name": "contact_id",
-      "label": "Kontakt-ID",
+      "label": "Contact ID",
       "required": false,
-      "help": "Oder E-Mail/Telefon angeben",
+      "help": "Or provide an email or phone",
       "type": "text"
     },
     {
       "name": "email",
-      "label": "E-Mail",
+      "label": "Email",
       "required": false,
       "type": "text"
     },
     {
       "name": "phone",
-      "label": "Telefon",
+      "label": "Phone",
       "required": false,
       "type": "text"
     },
@@ -103,7 +103,7 @@
     {
       "name": "custom",
       "type": "any",
-      "label": "Eigene Felder"
+      "label": "Custom fields"
     }
   ],
   "samples": {
@@ -112,7 +112,7 @@
     "last_name": "Beispiel",
     "email": "anna@example.com",
     "phone": "+4915112345678",
-    "company": "Beispiel GmbH",
+    "company": "Example LLC",
     "tags": [
       "lead"
     ],

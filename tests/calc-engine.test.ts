@@ -155,9 +155,9 @@ describe('Umsatzsteuer: net/gross, Kleinunternehmer, reverse charge, OSS', () =>
     // gross prices stay as entered without USt
     expect(econ(resolveInput({ vat: { kleinunternehmer: true }, pricing: { price_basis: 'gross' } })).revenue_net).toBe(49);
     const big = run(resolveInput({ vat: { kleinunternehmer: true }, customers: { count: 1000 } }));
-    expect(big.warnings.join(' ')).toContain('100.000');
+    expect(big.warnings.join(' ')).toContain('100,000');
     const mid = run(resolveInput({ vat: { kleinunternehmer: true }, customers: { count: 100 } }));
-    expect(mid.warnings.join(' ')).toContain('25.000');
+    expect(mid.warnings.join(' ')).toContain('25,000');
   });
 });
 
@@ -518,7 +518,7 @@ describe('matrix, columns and run()', () => {
     for (let c = 0; c < 5; c++) for (let i = 1; i < 8; i++) expect(r.matrix[i][c].m.net_profit).toBeGreaterThan(r.matrix[i - 1][c].m.net_profit);
     for (let i = 0; i < 8; i++) for (let c = 1; c < 5; c++) expect(r.matrix[i][c].m.revenue_net).toBeGreaterThan(r.matrix[i][c - 1].m.revenue_net);
     expect(r.unit).toHaveLength(5);
-    expect(r.disclaimer).toBe('Schätzung, keine Steuerberatung');
+    expect(r.disclaimer).toBe('Estimate, not tax advice');
   });
 
   it('price columns replace the base price of the chosen plan only', () => {
@@ -556,26 +556,26 @@ describe('matrix, columns and run()', () => {
     expect(other.focus.cell.m.revenue_net).toBeCloseTo(50 * 79, 6);
     expect(other.focus.sensitivity).toBeUndefined();
     expect(run(input, { sensitivity: true }).focus.sensitivity!.bars.length).toBeGreaterThan(3);
-    expect(headline(input, r.focus)).toContain('Bei 300 Kunden zu 49 €');
-    expect(headline(input, r.focus)).toContain('Schätzung, keine Steuerberatung');
+    expect(headline(input, r.focus)).toContain('At 300 customers at 49 €');
+    expect(headline(input, r.focus)).toContain('Estimate, not tax advice');
   });
 
   it('warns when the mix, the units or the payment methods do not add up to 100 %', () => {
     const w = run(resolveInput({ pricing: { plans: [plan({ mix: 30 }), plan({ mix: 30 })] }, customers: { unit_mix: [{ units: 1, share: 10 }] }, costs: { variable: { payment: { methods: [{ label: 'K', share: 50, pct: 1, fixed: 0, cap: 0 }] } } } })).warnings.join('\n');
-    expect(w).toContain('Kunden-Mix');
-    expect(w).toContain('Einheiten');
-    expect(w).toContain('Zahlungsarten');
+    expect(w).toContain('Plan customer shares');
+    expect(w).toContain('Unit distribution');
+    expect(w).toContain('Payment method shares');
   });
 
-  it('exports a table and a German CSV (semicolons, decimal comma, formula-safe)', () => {
+  it('exports an English table and a semicolon-delimited, formula-safe CSV', () => {
     const r = run(resolveInput({ pricing: { plans: [plan({ name: '=HYPERLINK("x")', base_price: 49 })] }, matrix: { columns: 'plan', customers: [10] } }));
     const rows = exportRows(r);
-    expect(rows[0][0]).toBe('Kunden');
+    expect(rows[0][0]).toBe('Customers');
     expect(rows).toHaveLength(1 + 1 + 2);
     const csv = csvDe(rows);
-    expect(csv.startsWith('﻿Kunden;Preis;')).toBe(true);
+    expect(csv.startsWith('﻿Customers;Price;')).toBe(true);
     expect(csv).toContain("'=HYPERLINK");
-    expect(csv).toContain('Schätzung, keine Steuerberatung');
+    expect(csv).toContain('Estimate, not tax advice');
     expect(csvDe([['a;b', 'c"d', 1.5, 'x\ny']])).toBe('﻿"a;b";"c""d";1,5;"x\ny"');
   });
 
@@ -630,7 +630,7 @@ describe('input: defaults, JSON schema, validation', () => {
     expect(normalizeInput({})).toEqual(defaultInput());
   });
 
-  it('documents the German defaults', () => {
+  it('documents the Germany-specific defaults', () => {
     const d = defaultInput();
     expect(d.vat.rate).toBe(19);
     expect(d.tax.gewerbesteuer).toMatchObject({ hebesatz: 400, freibetrag: 24500, messzahl: 3.5, s35_factor: 4 });
@@ -641,7 +641,7 @@ describe('input: defaults, JSON schema, validation', () => {
     expect(d.matrix.customers).toEqual([10, 25, 50, 100, 250, 500, 1000, 5000]);
   });
 
-  it('unknown fields, wrong types and out-of-range values are errors with German messages', () => {
+  it('unknown fields, wrong types and out-of-range values have English errors', () => {
     const msg = (v: unknown) => {
       try {
         normalizeInput(v);
@@ -651,17 +651,17 @@ describe('input: defaults, JSON schema, validation', () => {
       }
       return '';
     };
-    expect(msg({ custmers: { count: 5 } })).toContain('custmers: unbekanntes Feld');
-    expect(msg({ customers: { count: 'viele' } })).toContain('customers.count: Zahl erwartet');
-    expect(msg({ customers: { churn: 140 } })).toContain('zwischen 0 und 100');
-    expect(msg({ customers: { count: 1.5 } })).toContain('ganze Zahl');
+    expect(msg({ custmers: { count: 5 } })).toContain('custmers: unknown field');
+    expect(msg({ customers: { count: 'viele' } })).toContain('customers.count: a number expected');
+    expect(msg({ customers: { churn: 140 } })).toContain('between 0 and 100');
+    expect(msg({ customers: { count: 1.5 } })).toContain('an integer expected');
     expect(msg({ tax: { legal_form: 'ag' } })).toContain('einzelunternehmen, kapitalgesellschaft, keine');
-    expect(msg({ pricing: { plans: [] } })).toContain('mindestens 1');
+    expect(msg({ pricing: { plans: [] } })).toContain('at least 1');
     expect(msg({ pricing: { plans: [{ name: 'x', preis: 3 }] } })).toContain('pricing.plans[0].preis');
-    expect(msg({ vat: { kleinunternehmer: 'vielleicht' } })).toContain('ja/nein');
+    expect(msg({ vat: { kleinunternehmer: 'vielleicht' } })).toContain('true or false expected');
     expect(msg({ matrix: { plan_index: 3 } })).toContain('plan_index');
-    expect(msg({ tax: { est: { grundfreibetrag: 99999 } } })).toContain('Zonen');
-    expect(msg('text')).toContain('Objekt erwartet');
+    expect(msg({ tax: { est: { grundfreibetrag: 99999 } } })).toContain('zone limits must be in ascending order');
+    expect(msg('text')).toContain('an object expected');
     // numbers as strings with a decimal comma are accepted
     expect(normalizeInput({ pricing: { plans: [{ base_price: '49,5' }] } }).pricing.plans[0].base_price).toBe(49.5);
   });
@@ -681,11 +681,11 @@ describe('input: defaults, JSON schema, validation', () => {
 
   it('the defaults table in docs/gewinnrechner.md is the generated one', () => {
     const doc = readFileSync(new URL('../docs/gewinnrechner.md', import.meta.url), 'utf8');
-    const m = doc.match(/<!-- defaults:start -->\n([\s\S]*?)\n<!-- defaults:end -->/);
+    const m = doc.match(/<!-- defaults:start -->\r?\n([\s\S]*?)\r?\n<!-- defaults:end -->/);
     expect(m, 'markers <!-- defaults:start --> … <!-- defaults:end -->').toBeTruthy();
     expect(m![1]).toBe(specMarkdown());
     // the sources of the tax parameters are named
-    for (const word of ['§ 32a EStG', 'Steuerfortentwicklungsgesetz', 'Freigrenze', '§ 35 EStG', 'Schätzung, keine Steuerberatung']) expect(doc).toContain(word);
+    for (const word of ['§ 32a EStG', 'German Tax Adjustment Act', 'threshold', '§ 35 EStG', 'Estimate, not tax advice']) expect(doc).toContain(word);
   });
 });
 
@@ -706,9 +706,9 @@ describe('presets', () => {
     expect(presetInput('nope')).toBeNull();
   });
 
-  it('HyperLevel Staffel: Solo 49 €, Team 99 €, Firma 199 €, Agentur-Stufen 99/249/449 €, mix 50/35/10/5 %', () => {
+  it('HyperLevel tiers: Solo €49, Team €99, Company €199, agency plans €99/249/449, mix 50/35/10/5%', () => {
     const input = presetInput('gohigh-staffel')!;
-    expect(input.pricing.plans.map((p) => [p.name, p.base_price])).toEqual([['Solo', 49], ['Team', 99], ['Firma', 199], ['Agentur Start', 99], ['Agentur Pro', 249], ['Agentur SaaS', 449]]);
+    expect(input.pricing.plans.map((p) => [p.name, p.base_price])).toEqual([['Solo', 49], ['Team', 99], ['Company', 199], ['Agency Start', 99], ['Agency Pro', 249], ['Agency SaaS', 449]]);
     const mix = input.pricing.plans.map((p) => p.mix);
     expect(mix.slice(0, 3)).toEqual([50, 35, 10]);
     expect(mix.slice(3).reduce((s, x) => s + x, 0)).toBe(5);

@@ -57,9 +57,9 @@ export async function startHold(
   // The payment registry (modules/pay-registry.ts): with PayPal/Mollie or gift cards in play the buyer gets the pay page to choose.
   const registry = app.services.payRegistry;
   const viaRegistry = !!registry?.choiceNeeded(cal.location_id) && registry.ready(cal.location_id).length > 0;
-  if (!key && !viaRegistry) throw new HttpError(409, 'Die Online-Zahlung ist für diesen Kalender noch nicht eingerichtet (Einstellungen → Stripe)');
+  if (!key && !viaRegistry) throw new HttpError(409, "Online payment is not set up for this calendar yet (Settings → Stripe)");
   const due = dueNow(cfg.payment);
-  if (due < MIN_AMOUNT_CENTS) throw new HttpError(409, 'Der Betrag für die Online-Zahlung ist zu klein');
+  if (due < MIN_AMOUNT_CENTS) throw new HttpError(409, "The amount is too small for online payment");
   const holdId = id();
   const hold: HoldRow = {
     id: holdId,
@@ -91,8 +91,8 @@ export async function startHold(
   const base = app.baseUrl();
   const title = cfg.payment.title || cal.name;
   const when = `${formatInTz(hold.start_at, cal.timezone)} (${cal.timezone})`;
-  const label = hold.mode === 'deposit' ? `Anzahlung: ${title}` : title;
-  const description = [when, hold.mode === 'deposit' ? `Restbetrag ${centsToMoney(hold.amount_cents - hold.due_cents, hold.currency)} wird vor Ort bezahlt.` : ''].filter(Boolean).join(' · ');
+  const label = hold.mode === 'deposit' ? `Deposit: ${title}` : title;
+  const description = [when, hold.mode === 'deposit' ? `The remaining balance of ${centsToMoney(hold.amount_cents - hold.due_cents, hold.currency)} will be paid in person.` : ''].filter(Boolean).join(' · ');
   if (viaRegistry) {
     try {
       const s = registry.start({
@@ -131,11 +131,11 @@ export async function startHold(
         // Stripe wants 30 minutes to 24 hours: the page outlives the hold by a minute.
         expires_at: Math.floor(Date.now() / 1000) + (cfg.payment.hold_minutes + 1) * 60,
         metadata: { location_id: cal.location_id, teamcal_hold: hold.id, calendar_id: cal.id },
-        payment_intent_data: { metadata: { location_id: cal.location_id, teamcal_hold: hold.id }, description: `Termin: ${cal.name} · ${when}` },
+        payment_intent_data: { metadata: { location_id: cal.location_id, teamcal_hold: hold.id }, description: `Appointment: ${cal.name} · ${when}` },
       },
       { idempotencyKey: `teamcal-hold-${hold.id}` },
     );
-    if (!session?.id || !session?.url) throw new HttpError(502, 'Stripe hat keine Bezahlseite geliefert');
+    if (!session?.id || !session?.url) throw new HttpError(502, "Stripe did not return a payment page");
     app.db.run('UPDATE teamcal_holds SET session_id = ?, session_url = ? WHERE id = ?', session.id, session.url, hold.id);
     return { ...hold, session_id: session.id, session_url: session.url };
   } catch (e) {
@@ -160,7 +160,7 @@ export async function refundPayment(app: App, locationId: string, paymentIntent:
   // Paid through the payment registry (PayPal, Mollie, gift card …): everything back there, the gift-card part onto the card.
   if (paymentIntent.startsWith('ps_') && app.services.payRegistry) return app.services.payRegistry.refundAll(paymentIntent);
   const key: string = app.services.stripeKey?.(locationId) ?? '';
-  if (!key) throw new HttpError(409, 'Stripe ist nicht eingerichtet – die Erstattung muss im Stripe-Dashboard erfolgen');
+  if (!key) throw new HttpError(409, "Stripe is not set up; the refund must be made in the Stripe dashboard");
   try {
     const r = await stripeRequest(key, 'POST', '/v1/refunds', { payment_intent: paymentIntent, reason: 'requested_by_customer', metadata: { location_id: locationId } }, { idempotencyKey: idem });
     return { id: String(r?.id ?? '') };

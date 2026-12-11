@@ -4,7 +4,7 @@ import { HttpError } from '../server/core/http.js';
 import { fakeModel, json as jsonReply } from './agent-fakes.js';
 import { catalogText, checkWorkflow, contextText, diffWorkflows, parseAnswer, reconcileIds, retryPrompt, usableActions, usableTriggers, type CheckEnv, type Refs } from '../server/services/wfai.js';
 
-/** KI-Workflow-Builder: the AI is a script; what is under test is the catalogue check, the retries, the diff and the draft-only apply. */
+/** AI workflow builder: the model is a stub; test the catalogue check, retries, diff, and draft-only apply. */
 
 let t: Awaited<ReturnType<typeof startTestApp>>;
 let locA = '';
@@ -68,21 +68,21 @@ describe('catalogue for the AI', () => {
 
   it('lists settings compactly with required marks, options and the ids it must not invent', () => {
     const text = catalogText(env.actions, env.triggers);
-    expect(text).toContain('- send_email · E-Mail senden');
-    expect(text).toMatch(/- wait · Warten.*amount\*:zahl\{wenn mode=delay\}/);
+    expect(text).toContain('- send_email · Send email');
+    expect(text).toMatch(/- wait · Wait.*amount\*:number\{if mode=delay\}/);
     expect(text).toMatch(/- create_opportunity · .*pipeline_id\*:<pipeline-id>, stage_id\*:<stage-id>/);
     expect(text).toMatch(/- form\.submitted · .*form_id:<form-id>/);
-    expect(text).toContain('filters:[Bedingung]');
+    expect(text).toContain('filters:[condition]');
     // compact enough to send with every request
     expect(text.length).toBeLessThan(90_000);
   });
 
   it('describes the sub-account without secrets', () => {
     const c = contextText({ pipeline: env.refs.pipeline, workflow: env.refs.workflow, calendar: [], tags: ['lead', 'kunde'], custom_fields: [{ key: 'budget', label: 'Budget' }] }, { name: 'Testfirma', timezone: 'Europe/Berlin' });
-    expect(c).toContain(`${pipelineId} = „`);
-    expect(c).toContain('Kalender: keine vorhanden');
-    expect(c).toContain('w_other = „Anderer“ (active)');
-    expect(c).toContain('Vorhandene Tags: lead, kunde');
+    expect(c).toContain(`${pipelineId} = "`);
+    expect(c).toContain('Calendars: none available');
+    expect(c).toContain('w_other = "Anderer" (active)');
+    expect(c).toContain('Existing tags: lead, kunde');
     expect(c).toContain('budget = Budget');
     expect(c).not.toContain('Formulare');
   });
@@ -128,17 +128,17 @@ describe('reading and checking the answer', () => {
     );
     expect(r.workflow).toBeUndefined();
     const all = r.errors.join('\n');
-    expect(all).toContain('Auslöser „tag_added“ gibt es im Katalog nicht');
-    expect(all).toContain('Schritt 1: Schritt-Typ „schick_mail“ gibt es im Katalog nicht');
-    expect(all).toContain('Schritt 2 (E-Mail senden), „Text“ fehlt (Pflichtfeld)');
-    expect(all).toMatch(/Schritt 3 \(Warten\).*„Menge“ muss mindestens 1 sein/);
-    expect(all).toMatch(/Schritt 3 \(Warten\).*„weeks“ ist nicht erlaubt \(erlaubt: minutes, hours, days\)/);
-    expect(all).toContain('Schritt 4 (Tag hinzufügen), „Tags“ fehlt (Pflichtfeld)');
-    expect(all).toContain('Vergleich „ist“ gibt es nicht');
-    expect(all).toContain('„value“ fehlt');
-    expect(all).toContain('Schritt 5 › Dann › Schritt 1: Schritt-Typ „form.submitted“ gibt es im Katalog nicht (das sieht nach einem Auslöser aus)');
-    expect(all).toContain('Pipelines (mit Stufen)-ID „erfunden“ gibt es in diesem Sub-Account nicht');
-    expect(all).toContain('Sprungziel „nirgends“ ist kein Schritt dieses Workflows');
+    expect(all).toContain('Trigger “tag_added” is not in the catalogue');
+    expect(all).toContain('Step 1: step type “schick_mail” is not in the catalogue');
+    expect(all).toContain('Step 2 (Send email), „Text“ is missing (required)');
+    expect(all).toMatch(/Step 3 \(Wait\).*„Amount“ must be at least 1/);
+    expect(all).toMatch(/Step 3 \(Wait\).*“weeks” is not allowed \(allowed: minutes, hours, days\)/);
+    expect(all).toContain('Step 4 (Add tag), „Tags“ is missing (required)');
+    expect(all).toContain('comparison “ist” is not supported');
+    expect(all).toContain('“value” is missing');
+    expect(all).toContain('Step 5 › Then › Step 1: step type “form.submitted” is not in the catalogue (this looks like a trigger)');
+    expect(all).toContain('Pipelines (with stages) ID “erfunden” does not exist in this sub-account');
+    expect(all).toContain('jump target “nirgends” is not a step in this workflow');
   });
 
   it('knows the sub-account: real ids pass, a stage must belong to its pipeline, an unknown id never does', () => {
@@ -147,18 +147,18 @@ describe('reading and checking the answer', () => {
     expect(ok.workflow!.steps[0]).toMatchObject({ pipeline_id: pipelineId, stage_id: stageIds[1], value: '{{event.amount}}' });
     const other: CheckEnv = { ...env, refs: { ...env.refs, pipeline: [...env.refs.pipeline!, { id: 'p2', name: 'Zweite', stages: [{ id: 's9', name: 'X' }] }] } };
     const wrong = checkWorkflow(wf({ steps: [{ type: 'create_opportunity', pipeline_id: 'p2', stage_id: stageIds[0] }] }), other);
-    expect(wrong.errors.join()).toContain('gehört nicht zur Pipeline „Zweite“');
+    expect(wrong.errors.join()).toContain('does not belong to pipeline “Zweite”');
     expect(checkWorkflow(wf({ steps: [{ type: 'add_to_workflow', workflow_id: 'w_other' }] }), env).errors).toEqual([]);
-    expect(checkWorkflow(wf({ steps: [{ type: 'add_to_workflow', workflow_id: 'w_fremd' }] }), env).errors.join()).toContain('„w_fremd“ gibt es in diesem Sub-Account nicht');
+    expect(checkWorkflow(wf({ steps: [{ type: 'add_to_workflow', workflow_id: 'w_fremd' }] }), env).errors.join()).toContain('“w_fremd” does not exist in this sub-account');
     expect(checkWorkflow(wf({ steps: [{ type: 'course_grant', course_id: 'k1' }] }), env).errors).toEqual([]);
-    expect(checkWorkflow(wf({ steps: [{ type: 'course_grant', course_id: 'k2' }] }), env).errors.join()).toContain('„k2“');
+    expect(checkWorkflow(wf({ steps: [{ type: 'course_grant', course_id: 'k2' }] }), env).errors.join()).toContain('“k2”');
   });
 
   it('turns an id that does not exist yet into a hint when the sub-account has none, and the step stays', () => {
     const none: CheckEnv = { ...env, refs: { ...env.refs, pipeline: [] } };
     const r = checkWorkflow(wf({ steps: [{ type: 'create_opportunity', name: 'Lead' }] }), none);
     expect(r.errors).toEqual([]);
-    expect(r.warnings.join()).toContain('„Pipeline“ muss im Editor noch ausgewählt werden');
+    expect(r.warnings.join()).toContain('„Pipeline“ must still be selected in the editor');
     expect(r.workflow!.steps[0].type).toBe('create_opportunity');
   });
 
@@ -167,10 +167,10 @@ describe('reading and checking the answer', () => {
       wf({
         steps: [
           { type: 'add_tag', tags: 'a, b, a' },
-          { type: 'wait', amount: '3', unit: 'Tage', bogus: 1 },
+          { type: 'wait', amount: '3', unit: 'days', bogus: 1 },
           { type: 'wait', mode: 'weekday', days: ['MON', 'Fri'], time: '09:30' },
           { type: 'wait', mode: 'date', date: '24.12.2026' },
-          { type: 'set_dnd', value: 'ja' },
+          { type: 'set_dnd', value: 'true' },
           { type: 'review_request', channel: 'SMS' },
           { type: 'webhook', url: 'https://example.com/hook', method: 'GET', unknown_key: true },
         ],
@@ -187,11 +187,11 @@ describe('reading and checking the answer', () => {
     expect(d.value).toBe(true);
     expect(rr.channel).toBe('sms');
     expect(hook.unknown_key).toBeUndefined();
-    expect(r.warnings.join()).toMatch(/bogus wird nicht verwendet/);
+    expect(r.warnings.join()).toMatch(/bogus is unsupported and was removed/);
     // a wait by date without a date, a weekday step with a bad time
     const bad = checkWorkflow(wf({ steps: [{ type: 'wait', mode: 'date' }, { type: 'wait', mode: 'weekday', time: '25:99' }] }), env);
-    expect(bad.errors.join()).toContain('„Datum“ fehlt');
-    expect(bad.errors.join()).toContain('Uhrzeit als HH:MM');
+    expect(bad.errors.join()).toContain('„Date“ is missing');
+    expect(bad.errors.join()).toContain('enter a time as HH:MM');
   });
 
   it('handles containers and jumps: split test paths, loops, goto needs an existing id', () => {
@@ -217,13 +217,13 @@ describe('reading and checking the answer', () => {
 
   it('refuses too many steps, too deep nesting and an empty workflow', () => {
     const many = checkWorkflow(wf({ steps: Array.from({ length: 81 }, () => ({ type: 'add_tag', tags: ['x'] })) }), env);
-    expect(many.errors.join()).toContain('Zu viele Schritte');
+    expect(many.errors.join()).toContain('Too many steps');
     let deep: any = { type: 'add_tag', tags: ['x'] };
     for (let i = 0; i < 8; i++) deep = { type: 'if', conditions: [{ field: 'tag', op: 'has', value: 'a' }], then: [deep] };
-    expect(checkWorkflow(wf({ steps: [deep] }), env).errors.join()).toContain('zu tief verschachtelt');
-    expect(checkWorkflow(wf({ steps: [] }), env).errors.join()).toContain('mindestens einen Schritt');
-    expect(checkWorkflow(null, env).errors[0]).toContain('kein JSON-Objekt');
-    expect(checkWorkflow(wf({ name: '' }), env).errors.join()).toContain('„name“ fehlt');
+    expect(checkWorkflow(wf({ steps: [deep] }), env).errors.join()).toContain('nesting is too deep');
+    expect(checkWorkflow(wf({ steps: [] }), env).errors.join()).toContain('a workflow needs at least one step');
+    expect(checkWorkflow(null, env).errors[0]).toContain('was not a JSON object');
+    expect(checkWorkflow(wf({ name: '' }), env).errors.join()).toContain('“name” is missing');
   });
 
   it('checks trigger configs, including the filters every trigger takes', () => {
@@ -232,15 +232,15 @@ describe('reading and checking the answer', () => {
     expect(ok.workflow!.trigger.config).toEqual({ tag: 'lead', filters: [{ field: 'source', op: 'equals', value: 'Website' }] });
     expect(ok.warnings.join()).toContain('nonsense');
     const bad = checkWorkflow(wf({ trigger: { type: 'appointment.status_changed', config: { status: 'maybe' } } }), env);
-    expect(bad.errors.join()).toContain('„maybe“ ist nicht erlaubt');
-    expect(checkWorkflow(wf({ trigger: { type: 'add_tag', config: {} } }), env).errors.join()).toContain('das ist ein Schritt, kein Auslöser');
+    expect(bad.errors.join()).toContain('“maybe” is not allowed');
+    expect(checkWorkflow(wf({ trigger: { type: 'add_tag', config: {} } }), env).errors.join()).toContain('that is a step, not a trigger');
   });
 
   it('puts the errors and the last draft into the retry prompt', () => {
-    const p = retryPrompt('AUFTRAG: x', '{"kaputt"', ['Schritt 1: Typ fehlt', 'Zweiter Fehler']);
-    expect(p).toContain('AUFTRAG: x');
+    const p = retryPrompt('REQUEST: x', '{"kaputt"', ['Step 1: type is missing', 'Second error']);
+    expect(p).toContain('REQUEST: x');
     expect(p).toContain('{"kaputt"');
-    expect(p).toContain('- Schritt 1: Typ fehlt\n- Zweiter Fehler');
+    expect(p).toContain('- Step 1: type is missing\n- Second error');
   });
 });
 
@@ -311,10 +311,10 @@ describe('generating through the API', () => {
     // what the AI saw: rules, catalogue, ids of this sub-account – no contact data
     const sys = asked[0].system.map((b: any) => b.text).join('\n');
     expect(asked[0].purpose).toBe('workflow_builder');
-    expect(sys).toContain('- send_email · E-Mail senden');
+    expect(sys).toContain('- send_email · Send email');
     expect(sys).toContain(pipelineId);
     expect(asked[0].system[0].cache).toBe(true);
-    expect(asked[0].user).toContain('AUFTRAG:\nWenn jemand das Formular');
+    expect(asked[0].user).toContain('REQUEST:\nWenn jemand das Formular');
     const ap = await t.api.post(`/api/workflow-ai/runs/${r.data.run_id}/apply`, {});
     expect(ap.status, JSON.stringify(ap.data)).toBe(200);
     expect(ap.data).toMatchObject({ ok: true, mode: 'create', status: 'draft' });
@@ -339,8 +339,8 @@ describe('generating through the API', () => {
     expect(r.data).toMatchObject({ attempts: 2 });
     expect(r.data.workflow.name).toBe('Zweiter Versuch');
     expect(asked).toHaveLength(2);
-    expect(asked[1].user).toContain('DEIN LETZTER ENTWURF WAR NICHT GÜLTIG');
-    expect(asked[1].user).toContain('Schritt-Typ „send_whatsapp_nachricht“ gibt es im Katalog nicht');
+    expect(asked[1].user).toContain('YOUR LAST DRAFT WAS INVALID');
+    expect(asked[1].user).toContain('step type “send_whatsapp_nachricht” is not in the catalogue');
     expect(asked[1].user).toContain('send_whatsapp_nachricht');
     // the same static block is sent again (cached by the provider)
     expect(asked[1].system[0].text).toBe(asked[0].system[0].text);
@@ -350,8 +350,8 @@ describe('generating through the API', () => {
     script = () => 'Das kann ich leider nicht.';
     const r = await t.api.post('/api/workflow-ai/generate', { prompt: 'Mach etwas Tolles mit Kontakten bitte.' });
     expect(r.status).toBe(422);
-    expect(r.data.error).toContain('nach 3 Versuchen');
-    expect(r.data.error).toContain('kein einzelnes JSON-Objekt');
+    expect(r.data.error).toContain('after 3 attempts');
+    expect(r.data.error).toContain('not a single JSON object');
     expect(asked).toHaveLength(3);
     const row = t.app.db.get<any>(`SELECT * FROM wfai_runs WHERE location_id = ? AND status = 'failed' ORDER BY created_at DESC LIMIT 1`, locA);
     expect(row).toMatchObject({ attempts: 3, tokens: 450 });
@@ -363,7 +363,7 @@ describe('generating through the API', () => {
     const r = await t.api.post('/api/workflow-ai/generate', { prompt: 'Lege für neue Leads eine Opportunity an.' });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data.attempts).toBe(2);
-    expect(asked[1].user).toContain('„pipeline-erfunden“ gibt es in diesem Sub-Account nicht');
+    expect(asked[1].user).toContain('ID “pipeline-erfunden” does not exist in this sub-account');
     expect(r.data.workflow.steps[0].pipeline_id).toBe(pipelineId);
   });
 
@@ -375,7 +375,7 @@ describe('generating through the API', () => {
     };
     const r = await t.api.post('/api/workflow-ai/generate', { prompt: 'Irgendein Workflow bitte.' });
     expect(r.status).toBe(409);
-    expect(r.data.error).toContain('API-Schlüssel');
+    expect(r.data.error).toContain("API key");
     expect(calls).toBe(1);
     t.app.services.aiRun = async (input: any) => {
       asked.push(input);
@@ -417,9 +417,9 @@ describe('changing a workflow', () => {
     const r = await t.api.post('/api/workflow-ai/generate', { prompt: 'Ändere die Betreffzeile und schicke nach einem Tag eine SMS.', workflow_id: wid });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data).toMatchObject({ mode: 'edit', base: { id: wid, status: 'active', has_draft: false } });
-    expect(asked[0].user).toContain('BISHERIGER WORKFLOW (JSON)');
+    expect(asked[0].user).toContain('CURRENT WORKFLOW (JSON)');
     expect(asked[0].user).toContain(ids[1]);
-    expect(asked[0].system[0].text).toContain('ÄNDERN:');
+    expect(asked[0].system[0].text).toContain('EDIT:');
     expect(r.data.diff.counts).toEqual({ added: 2, removed: 0, changed: 1, moved: 0, same: 1 });
     expect(r.data.diff.steps.find((s: any) => s.id === ids[1]).changes).toEqual([{ key: 'subject', before: 'Hallo', after: 'Schön, dass du da bist' }]);
     const ap = await t.api.post(`/api/workflow-ai/runs/${r.data.run_id}/apply`, {});
@@ -486,11 +486,11 @@ describe('MCP, permissions and isolation', () => {
     const prev = await mcp('ghl_workflow_generate', { location_id: locA, prompt: 'Baue einen Nachfass-Workflow für neue Anfragen.' }, key);
     expect(prev.isError, prev.text).toBe(false);
     expect(prev.data).toMatchObject({ name: 'Per MCP', applied: null, changes: { added: 5 } });
-    expect(prev.data.hint).toContain('Vorschau');
+    expect(prev.data.hint).toContain('Preview');
     expect(count()).toBe(before);
     const done = await mcp('ghl_workflow_generate', { location_id: locA, prompt: 'Baue einen Nachfass-Workflow für neue Anfragen.', apply: true }, key);
     expect(done.data.applied).toMatchObject({ ok: true, status: 'draft' });
-    expect(done.data.hint).toContain('nicht veröffentlicht');
+    expect(done.data.hint).toContain('not published');
     expect(count()).toBe(before + 1);
     expect(t.app.db.get<any>(`SELECT status FROM workflows WHERE id = ?`, done.data.applied.workflow_id).status).toBe('draft');
     const tools = (await t.api.raw('/mcp', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }) }).then((r) => r.json())) as any;
@@ -561,7 +561,7 @@ describe('BYOK routing under the use "Workflows"', () => {
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(net.calls[0].url).toBe('https://api.together.xyz/v1/chat/completions');
     expect(net.calls[0].headers.authorization).toBe('Bearer together-quick-key');
-    expect(net.calls[0].body.messages[0].content).toContain('KATALOG');
+    expect(net.calls[0].body.messages[0].content).toContain('CATALOGUE');
     expect((await t.api.get('/api/workflow-ai/status')).data.provider).toMatchObject({ label: 'Schnell', byok: true });
     net.reset();
 
@@ -577,7 +577,7 @@ describe('BYOK routing under the use "Workflows"', () => {
     expect((await t.api.get('/api/workflow-ai/status')).data.provider).toMatchObject({ label: 'Builder', byok: true });
     // the usage log names the purpose
     const usage = (await t.api.get('/api/ai/usage')).data;
-    expect(usage.purposes.workflow_builder).toBe('KI-Workflow-Builder');
+    expect(usage.purposes.workflow_builder).toBe('Workflow builder');
     expect(usage.recent[0]).toMatchObject({ purpose: 'workflow_builder', status: 'ok' });
     // a retry goes through the same connection
     net.reset();
@@ -585,7 +585,7 @@ describe('BYOK routing under the use "Workflows"', () => {
     r = await t.api.post('/api/workflow-ai/generate', { prompt: 'Noch ein Workflow über die Builder-Verbindung.' });
     expect(r.data).toMatchObject({ attempts: 2 });
     expect(net.calls).toHaveLength(2);
-    expect(net.calls[1].body.messages.at(-1).content).toContain('DEIN LETZTER ENTWURF');
+    expect(net.calls[1].body.messages.at(-1).content).toContain('YOUR LAST DRAFT');
     // removing the routing falls back again
     await t.api.put('/api/ai-connections/routing', { usage: 'workflows', connection_id: '' });
     expect((await t.api.get('/api/workflow-ai/status')).data.provider).toMatchObject({ label: 'Schnell' });

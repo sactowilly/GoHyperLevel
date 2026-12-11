@@ -19,7 +19,7 @@ requests, docs, translations of the docs and code are all welcome. Please read t
 Requirements: **Node.js 22.13+** (SQLite is built in – no database server) and npm. Docker is optional.
 
 ```bash
-git clone https://github.com/BAISESYSTEMS/GoHyperLevel.git hyperlevel && cd hyperlevel
+git clone https://github.com/sactowilly/GoHyperLevel.git hyperlevel && cd hyperlevel
 npm ci
 npm run dev          # API on :4700 (restarts on change) + Vite on :5173 with hot reload
 ```
@@ -66,12 +66,11 @@ fixed instant.
 Documentation is checked like code (`tests/docs.test.ts`, the same rules as `npm run docs:check`): every relative link and
 `#anchor` must resolve, every `docs/*.md` page must be linked from the README, every `PGHL_*` variable the server reads
 goes into `.env.example` **and** `docs/self-hosting.md`, every workflow action/trigger type into the lists at the end of
-`docs/workflow-actions.md` (`npm run docs:gen` adds the missing rows and regenerates `docs/handbook.md` and `docs/handbook.de.md`), every route family
+`docs/workflow-actions.md` (`npm run docs:gen` adds the missing rows and regenerates `docs/handbook.md` and its English legacy path `docs/handbook.de.md`), every route family
 under `/api/` is named in some page, README numbers (MCP tools, triggers, actions, tours) must not promise more than
 exists, and `CHANGELOG.md` has one `### Added` / `### Changed` / `### Fixed` heading per version. The other direction is
 `tests/api-contract.test.ts`: every `METHOD /api/…` a page names, every `api.get/post/…('/api/…')` of the web app and every
-endpoint of the Android app (`GoHighApi.kt`) must be a route with that method. Pages written in German
-stay German; the READMEs and `docs/deploy/` are English first (`README.de.md` is the German twin).
+endpoint of the Android app (`GoHighApi.kt`) must be a route with that method. User-facing documentation in this fork is English; legacy `.de.md` paths are short English pointers or English compatibility copies.
 
 For visual changes, attach a screenshot (light and dark mode, and a narrow mobile width) to the PR.
 `npm run screenshots` renders the README screenshots from a seeded demo with headless Chromium.
@@ -149,8 +148,8 @@ entry in the NAV, and document it (README feature list + a page under `docs/`).
 Connectors to outside services follow the same module pattern:
 
 - **Settings & credentials:** per sub-account in the location settings or a table of the module, agency-wide
-  in `agency_settings`. Seal secrets, never return them, offer a "Verbindung testen" endpoint.
-- **Outbound calls:** a small client in `server/services/<name>.ts` with timeouts and readable German error
+  in `agency_settings`. Seal secrets, never return them, offer a "Test connection" endpoint.
+- **Outbound calls:** a small client in `server/services/<name>.ts` with timeouts and readable English error
   messages; a test hook (`app.services.<name>Fetch`) so tests can fake the API.
 - **Inbound webhooks:** a `public` route under `/hooks/<name>/…` that verifies the provider's signature
   before doing anything.
@@ -160,9 +159,9 @@ Connectors to outside services follow the same module pattern:
 app.services.catalogExtra = [
   ...(app.services.catalogExtra ?? []),
   {
-    entry: { key: 'acme', name: 'Acme CRM', category: 'Produktivität', icon: 'apps', scope: 'location',
-             setup: { location: 'settings' }, description: '…', credentials: 'API-Schlüssel unter …', docs: 'docs/acme.md' },
-    location: async (ctx, locationId) => ({ status: 'ok', detail: 'Verbunden' }),
+    entry: { key: 'acme', name: 'Acme CRM', category: 'Productivity', icon: 'apps', scope: 'location',
+             setup: { location: 'settings' }, description: '…', credentials: 'API key under …', docs: 'docs/acme.md' },
+    location: async (ctx, locationId) => ({ status: 'ok', detail: 'Connected' }),
   },
 ];
 ```
@@ -171,13 +170,13 @@ app.services.catalogExtra = [
   `web/src/pages/Workflows.tsx`), new events as triggers (`app.services.workflowTriggers`), and the most
   useful operations as MCP tools.
 
-Not sure whether a connector fits? Open a [connector request](https://github.com/BAISESYSTEMS/GoHyperLevel/issues/new?template=connector_request.yml) first.
+Not sure whether a connector fits? Open a [connector request](https://github.com/sactowilly/GoHyperLevel/issues/new?template=connector_request.yml) first.
 
 ## UI conventions
 
-- The UI is **German** for now (plain, short sentences; server errors via `bad('…')` in German). Public docs
-  and code comments are English. Please don't start translating the UI piecemeal – i18n will come as one
-  coordinated change.
+- The UI and user-facing copy are **English**. Existing German message IDs in `t()` calls are technical
+  compatibility identifiers; add or update the English catalog entry when changing visible copy. Keep
+  public documentation and code comments in English too.
 - Use the building blocks in `web/src/ui.tsx` (`Modal`, `Field`, `Input`, `Select`, `Tabs`, `Badge`, `Empty`,
   `PageHead`, `useLoad`, `act`) and icons from `web/src/icons.tsx`. Colours come from the CSS tokens in
   `styles.css` so dark mode works automatically; append new CSS at the end.
@@ -198,7 +197,7 @@ Not sure whether a connector fits? Open a [connector request](https://github.com
 
 ## Questions and support
 
-- **Questions, ideas and setup help go to [GitHub Discussions](https://github.com/BAISESYSTEMS/GoHyperLevel/discussions)**, not
+- **Questions, ideas and setup help go to [GitHub Discussions](https://github.com/sactowilly/GoHyperLevel/discussions)**, not
   to issues. Issues are for reproducible bugs, feature requests and connector requests (the templates ask for what is needed).
 - HyperLevel is maintained on a best-effort basis: there is **no guarantee of support, response times or that a pull
   request gets merged**. Small, focused PRs with tests have the best chance. Commercial help: see the

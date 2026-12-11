@@ -38,8 +38,8 @@ export function areaAllowed(app: App, ctx: Ctx, path: string, method = 'GET'): b
   }
 }
 
-const euro = (v: number) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v || 0);
-const name = (c: any) => [c?.first_name, c?.last_name].filter(Boolean).join(' ') || c?.email || c?.phone || 'Unbekannt';
+const euro = (v: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v || 0);
+const name = (c: any) => [c?.first_name, c?.last_name].filter(Boolean).join(' ') || c?.email || c?.phone || "Unknown";
 const tags = (v: unknown): string[] => {
   try {
     const t = typeof v === 'string' ? JSON.parse(v) : v;
@@ -53,26 +53,26 @@ function dateIn(iso: string | null | undefined, tz: string, withTime = true): st
   if (!iso) return '–';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '–';
-  return d.toLocaleString('de-DE', { timeZone: tz, day: '2-digit', month: '2-digit', year: 'numeric', ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}) });
+  return d.toLocaleString('en-GB', { timeZone: tz, day: '2-digit', month: 'short', year: 'numeric', ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}) });
 }
 
 const TICKET_STATUS: Record<string, [string, NonNullable<CardData['badge']>['tone']]> = {
-  new: ['Neu', 'blue'],
-  open: ['Offen', 'yellow'],
-  waiting: ['Wartet', 'gray'],
-  resolved: ['Gelöst', 'green'],
-  closed: ['Geschlossen', 'gray'],
+  new: ["New", 'blue'],
+  open: ["Open", 'yellow'],
+  waiting: ["Waiting", 'gray'],
+  resolved: ["Resolved", 'green'],
+  closed: ["Closed", 'gray'],
 };
-const PRIORITY: Record<string, string> = { low: 'Niedrig', normal: 'Normal', high: 'Hoch', urgent: 'Dringend' };
+const PRIORITY: Record<string, string> = { low: "Low", normal: 'Normal', high: 'High', urgent: "Urgent" };
 
 async function resolveOne(app: App, ctx: Ctx, kind: CardKind, id: string, tz: string): Promise<CardData> {
   const { db } = app;
   const loc = ctx.locationId;
-  const missing = (what: string): CardData => ({ ok: false, error: `${what} nicht gefunden (gelöscht oder in einem anderen Sub-Account)` });
+  const missing = (what: string): CardData => ({ ok: false, error: `${what} not found (deleted or in another sub-account)` });
   switch (kind) {
     case 'contact': {
       const c = db.get('SELECT * FROM contacts WHERE id = ? AND location_id = ?', id, loc);
-      if (!c) return missing('Kontakt');
+      if (!c) return missing("Contact");
       const deals = db.get<{ n: number; v: number }>(`SELECT COUNT(*) AS n, COALESCE(SUM(value), 0) AS v FROM opportunities WHERE contact_id = ? AND location_id = ? AND status = 'open'`, id, loc)!;
       const t = tags(c.tags);
       return {
@@ -81,18 +81,18 @@ async function resolveOne(app: App, ctx: Ctx, kind: CardKind, id: string, tz: st
         subtitle: [c.company, c.city].filter(Boolean).join(' · ') || c.email || '',
         badge: t[0] ? { text: t[0], tone: 'blue' } : c.source ? { text: String(c.source), tone: 'gray' } : undefined,
         fields: [
-          ['E-Mail', c.email || '–'],
-          ['Telefon', c.phone || '–'],
-          ['Offene Deals', deals.n ? `${deals.n} · ${euro(deals.v)}` : 'keine'],
+          ['Email', c.email || '–'],
+          ["Phone", c.phone || '–'],
+          ["Open deals", deals.n ? `${deals.n} · ${euro(deals.v)}` : 'None'],
           ['Tags', t.join(', ') || '–'],
-          ['Letzte Aktivität', dateIn(c.last_activity_at ?? c.updated_at, tz)],
+          ["Last activity", dateIn(c.last_activity_at ?? c.updated_at, tz)],
         ],
         url: `/app/contacts/${c.id}`,
       };
     }
     case 'company': {
       const c = db.get('SELECT * FROM companies WHERE id = ? AND location_id = ?', id, loc);
-      if (!c) return missing('Firma');
+      if (!c) return missing("Company");
       let contacts = 0;
       try {
         contacts = Number(db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM associations WHERE location_id = ? AND ((a_type = 'company' AND a_id = ?) OR (b_type = 'company' AND b_id = ?))`, loc, id, id)?.n ?? 0);
@@ -106,9 +106,9 @@ async function resolveOne(app: App, ctx: Ctx, kind: CardKind, id: string, tz: st
         badge: c.lifecycle_stage ? { text: String(c.lifecycle_stage), tone: 'purple' } : undefined,
         fields: [
           ['Domain', c.domain || '–'],
-          ['Telefon', c.phone || '–'],
-          ['Größe', c.size || '–'],
-          ['Verknüpft', contacts ? `${contacts} Datensätze` : '–'],
+          ["Phone", c.phone || '–'],
+          ["Size", c.size || '–'],
+          ['Linked records', contacts ? String(contacts) : '–'],
         ],
         url: `/app/companies/${c.id}`,
       };
@@ -118,34 +118,34 @@ async function resolveOne(app: App, ctx: Ctx, kind: CardKind, id: string, tz: st
       if (!o) return missing('Deal');
       const stage = (parseJson(o, ['stages']).stages as any[]).find((s) => s.id === o.stage_id)?.name ?? '';
       const tone = o.status === 'won' ? 'green' : o.status === 'lost' ? 'red' : o.status === 'abandoned' ? 'gray' : 'blue';
-      const status = { open: 'Offen', won: 'Gewonnen', lost: 'Verloren', abandoned: 'Aufgegeben' }[o.status as string] ?? o.status;
+      const status = { open: "Open", won: "Won", lost: "Lost", abandoned: "Abandoned" }[o.status as string] ?? o.status;
       return {
         ok: true,
         title: o.name,
         subtitle: `${o.pipeline}${stage ? ` · ${stage}` : ''}`,
         badge: { text: status, tone },
         fields: [
-          ['Wert', euro(o.value)],
-          ['Kontakt', name(o)],
-          ['In Stufe seit', dateIn(o.stage_changed_at ?? o.created_at, tz, false)],
-          ['Aktualisiert', dateIn(o.updated_at, tz)],
+          ["Value", euro(o.value)],
+          ["Contact", name(o)],
+          ['In stage since', dateIn(o.stage_changed_at ?? o.created_at, tz, false)],
+          ['Updated', dateIn(o.updated_at, tz)],
         ],
         url: `/app/opportunities?pipeline=${o.pipeline_id}`,
       };
     }
     case 'task': {
       const t = db.get('SELECT t.*, c.first_name, c.last_name, c.email, u.name AS assignee FROM tasks t LEFT JOIN contacts c ON c.id = t.contact_id LEFT JOIN users u ON u.id = t.assigned_to WHERE t.id = ? AND t.location_id = ?', id, loc);
-      if (!t) return missing('Aufgabe');
+      if (!t) return missing("Task");
       const overdue = !t.done && isOverdue(t.due_at, tz);
       return {
         ok: true,
         title: t.title,
         subtitle: t.description ? String(t.description).replace(/\s+/g, ' ').slice(0, 120) : '',
-        badge: t.done ? { text: 'Erledigt', tone: 'green' } : overdue ? { text: 'Überfällig', tone: 'red' } : { text: 'Offen', tone: 'yellow' },
+        badge: t.done ? { text: 'Completed', tone: 'green' } : overdue ? { text: "Overdue", tone: 'red' } : { text: "Open", tone: 'yellow' },
         fields: [
-          ['Fällig', t.due_at ? dateIn(t.due_at, tz, !String(t.due_at).endsWith('T00:00:00.000Z')) : '–'],
-          ['Kontakt', t.contact_id ? name(t) : '–'],
-          ['Zuständig', t.assignee || '–'],
+          ["Due", t.due_at ? dateIn(t.due_at, tz, !String(t.due_at).endsWith('T00:00:00.000Z')) : '–'],
+          ["Contact", t.contact_id ? name(t) : '–'],
+          ['Assigned to', t.assignee || '–'],
         ],
         url: '/app/tasks',
       };
@@ -160,27 +160,27 @@ async function resolveOne(app: App, ctx: Ctx, kind: CardKind, id: string, tz: st
         subtitle: t.contact_id ? name(t) : t.category || '',
         badge: { text: label, tone },
         fields: [
-          ['Priorität', PRIORITY[t.priority] ?? t.priority],
-          ['Bearbeiter', t.owner || 'Nicht zugewiesen'],
-          ['Fällig', dateIn(t.due_at, tz)],
-          ['Erstellt', dateIn(t.created_at, tz)],
+          ["Priority", PRIORITY[t.priority] ?? t.priority],
+          ["Assignee", t.owner || "Unassigned"],
+          ["Due", dateIn(t.due_at, tz)],
+          ['Created', dateIn(t.created_at, tz)],
         ],
         url: `/app/tickets/${t.id}`,
       };
     }
     case 'appointment': {
       const a = db.get('SELECT a.*, c.first_name, c.last_name, c.email, k.name AS calendar FROM appointments a JOIN calendars k ON k.id = a.calendar_id LEFT JOIN contacts c ON c.id = a.contact_id WHERE a.id = ? AND a.location_id = ?', id, loc);
-      if (!a) return missing('Termin');
-      const status = { confirmed: ['Bestätigt', 'green'], cancelled: ['Abgesagt', 'red'], canceled: ['Abgesagt', 'red'], showed: ['Erschienen', 'green'], noshow: ['Nicht erschienen', 'red'], pending: ['Offen', 'yellow'] }[a.status as string] ?? [a.status, 'gray'];
+      if (!a) return missing('Appointment');
+      const status = { confirmed: ["Confirmed", 'green'], cancelled: ["Cancelled", 'red'], canceled: ["Cancelled", 'red'], showed: ["Showed", 'green'], noshow: ["No-show", 'red'], pending: ["Open", 'yellow'] }[a.status as string] ?? [a.status, 'gray'];
       return {
         ok: true,
         title: a.title,
         subtitle: a.calendar,
         badge: { text: status[0], tone: status[1] as any },
         fields: [
-          ['Beginn', dateIn(a.start_at, tz)],
-          ['Kontakt', a.contact_id ? name(a) : '–'],
-          ['Quelle', a.source || '–'],
+          ["Start", dateIn(a.start_at, tz)],
+          ["Contact", a.contact_id ? name(a) : '–'],
+          ["Source", a.source || '–'],
         ],
         url: '/app/calendars',
       };
@@ -200,10 +200,10 @@ async function resolveOne(app: App, ctx: Ctx, kind: CardKind, id: string, tz: st
       const kpis = Array.isArray(p.kpis) ? p.kpis.slice(0, 2).map((k: any) => [String(k.label ?? 'KPI'), `${k.value ?? ''}${k.target ? ` / ${k.target}` : ''}`] as [string, string]) : [];
       return {
         ok: true,
-        title: l?.name ?? 'Projekt',
+        title: l?.name ?? "Project",
         subtitle: p.tagline || p.website || '',
         badge: p.status ? { text: String(p.status), tone: p.status === 'live' ? 'green' : p.status === 'pausiert' ? 'gray' : 'blue' } : undefined,
-        fields: [['Kontakte', String(stats.contacts)], ['Offene Deals', `${stats.deals} · ${euro(stats.value)}`], ['Offene Aufgaben', String(stats.tasks)], ...kpis],
+        fields: [["Contacts", String(stats.contacts)], ["Open deals", `${stats.deals} · ${euro(stats.value)}`], ["Open tasks", String(stats.tasks)], ...kpis],
         url: '/app/project',
       };
     }
@@ -215,7 +215,7 @@ async function resolveOne(app: App, ctx: Ctx, kind: CardKind, id: string, tz: st
         const deals = rows.filter((r) => r.stage_id === s.id);
         return { name: s.name, count: deals.length, value: euro(deals.reduce((t, d) => t + (d.value || 0), 0)), deals: deals.map((d) => ({ name: d.name, value: euro(d.value) })) };
       });
-      return { ok: true, title: p.name, total: `${rows.length} offen · ${euro(rows.reduce((t, d) => t + (d.value || 0), 0))}`, stages, url: `/app/opportunities?pipeline=${p.id}` };
+      return { ok: true, title: p.name, total: `${rows.length} open · ${euro(rows.reduce((t, d) => t + (d.value || 0), 0))}`, stages, url: `/app/opportunities?pipeline=${p.id}` };
     }
     case 'report': {
       const r = await callRoute(app, ctx, 'GET', `/api/reports/library/${encodeURIComponent(id)}`);
@@ -251,13 +251,13 @@ export async function resolveCards(app: App, ctx: Ctx, refs: { kind: string; id:
     if (out[key] || !PROBE[kind]) continue;
     if (!allowed.has(kind)) allowed.set(kind, areaAllowed(app, ctx, PROBE[kind], kind === 'report' ? 'POST' : 'GET'));
     if (!allowed.get(kind)) {
-      out[key] = { ok: false, error: 'Kein Zugriff auf diesen Bereich' };
+      out[key] = { ok: false, error: "No access to this area" };
       continue;
     }
     try {
       out[key] = { ...(await resolveOne(app, ctx, kind, String(ref.id), tz)), updatedAt: new Date().toISOString() };
     } catch (e) {
-      out[key] = { ok: false, error: e instanceof HttpError ? (e.status === 404 ? 'Nicht gefunden' : e.status === 403 ? 'Kein Zugriff' : e.message) : 'Konnte nicht geladen werden' };
+      out[key] = { ok: false, error: e instanceof HttpError ? (e.status === 404 ? "Not found" : e.status === 403 ? "No access" : e.message) : "Could not be loaded" };
     }
   }
   return out;

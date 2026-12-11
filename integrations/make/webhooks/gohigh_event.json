@@ -1,147 +1,147 @@
 {
   "name": "gohigh_event",
-  "label": "HyperLevel-Ereignis",
+  "label": "HyperLevel event",
   "type": "dedicated",
   "connection": "gohigh",
   "parameters": [
     {
       "name": "event",
       "type": "select",
-      "label": "Auslöser",
+      "label": "Triggers",
       "required": true,
       "options": [
         {
-          "label": "Neuer Kontakt",
+          "label": "New contact",
           "value": "contact.created"
         },
         {
-          "label": "Kontakt geändert",
+          "label": "Contact updated",
           "value": "contact.updated"
         },
         {
-          "label": "Tag hinzugefügt",
+          "label": "Tag added",
           "value": "contact.tagged"
         },
         {
-          "label": "Neue Opportunity",
+          "label": "New opportunity",
           "value": "opportunity.created"
         },
         {
-          "label": "Pipeline-Stufe geändert",
+          "label": "Pipeline stage changed",
           "value": "opportunity.stage_changed"
         },
         {
-          "label": "Deal gewonnen",
+          "label": "Deal won",
           "value": "opportunity.won"
         },
         {
-          "label": "Deal verloren",
+          "label": "Deal lost",
           "value": "opportunity.lost"
         },
         {
-          "label": "Formular eingereicht",
+          "label": "Form submitted",
           "value": "form.submitted"
         },
         {
-          "label": "Termin gebucht",
+          "label": "Appointment booked",
           "value": "appointment.booked"
         },
         {
-          "label": "Termin abgesagt",
+          "label": "Appointment cancelled",
           "value": "appointment.cancelled"
         },
         {
-          "label": "Rechnung bezahlt",
+          "label": "Invoice paid",
           "value": "invoice.paid"
         },
         {
-          "label": "Produkt gekauft",
+          "label": "Product purchased",
           "value": "product.purchased"
         },
         {
-          "label": "Aufgabe erledigt",
+          "label": "Task completed",
           "value": "task.completed"
         },
         {
-          "label": "Nachricht empfangen",
+          "label": "Message received",
           "value": "message.inbound"
         },
         {
-          "label": "Anruf verpasst",
+          "label": "Missed call",
           "value": "call.missed"
         },
         {
-          "label": "Bewertung erhalten",
+          "label": "Review received",
           "value": "review.received"
         },
         {
-          "label": "Jedes Ereignis",
+          "label": "Any event",
           "value": "any"
         }
       ]
     },
     {
       "name": "tag",
-      "label": "Nur dieser Tag",
+      "label": "Only this tag",
       "required": false,
-      "help": "Leer = jeder Tag. Gilt für: Tag hinzugefügt",
+      "help": "Leave blank for any tag. Applies to: Tag added.",
       "type": "select",
       "options": "rpc://listTags",
       "mode": "edit"
     },
     {
       "name": "pipeline_id",
-      "label": "Nur diese Pipeline",
+      "label": "Only this pipeline",
       "required": false,
       "type": "select",
       "options": "rpc://listPipelines",
       "mode": "edit",
-      "help": "Optional – leer = alle. Gilt für: Neue Opportunity, Pipeline-Stufe geändert, Deal gewonnen, Deal verloren"
+      "help": "Optional — leave blank for all. Applies to: New opportunity, pipeline stage changed, deal won, or deal lost."
     },
     {
       "name": "stage_id",
-      "label": "Nur diese Stufe",
+      "label": "Only this stage",
       "required": false,
       "type": "select",
       "options": "rpc://listStages",
       "mode": "edit",
-      "help": "Optional – leer = alle. Gilt für: Pipeline-Stufe geändert"
+      "help": "Optional — leave blank for all. Applies to: Pipeline stage changed."
     },
     {
       "name": "form_id",
-      "label": "Nur dieses Formular",
+      "label": "Only this form",
       "required": false,
       "type": "select",
       "options": "rpc://listForms",
       "mode": "edit",
-      "help": "Optional – leer = alle. Gilt für: Formular eingereicht"
+      "help": "Optional — leave blank for all. Applies to: Form submitted."
     },
     {
       "name": "calendar_id",
-      "label": "Nur dieser Kalender",
+      "label": "Only this calendar",
       "required": false,
       "type": "select",
       "options": "rpc://listCalendars",
       "mode": "edit",
-      "help": "Optional – leer = alle. Gilt für: Termin gebucht, Termin abgesagt"
+      "help": "Optional — leave blank for all. Applies to: Appointment booked or cancelled."
     },
     {
       "name": "product_id",
-      "label": "Nur dieses Produkt",
+      "label": "Only this product",
       "required": false,
       "type": "select",
       "options": "rpc://listProducts",
       "mode": "edit",
-      "help": "Optional – leer = alle. Gilt für: Produkt gekauft"
+      "help": "Optional — leave blank for all. Applies to: Product purchased."
     },
     {
       "name": "channel",
-      "label": "Nur dieser Kanal",
+      "label": "Only this channel",
       "required": false,
       "type": "select",
       "options": [
         {
-          "label": "E-Mail",
+          "label": "Email",
           "value": "email"
         },
         {
@@ -149,7 +149,7 @@
           "value": "sms"
         },
         {
-          "label": "Live-Chat",
+          "label": "Live chat",
           "value": "chat"
         },
         {
@@ -165,17 +165,17 @@
           "value": "instagram"
         }
       ],
-      "help": "Optional – leer = alle. Gilt für: Nachricht empfangen"
+      "help": "Optional — leave blank for all. Applies to: Message received."
     },
     {
       "name": "events",
-      "label": "Nur diese Ereignistypen",
+      "label": "Only these event types",
       "required": false,
-      "help": "z. B. contact.created, invoice.paid – leer = alle. Gilt für: Jedes Ereignis",
+      "help": "For example, contact.created or invoice.paid. Leave blank for all. Applies to: Any event.",
       "type": "array",
       "spec": {
         "type": "text",
-        "label": "Nur diese Ereignistypen"
+        "label": "Only these event types"
       }
     }
   ],

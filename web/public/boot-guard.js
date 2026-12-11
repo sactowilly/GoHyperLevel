@@ -6,8 +6,8 @@
  * - Buffers early `error`, `unhandledrejection`, failed <script>/<link> loads and CSP violations
  *   (window.__pghlBoot.errors) – the app itself only listens once it is up.
  * - The app sets `window.__pghlMounted = true` after its first render (web/src/boot.tsx).
- * - Not mounted after 10 s: a plain HTML page replaces the empty #root ("Die App konnte nicht starten", the error text,
- *   Neu laden, Offline-Daten löschen) and the buffered errors go to the automatic error capture of "Fehler & Wünsche"
+ * - Not mounted after 10 s: a plain HTML page replaces the empty #root ("The app could not start", the error text,
+ *   Reload, Clear offline data) and the buffered errors go to automatic error capture
  *   (POST /api/feedback/client-errors – kept only for users who allowed it, rate limited there and here).
  * - The Android app reads the same flag and #root to decide whether to show its own error screen.
  *
@@ -33,7 +33,7 @@
   function add(kind, message, source, line, col, stack) {
     boot.errors.push({
       kind: kind,
-      message: clip(message, 300) || 'Unbekannter Fehler',
+      message: clip(message, 300) || 'Unknown error',
       source: clip(source, 200),
       line: Number(line) || 0,
       col: Number(col) || 0,
@@ -54,23 +54,23 @@
         // Failed loads of scripts and stylesheets do not bubble: only the capture phase sees them (images are noise).
         if (t.tagName === 'SCRIPT' || t.tagName === 'LINK') {
           var url = t.src || t.href || '';
-          add('resource', 'Datei nicht geladen: ' + (url.replace(/^https?:\/\/[^/]+/, '') || t.tagName), url, 0, 0, '');
+          add('resource', 'Could not load file: ' + (url.replace(/^https?:\/\/[^/]+/, '') || t.tagName), url, 0, 0, '');
         }
         return;
       }
       var err = ev && ev.error;
-      var message = err && err.message ? (err.name || 'Error') + ': ' + err.message : (ev && ev.message) || 'Fehler';
+      var message = err && err.message ? (err.name || 'Error') + ': ' + err.message : (ev && ev.message) || 'Error';
       add('error', message, ev && ev.filename, ev && ev.lineno, ev && ev.colno, err && err.stack);
     },
     true,
   );
   window.addEventListener('unhandledrejection', function (ev) {
     var r = ev && ev.reason;
-    var message = r && r.message ? (r.name || 'Error') + ': ' + r.message : 'Unbehandelt: ' + clip(r, 200);
+    var message = r && r.message ? (r.name || 'Error') + ': ' + r.message : 'Unhandled: ' + clip(r, 200);
     add('rejection', message, '', 0, 0, r && r.stack);
   });
   document.addEventListener('securitypolicyviolation', function (ev) {
-    add('csp', 'Blockiert (' + (ev.violatedDirective || 'CSP') + '): ' + (ev.blockedURI || ''), ev.sourceFile, ev.lineNumber, ev.columnNumber, '');
+    add('csp', 'Blocked (' + (ev.violatedDirective || 'CSP') + '): ' + (ev.blockedURI || ''), ev.sourceFile, ev.lineNumber, ev.columnNumber, '');
   });
 
   function root() {
@@ -163,22 +163,22 @@
     var wrap = el('div', 'box-sizing:border-box;max-width:520px;margin:0 auto;padding:32px 20px;padding:max(32px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));font:16px/1.5 system-ui,-apple-system,Roboto,sans-serif;color:' + fg);
     wrap.setAttribute('id', 'pghl-boot-fallback');
     wrap.setAttribute('role', 'alert');
-    wrap.appendChild(el('h1', 'font-size:22px;margin:0 0 8px', 'Die App konnte nicht starten'));
-    wrap.appendChild(el('p', 'margin:0 0 16px;color:' + muted, 'Die Oberfläche wurde nicht geladen. Meist hilft Neu laden; wenn nicht, die gespeicherten Offline-Daten löschen.'));
-    var detail = clip(reason, 300) || boot.text(3) || 'Keine Fehlermeldung – eine Datei der App kam nicht an oder wurde blockiert.';
+    wrap.appendChild(el('h1', 'font-size:22px;margin:0 0 8px', 'The app could not start'));
+    wrap.appendChild(el('p', 'margin:0 0 16px;color:' + muted, 'The app interface did not load. Reloading usually fixes this. If it does not, clear the saved offline data.'));
+    var detail = clip(reason, 300) || boot.text(3) || 'No error details are available. An app file may not have loaded or may have been blocked.';
     wrap.appendChild(el('pre', 'white-space:pre-wrap;word-break:break-word;margin:0 0 16px;padding:12px;border-radius:10px;font:12px/1.4 ui-monospace,monospace;background:' + card + ';color:' + fg, detail));
     var status = el('p', 'margin:0 0 12px;color:' + muted + ';min-height:1.4em');
-    var reload = el('button', button + 'border:0;background:#2563eb;color:#fff', 'Neu laden');
+    var reload = el('button', button + 'border:0;background:#2563eb;color:#fff', 'Reload');
     reload.setAttribute('type', 'button');
     reload.addEventListener('click', function () {
       location.reload();
     });
-    var clear = el('button', button + 'border:1px solid ' + muted + ';background:transparent;color:' + fg, 'Offline-Daten löschen');
+    var clear = el('button', button + 'border:1px solid ' + muted + ';background:transparent;color:' + fg, 'Clear offline data');
     clear.setAttribute('type', 'button');
     clear.addEventListener('click', function () {
-      status.textContent = 'Wird gelöscht …';
+      status.textContent = 'Clearing…';
       boot.clearOffline().then(function () {
-        status.textContent = 'Gelöscht – die App lädt neu.';
+        status.textContent = 'Cleared. Reloading the app…';
         location.reload();
       });
     });
@@ -226,11 +226,11 @@
       /* storage blocked: report anyway, once per page */
     }
     boot.reported = true;
-    var first = headline || (boot.errors.length ? boot.errors[0].message : 'ohne Fehlermeldung');
+    var first = headline || (boot.errors.length ? boot.errors[0].message : 'no error details');
     var errors = [
       {
-        message: 'App-Start fehlgeschlagen (' + clip(reason, 80) + '): ' + clip(first, 200),
-        stack: 'Geladene /assets/-Dateien: ' + loadedAssets() + '; readyState=' + document.readyState + '; online=' + (navigator.onLine !== false),
+        message: 'App startup failed (' + clip(reason, 80) + '): ' + clip(first, 200),
+        stack: 'Loaded /assets/ files: ' + loadedAssets() + '; readyState=' + document.readyState + '; online=' + (navigator.onLine !== false),
         source: '',
         line: 0,
         col: 0,
@@ -259,7 +259,7 @@
     var r = root();
     if (!r) return false;
     boot.render(r, reason ? clip(reason, 300) + (boot.errors.length ? '\n' + boot.text(2) : '') : '');
-    boot.report(reason ? 'Darstellungsfehler' : 'nicht gestartet nach ' + Math.round(MOUNT_TIMEOUT / 1000) + ' s', reason);
+    boot.report(reason ? 'render error' : 'not started after ' + Math.round(MOUNT_TIMEOUT / 1000) + ' s', reason);
     return true;
   };
 
@@ -276,7 +276,7 @@
     } catch (e) {
       return false;
     }
-    add('heal', 'Offline-Daten automatisch gelöscht (Service Worker aktiv, App nicht gestartet)', '', 0, 0, '');
+    add('heal', 'Offline data cleared automatically (service worker active; app did not start)', '', 0, 0, '');
     boot.clearOffline().then(function () {
       location.reload();
     });

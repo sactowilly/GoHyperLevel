@@ -50,7 +50,7 @@ export function docsCap(): number | null {
 export function cleanName(v: unknown): string {
   // eslint-disable-next-line no-control-regex
   const s = String(v ?? '').normalize('NFC').replace(/^.*[\\/]/, '').replace(/[\x00-\x1f\x7f"]/g, '').trim().slice(0, 180);
-  if (!s) throw bad('name: Dateiname fehlt');
+  if (!s) throw bad("name: file name is missing");
   return s;
 }
 
@@ -59,8 +59,8 @@ const META = 'd.id, d.contact_id, d.note_id, d.name, d.mime, d.size, d.private, 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_contact_documents',
-    title: 'Dokumente eines Kontakts auflisten',
-    description: 'Dateien am Kontakt und an seinen Notizen (Name, Typ, Größe, Notiz, Datum, wer sie hochgeladen hat) – ohne Inhalt. „Nur für mich“-Dateien anderer Personen fehlen.',
+    title: 'List contact documents',
+    description: 'Lists files attached to a contact and its notes (name, type, size, note, date, and uploader), without file contents. Private files uploaded by other people are omitted.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, contact_id: { type: 'string' } }, required: ['contact_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/contacts/${encodeURIComponent(String(a.contact_id))}/documents`, { location: a.location_id }),
@@ -98,7 +98,7 @@ export const contactDocumentsModule: Module = {
     const contactOf = (ctx: Ctx, contactId: string) => {
       const scope = scopeClause(resolve(app, ctx), 'contacts', 'c');
       const c = db.get<{ id: string }>(`SELECT c.id FROM contacts c WHERE c.id = ? AND c.location_id = ?${scope ? ` AND ${scope.sql}` : ''}`, contactId, ctx.locationId, ...((scope?.params ?? []) as string[]));
-      if (!c) throw notFound('Kontakt nicht gefunden');
+      if (!c) throw notFound("Contact not found");
       return c;
     };
     /** "Nur für mich" files are the uploader's and the admins'. */
@@ -107,7 +107,7 @@ export const contactDocumentsModule: Module = {
       contactOf(ctx, ctx.params.id);
       const v = visible(ctx);
       const d = db.get<any>(`SELECT ${META}${withData ? ', (SELECT b.data FROM contact_document_blobs b WHERE b.doc_id = d.id) AS data' : ''} FROM contact_documents d WHERE d.id = ? AND d.contact_id = ? AND d.location_id = ?${v.sql}`, ctx.params.docId, ctx.params.id, ctx.locationId, ...v.params);
-      if (!d) throw notFound('Datei nicht gefunden');
+      if (!d) throw notFound("File not found");
       return d;
     };
     const out = (d: any) => ({ ...d, private: !!d.private, url: `/api/contacts/${encodeURIComponent(d.contact_id)}/documents/${d.id}` });
@@ -130,23 +130,23 @@ export const contactDocumentsModule: Module = {
       const name = cleanName(ctx.body?.name);
       const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
       const mime = String(ctx.body?.mime || BY_EXT[ext] || '').split(';')[0].trim().toLowerCase();
-      if (!DOC_TYPES[mime]) throw bad('Dateityp nicht erlaubt (Bilder, PDF, Text, CSV, Word, Excel, PowerPoint, OpenDocument)');
-      if (typeof ctx.body?.data !== 'string' || !ctx.body.data) throw bad('data: Inhalt als Base64 angeben');
+      if (!DOC_TYPES[mime]) throw bad("File type not allowed (images, PDF, text, CSV, Word, Excel, PowerPoint, OpenDocument)");
+      if (typeof ctx.body?.data !== 'string' || !ctx.body.data) throw bad("data: give the content as Base64");
       const buf = Buffer.from(ctx.body.data.replace(/^data:[^,]*;base64,/, '').replace(/\s+/g, ''), 'base64');
-      if (!buf.length) throw bad('Die Datei ist leer');
-      if (buf.length > DOC_MAX) throw bad(`Die Datei ist zu groß (höchstens ${DOC_MAX / MB} MB)`);
-      if (!contentMatches(mime, buf)) throw bad('Der Inhalt passt nicht zum Dateityp');
+      if (!buf.length) throw bad("The file is empty");
+      if (buf.length > DOC_MAX) throw bad(`The file is too large (at most ${DOC_MAX / MB} MB)`);
+      if (!contentMatches(mime, buf)) throw bad("The content does not match the file type");
       let noteId: string | null = null;
       if (ctx.body?.note_id) {
         const n = db.get<{ id: string }>('SELECT id FROM notes WHERE id = ? AND contact_id = ? AND location_id = ?', String(ctx.body.note_id), c.id, ctx.locationId);
-        if (!n) throw bad('Die Notiz gehört nicht zu diesem Kontakt');
+        if (!n) throw bad("The note does not belong to this contact");
         noteId = n.id;
       }
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM contact_documents WHERE contact_id = ?', c.id)!.n >= PER_CONTACT) throw bad(`Höchstens ${PER_CONTACT} Dateien je Kontakt`);
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM contact_documents WHERE contact_id = ?', c.id)!.n >= PER_CONTACT) throw bad(`At most ${PER_CONTACT} files per contact`);
       const cap = docsCap();
       if (cap !== null) {
         const used = db.get<{ s: number }>('SELECT COALESCE(SUM(size), 0) AS s FROM contact_documents WHERE location_id = ?', ctx.locationId)!.s;
-        if (used + buf.length > cap) throw bad('Der Speicher für Kontakt-Dokumente ist voll');
+        if (used + buf.length > cap) throw bad("The storage for contact documents is full");
       }
       const row = { id: id(), location_id: ctx.locationId, contact_id: c.id, note_id: noteId, name, mime, size: buf.length, private: ctx.body?.private ? 1 : 0, created_by: ctx.user?.id ?? null, created_at: now() };
       db.tx(() => {
@@ -176,7 +176,7 @@ export const contactDocumentsModule: Module = {
 
     router.patch('/api/contacts/:id/documents/:docId', 'location', (ctx) => {
       const d = docOf(ctx);
-      if (!isAdmin(ctx) && d.created_by !== ctx.user?.id) throw bad('Nur wer die Datei hochgeladen hat, kann sie ändern');
+      if (!isAdmin(ctx) && d.created_by !== ctx.user?.id) throw bad("Only the person who uploaded the file can change it");
       const patch: Record<string, unknown> = {};
       if (ctx.body?.name !== undefined) patch.name = cleanName(ctx.body.name);
       if (ctx.body?.private !== undefined) patch.private = ctx.body.private ? 1 : 0;
@@ -186,7 +186,7 @@ export const contactDocumentsModule: Module = {
 
     router.delete('/api/contacts/:id/documents/:docId', 'location', (ctx) => {
       const d = docOf(ctx);
-      if (d.private && !isAdmin(ctx) && d.created_by !== ctx.user?.id) throw bad('Nur wer die Datei hochgeladen hat, kann sie löschen');
+      if (d.private && !isAdmin(ctx) && d.created_by !== ctx.user?.id) throw bad("Only the person who uploaded the file can delete it");
       db.run('DELETE FROM contact_documents WHERE id = ?', d.id);
       return { ok: true };
     });

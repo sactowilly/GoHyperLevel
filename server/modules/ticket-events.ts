@@ -48,19 +48,19 @@ CREATE INDEX tix_tickets_order ON tix_tickets(order_id);
 CREATE INDEX tix_tickets_code ON tix_tickets(location_id, code);
 `;
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 const TYPE_SCHEMA = {
   type: 'object',
   properties: {
-    id: { type: 'string', description: 'Vorhandene Ticketart ändern (sonst neu)' },
+    id: { type: 'string', description: 'Update an existing ticket type; omit to create a new one' },
     name: { type: 'string' },
     description: { type: 'string' },
-    price_cents: { type: 'integer', description: 'Bruttopreis in Cent, 0 = kostenlos' },
-    quota: { type: ['integer', 'null'], description: 'Kontingent (leer = unbegrenzt)' },
-    sale_start: { type: ['string', 'null'], description: 'Verkaufsstart (ISO)' },
-    sale_end: { type: ['string', 'null'], description: 'Verkaufsende (ISO; leer = bis Beginn)' },
-    max_per_order: { type: ['integer', 'null'], description: 'Höchstens je Bestellung (1–20)' },
+    price_cents: { type: 'integer', description: 'Gross price in cents; 0 = free' },
+    quota: { type: ['integer', 'null'], description: 'Capacity; empty = unlimited' },
+    sale_start: { type: ['string', 'null'], description: 'Sale start time (ISO)' },
+    sale_end: { type: ['string', 'null'], description: 'Sale end time (ISO; empty = until the event starts)' },
+    max_per_order: { type: ['integer', 'null'], description: 'Maximum tickets per order (1–20)' },
     active: { type: 'boolean' },
   },
   required: ['name'],
@@ -70,8 +70,8 @@ const TYPE_SCHEMA = {
 export const TICKET_TOOLS: Tool[] = [
   {
     name: 'ghl_ticket_sales',
-    title: 'Ticketverkauf je Ticketart',
-    description: 'Ticketverkäufe der Events: je Ticketart verkauft, reserviert (Zahlung läuft), eingecheckt, Restkontingent, Umsatz und Verkaufsstatus. Ohne event_id alle Events (kommende zuerst), mit event_id nur dieses.',
+    title: 'Ticket sales by ticket type',
+    description: 'Event ticket sales by ticket type: sold, reserved (payment pending), checked in, remaining capacity, revenue, and sale status. Without event_id, returns all events (upcoming first); with event_id, returns that event only.',
     inputSchema: obj({ ...LOC, event_id: { type: 'string' } }, ['location_id']),
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -81,9 +81,9 @@ export const TICKET_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_ticket_event_save',
-    title: 'Event mit Ticketarten anlegen oder ändern',
+    title: 'Create or update an event and its ticket types',
     description:
-      'Legt ein Ticket-Event an (ohne event_id) oder ändert es: Name, Beginn (ISO), Ort, Beschreibung, Währung, Ticketarten (Name, Bruttopreis in Cent, Kontingent, Verkaufsfenster, Höchstzahl je Bestellung). Mit types wird die ganze Liste gesetzt; Ticketarten mit verkauften Tickets lassen sich nur deaktivieren. Antwort enthält den öffentlichen Link.',
+      'Create a ticketed event (omit event_id) or update one: name, start time (ISO), venue, description, currency, and ticket types (name, gross price in cents, capacity, sale window, and per-order limit). Providing types replaces the full list; ticket types with sold tickets can only be deactivated. The response includes the public link.',
     inputSchema: obj(
       { ...LOC, event_id: { type: 'string' }, name: { type: 'string' }, starts_at: { type: 'string' }, ends_at: { type: ['string', 'null'] }, venue: { type: 'string' }, description: { type: 'string' }, currency: { type: 'string' }, active: { type: 'boolean' }, types: { type: 'array', items: TYPE_SCHEMA } },
       ['location_id'],
@@ -97,8 +97,8 @@ export const TICKET_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_event_ticket_checkin',
-    title: 'Event-Ticket einchecken',
-    description: 'Checkt ein Event-Ticket per Code (10 Zeichen vom Ticket oder der Ticket-Link) ein und nennt Ticketart und Inhaber. Ein zweiter Check-in meldet, wann schon eingecheckt wurde; unbezahlte oder stornierte Tickets werden abgewiesen.',
+    title: 'Check in an event ticket',
+    description: 'Check in an event ticket using its code (the 10-character code on the ticket or its link) and return the ticket type and holder. A repeat check-in reports when it was first checked in; unpaid or cancelled tickets are rejected.',
     inputSchema: obj({ ...LOC, code: { type: 'string' } }, ['location_id', 'code']),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     run: (call, a) => call.api('POST', '/api/ticket-events/checkin', { location: a.location_id, body: { code: a.code } }),
@@ -108,10 +108,10 @@ export const TICKET_TOOLS: Tool[] = [
 const TRIGGERS: TriggerMeta[] = [
   {
     type: 'tickets.ordered',
-    label: 'Event-Tickets bestellt',
+    label: 'Event tickets ordered',
     category: 'payments',
-    summary: 'Eine Ticketbestellung für ein Event ist bestätigt (kostenlos sofort, bezahlt nach Zahlungseingang).',
-    doc: 'Startet, wenn eine Ticketbestellung bestätigt ist. {{event.count}} ist die Zahl der Tickets, {{event.amount_cents}} der Betrag in Cent, {{event.eventId}} das Event. Typisch: Tag „Teilnehmer“ setzen, einen Tag vorher erinnern.',
+    summary: 'An event ticket order is confirmed (free orders immediately, paid orders after payment is received).',
+    doc: 'Runs when an event ticket order is confirmed. {{event.count}} is the ticket count, {{event.amount_cents}} is the amount in cents, and {{event.eventId}} is the event. Typical actions: add an “Attendee” tag and send a reminder one day before.',
     fields: [],
     sample: { eventId: 'ev1', orderId: 'o1', count: 2, amount_cents: 5000, currency: 'EUR' },
     keywords: 'event ticket tickets bestellung veranstaltung teilnehmer kauf',
@@ -135,15 +135,15 @@ export const ticketEventsModule: Module = {
     const out = (ev: TicketEventRow, withReport = false) => ({ ...ev, active: !!ev.active, url: publicUrl(ev), types: typesWithState(app, ev).map((t) => ({ ...t, active: !!t.active })), ...(withReport ? { report: report(app, ev) } : {}) });
     const mine = (locationId: string, eventId: string) => {
       const ev = eventOf(app, locationId, eventId);
-      if (!ev) throw notFound('Event nicht gefunden');
+      if (!ev) throw notFound("Event not found");
       return ev;
     };
     const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/;
     const slugFor = (raw: unknown, name: string, except = '') => {
       if (raw) {
         const s = String(raw).trim().toLowerCase();
-        if (!SLUG.test(s)) throw bad('Kurzname: nur a–z, 0–9 und Bindestrich (bis 60 Zeichen)');
-        if (db.get('SELECT 1 FROM tix_events WHERE slug = ? AND id != ?', s, except)) throw new HttpError(409, 'Dieser Kurzname ist schon vergeben');
+        if (!SLUG.test(s)) throw bad("Short name: only a–z, 0–9 and hyphens (up to 60 characters)");
+        if (db.get('SELECT 1 FROM tix_events WHERE slug = ? AND id != ?', s, except)) throw new HttpError(409, "This short name is already taken");
         return s;
       }
       const base = slugify(name).slice(0, 50);
@@ -159,13 +159,13 @@ export const ticketEventsModule: Module = {
       const keep = new Set(types.map((t) => t.id).filter(Boolean));
       for (const old of existing.values()) {
         if (keep.has(old.id)) continue;
-        if (db.get('SELECT 1 FROM tix_tickets WHERE type_id = ? LIMIT 1', old.id)) throw new HttpError(409, `„${old.name}“ hat schon Tickets – statt löschen bitte deaktivieren`);
+        if (db.get('SELECT 1 FROM tix_tickets WHERE type_id = ? LIMIT 1', old.id)) throw new HttpError(409, `“${old.name}” already has tickets; please deactivate it instead of deleting`);
         db.run('DELETE FROM tix_types WHERE id = ?', old.id);
       }
       const t0 = now();
       types.forEach((t, position) => {
         const { id: tid, ...fields } = t;
-        if (tid && !existing.has(tid)) throw bad('Unbekannte Ticketart');
+        if (tid && !existing.has(tid)) throw bad("Unknown ticket type");
         // Sold tickets keep the price they were sold for (tix_tickets.price_cents); a new price applies to new orders.
         if (tid) db.update('tix_types', tid, { ...fields, position, updated_at: t0 });
         else db.insert('tix_types', { id: id(), event_id: ev.id, location_id: ev.location_id, ...fields, position, created_at: t0, updated_at: t0 });
@@ -193,10 +193,10 @@ export const ticketEventsModule: Module = {
       const ev = mine(ctx.locationId, ctx.params.id);
       const b = ctx.body ?? {};
       const fields = cleanEvent(b, true);
-      if (fields.currency && fields.currency !== ev.currency && db.get('SELECT 1 FROM tix_orders WHERE event_id = ? LIMIT 1', ev.id)) throw new HttpError(409, 'Die Währung lässt sich nach den ersten Bestellungen nicht mehr ändern');
+      if (fields.currency && fields.currency !== ev.currency && db.get('SELECT 1 FROM tix_orders WHERE event_id = ? LIMIT 1', ev.id)) throw new HttpError(409, "The currency can no longer be changed after the first orders");
       const start = fields.starts_at ?? ev.starts_at;
       const end = fields.ends_at !== undefined ? fields.ends_at : ev.ends_at;
-      if (end && Date.parse(end) < Date.parse(start)) throw bad('Das Ende liegt vor dem Beginn');
+      if (end && Date.parse(end) < Date.parse(start)) throw bad("The end is before the start");
       db.tx(() => {
         db.update('tix_events', ev.id, { ...fields, ...(b.slug !== undefined ? { slug: slugFor(b.slug, fields.name ?? ev.name, ev.id) } : {}), updated_at: now() }, ctx.locationId);
         if (b.types !== undefined) saveTypes(ev, b.types);
@@ -205,7 +205,7 @@ export const ticketEventsModule: Module = {
     });
     router.delete('/api/ticket-events/:id', 'location', (ctx) => {
       const ev = mine(ctx.locationId, ctx.params.id);
-      if (db.get(`SELECT 1 FROM tix_tickets WHERE event_id = ? AND status IN ('held', 'valid') LIMIT 1`, ev.id)) throw new HttpError(409, 'Für dieses Event gibt es schon Tickets – statt löschen bitte deaktivieren');
+      if (db.get(`SELECT 1 FROM tix_tickets WHERE event_id = ? AND status IN ('held', 'valid') LIMIT 1`, ev.id)) throw new HttpError(409, "There are already tickets for this event; please deactivate it instead of deleting");
       db.run('DELETE FROM tix_events WHERE id = ? AND location_id = ?', ev.id, ctx.locationId);
       return { ok: true };
     });
@@ -250,7 +250,7 @@ export const ticketEventsModule: Module = {
     ];
     app.services.privacyErase = [
       ...(app.services.privacyErase ?? []),
-      (_a: App, loc: string, c: { id: string }) => void db.run(`UPDATE tix_orders SET name = 'Gelöscht', email = '', contact_id = NULL WHERE location_id = ? AND contact_id = ?`, loc, c.id),
+      (_a: App, loc: string, c: { id: string }) => void db.run(`UPDATE tix_orders SET name = 'Deleted', email = '', contact_id = NULL WHERE location_id = ? AND contact_id = ?`, loc, c.id),
     ];
   },
 };

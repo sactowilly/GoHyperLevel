@@ -50,13 +50,13 @@ describe('invoice MCP tools', () => {
     // already final: the tool relays the 409
     const again = await rpc(agency, 'ghl_invoice_finalise', { location_id: loc, invoice_id: d.id });
     expect(again.isError).toBe(true);
-    expect(again.content[0].text).toMatch(/schon festgeschrieben/);
+    expect(again.content[0].text).toMatch(/is already finalised/);
     // frozen: an edit through the API is refused
     expect((await t.api.patch(`/api/invoices/${d.id}`, { items: [item(1)] })).status).toBe(409);
     const part = await ok('ghl_invoice_record_payment', { location_id: loc, invoice_id: d.id, amount_cents: 5000, method: 'Überweisung' });
     expect(part).toMatchObject({ paid: false, state: 'partially_paid', open_cents: 6900 });
     const x = await ok('ghl_invoice_xrechnung', { location_id: loc, invoice_id: d.id, syntax: 'ubl' });
-    expect(x).toMatchObject({ syntax: 'ubl', filename: 'Rechnung-RE-1001-xrechnung-ubl.xml' });
+    expect(x).toMatchObject({ syntax: 'ubl', filename: 'Invoice-RE-1001-xrechnung-ubl.xml' });
     expect(x.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(x.validation).toMatchObject({ valid: true, errors: [] });
     expect(validateEInvoice(x.xml).valid).toBe(true);
@@ -78,7 +78,7 @@ describe('invoice MCP tools', () => {
     // with a credit note there is no Storno any more; the rest is credited (the draft above does not count)
     const refused = await rpc(agency, 'ghl_invoice_cancel', { location_id: loc, invoice_id: d.id });
     expect(refused.isError).toBe(true);
-    expect(refused.content[0].text).toMatch(/Restbetrag gutschreiben/);
+    expect(refused.content[0].text).toMatch(/Create a credit note for the remaining balance/);
     const rest = await ok('ghl_invoice_credit_note', { location_id: loc, invoice_id: d.id, remainder: true, finalise: true });
     expect(rest).toMatchObject({ kind: 'credit_note', status: 'sent', total_cents: -(23800 - 1190) });
     expect((await t.api.get(`/api/invoices/${d.id}`)).data).toMatchObject({ state: 'credited', open_cents: 0 });

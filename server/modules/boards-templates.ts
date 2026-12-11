@@ -69,7 +69,7 @@ export const boardsTemplatesModule: Module = {
     const visible = (ctx: Ctx, r: TemplateRow | undefined): r is TemplateRow => !!r && (r.location_id === ctx.locationId || r.scope === 'marketplace');
     const mustSee = (ctx: Ctx, id: string): TemplateRow => {
       const r = db.get<TemplateRow>('SELECT * FROM board_templates WHERE id = ?', id);
-      if (!visible(ctx, r)) throw notFound('Vorlage nicht gefunden');
+      if (!visible(ctx, r)) throw notFound("Template not found");
       return r;
     };
     const canManage = (ctx: Ctx, r: TemplateRow) => r.location_id === ctx.locationId && (isAdmin(ctx) || (!!ctx.user && r.owner_id === ctx.user.id));
@@ -127,16 +127,16 @@ export const boardsTemplatesModule: Module = {
       const b = ctx.body ?? {};
       const { board } = B().load(ctx, String(b.board_id ?? ''), 'edit') as { board: BoardRow };
       const name = cleanLine(str(b.name, 'Name', { max: 200 }), LIMITS.name) || board.name;
-      const description = cleanText(str(b.description, 'Beschreibung', { max: 2000 }), 600);
+      const description = cleanText(str(b.description, "Description", { max: 2000 }), 600);
       const scope = b.scope === 'marketplace' ? 'marketplace' : 'location';
       const t = templateFromState(stateOf(board), reg());
       const review = reviewOf(ctx.locationId, t.widgets);
-      if (review.verdict === 'fail') throw new HttpError(409, `Das Board lässt sich nicht als Vorlage speichern: ${review.checks.find((c) => c.level === 'fail')?.text}`);
+      if (review.verdict === 'fail') throw new HttpError(409, `The board cannot be saved as a template: ${review.checks.find((c) => c.level === 'fail')?.text}`);
       if (scope === 'marketplace') {
-        if (!isAdmin(ctx)) throw new HttpError(403, `Nur Admins veröffentlichen im ${NAMES.marktplatz}.`);
+        if (!isAdmin(ctx)) throw new HttpError(403, `Only admins publish in the ${NAMES.marktplatz}.`);
         requirePro(app, 'marktplatz');
-        if (b.approve !== true) throw bad(`Bitte bestätige die Veröffentlichung im ${NAMES.marktplatz} (approve).`);
-        if (review.verdict === 'warn' && b.accept_warnings !== true) throw bad('Die Prüfung hat Hinweise – bitte bestätigen, dass du sie gelesen hast (accept_warnings).');
+        if (b.approve !== true) throw bad(`Please confirm publishing in the ${NAMES.marktplatz} (approve).`);
+        if (review.verdict === 'warn' && b.accept_warnings !== true) throw bad("The check has notes; please confirm that you have read them (accept_warnings).");
       }
       const widgets = t.widgets;
       const accent = cleanAccent(board.accent) ?? '';
@@ -149,7 +149,7 @@ export const boardsTemplatesModule: Module = {
         row = { ...prior, ...row0, scope, version: prior.version + 1, updated_at: t0, published_at: scope === 'marketplace' ? (prior.published_at ?? t0) : null, published_by: scope === 'marketplace' ? (ctx.user?.id ?? null) : null };
         db.run('UPDATE board_templates SET name = ?, description = ?, category = ?, icon = ?, accent = ?, widgets = ?, integrity = ?, scope = ?, version = ?, updated_at = ?, published_at = ?, published_by = ? WHERE id = ?', row.name, row.description, row.category, row.icon, row.accent, row.widgets, row.integrity, row.scope, row.version, row.updated_at, row.published_at, row.published_by, row.id);
       } else {
-        row = { id: newId(), location_id: ctx.locationId, owner_id: ctx.user?.id ?? null, owner_name: ctx.user?.name ?? 'API-Schlüssel', ...row0, scope, version: 1, installs: 0, source_board_id: board.id, created_at: t0, updated_at: t0, published_at: scope === 'marketplace' ? t0 : null, published_by: scope === 'marketplace' ? (ctx.user?.id ?? null) : null };
+        row = { id: newId(), location_id: ctx.locationId, owner_id: ctx.user?.id ?? null, owner_name: ctx.user?.name ?? 'API key', ...row0, scope, version: 1, installs: 0, source_board_id: board.id, created_at: t0, updated_at: t0, published_at: scope === 'marketplace' ? t0 : null, published_by: scope === 'marketplace' ? (ctx.user?.id ?? null) : null };
         db.insert('board_templates', row);
       }
       return { ...out(ctx, row, true), stripped: t.stripped };
@@ -157,21 +157,21 @@ export const boardsTemplatesModule: Module = {
 
     router.post('/api/board-templates/import', 'location', (ctx) => {
       const bundle = ctx.body?.bundle;
-      if (!bundle || typeof bundle !== 'object' || bundle.format !== FORMAT || !bundle.template) throw bad(`Das ist keine Board-Vorlage (format „${FORMAT}“ erwartet).`);
+      if (!bundle || typeof bundle !== 'object' || bundle.format !== FORMAT || !bundle.template) throw bad(`This is not a board template (format “${FORMAT}” expected).`);
       const src = bundle.template as Record<string, any>;
       const name = cleanLine(src.name, LIMITS.name);
-      if (!name) throw bad('Die Vorlage hat keinen Namen.');
+      if (!name) throw bad("The template has no name.");
       const cleaned = cleanTemplateInput(src);
-      if (cleaned.errors.length) throw bad(`Die Vorlage ist nicht gültig: ${cleaned.errors[0]}`);
+      if (cleaned.errors.length) throw bad(`The template is not valid: ${cleaned.errors[0]}`);
       const icon = cleanIcon(src.icon);
       const accent = cleanAccent(src.accent) ?? '';
       const review = reviewOf(ctx.locationId, cleaned.widgets);
-      if (review.verdict === 'fail') throw bad(`Die Vorlage lässt sich hier nicht verwenden: ${review.checks.find((c) => c.level === 'fail')?.text}`);
+      if (review.verdict === 'fail') throw bad(`The template cannot be used here: ${review.checks.find((c) => c.level === 'fail')?.text}`);
       const integrityOk = bundle.integrity === integrityOf({ name, icon, accent, widgets: cleaned.widgets });
       const total = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM board_templates WHERE location_id = ?', ctx.locationId)!.n;
-      if (total >= 100) throw bad('Ein Sub-Account kann höchstens 100 Vorlagen haben.');
+      if (total >= 100) throw bad("A sub-account can have at most 100 templates.");
       const t0 = now();
-      const row: TemplateRow = { id: newId(), location_id: ctx.locationId, owner_id: ctx.user?.id ?? null, owner_name: ctx.user?.name ?? 'API-Schlüssel', name, description: cleanText(src.description, 600), category: category(src.category), icon, accent, scope: 'location', widgets: JSON.stringify(cleaned.widgets), integrity: integrityOf({ name, icon, accent, widgets: cleaned.widgets }), version: 1, installs: 0, source_board_id: null, created_at: t0, updated_at: t0, published_at: null, published_by: null };
+      const row: TemplateRow = { id: newId(), location_id: ctx.locationId, owner_id: ctx.user?.id ?? null, owner_name: ctx.user?.name ?? 'API key', name, description: cleanText(src.description, 600), category: category(src.category), icon, accent, scope: 'location', widgets: JSON.stringify(cleaned.widgets), integrity: integrityOf({ name, icon, accent, widgets: cleaned.widgets }), version: 1, installs: 0, source_board_id: null, created_at: t0, updated_at: t0, published_at: null, published_by: null };
       db.insert('board_templates', row);
       return { ...out(ctx, row, true), integrity_ok: integrityOk };
     });
@@ -194,7 +194,7 @@ export const boardsTemplatesModule: Module = {
     router.post('/api/board-templates/:id/install', 'location', (ctx) => {
       const r = mustSee(ctx, ctx.params.id);
       const widgets = widgetsOf(r);
-      if (r.integrity !== integrityOf({ name: r.name, icon: r.icon, accent: r.accent, widgets })) throw new HttpError(409, 'Die Vorlage wurde verändert und lässt sich nicht installieren.');
+      if (r.integrity !== integrityOf({ name: r.name, icon: r.icon, accent: r.accent, widgets })) throw new HttpError(409, "The template was changed and cannot be installed.");
       const foreign = r.location_id !== ctx.locationId;
       const review = reviewOf(ctx.locationId, widgets);
       if (foreign) {
@@ -202,17 +202,17 @@ export const boardsTemplatesModule: Module = {
         requirePro(app, 'marktplatz');
         const want = review.needs.map((n) => n.key).sort().join('|');
         const given = Array.isArray(ctx.body?.consent) ? (ctx.body.consent as unknown[]).map(String).sort().join('|') : null;
-        if (given !== want) throw bad('Bitte bestätige, was die Vorlage liest und zeigt (consent).');
+        if (given !== want) throw bad("Please confirm what the template reads and shows (consent).");
       }
-      if (review.verdict === 'fail') throw new HttpError(409, `Die Vorlage lässt sich hier nicht installieren: ${review.checks.find((c) => c.level === 'fail')?.text}`);
+      if (review.verdict === 'fail') throw new HttpError(409, `The template cannot be installed here: ${review.checks.find((c) => c.level === 'fail')?.text}`);
       const total = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM boards WHERE location_id = ?', ctx.locationId)!.n;
-      if (total >= LIMITS.boardsPerLocation) throw bad(`Ein Sub-Account hat höchstens ${LIMITS.boardsPerLocation} Boards`);
+      if (total >= LIMITS.boardsPerLocation) throw bad(`A sub-account has at most ${LIMITS.boardsPerLocation} boards`);
       const name = cleanLine(str(ctx.body?.name, 'Name', { max: 200 }), LIMITS.name) || r.name;
       const scope = ctx.body?.scope === 'shared' ? 'shared' : 'personal';
-      if (!ctx.user && scope === 'personal') throw bad('Mit einem Schlüssel lassen sich nur geteilte Boards anlegen (scope: shared)');
+      if (!ctx.user && scope === 'personal') throw bad("With a key, only shared boards can be created (scope: shared)");
       const built = stateFromTemplate({ name, icon: r.icon, accent: r.accent, widgets }, { ...env(ctx.locationId), strict: false });
-      if (built.errors.length) throw bad(`Die Vorlage lässt sich hier nicht anlegen: ${built.errors[0]}`);
-      const { board } = createBoard(app, ctx, { name, scope, team_access: 'view', state: built.state, template_key: r.id, kind: 'template', summary: `Aus Vorlage „${r.name}“${foreign ? ` (${NAMES.marktplatz})` : ''} angelegt` });
+      if (built.errors.length) throw bad(`The template cannot be created here: ${built.errors[0]}`);
+      const { board } = createBoard(app, ctx, { name, scope, team_access: 'view', state: built.state, template_key: r.id, kind: 'template', summary: `Created from template “${r.name}”${foreign ? ` (${NAMES.marktplatz})` : ''}` });
       db.run('UPDATE board_templates SET installs = installs + 1 WHERE id = ?', r.id);
       return B().full(ctx, board, 'owner');
     });
@@ -220,14 +220,14 @@ export const boardsTemplatesModule: Module = {
     // --- take back, delete -------------------------------------------------------------------------------------------------------------------
     router.post('/api/board-templates/:id/unpublish', 'location', (ctx) => {
       const r = mustSee(ctx, ctx.params.id);
-      if (!canManage(ctx, r)) throw new HttpError(403, 'Das darf nur die Autorin bzw. der Autor oder ein Admin.');
+      if (!canManage(ctx, r)) throw new HttpError(403, "Only the author or an admin may do this.");
       if (r.scope !== 'marketplace') return out(ctx, r);
       db.run("UPDATE board_templates SET scope = 'location', published_at = NULL, published_by = NULL, updated_at = ? WHERE id = ?", now(), r.id);
       return out(ctx, { ...r, scope: 'location', published_at: null });
     });
     router.delete('/api/board-templates/:id', 'location', (ctx) => {
       const r = mustSee(ctx, ctx.params.id);
-      if (!canManage(ctx, r)) throw new HttpError(403, 'Das darf nur die Autorin bzw. der Autor oder ein Admin.');
+      if (!canManage(ctx, r)) throw new HttpError(403, "Only the author or an admin may do this.");
       db.run('DELETE FROM board_templates WHERE id = ?', r.id);
       return { ok: true };
     });

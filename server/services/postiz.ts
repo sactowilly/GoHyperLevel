@@ -27,7 +27,7 @@ export async function postiz<T = any>(cfg: PostizConfig, method: string, path: s
       signal: AbortSignal.timeout(25_000),
     });
   } catch (e) {
-    throw new HttpError(502, `Postiz nicht erreichbar: ${(e as Error).message}`);
+    throw new HttpError(502, `Postiz not reachable: ${(e as Error).message}`);
   }
   const raw = await r.text();
   let data: any = raw;
@@ -37,10 +37,10 @@ export async function postiz<T = any>(cfg: PostizConfig, method: string, path: s
     /* plain text */
   }
   if (!r.ok) {
-    if (r.status === 401 || r.status === 403) throw new HttpError(502, 'Postiz: API-Schlüssel ungültig');
-    if (r.status === 429) throw new HttpError(429, 'Postiz: zu viele Anfragen – bitte in ein paar Minuten nochmal');
+    if (r.status === 401 || r.status === 403) throw new HttpError(502, "Postiz: invalid API key");
+    if (r.status === 429) throw new HttpError(429, "Postiz: too many requests; please try again in a few minutes");
     const msg = typeof data === 'object' && data ? (Array.isArray(data.message) ? data.message.join(', ') : data.message || data.error) : String(raw).slice(0, 200);
-    throw new HttpError(502, `Postiz (${r.status}): ${msg || 'Fehler'}`);
+    throw new HttpError(502, `Postiz (${r.status}): ${msg || "Error"}`);
   }
   return data as T;
 }

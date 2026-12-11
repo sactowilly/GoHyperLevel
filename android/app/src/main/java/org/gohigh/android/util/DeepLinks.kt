@@ -6,7 +6,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
  * Builds URLs of the web app (opened inside the app's WebView). `?loc=<id>` makes the SPA switch to that
- * sub-account first; it is left out for "Alle Projekte".
+ * sub-account first; it is left out for "All projects".
  */
 object DeepLinks {
     fun app(base: String, path: String = "/app", params: Map<String, String?> = emptyMap(), loc: String? = null): String {

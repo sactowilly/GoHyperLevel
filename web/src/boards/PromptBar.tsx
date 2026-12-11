@@ -6,11 +6,11 @@ import { Link, toastError } from '../ui';
 import { PatchCard } from './PatchCard';
 import type { BoardFull, Catalogue, ComposeResult } from './types';
 
-const EXAMPLES = ['Zeig mir die offenen Angebote und die heutigen Aufgaben', 'Mach das Umsatz-Diagramm größer und setz es nach oben', 'Füge einen Kalender neben der Pipeline hinzu', 'Entferne die Notizen und nenne das Board „Montag“', 'Färbe das Board violett'];
+const EXAMPLES = ['Show open deals and today’s tasks', 'Make the revenue chart larger and move it to the top', 'Add a calendar beside the pipeline', 'Remove the notes and name the board “Monday”', 'Change the board color to purple'];
 
 /**
- * "Sag dem Board, was du sehen willst": text or push-to-talk (the same speech recognition as the HyperLevel Agent) → a checked
- * change. Small layout changes can go straight through (setting), everything else waits for "Übernehmen". Spoken wishes
+ * "Tell the board what you want to see": text or push-to-talk (the same speech recognition as the HyperLevel Agent) → a checked
+ * change. Small layout changes can go straight through (setting); everything else waits for approval. Spoken wishes
  * never confirm anything themselves.
  */
 export function PromptBar({ board, catalogue, call, onUndo, canEdit, wish }: { board: BoardFull; catalogue: Catalogue | null; call: <T extends { board?: BoardFull }>(path: string, body?: Record<string, unknown>) => Promise<T>; onUndo: () => Promise<unknown>; canEdit: boolean; wish?: { text: string; n: number } }) {
@@ -64,7 +64,7 @@ export function PromptBar({ board, catalogue, call, onUndo, canEdit, wish }: { b
     try {
       const r = await call<ComposeResult>('compose', { prompt: p, voice });
       setText('');
-      if (r.applied) setApplied({ summary: r.proposal?.summary || r.message || 'Übernommen', id: Date.now() });
+      if (r.applied) setApplied({ summary: r.proposal?.summary || r.message || "Adopted", id: Date.now() });
       else setCard(r);
     } catch (e) {
       const m = (e as Error).message;
@@ -81,7 +81,7 @@ export function PromptBar({ board, catalogue, call, onUndo, canEdit, wish }: { b
     try {
       if (apply) {
         const r = await call<{ summary: string; board: BoardFull }>(`proposals/${id}/apply`);
-        setApplied({ summary: r.summary || 'Übernommen', id: Date.now() });
+        setApplied({ summary: r.summary || "Adopted", id: Date.now() });
       } else await call(`proposals/${id}/reject`);
       setCard(null);
     } catch (e) {
@@ -120,7 +120,7 @@ export function PromptBar({ board, catalogue, call, onUndo, canEdit, wish }: { b
       const blob = await h.stop();
       if (!blob) return;
       const said = (await transcribe(blob)).text.trim();
-      if (!said) return setError({ text: 'Ich habe nichts verstanden – bitte noch einmal sprechen.', setup: false });
+      if (!said) return setError({ text: "I did not catch that – please speak again.", setup: false });
       if (autoSend) void send(said, true);
       else {
         setText(said);
@@ -148,7 +148,7 @@ export function PromptBar({ board, catalogue, call, onUndo, canEdit, wish }: { b
     return (
       <div className="bd-dock">
         <p className="bd-dock-ro">
-          <Icon name="lock" size={14} /> Du darfst dieses Board ansehen, aber nicht ändern.
+          <Icon name="lock" size={14} /> You can view this board but cannot edit it.
         </p>
       </div>
     );
@@ -168,7 +168,7 @@ export function PromptBar({ board, catalogue, call, onUndo, canEdit, wish }: { b
               await onUndo();
             }}
           >
-            <Icon name="undo" size={14} /> Rückgängig
+            <Icon name="undo" size={14} /> Undo
           </button>
         </div>
       )}
@@ -176,7 +176,7 @@ export function PromptBar({ board, catalogue, call, onUndo, canEdit, wish }: { b
         <p className="bd-error" role="alert">
           {error.text}{' '}
           {error.setup && (
-            <Link to="settings/ai">KI-Assistent einrichten</Link>
+            <Link to="settings/ai">Setting up the AI assistant</Link>
           )}
         </p>
       )}
@@ -192,8 +192,8 @@ export function PromptBar({ board, catalogue, call, onUndo, canEdit, wish }: { b
           ref={input}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={rec === 'recording' ? `Ich höre zu … ${Math.floor(recMs / 1000)} s` : rec === 'working' ? 'Ich schreibe mit …' : (typeof matchMedia !== 'undefined' && matchMedia('(max-width: 720px)').matches ? 'Sag dem Board, was du willst …' : `Sag dem Board, was du sehen willst – z. B. „${EXAMPLES[ex % EXAMPLES.length]}“`)}
-          aria-label="Wunsch an das Board"
+          placeholder={rec === 'recording' ? `Listening … ${Math.floor(recMs / 1000)} s` : rec === 'working' ? "Transcribing …" : (typeof matchMedia !== 'undefined' && matchMedia('(max-width: 720px)').matches ? 'Tell the board what you want …' : `Tell the board what you want to see, for example: “${EXAMPLES[ex % EXAMPLES.length]}”`)}
+          aria-label="Request for the board"
           maxLength={1000}
           disabled={busy || rec !== 'idle'}
           autoComplete="off"
@@ -215,16 +215,16 @@ export function PromptBar({ board, catalogue, call, onUndo, canEdit, wish }: { b
               }
             }}
             disabled={busy || rec === 'working'}
-            aria-label={rec === 'recording' ? 'Aufnahme beenden' : 'Sprechen (Taste halten oder tippen)'}
+            aria-label={rec === 'recording' ? "Stop recording" : "Speak (hold the button or tap)"}
             aria-pressed={rec === 'recording'}
-            title="Sprechen: Taste halten oder tippen"
+            title="Speak: hold the button or tap"
           >
             <Icon name={rec === 'recording' ? 'micOff' : 'mic'} size={17} />
           </button>
         )}
-        <button type="submit" className="btn bd-send" disabled={busy || !text.trim() || rec !== 'idle'} aria-label="Senden">
+        <button type="submit" className="btn bd-send" disabled={busy || !text.trim() || rec !== 'idle'} aria-label="Send">
           {busy ? <span className="bd-spin" aria-hidden="true" /> : <Icon name="send" size={16} />}
-          <span className="bd-send-text">Los</span>
+          <span className="bd-send-text">Send</span>
         </button>
       </form>
     </div>

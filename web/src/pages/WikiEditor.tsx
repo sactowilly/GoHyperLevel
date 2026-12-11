@@ -17,10 +17,10 @@ const MAX_UPLOAD = 8 * 1024 * 1024;
 // German labels (message ids of the collab catalog), shown and inserted through t()
 const CALLOUTS: [string, string][] = [
   ['INFO', 'Info'],
-  ['TIP', 'Tipp'],
-  ['WARNING', 'Warnung'],
-  ['DANGER', 'Achtung'],
-  ['SUCCESS', 'Erfolg'],
+  ['TIP', "Tip"],
+  ['WARNING', "Warning"],
+  ['DANGER', "Caution"],
+  ['SUCCESS', "Success"],
 ];
 // German (a message id of the collab catalog); block(t(TABLE), 2, 8) selects the first heading
 const TABLE = '| Spalte 1 | Spalte 2 | Spalte 3 |\n| --- | --- | --- |\n| | | |\n| | | |';

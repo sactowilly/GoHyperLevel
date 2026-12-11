@@ -39,7 +39,7 @@ export class ComposioError extends Error {
 export const retry = { ms: 400 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Composio's error body `{error: {message, slug, suggested_fix}}` → German message + status. */
+/** Composio's error body `{error: {message, slug, suggested_fix}}` → English message + status. */
 export function errorFor(status: number, body: any): ComposioError {
   const e = body?.error ?? body ?? {};
   const msg = String(e.message ?? e.detail ?? '').trim().slice(0, 300);
@@ -49,25 +49,25 @@ export function errorFor(status: number, body: any): ComposioError {
   switch (status) {
     case 400:
     case 422:
-      return new ComposioError(`Composio hat die Anfrage abgelehnt${detail}`, 400, slug, false, status);
+      return new ComposioError(`Composio rejected the request${detail}`, 400, slug, false, status);
     case 401:
-      return new ComposioError('Der Composio-API-Schlüssel ist ungültig (Agentur → Integrationen oder Apps → Composio prüfen).', 502, slug, false, status);
+      return new ComposioError('The Composio API key is invalid. Check Agency → Integrations or Apps → Composio.', 502, slug, false, status);
     case 402:
-      return new ComposioError(`Composio: Kontingent oder Guthaben aufgebraucht${detail}`, 402, slug, false, status);
+      return new ComposioError(`Composio quota or credit limit reached${detail}`, 402, slug, false, status);
     case 403:
-      return new ComposioError(`Composio verweigert den Zugriff${detail}`, 403, slug, false, status);
+      return new ComposioError(`Composio denied access${detail}`, 403, slug, false, status);
     case 404:
-      return new ComposioError(`Bei Composio nicht gefunden${detail}`, 404, slug, false, status);
+      return new ComposioError(`Not found in Composio${detail}`, 404, slug, false, status);
     case 408:
-      return new ComposioError('Die App hat bei Composio zu lange gebraucht – bitte erneut versuchen.', 504, slug, true, status);
+      return new ComposioError('The app took too long to respond through Composio. Please try again.', 504, slug, true, status);
     case 410:
-      return new ComposioError(`Diese Aktion gibt es bei Composio nicht mehr${detail}`, 410, slug, false, status);
+      return new ComposioError(`This action is no longer available in Composio${detail}`, 410, slug, false, status);
     case 429:
-      return new ComposioError('Zu viele Anfragen bei Composio – bitte kurz warten.', 429, slug, true, status);
+      return new ComposioError('Too many requests to Composio. Please wait a moment.', 429, slug, true, status);
     default:
       return status >= 500
-        ? new ComposioError(`Composio oder die App hat gerade ein Problem${detail}`, 503, slug, status !== 500 && status !== 501, status)
-        : new ComposioError(`Fehler von Composio (${status})${detail}`, 502, slug, false, status);
+        ? new ComposioError(`Composio or the app has a problem right now${detail}`, 503, slug, status !== 500 && status !== 501, status)
+        : new ComposioError(`Composio error (${status})${detail}`, 502, slug, false, status);
   }
 }
 
@@ -172,7 +172,7 @@ export function composioClient(o: ClientOptions) {
           await sleep(retry.ms * 3 ** attempt);
           continue;
         }
-        throw new ComposioError(timeout ? 'Composio hat nicht rechtzeitig geantwortet – bitte erneut versuchen.' : 'Composio ist nicht erreichbar – bitte Internetverbindung des Servers prüfen.', 504, timeout ? 'timeout' : 'network', true);
+        throw new ComposioError(timeout ? 'Composio did not respond in time. Please try again.' : 'Composio is unreachable. Check the server internet connection.', 504, timeout ? 'timeout' : 'network', true);
       }
       const raw = await r.text();
       let data: any = null;
@@ -221,13 +221,13 @@ export function composioClient(o: ClientOptions) {
     async createManagedAuthConfig(toolkit: string): Promise<string> {
       const r = await request('POST', '/auth_configs', { body: { toolkit: { slug: toolkit }, auth_config: { type: 'use_composio_managed_auth' } }, retries: 0 });
       const id = r?.auth_config?.id;
-      if (!id) throw new ComposioError('Composio hat keine Auth-Konfiguration angelegt.', 502);
+      if (!id) throw new ComposioError('Composio did not create an auth configuration.', 502);
       return String(id);
     },
     /** POST /connected_accounts/link – hosted "Connect Link"; Composio redirects back to callback_url. */
     async createLink(p: { authConfigId: string; userId: string; callbackUrl: string }): Promise<{ redirect_url: string; connected_account_id: string; expires_at: string }> {
       const r = await request('POST', '/connected_accounts/link', { body: { auth_config_id: p.authConfigId, user_id: p.userId, callback_url: p.callbackUrl }, retries: 0 });
-      if (!r?.redirect_url || !/^https:\/\//.test(String(r.redirect_url))) throw new ComposioError('Composio hat keinen Anmelde-Link geliefert.', 502);
+      if (!r?.redirect_url || !/^https:\/\//.test(String(r.redirect_url))) throw new ComposioError('Composio did not return a sign-in link.', 502);
       return { redirect_url: String(r.redirect_url), connected_account_id: String(r.connected_account_id ?? ''), expires_at: String(r.expires_at ?? '') };
     },
     async listConnectedAccounts(q: { userId: string; toolkit?: string; limit?: number }): Promise<{ id: string; toolkit: string; status: string; status_reason: string; alias: string }[]> {
@@ -259,7 +259,7 @@ export function composioClient(o: ClientOptions) {
         body: { user_id: p.userId, ...(p.connectedAccountId ? { connected_account_id: p.connectedAccountId } : {}), arguments: p.arguments },
         timeoutMs: 120_000,
       });
-      return { successful: r?.successful !== false && !r?.error, data: r?.data ?? null, error: r?.error ? String(r.error) : r?.successful === false ? 'Die App hat die Aktion abgelehnt.' : null, log_id: String(r?.log_id ?? '') };
+      return { successful: r?.successful !== false && !r?.error, data: r?.data ?? null, error: r?.error ? String(r.error) : r?.successful === false ? "The app rejected the action." : null, log_id: String(r?.log_id ?? '') };
     },
 
     // --- triggers --------------------------------------------------------------------------
@@ -277,7 +277,7 @@ export function composioClient(o: ClientOptions) {
         retries: 0,
       });
       const id = r?.trigger_id;
-      if (!id) throw new ComposioError('Composio hat keinen Auslöser angelegt.', 502);
+      if (!id) throw new ComposioError('Composio did not create a trigger.', 502);
       return String(id);
     },
     async setTriggerStatus(id: string, on: boolean): Promise<void> {
@@ -493,20 +493,20 @@ export function signLinkState(secret: string, p: LinkState): string {
 
 export function verifyLinkState(secret: string, state: string, sessionHash: string, nowMs = Date.now()): LinkState {
   const [data, mac] = String(state ?? '').split('.');
-  if (!data || !mac) throw new Error('Ungültige Rückkehr von Composio (state fehlt)');
+  if (!data || !mac) throw new Error("Invalid return from Composio (state missing)");
   const want = Buffer.from(stateMac(secret, data));
   const got = Buffer.from(mac);
-  if (want.length !== got.length || !timingSafeEqual(want, got)) throw new Error('Ungültige Rückkehr von Composio (state passt nicht)');
+  if (want.length !== got.length || !timingSafeEqual(want, got)) throw new Error("Invalid return from Composio (state does not match)");
   let p: LinkState;
   try {
     p = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
   } catch {
-    throw new Error('Ungültige Rückkehr von Composio');
+    throw new Error("Invalid return from Composio");
   }
-  if (!p || typeof p.e !== 'number' || p.e < nowMs) throw new Error('Das Verbinden hat zu lange gedauert – bitte noch einmal starten');
+  if (!p || typeof p.e !== 'number' || p.e < nowMs) throw new Error("Connecting took too long; please start again");
   const a = Buffer.from(String(p.s ?? ''));
   const b = Buffer.from(sessionHash);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) throw new Error('Das Verbinden gehört zu einer anderen Anmeldung – bitte noch einmal starten');
+  if (a.length !== b.length || !timingSafeEqual(a, b)) throw new Error("The connection belongs to another sign-in; please start again");
   return p;
 }
 
@@ -518,13 +518,13 @@ export function isAllowed(allow: string[], tool: string, toolkit: string): boole
 }
 
 export function cleanAllow(input: unknown): string[] {
-  if (!Array.isArray(input)) throw new Error('allow muss eine Liste sein');
+  if (!Array.isArray(input)) throw new Error("allow must be a list");
   const out = new Set<string>();
   for (const raw of input.slice(0, 500)) {
     const s = String(raw ?? '').trim();
     if (/^[a-z0-9_-]{1,80}:\*$/i.test(s)) out.add(s.toLowerCase());
     else if (/^[A-Za-z0-9_]{2,150}$/.test(s)) out.add(s.toUpperCase());
-    else if (s) throw new Error(`Ungültiger Eintrag: ${s.slice(0, 60)}`);
+    else if (s) throw new Error(`Invalid entry: ${s.slice(0, 60)}`);
   }
   return [...out];
 }

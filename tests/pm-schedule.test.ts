@@ -409,10 +409,10 @@ describe('recurrence', () => {
     expect(nextOccurrence(rule({}), 'kaputt')).toBeNull();
   });
 
-  it('describes the rule in German', () => {
+  it('describes the rule in English', () => {
     expect(describeRecurrence(null)).toBe('');
-    expect(describeRecurrence(rule({ freq: 'weekly', interval: 2, weekdays: [1, 4] }))).toBe('Alle 2 Wochen (Mo, Do)');
-    expect(describeRecurrence(rule({ freq: 'monthly', day_of_month: 1, mode: 'completion', end: { type: 'count', count: 6 } }))).toBe('Monatlich am 1., ab Erledigung, 6×');
-    expect(describeRecurrence(rule({ end: { type: 'date', date: '2026-12-31' } }))).toBe('Täglich, bis 31.12.2026');
+    expect(describeRecurrence(rule({ freq: 'weekly', interval: 2, weekdays: [1, 4] }))).toBe('Every 2 weeks (Mon, Thu)');
+    expect(describeRecurrence(rule({ freq: 'monthly', day_of_month: 1, mode: 'completion', end: { type: 'count', count: 6 } }))).toBe('Monthly on day 1, after completion, 6 times');
+    expect(describeRecurrence(rule({ end: { type: 'date', date: '2026-12-31' } }))).toBe('Daily, until 2026-12-31');
   });
 });

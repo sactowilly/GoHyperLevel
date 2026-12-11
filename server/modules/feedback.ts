@@ -3,6 +3,7 @@ import { HttpError, bad, notFound, str, type Ctx, type User } from '../core/http
 import { now } from '../core/util.js';
 import {
   AREAS,
+  AREA_LABELS,
   SCREENSHOT_MAX,
   SEVERITIES,
   WISH_BOARD,
@@ -82,7 +83,7 @@ export function reportOut(app: App, f: FeedbackRow, ctx: Ctx) {
     id: f.id,
     kind: f.kind,
     number: t?.number ?? null,
-    title: autoForMember ? 'Automatisch erfasster Fehler' : f.title,
+    title: autoForMember ? 'Automatically captured error' : f.title,
     status: st,
     severity: f.severity,
     area: f.area,
@@ -110,12 +111,13 @@ export function wishOut(app: App, r: any, ctx: Ctx) {
     title: r.title,
     body: r.body,
     area: r.area,
+    area_label: AREA_LABELS[r.area] ?? r.area,
     status: st,
     votes: r.votes,
     my_vote: !!r.my_vote,
     comments: Number(r.comments ?? 0),
     mine,
-    author: admin ? (r.author_name ?? '') : mine ? 'Du' : '',
+    author: admin ? (r.author_name ?? '') : mine ? 'You' : '',
     origin: admin ? (r.origin_name ?? '') : '',
     version: st.board === 'done' ? r.version : '',
     reason: st.board === 'declined' ? r.public_note : '',
@@ -172,14 +174,14 @@ export function listWishes(app: App, ctx: Ctx, q: URLSearchParams) {
 
 function mustWish(app: App, ctx: Ctx, ref: string): FeedbackRow {
   const f = getItem(app, ref);
-  if (!f || f.kind !== 'wish' || (f.hidden && !isAdmin(ctx))) throw notFound('Wunsch nicht gefunden');
+  if (!f || f.kind !== 'wish' || (f.hidden && !isAdmin(ctx))) throw notFound("Request not found");
   return f;
 }
 
 /** Own report (or any for the agency). */
 function mustReport(app: App, ctx: Ctx, ref: string): FeedbackRow {
   const f = getItem(app, ref);
-  if (!f || (!isAdmin(ctx) && !isLinked(app, f.id, ctx.user!.id))) throw notFound('Meldung nicht gefunden');
+  if (!f || (!isAdmin(ctx) && !isLinked(app, f.id, ctx.user!.id))) throw notFound("Report not found");
   return f;
 }
 
@@ -189,7 +191,7 @@ function markRead(app: App, userId: string, feedbackId: string) {
 
 /** Requests per user: 15 reports in 10 minutes, 50 a day. */
 function limitReports(ctx: Ctx) {
-  if (!reportLimit.take(ctx.user!.id) || !dailyLimit.take(ctx.user!.id)) throw new HttpError(429, 'Du hast gerade sehr viele Meldungen geschickt – bitte kurz warten');
+  if (!reportLimit.take(ctx.user!.id) || !dailyLimit.take(ctx.user!.id)) throw new HttpError(429, "You have just sent a lot of reports; please wait a moment");
 }
 
 /** New report or wish from the web app or the Android app. */
@@ -231,7 +233,7 @@ export function createReport(app: App, ctx: Ctx, kindIn?: FeedbackKind) {
     const admins = app.db.all(`SELECT id FROM users WHERE role = 'admin'`).map((r) => r.id as string).filter((u) => u !== user.id);
     const t = ticketOf(app, f);
     if (admins.length && t)
-      void Promise.resolve(app.services.pushNotify?.({ userIds: admins, kind: 'feedback', title: `${kind === 'question' ? 'Neue Frage' : 'Neue Fehlermeldung'} #${t.number} von ${user.name || user.email}`, body: f.title, url: `/app/tickets/${t.id}`, tag: `ticket-${t.id}` })).catch(() => {});
+      void Promise.resolve(app.services.pushNotify?.({ userIds: admins, kind: 'feedback', title: `${kind === 'question' ? 'New question' : 'New bug report'} #${t.number} from ${user.name || user.email}`, body: f.title, url: `/app/tickets/${t.id}`, tag: `ticket-${t.id}` })).catch(() => {});
   }
   return f;
 }
@@ -330,8 +332,9 @@ export const feedbackModule: Module = {
           u.id,
         )!.n,
         severities: SEVERITIES.map(([k, l]) => [k, l]),
-        categories: [['bug', 'Fehler'], ['wish', 'Verbesserungswunsch'], ['question', 'Frage']],
+        categories: [['bug', 'Error'], ['wish', 'Feature request'], ['question', 'Question']],
         areas: AREAS,
+        area_labels: AREA_LABELS,
         board: WISH_BOARD,
         screenshot_max: SCREENSHOT_MAX,
         server: serverVersion(app),
@@ -389,17 +392,17 @@ export const feedbackModule: Module = {
     router.get('/api/feedback/reports/:id', 'user', (ctx) => reportDetail(ctx, mustReport(app, ctx, ctx.params.id)));
     router.post('/api/feedback/reports/:id/messages', 'user', (ctx) => {
       const f = mustReport(app, ctx, ctx.params.id);
-      if (f.kind === 'auto' || f.duplicate_of) throw bad('Hier kannst du nicht antworten');
-      if (!commentLimit.take(ctx.user!.id)) throw new HttpError(429, 'Bitte kurz warten');
+      if (f.kind === 'auto' || f.duplicate_of) throw bad("You cannot reply here");
+      if (!commentLimit.take(ctx.user!.id)) throw new HttpError(429, "Please wait a moment");
       addUserMessage(app, f, ctx.user!, ctx.body?.body, ctx.body?.screenshot || undefined);
       return reportDetail(ctx, f);
     });
     router.post('/api/feedback/reports/:id/reopen', 'user', (ctx) => {
       const f = mustReport(app, ctx, ctx.params.id);
       const d = reportDetail(ctx, f);
-      if (!d.can_reopen) throw bad('Diese Meldung kann nicht wieder geöffnet werden');
-      const reason = str(ctx.body?.reason, 'Grund', { max: 5000 });
-      addUserMessage(app, f, ctx.user!, reason ? `Wieder geöffnet: ${reason}` : 'Wieder geöffnet – das Problem besteht noch.');
+      if (!d.can_reopen) throw bad("This report cannot be reopened");
+      const reason = str(ctx.body?.reason, "Reason", { max: 5000 });
+      addUserMessage(app, f, ctx.user!, reason ? `Reopened: ${reason}` : 'Reopened — the issue is still happening.');
       excludeOnce(f.ticket_id, ctx.user!.id);
       setStatus(app, f, 'neu', { userId: ctx.user!.id, via: 'feedback' });
       return reportDetail(ctx, getItem(app, f.id)!);
@@ -411,7 +414,7 @@ export const feedbackModule: Module = {
       const f = file && getItem(app, file.feedback_id);
       const allowed = f && (isAdmin(ctx) || isLinked(app, f.id, ctx.user!.id) || (f.kind === 'wish' && !f.hidden));
       const buf = allowed ? readFile(app, file) : null;
-      if (!buf || !file) throw notFound('Datei nicht gefunden');
+      if (!buf || !file) throw notFound("File not found");
       return { __raw: true, status: 200, headers: { 'content-type': file.mime, 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'" }, body: buf };
     });
 
@@ -435,8 +438,8 @@ export const feedbackModule: Module = {
     router.get('/api/feedback/wishes/:id', 'user', (ctx) => wishDetail(ctx, mustWish(app, ctx, ctx.params.id)));
     const setVote = (ctx: Ctx, on: boolean) => {
       const f = mustWish(app, ctx, ctx.params.id);
-      if (f.duplicate_of) throw bad('Dieser Wunsch wurde zusammengeführt – bitte beim Ziel abstimmen');
-      if (!voteLimit.take(ctx.user!.id)) throw new HttpError(429, 'Bitte kurz warten');
+      if (f.duplicate_of) throw bad("This request was merged; please vote on the target");
+      if (!voteLimit.take(ctx.user!.id)) throw new HttpError(429, "Please wait a moment");
       vote(app, f.id, ctx.user!.id, on);
       const fresh = getItem(app, f.id)!;
       return { id: f.id, votes: fresh.votes, my_vote: on };
@@ -445,11 +448,11 @@ export const feedbackModule: Module = {
     router.delete('/api/feedback/wishes/:id/vote', 'user', (ctx) => setVote(ctx, false));
     router.post('/api/feedback/wishes/:id/comments', 'user', async (ctx) => {
       const f = mustWish(app, ctx, ctx.params.id);
-      if (f.duplicate_of) throw bad('Dieser Wunsch wurde zusammengeführt');
-      if (!commentLimit.take(ctx.user!.id)) throw new HttpError(429, 'Bitte kurz warten');
+      if (f.duplicate_of) throw bad("This request was merged");
+      if (!commentLimit.take(ctx.user!.id)) throw new HttpError(429, "Please wait a moment");
       addUserMessage(app, f, ctx.user!, ctx.body?.body);
       // The author hears about comments from others (in the app and by push, no email).
-      if (f.user_id && f.user_id !== ctx.user!.id) await notifyUsers(app, f, [f.user_id], { kind: 'comment', title: `Neuer Kommentar zu deinem Wunsch „${f.title}“`, body: str(ctx.body?.body, 'Kommentar', { max: 300 }), url: urlOf(f) });
+      if (f.user_id && f.user_id !== ctx.user!.id) await notifyUsers(app, f, [f.user_id], { kind: 'comment', title: `New comment on your request “${f.title}”`, body: str(ctx.body?.body, "Comment", { max: 300 }), url: urlOf(f) });
       return wishDetail(ctx, f);
     });
     router.get('/api/feedback/changelog', 'user', (ctx) => ({ entries: changelog(), new_count: newSince(ctx.user!.id) }));
@@ -471,8 +474,8 @@ export const feedbackModule: Module = {
     router.get('/api/mobile/bug-reports/:id', 'user', (ctx) => reportDetail(ctx, mustReport(app, ctx, ctx.params.id)));
     router.post('/api/mobile/bug-reports/:id/messages', 'user', (ctx) => {
       const f = mustReport(app, ctx, ctx.params.id);
-      if (f.kind === 'auto' || f.duplicate_of) throw bad('Hier kannst du nicht antworten');
-      if (!commentLimit.take(ctx.user!.id)) throw new HttpError(429, 'Bitte kurz warten');
+      if (f.kind === 'auto' || f.duplicate_of) throw bad("You cannot reply here");
+      if (!commentLimit.take(ctx.user!.id)) throw new HttpError(429, "Please wait a moment");
       addUserMessage(app, f, ctx.user!, ctx.body?.body, ctx.body?.screenshot || undefined);
       return reportDetail(ctx, f);
     });

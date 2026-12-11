@@ -25,7 +25,7 @@ export interface ProjectInfo {
 
 const STATUS_ORDER = ['live', 'beta', 'entwicklung', 'idee', 'pausiert', 'archiviert'];
 /** German labels (message ids of the shell catalog – translate with t(STATUS_LABEL[s]) where shown). */
-export const STATUS_LABEL: Record<string, string> = { idee: 'Idee', entwicklung: 'In Entwicklung', beta: 'Beta', live: 'Live', pausiert: 'Pausiert', archiviert: 'Archiviert' };
+export const STATUS_LABEL: Record<string, string> = { idee: "Idea", entwicklung: "In development", beta: 'Beta', live: 'Live', pausiert: "Paused", archiviert: "Archived" };
 
 // One shared copy of the project list; pages announce changes with `refreshProjects()`.
 let cache: ProjectInfo[] | null = null;
@@ -96,8 +96,8 @@ export function StatusDot({ status }: { status: string }) {
 }
 
 const SESSION_KIND = {
-  claude: { icon: 'claude', label: 'Claude', one: 'Claude-Sitzung öffnen', many: 'Claude-Sitzungen', cls: 'claude-btn' },
-  codex: { icon: 'codex', label: 'Codex', one: 'Codex-Aufgabe öffnen', many: 'Codex-Aufgaben', cls: 'claude-btn codex-btn' },
+  claude: { icon: 'claude', label: 'Claude', one: "Open Claude session", many: "Claude sessions", cls: 'claude-btn' },
+  codex: { icon: 'codex', label: 'Codex', one: "Open Codex task", many: "Codex tasks", cls: 'claude-btn codex-btn' },
 } as const;
 
 /** One-click jump into the project's Claude session(s). */

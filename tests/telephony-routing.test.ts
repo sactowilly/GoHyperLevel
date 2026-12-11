@@ -88,7 +88,7 @@ describe('number registry and purchase', () => {
     const r = await t.api.patch(`/api/telephony/registry/${reg.numbers[0].id}`, { label: 'Hauptnummer' });
     expect(r.data.label).toBe('Hauptnummer');
     expect((await t.api.patch(`/api/telephony/registry/${reg.numbers[0].id}`, { route_kind: 'ivr', route_id: 'nope' })).status).toBe(400);
-    expect((await t.api.patch(`/api/telephony/registry/${reg.numbers[0].id}`, { route_kind: 'forward', route_id: TWILIO_NUMBER })).data.error).toContain('eigene Nummer');
+    expect((await t.api.patch(`/api/telephony/registry/${reg.numbers[0].id}`, { route_kind: 'forward', route_id: TWILIO_NUMBER })).data.error).toContain('your own numbers');
     expect((await t.api.patch(`/api/telephony/registry/${reg.numbers[0].id}`, { route_kind: 'zzz' })).status).toBe(400);
   });
 
@@ -102,7 +102,7 @@ describe('number registry and purchase', () => {
     expect(q.get('AreaCode')).toBe('30');
     expect(q.get('Contains')).toBe('555');
     expect(q.get('VoiceEnabled')).toBe('true');
-    expect((await t.api.get('/api/telephony/numbers/search?country=XX')).data.error).toContain('keine Ortsnummern');
+    expect((await t.api.get('/api/telephony/numbers/search?country=XX')).data.error).toContain('no Local numbers');
     expect((await t.api.get('/api/telephony/numbers/search?country=Deutschland')).status).toBe(400);
     expect((await t.api.get('/api/telephony/numbers/search?type=satellit')).status).toBe(400);
     expect((await t.api.get('/api/telephony/numbers/pricing?country=DE')).data.pricing).toEqual({ currency: 'USD', prices: { local: '1.15', toll_free: '25' } });
@@ -118,13 +118,13 @@ describe('number registry and purchase', () => {
   });
 
   it('needs an explicit confirmation and explains a missing address instead of a bare Twilio error', async () => {
-    expect((await t.api.post('/api/telephony/numbers/buy', { phone_number: '+4930555001' })).data.error).toContain('bestätigen');
+    expect((await t.api.post('/api/telephony/numbers/buy', { phone_number: '+4930555001' })).data.error).toContain('confirm');
     expect((await t.api.post('/api/telephony/numbers/buy', { phone_number: '030555', confirm: true })).status).toBe(400);
-    expect((await t.api.post('/api/telephony/numbers/buy', { phone_number: '+4930555001', confirm: true, address_sid: 'ADxyz' })).data.error).toContain('Adress-SID');
+    expect((await t.api.post('/api/telephony/numbers/buy', { phone_number: '+4930555001', confirm: true, address_sid: 'ADxyz' })).data.error).toContain('Invalid address SID');
     const r = await t.api.post('/api/telephony/numbers/buy', { phone_number: '+4930555001', confirm: true });
     expect(r.status).toBe(400);
     expect(r.data.error).toContain('Regulatory Bundle');
-    expect(r.data.error).toContain('Handelsregister');
+    expect(r.data.error).toContain('commercial register');
     expect(r.data.regulatory).toBe(true);
     expect(t.app.db.get('SELECT COUNT(*) n FROM phone_numbers WHERE number = ?', '+4930555001')!.n).toBe(0);
   });
@@ -149,7 +149,7 @@ describe('number registry and purchase', () => {
 
   it('releases a number only on confirmation and takes it out of the settings', async () => {
     const row = t.app.db.get('SELECT * FROM phone_numbers WHERE number = ?', '+4930555001')!;
-    expect((await t.api.post(`/api/telephony/numbers/${row.id}/release`, {})).data.error).toContain('bestätigen');
+    expect((await t.api.post(`/api/telephony/numbers/${row.id}/release`, {})).data.error).toContain('confirm');
     expect(released).toBe(false);
     const r = await t.api.post(`/api/telephony/numbers/${row.id}/release`, { confirm: true });
     expect(r.data.ok).toBe(true);
@@ -161,7 +161,7 @@ describe('number registry and purchase', () => {
     expect((await t.api.post(`/api/telephony/numbers/${row.id}/release`, { confirm: true })).status).toBe(404);
     // A number that was never bought here cannot be released from here.
     const main = t.app.db.get('SELECT id FROM phone_numbers WHERE number = ?', TWILIO_NUMBER)!;
-    expect((await t.api.post(`/api/telephony/numbers/${main.id}/release`, { confirm: true })).data.error).toContain('Twilio-Konsole');
+    expect((await t.api.post(`/api/telephony/numbers/${main.id}/release`, { confirm: true })).data.error).toContain('Twilio console');
   });
 
   it('keeps the new routes behind the settings area', () => {
@@ -179,11 +179,11 @@ describe('telephone menu on a phone number', () => {
     flow: {
       start: 'zeit',
       nodes: [
-        { id: 'zeit', type: 'schedule', label: 'Öffnungszeiten', schedule_id: scheduleId, open: 'menu', closed: 'vm', holiday: 'feier' },
-        { id: 'menu', type: 'menu', label: 'Hauptmenü', say: 'Willkommen bei Testfirma. Für den Vertrieb drücken Sie die 1, für den Support die 2.', options: { '1': 'sales', '2': 'support' }, option_labels: { '1': 'Vertrieb', '2': 'Support' }, on_timeout: 'vm', retries: 1, timeout: 5 },
-        { id: 'sales', type: 'forward', label: 'Vertrieb', say: 'Wir verbinden Sie.', numbers: [MOBILE], users: [adminId], timeout: 15, on_fail: 'vm' },
+        { id: 'zeit', type: 'schedule', label: 'Business hours', schedule_id: scheduleId, open: 'menu', closed: 'vm', holiday: 'feier' },
+        { id: 'menu', type: 'menu', label: 'Main menu', say: 'Welcome to Testfirma. Press 1 for sales or 2 for support.', options: { '1': 'sales', '2': 'support' }, option_labels: { '1': 'Sales', '2': 'Support' }, on_timeout: 'vm', retries: 1, timeout: 5 },
+        { id: 'sales', type: 'forward', label: 'Sales', say: 'Connecting you now.', numbers: [MOBILE], users: [adminId], timeout: 15, on_fail: 'vm' },
         { id: 'support', type: 'group', label: 'Support-Queue', group_id: groupId },
-        { id: 'vm', type: 'voicemail', label: 'Voicemail Vertrieb', box: 'Vertrieb', say: 'Wir sind gerade nicht da. Bitte sprechen Sie nach dem Ton.', assign_user: adminId },
+        { id: 'vm', type: 'voicemail', label: 'Sales voicemail', box: 'Sales', say: 'We are unavailable. Please leave a message after the tone.', assign_user: adminId },
         { id: 'feier', type: 'say', label: 'Feiertag', say: 'Heute ist Feiertag.', next: 'vm' },
       ],
     },
@@ -202,9 +202,9 @@ describe('telephone menu on a phone number', () => {
     const p = await t.api.patch(`/api/telephony/registry/${numberId}`, { route_kind: 'ivr', route_id: flowId });
     expect(p.data).toMatchObject({ route_kind: 'ivr', route_label: 'Hauptmenü' });
     // What is still in use cannot be removed.
-    expect((await t.api.del(`/api/telephony/ivr/${flowId}`)).data.error).toContain('zugeordnet');
-    expect((await t.api.del(`/api/telephony/groups/${groupId}`)).data.error).toContain('Telefonmenü');
-    expect((await t.api.del(`/api/telephony/schedules/${scheduleId}`)).data.error).toContain('benutzt');
+    expect((await t.api.del(`/api/telephony/ivr/${flowId}`)).data.error).toContain('assigned');
+    expect((await t.api.del(`/api/telephony/groups/${groupId}`)).data.error).toContain('phone menu');
+    expect((await t.api.del(`/api/telephony/schedules/${scheduleId}`)).data.error).toContain('still used');
   });
 
   it('refuses a broken flow with a clear message', async () => {
@@ -212,8 +212,9 @@ describe('telephone menu on a phone number', () => {
     (b.flow.nodes[1] as any).options['5'] = 'weg';
     const r = await t.api.put(`/api/telephony/ivr/${flowId}`, b);
     expect(r.status).toBe(400);
-    expect(r.data.error).toContain('„Hauptmenü“, Taste 5: Das Ziel „weg“ gibt es nicht');
-    expect((await t.api.post('/api/telephony/ivr', { name: 'x', flow: { start: 'a', nodes: [{ id: 'a', type: 'forward', numbers: [], users: [] }] } })).data.error).toContain('mindestens eine Nummer');
+    expect(r.data.error).toContain('Main menu');
+    expect(r.data.error).toContain('target “weg” does not exist');
+    expect((await t.api.post('/api/telephony/ivr', { name: 'x', flow: { start: 'a', nodes: [{ id: 'a', type: 'forward', numbers: [], users: [] }] } })).data.error).toContain('at least one number');
   });
 
   it('plays the menu in business hours, runs the dry run and reports the path', async () => {
@@ -221,10 +222,10 @@ describe('telephone menu on a phone number', () => {
     const r = await hook('voice', { CallSid: callSid(21), From: '+4917011111', To: TWILIO_NUMBER });
     expect(r.status).toBe(200);
     expect(r.text).toContain('<Gather input="dtmf" numDigits="1" timeout="5"');
-    expect(r.text).toContain('Willkommen bei Testfirma');
+    expect(r.text).toContain('Welcome to Testfirma');
     expect(r.text).not.toContain('<Dial');
     expect(callOf(callSid(21))).toMatchObject({ route_kind: 'ivr', route_id: flowId, route_node: 'menu' });
-    expect(callOf(callSid(21)).route_path).toBe('Öffnungszeiten: geöffnet › Hauptmenü');
+    expect(callOf(callSid(21)).route_path).toBe('Business hours: Open › Main menu');
     const sim = (await t.api.post(`/api/telephony/ivr/${flowId}/simulate`, { keys: ['1'], at: '2026-10-05T08:00:00Z' })).data;
     expect(sim.end).toBe('forward');
     expect((await t.api.post(`/api/telephony/ivr/${flowId}/simulate`, { keys: [], at: '2026-10-05T20:00:00Z' })).data.end).toBe('voicemail');
@@ -233,28 +234,28 @@ describe('telephone menu on a phone number', () => {
   it('forwards on a key press, to the number and the browser, and lets nobody-answered fall to the voicemail of the branch', async () => {
     const menu = await hook('voice', { CallSid: callSid(22), From: '+4917022222', To: TWILIO_NUMBER });
     const press = await post(urlOf(menu.text), { CallSid: callSid(22), Digits: '1' });
-    expect(press.text).toContain('Wir verbinden Sie.');
+    expect(press.text).toContain('Connecting you now.');
     expect(press.text).toMatch(/<Dial timeout="15" action="http:\/\/localhost\/hooks\/twilio\/ivr-dial\/[^"]+" method="POST" answerOnBridge="true"><Number>\+4915112345678<\/Number><\/Dial>/);
-    expect(callOf(callSid(22)).route_path).toContain('1 Vertrieb');
+    expect(callOf(callSid(22)).route_path).toContain('1 Sales');
     // Nobody picks up → the "voicemail Vertrieb" step with its own greeting and box.
     const none = await post(urlOf(press.text), { CallSid: callSid(22), DialCallStatus: 'no-answer' });
-    expect(none.text).toContain('Wir sind gerade nicht da. Bitte sprechen Sie nach dem Ton.');
-    expect(none.text).toMatch(/<Record action="http:\/\/localhost\/hooks\/twilio\/voice-recording\/[^"?]+\?box=Vertrieb"/);
+    expect(none.text).toContain('We are unavailable. Please leave a message after the tone.');
+    expect(none.text).toMatch(/<Record action="http:\/\/localhost\/hooks\/twilio\/voice-recording\/[^"?]+\?box=Sales"/);
     const before = events.length;
     await post(urlOf(none.text), { CallSid: callSid(22), RecordingSid: recSid(22), RecordingStatus: 'completed', RecordingDuration: '12' });
     await t.app.events.flush();
-    expect(callOf(callSid(22))).toMatchObject({ status: 'voicemail', voicemail_box: 'Vertrieb' });
+    expect(callOf(callSid(22))).toMatchObject({ status: 'voicemail', voicemail_box: 'Sales' });
     expect(events.slice(before).some((e) => e.type === 'call.voicemail')).toBe(true);
     // The message of a branch with an owner becomes a callback task for that person.
-    const task = t.app.db.get('SELECT * FROM tasks WHERE contact_id = ? AND title LIKE ?', callOf(callSid(22)).contact_id, 'Rückruf (Voicemail Vertrieb)%')!;
+    const task = t.app.db.get('SELECT * FROM tasks WHERE contact_id = ? AND title LIKE ?', callOf(callSid(22)).contact_id, 'Callback (voicemail Sales)%')!;
     expect(task.assigned_to).toBe(adminId);
-    expect(task.description).toContain('Weg: Öffnungszeiten');
+    expect(task.description).toContain('Route: Business hours');
   });
 
   it('answers wrong keys and silence by repeating, then by the fallback; and ends an answered call as completed', async () => {
     const menu = await hook('voice', { CallSid: callSid(23), From: '+4917033333', To: TWILIO_NUMBER });
     const wrong = await post(urlOf(menu.text), { CallSid: callSid(23), Digits: '9' });
-    expect(wrong.text).toContain('Diese Eingabe kenne ich nicht.');
+    expect(wrong.text).toContain('That entry was not recognized.');
     expect(wrong.text).toContain('<Gather');
     const silent = await post(`${urlOf(wrong.text)}&t=1`, { CallSid: callSid(23) });
     // retries = 1: the second round without a key leads to the timeout target (the voicemail).
@@ -269,14 +270,14 @@ describe('telephone menu on a phone number', () => {
   it('sends callers outside the hours or on a holiday to the voicemail', async () => {
     pinClock('2026-10-05T18:30:00Z'); // Monday 20:30
     const late = await hook('voice', { CallSid: callSid(25), From: '+4917055555', To: TWILIO_NUMBER });
-    expect(late.text).toContain('Wir sind gerade nicht da.');
+    expect(late.text).toContain('We are unavailable.');
     expect(late.text).toContain('<Record');
-    expect(callOf(callSid(25)).route_path).toContain('außerhalb der Öffnungszeiten');
-    pinClock('2026-12-25T09:00:00Z'); // 1. Weihnachtstag, a Friday
+    expect(callOf(callSid(25)).route_path).toContain('Outside opening hours');
+    pinClock('2026-12-25T09:00:00Z'); // Christmas Day, a Friday
     const holiday = await hook('voice', { CallSid: callSid(26), From: '+4917066666', To: TWILIO_NUMBER });
     expect(holiday.text).toContain('Heute ist Feiertag.');
     expect(holiday.text.indexOf('Heute ist Feiertag.')).toBeLessThan(holiday.text.indexOf('<Record'));
-    expect(callOf(callSid(26)).route_path).toContain('Feiertag: 1. Weihnachtstag');
+    expect(callOf(callSid(26)).route_path).toContain('Holiday: Christmas Day');
     pinClock('2026-10-05T08:00:00Z');
   });
 
@@ -315,7 +316,7 @@ describe('ring groups and queues', () => {
     const dialUrl = `http://localhost/hooks/twilio/group-dial/${loc}?q=${second.id}`;
     // The second member does not answer either: the round is over, a queue holds the caller.
     const r = await post(dialUrl, { CallSid: callSid(31), DialCallStatus: 'busy' });
-    expect(r.text).toContain('Sie sind der nächste Anrufer');
+    expect(r.text).toContain('You are the next caller');
     expect(r.text).toContain(`<Play>http://localhost/hooks/twilio/audio/default-hold.wav</Play>`);
     expect(r.text).toContain(`<Redirect method="POST">http://localhost/hooks/twilio/group-wait/${loc}?q=${second.id}</Redirect>`);
     expect(q(callSid(31)).status).toBe('waiting');
@@ -332,7 +333,7 @@ describe('ring groups and queues', () => {
     await hook('voice', { CallSid: callSid(32), From: '+4917032222', To: TWILIO_NUMBER });
     const behind = q(callSid(32));
     const waiting = await hook('group-wait', { CallSid: callSid(32) }, `?q=${behind.id}`);
-    expect(waiting.text).toContain('Sie sind der 2. Anrufer');
+    expect(waiting.text).toContain('You are caller number 2');
     expect(waiting.text).not.toContain('<Dial');
     // The first caller is answered by Ben → pointer after Ben, wait time and outcome are kept.
     await post(`http://localhost/hooks/twilio/group-dial/${loc}?q=${second.id}`, { CallSid: callSid(31), DialCallStatus: 'busy' });

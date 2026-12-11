@@ -211,10 +211,10 @@ export const leadScoringModule: Module = {
       return scheduled;
     };
     const REASONS: Record<string, string> = {
-      'contact.created': 'Kontakt angelegt',
-      'contact.updated': 'Kontakt geändert',
-      'contact.tag_added': 'Tag hinzugefügt',
-      'contact.tag_removed': 'Tag entfernt',
+      'contact.created': "Contact created",
+      'contact.updated': "Contact updated",
+      'contact.tag_added': "Tag added",
+      'contact.tag_removed': "Tag removed",
       'form.submitted': SCORE_EVENTS['form.submitted'],
       'email.opened': SCORE_EVENTS['email.opened'],
       'email.clicked': SCORE_EVENTS['email.clicked'],
@@ -222,12 +222,12 @@ export const leadScoringModule: Module = {
       'message.inbound': SCORE_EVENTS['message.inbound'],
       'opportunity.created': SCORE_EVENTS['opportunity.created'],
       'call.completed': SCORE_EVENTS['call.completed'],
-      'association.created': 'Verknüpfung geändert',
-      'association.removed': 'Verknüpfung geändert',
+      'association.created': 'Association changed',
+      'association.removed': 'Association changed',
     };
     for (const [type, reason] of Object.entries(REASONS)) app.events.on(type, (e) => queue(e.locationId, e.data.contactId, reason));
     app.events.on('company.updated', async (e) => {
-      for (const cid of A()?.ids(e.locationId, { type: 'company', id: e.data.companyId }, 'contact') ?? []) await queue(e.locationId, cid, 'Firma geändert');
+      for (const cid of A()?.ids(e.locationId, { type: 'company', id: e.data.companyId }, 'contact') ?? []) await queue(e.locationId, cid, "Company updated");
     });
     app.services.attributionHooks = [
       ...(app.services.attributionHooks ?? []),
@@ -241,11 +241,11 @@ export const leadScoringModule: Module = {
       const lastRun = state('nightly');
       if (!force && lastRun && Date.now() - Date.parse(lastRun) < 20 * 3600_000) return false;
       setState('nightly', now());
-      for (const m of db.all('SELECT * FROM lead_score_models WHERE active = 1').map(modelOut)) recompute(m.location_id, m, null, 'Nächtliche Neuberechnung');
+      for (const m of db.all('SELECT * FROM lead_score_models WHERE active = 1').map(modelOut)) recompute(m.location_id, m, null, 'Nightly recalculation');
       return true;
     };
     app.onTick(() => {
-      for (const m of db.all('SELECT * FROM lead_score_models WHERE active = 1 AND dirty = 1 LIMIT 5').map(modelOut)) recompute(m.location_id, m, null, 'Regeln geändert');
+      for (const m of db.all('SELECT * FROM lead_score_models WHERE active = 1 AND dirty = 1 LIMIT 5').map(modelOut)) recompute(m.location_id, m, null, 'Rules changed');
       if (new Date().getHours() >= 2 || !state('nightly')) nightly();
     });
     app.services.leadScoringNightly = nightly;
@@ -304,7 +304,7 @@ export const leadScoringModule: Module = {
     };
     const fullRecalc = (loc: string, m: any) => {
       const n = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM contacts WHERE location_id = ?', loc)!.n;
-      if (n <= 5000) recompute(loc, m, null, 'Regeln geändert');
+      if (n <= 5000) recompute(loc, m, null, 'Rules changed');
       else db.run('UPDATE lead_score_models SET dirty = 1 WHERE id = ?', m.id);
     };
 
@@ -318,10 +318,10 @@ export const leadScoringModule: Module = {
     router.get('/api/lead-scoring/models', 'location', (ctx) => models(ctx.locationId).map((m) => ({ ...m, stats: stats(m, ctx) })));
     router.post('/api/lead-scoring/models', 'location', (ctx) => {
       const b = ctx.body ?? {};
-      if (models(ctx.locationId).length >= 10) throw bad('Höchstens 10 Scoring-Modelle');
+      if (models(ctx.locationId).length >= 10) throw bad("At most 10 scoring models");
       const cfg = clean({ thresholds: [{ label: 'MQL', min: 50 }, { label: 'SQL', min: 80 }], decay: { percent: 0, days: 30 }, ...b });
       const first = !db.get('SELECT 1 FROM lead_score_models WHERE location_id = ?', ctx.locationId);
-      const row = { id: id(), location_id: ctx.locationId, name: str(b.name, 'Name', { max: 80 }) || 'Lead-Score', active: b.active === false ? 0 : 1, is_primary: first || b.is_primary ? 1 : 0, rules: cfg.rules, thresholds: cfg.thresholds, decay: cfg.decay, max_score: cfg.max_score, created_at: now(), updated_at: now() };
+      const row = { id: id(), location_id: ctx.locationId, name: str(b.name, 'Name', { max: 80 }) || "Lead score", active: b.active === false ? 0 : 1, is_primary: first || b.is_primary ? 1 : 0, rules: cfg.rules, thresholds: cfg.thresholds, decay: cfg.decay, max_score: cfg.max_score, created_at: now(), updated_at: now() };
       if (row.is_primary && !first) db.run('UPDATE lead_score_models SET is_primary = 0 WHERE location_id = ?', ctx.locationId);
       db.insert('lead_score_models', row);
       const m = getModel(ctx.locationId, row.id);
@@ -330,12 +330,12 @@ export const leadScoringModule: Module = {
     });
     router.get('/api/lead-scoring/models/:id', 'location', (ctx) => {
       const m = getModel(ctx.locationId, ctx.params.id);
-      if (!m) throw notFound('Modell nicht gefunden');
+      if (!m) throw notFound("Model not found");
       return { ...m, stats: stats(m, ctx) };
     });
     router.patch('/api/lead-scoring/models/:id', 'location', (ctx) => {
       const m = getModel(ctx.locationId, ctx.params.id);
-      if (!m) throw notFound('Modell nicht gefunden');
+      if (!m) throw notFound("Model not found");
       const b = ctx.body ?? {};
       const cfg = clean({ rules: b.rules ?? m.rules, thresholds: b.thresholds ?? m.thresholds, decay: b.decay ?? m.decay, max_score: b.max_score !== undefined ? b.max_score : m.max_score });
       const patch: Record<string, unknown> = { rules: cfg.rules, thresholds: cfg.thresholds, decay: cfg.decay, max_score: cfg.max_score, updated_at: now() };
@@ -353,21 +353,21 @@ export const leadScoringModule: Module = {
     });
     router.delete('/api/lead-scoring/models/:id', 'location', (ctx) => {
       const m = getModel(ctx.locationId, ctx.params.id);
-      if (!m) throw notFound('Modell nicht gefunden');
+      if (!m) throw notFound("Model not found");
       db.run('DELETE FROM lead_score_models WHERE id = ?', m.id);
       if (m.is_primary) db.run('UPDATE lead_score_models SET is_primary = 1 WHERE id = (SELECT id FROM lead_score_models WHERE location_id = ? ORDER BY created_at LIMIT 1)', ctx.locationId);
       return { ok: true };
     });
     router.post('/api/lead-scoring/models/:id/recalculate', 'location', (ctx) => {
       const m = getModel(ctx.locationId, ctx.params.id);
-      if (!m) throw notFound('Modell nicht gefunden');
-      if (!m.active) throw bad('Modell ist pausiert');
-      const changed = recompute(ctx.locationId, m, null, 'Manuell neu berechnet');
+      if (!m) throw notFound("Model not found");
+      if (!m.active) throw bad("The model is paused");
+      const changed = recompute(ctx.locationId, m, null, 'Manually recalculated');
       return { changed, ...stats(m, ctx) };
     });
 
     const contactScores = (loc: string, cid: string) => {
-      if (!db.get('SELECT id FROM contacts WHERE id = ? AND location_id = ?', cid, loc)) throw notFound('Kontakt nicht gefunden');
+      if (!db.get('SELECT id FROM contacts WHERE id = ? AND location_id = ?', cid, loc)) throw notFound("Contact not found");
       const scores = parseRows(
         db.all(`SELECT s.*, m.name AS model_name, m.is_primary, m.thresholds FROM lead_scores s JOIN lead_score_models m ON m.id = s.model_id WHERE s.contact_id = ? AND m.location_id = ? ORDER BY m.is_primary DESC, m.created_at`, cid, loc),
         ['breakdown', 'thresholds'],
@@ -377,8 +377,8 @@ export const leadScoringModule: Module = {
     };
     router.get('/api/lead-scoring/contacts/:id', 'location', (ctx) => contactScores(ctx.locationId, ctx.params.id));
     router.post('/api/lead-scoring/contacts/:id/recalculate', 'location', (ctx) => {
-      if (!db.get('SELECT id FROM contacts WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId)) throw notFound('Kontakt nicht gefunden');
-      recomputeContact(ctx.locationId, ctx.params.id, 'Manuell neu berechnet');
+      if (!db.get('SELECT id FROM contacts WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId)) throw notFound("Contact not found");
+      recomputeContact(ctx.locationId, ctx.params.id, 'Manually recalculated');
       return contactScores(ctx.locationId, ctx.params.id);
     });
     /** Scores of the primary model for a list of contacts (list column). */
@@ -410,7 +410,7 @@ export const leadScoringModule: Module = {
           const primary = !hasPrimary && (it.is_primary || n === items.length - 1);
           if (primary) hasPrimary = true;
           // Dirty: the scheduler scores the new sub-account's contacts once it has some.
-          db.insert('lead_score_models', { id: id(), location_id: loc, name: String(it.name ?? 'Lead-Score').slice(0, 80), active: it.active === false ? 0 : 1, is_primary: primary ? 1 : 0, rules: cfg.rules, thresholds: cfg.thresholds, decay: cfg.decay, max_score: cfg.max_score, dirty: 1, created_at: now(), updated_at: now() });
+          db.insert('lead_score_models', { id: id(), location_id: loc, name: String(it.name ?? "Lead score").slice(0, 80), active: it.active === false ? 0 : 1, is_primary: primary ? 1 : 0, rules: cfg.rules, thresholds: cfg.thresholds, decay: cfg.decay, max_score: cfg.max_score, dirty: 1, created_at: now(), updated_at: now() });
           n++;
         }
         ctx.created.lead_score_models = n;
@@ -422,14 +422,14 @@ export const leadScoringModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_lead_score',
-        title: 'Lead-Score eines Kontakts',
-        description: 'Lead-Score(s) eines Kontakts mit Schwelle (z. B. MQL/SQL), Aufschlüsselung je Kriterium und Verlauf. Kontakt per contact_id oder email.',
-        inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, contact_id: { type: 'string' }, email: { type: 'string' } }, required: ['location_id'], additionalProperties: false },
+        title: 'Contact lead score',
+        description: 'Contact lead score(s), thresholds (such as MQL/SQL), a breakdown by criterion, and history. Identify the contact with contact_id or email.',
+        inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, contact_id: { type: 'string' }, email: { type: 'string' } }, required: ['location_id'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         run: async (call, a) => {
           let cid = a.contact_id;
           if (!cid && a.email) cid = (await call.api('GET', `/api/contacts?q=${encodeURIComponent(a.email)}&limit=1`, { location: a.location_id })).contacts?.[0]?.id;
-          if (!cid) throw bad('Kontakt nicht gefunden (contact_id oder email)');
+          if (!cid) throw bad("Contact not found (contact_id or email)");
           return call.api('GET', `/api/lead-scoring/contacts/${encodeURIComponent(cid)}`, { location: a.location_id });
         },
       },

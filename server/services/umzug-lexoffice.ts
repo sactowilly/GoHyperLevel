@@ -64,7 +64,7 @@ export function lexofficeContacts(c: Json): { company?: RCompany; contacts: RCon
   const companyMail = first(c.emailAddresses, 'business', 'office', 'private', 'other');
   const companyPhone = first(c.phoneNumbers, 'business', 'office', 'mobile', 'private', 'other');
   const mk = (ext: string, v: Record<string, unknown>): RContact => {
-    return { kind: 'contact', ext, values: { ...common, company: orgName, tax_number: c.company?.taxNumber, vat_id: c.company?.vatRegistrationId, ...v }, consent: 'unknown', org: orgName ? `co:${c.id}` : undefined, org_name: orgName, proof: [{ basis: 'none', method: 'Kunde in Lexware Office (Lexware kennt keine Werbeeinwilligung)', channel: 'email' }] };
+    return { kind: 'contact', ext, values: { ...common, company: orgName, tax_number: c.company?.taxNumber, vat_id: c.company?.vatRegistrationId, ...v }, consent: 'unknown', org: orgName ? `co:${c.id}` : undefined, org_name: orgName, proof: [{ basis: 'none', method: 'Customer in Lexware Office (Lexware does not record marketing consent)', channel: 'email' }] };
   };
   if (orgName) {
     const persons: Json[] = Array.isArray(c.company?.contactPersons) ? c.company.contactPersons : [];
@@ -87,8 +87,8 @@ export function lexofficeContacts(c: Json): { company?: RCompany; contacts: RCon
 
 // --- documents --------------------------------------------------------------------------------------------------
 
-const TYPE: Record<string, string> = { invoice: 'Rechnung', creditnote: 'Gutschrift', quotation: 'Angebot', orderconfirmation: 'Auftragsbestätigung', deliverynote: 'Lieferschein', downpaymentinvoice: 'Abschlagsrechnung', dunning: 'Mahnung' };
-const STATUS: Record<string, string> = { open: 'offen', paid: 'bezahlt', paidoff: 'ausgeglichen', voided: 'storniert', overdue: 'überfällig', accepted: 'angenommen', rejected: 'abgelehnt', sepadebit: 'per Lastschrift', transferred: 'überwiesen' };
+const TYPE: Record<string, string> = { invoice: 'Invoice', creditnote: 'Credit note', quotation: 'Quote', orderconfirmation: 'Order confirmation', deliverynote: 'Delivery note', downpaymentinvoice: 'Partial invoice', dunning: 'Payment reminder' };
+const STATUS: Record<string, string> = { open: 'open', paid: 'paid', paidoff: 'paid in full', voided: 'voided', overdue: 'overdue', accepted: 'accepted', rejected: 'rejected', sepadebit: 'direct debit', transferred: 'transferred' };
 const VOUCHER_TYPES = Object.keys(TYPE).join(',');
 // Drafts are no documents yet: they are not read.
 const VOUCHER_STATUS = Object.keys(STATUS).join(',');
@@ -117,7 +117,7 @@ export function lexofficeDocument(v: Json): RActivity | undefined {
 const steps = (): StepDef[] => [
   {
     id: 'contacts',
-    label: 'Kunden → Kontakte und Firmen',
+    label: 'Customers → contacts and companies',
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/contacts', { customer: true, sort: 'createdDate,ASC' }, ctx, Number(ctx.cursor) || 0)) {
@@ -133,7 +133,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'documents',
-    label: 'Belege → Verlauf der Kontakte',
+    label: 'Documents → contact timelines',
     part: 'documents',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/voucherlist', { voucherType: VOUCHER_TYPES, voucherStatus: VOUCHER_STATUS, archived: false, sort: 'voucherDate,ASC' }, ctx, Number(ctx.cursor) || 0)) {
@@ -147,19 +147,19 @@ const steps = (): StepDef[] => [
 // --- describe ---------------------------------------------------------------------------------------------------
 
 const FIELDS: SourceField[] = [
-  { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
-  { ref: 'first_name', label: 'Vorname', type: 'text', std: 'first_name', group: 'standard' },
-  { ref: 'last_name', label: 'Nachname', type: 'text', std: 'last_name', group: 'standard' },
-  { ref: 'phone', label: 'Telefon', type: 'phone', std: 'phone', group: 'standard' },
-  { ref: 'company', label: 'Firma', type: 'text', std: 'company', group: 'standard' },
-  { ref: 'address', label: 'Straße', type: 'text', std: 'address', group: 'standard' },
-  { ref: 'city', label: 'Ort', type: 'text', std: 'city', group: 'standard' },
-  { ref: 'postal_code', label: 'PLZ', type: 'text', std: 'postal_code', group: 'standard' },
-  { ref: 'country', label: 'Land', type: 'text', std: 'country', group: 'standard' },
+  { ref: 'email', label: 'Email', type: 'email', std: 'email', group: 'standard' },
+  { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
+  { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' },
+  { ref: 'phone', label: "Phone", type: 'phone', std: 'phone', group: 'standard' },
+  { ref: 'company', label: "Company", type: 'text', std: 'company', group: 'standard' },
+  { ref: 'address', label: "Street", type: 'text', std: 'address', group: 'standard' },
+  { ref: 'city', label: 'City', type: 'text', std: 'city', group: 'standard' },
+  { ref: 'postal_code', label: "Postcode", type: 'text', std: 'postal_code', group: 'standard' },
+  { ref: 'country', label: "Country", type: 'text', std: 'country', group: 'standard' },
   { ref: 'customer_number', label: 'Kundennummer', type: 'text', group: 'custom' },
   { ref: 'tax_number', label: 'Steuernummer', type: 'text', group: 'custom' },
   { ref: 'vat_id', label: 'USt-IdNr.', type: 'text', group: 'custom' },
-  { ref: 'note', label: 'Notiz', type: 'textarea', preset: 'note', group: 'custom' },
+  { ref: 'note', label: "Note", type: 'textarea', preset: 'note', group: 'custom' },
 ];
 
 async function describe(h: VendorHttp, parts: PartKey[]) {
@@ -167,42 +167,42 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   const warnings: string[] = [];
   const count = counter(counts);
   const totalOf = async (path: string, query: Record<string, unknown>) => Number((await h.get(path, { ...query, page: 0, size: 1 }))?.totalElements ?? 0);
-  if (parts.includes('contacts')) await count('contacts', 'contacts', 'Kunden (Lieferanten werden nicht übernommen)', () => totalOf('/contacts', { customer: true }));
+  if (parts.includes('contacts')) await count('contacts', 'contacts', 'Customers (suppliers are not imported)', () => totalOf('/contacts', { customer: true }));
   if (parts.includes('documents')) {
-    await count('documents', 'documents', 'Belege (Rechnungen, Gutschriften, Angebote …, ohne Entwürfe)', () => totalOf('/voucherlist', { voucherType: VOUCHER_TYPES, voucherStatus: VOUCHER_STATUS, archived: false }));
-    warnings.push('Die Belege kommen nur als Eintrag im Verlauf des Kontakts (Nummer, Datum, Betrag, Status) – nicht als Rechnungen in HyperLevel: Sie vergeben keine Rechnungsnummer, werden nicht festgeschrieben und ändern die Buchhaltung nicht. Die Originale mit PDF bleiben bei Lexware – vor dem Kündigen alles exportieren (Aufbewahrungspflicht: 8 bzw. 10 Jahre).');
+    await count('documents', 'documents', 'Documents (invoices, credit notes, quotes, etc.; excluding drafts)', () => totalOf('/voucherlist', { voucherType: VOUCHER_TYPES, voucherStatus: VOUCHER_STATUS, archived: false }));
+    warnings.push('Documents are imported only as contact timeline entries (number, date, amount, and status), not as HyperLevel invoices. They do not receive an invoice number, are not finalized, and do not change your books. The originals and PDFs remain in Lexware. Export them before closing your account; retention requirements are 8 or 10 years.');
   }
-  if (parts.includes('contacts') || parts.includes('documents')) warnings.push('Lexware Office erlaubt zwei Anfragen pro Sekunde und 25 Einträge pro Seite – bei vielen Belegen dauert der Umzug entsprechend; er lässt sich pausieren und fortsetzen.');
+  if (parts.includes('contacts') || parts.includes('documents')) warnings.push('Lexware Office allows two requests per second and 25 records per page. Large imports take longer and can be paused and resumed.');
   return { counts, fields: parts.includes('contacts') ? FIELDS : [], warnings };
 }
 
 export const LEXOFFICE: SourceDef = {
   key: 'lexoffice',
   label: 'Lexware Office (lexoffice)',
-  tagline: 'Kunden als Kontakte und Firmen, Belege als Verlauf der Kontakte',
-  credentials: [{ key: 'token', label: 'API-Schlüssel', secret: true, placeholder: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx', hint: 'Lexware Office → Einstellungen → Öffentliche API (app.lexware.de/addons/public-api) → „Schlüssel erstellen“' }],
+  tagline: 'Import customers as contacts and companies, and documents as contact timeline entries',
+  credentials: [{ key: 'token', label: 'API key', secret: true, placeholder: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx', hint: 'Lexware Office → Settings → Public API (app.lexware.de/addons/public-api) → Create key' }],
   howto: [
-    'In Lexware Office (lexoffice) unter app.lexware.de/addons/public-api einen neuen API-Schlüssel erstellen und kopieren.',
-    'Den Schlüssel hier einfügen. HyperLevel liest nur und ändert bei Lexware nichts.',
-    'Nach dem Umzug den Schlüssel bei Lexware löschen. Wichtig: Rechnungen und Belege müssen gesetzlich 8 bzw. 10 Jahre aufbewahrt werden – exportiere sie (z. B. über den DATEV-Export oder die PDFs) und behalte den Zugang zur Buchhaltung, bevor du kündigst.',
+    'In Lexware Office, create and copy a new API key at app.lexware.de/addons/public-api.',
+    'Paste the key here. HyperLevel only reads data and does not change anything in Lexware.',
+    'Delete the key in Lexware after the import. Invoices and documents must be retained for 8 or 10 years. Export them (for example, using DATEV export or PDFs) and keep access to your accounting system before closing your account.',
   ],
   limits: [
-    'Rechnungen, Gutschriften und alle anderen Belege kommen NICHT als Rechnungen in HyperLevel, sondern nur als Verlaufseintrag am Kontakt (Nummer, Datum, Betrag, Status) – ohne PDF, ohne Positionen, ohne Rechnungsnummer im Nummernkreis von HyperLevel',
-    'Die Buchhaltung selbst: Belege der Lieferanten, Buchungen, Zahlungen, Konten, Umsatzsteuer-Voranmeldungen und Kassenbuch',
-    'Artikel und Dienstleistungen, Dokumentvorlagen, wiederkehrende Rechnungen und Zahlungsbedingungen',
-    'Lieferanten (nur Kunden werden übernommen) und archivierte Kontakte; Entwürfe von Belegen',
-    'Lexware kennt keine Werbeeinwilligung: Kunden sind im Einwilligungs-Nachweis „ohne Werbeeinwilligung“ vermerkt – Rechnungen und Service gehen, Newsletter erst nach einer neuen Einwilligung',
+    'Invoices, credit notes, and other documents are NOT imported as HyperLevel invoices; they appear only as contact timeline entries (number, date, amount, and status), without PDFs, line items, or HyperLevel invoice numbers.',
+    'Accounting records: supplier documents, journal entries, payments, accounts, VAT returns, and the cash book.',
+    'Products and services, document templates, recurring invoices, and payment terms.',
+    'Suppliers (only customers are imported), archived contacts, and document drafts.',
+    'Lexware does not record marketing consent. Customers are marked as having no marketing consent; invoices and service messages are allowed, but newsletters require new consent.',
   ],
   parts: [
-    { key: 'contacts', label: 'Kunden → Kontakte und Firmen', on: true, note: 'Eine Firma wird Firma mit ihrer Hauptansprechperson als Kontakt (weitere Personen als weitere Kontakte); Kundennummer, Steuernummer und USt-IdNr. kommen als Felder mit.' },
-    { key: 'documents', label: 'Belege → Verlauf der Kontakte (nur zur Ansicht)', on: true, note: 'Rechnungen, Gutschriften, Angebote, Auftragsbestätigungen, Lieferscheine und Mahnungen als Eintrag im Verlauf. Dazu gehört der Teil „Kunden“ (jetzt oder aus einem früheren Umzug).' },
+    { key: 'contacts', label: 'Customers → contacts and companies', on: true, note: 'A company becomes a company record with its main contact. Other people become additional contacts. Customer number, tax number, and VAT ID are imported as fields.' },
+    { key: 'documents', label: 'Documents → contact timelines (view only)', on: true, note: 'Invoices, credit notes, quotes, order confirmations, delivery notes, and payment reminders appear as timeline entries. The Customers part is also required, either now or from an earlier import.' },
   ],
   exports: [],
   http,
   async connect(creds, deps): Promise<Account> {
     const h = http(creds, {}, deps);
     const p = await h.get('/profile');
-    if (!p?.organizationId) throw new UmzugError(401, 'Lexware Office: Zugangsdaten ungültig oder abgelaufen');
+    if (!p?.organizationId) throw new UmzugError(401, 'Lexware Office: credentials are invalid or expired');
     return { account: `lx-${p.organizationId}`, label: String(p.companyName ?? 'Lexware Office'), meta: {} };
   },
   describe: (h, parts) => describe(h, parts),

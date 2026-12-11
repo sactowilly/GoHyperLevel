@@ -19,10 +19,10 @@ export function recordingMime(): string {
 /** Why recording failed, in words for people. */
 export function micError(e: unknown): string {
   const name = (e as DOMException)?.name;
-  if (name === 'NotAllowedError' || name === 'SecurityError') return 'Der Browser darf das Mikrofon nicht benutzen – bitte in den Seiteneinstellungen erlauben.';
-  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'Kein Mikrofon gefunden.';
-  if (name === 'NotReadableError') return 'Das Mikrofon wird gerade von einer anderen App benutzt.';
-  return (e as Error)?.message || 'Aufnahme nicht möglich.';
+  if (name === 'NotAllowedError' || name === 'SecurityError') return "The browser may not use the microphone – please allow it in the site settings.";
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return "No microphone found.";
+  if (name === 'NotReadableError') return 'The microphone is currently being used by another app.';
+  return (e as Error)?.message || 'Recording is not available.';
 }
 
 export interface RecordingHandle {
@@ -135,7 +135,7 @@ const headers = (extra: Record<string, string> = {}): Record<string, string> => 
 async function readError(r: Response): Promise<string> {
   const data = (r.headers.get('content-type') ?? '').includes('json') ? await r.json().catch(() => null) : null;
   if (r.status === 401) window.dispatchEvent(new Event('pghl:logout'));
-  return data?.error || `Fehler ${r.status}`;
+  return data?.error || `Error ${r.status}`;
 }
 
 /** Recording → text with the sub-account's speech recognition. */

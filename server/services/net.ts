@@ -44,7 +44,7 @@ function guardedLookup(hostname: string, options: any, cb: LookupCb, allowIntern
     if (err) return cb(err, '');
     const list = (addresses as unknown as LookupAddress[]) ?? [];
     if (!allowInternal && !allowPrivate() && list.some((a) => isPrivateIp(a.address))) {
-      const e: NodeJS.ErrnoException = new Error('Ziel liegt in einem internen Netz und ist gesperrt');
+      const e: NodeJS.ErrnoException = new Error("The target is on an internal network and is blocked");
       e.code = 'EPRIVATE';
       return cb(e, '');
     }
@@ -71,15 +71,15 @@ export async function safeFetch(
   try {
     u = new URL(url);
   } catch {
-    throw new Error('Ungültige URL');
+    throw new Error("Invalid URL");
   }
-  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error('Nur http(s)-Adressen');
-  if (!init.allowPrivate && !allowPrivate() && isPrivateIp(u.hostname)) throw new Error('Ziel liegt in einem internen Netz und ist gesperrt');
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error("Only http(s) addresses");
+  if (!init.allowPrivate && !allowPrivate() && isPrivateIp(u.hostname)) throw new Error("The target is on an internal network and is blocked");
   const maxBytes = init.maxBytes ?? 2 * 1024 * 1024;
   const timeoutMs = init.timeoutMs ?? 10_000;
   const res = await new Promise<{ status: number; headers: any; body: Buffer }>((resolve, reject) => {
     // `timeout` below only notices an idle socket; this also ends a server that drips bytes forever.
-    const deadline = setTimeout(() => req.destroy(new Error('Zeitüberschreitung')), timeoutMs + 5_000);
+    const deadline = setTimeout(() => req.destroy(new Error('Request timed out')), timeoutMs + 5_000);
     deadline.unref();
     const done = <T>(fn: (v: T) => void) => (v: T) => {
       clearTimeout(deadline);
@@ -96,7 +96,7 @@ export async function safeFetch(
         r.on('data', (c: Buffer) => {
           size += c.length;
           if (size > maxBytes) {
-            req.destroy(new Error('Antwort zu groß'));
+            req.destroy(new Error('Response exceeded the size limit'));
             return;
           }
           chunks.push(c);
@@ -105,7 +105,7 @@ export async function safeFetch(
         r.on('error', reject);
       },
     );
-    req.on('timeout', () => req.destroy(new Error('Zeitüberschreitung')));
+    req.on('timeout', () => req.destroy(new Error('Request timed out')));
     req.on('error', reject);
     if (init.body) req.write(init.body);
     req.end();

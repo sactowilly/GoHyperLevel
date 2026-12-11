@@ -111,9 +111,9 @@ export function whatsappBody(m: any): { body: string; attachment?: Attachment } 
     case 'video':
       return { body: withCaption('🎬 Video', m.video?.caption), attachment: media('video', m.video) };
     case 'audio':
-      return { body: m.audio?.voice ? '🎤 Sprachnachricht' : '🎵 Audio', attachment: media('audio', m.audio) };
+      return { body: m.audio?.voice ? '🎤 Voice message' : '🎵 Audio', attachment: media('audio', m.audio) };
     case 'document':
-      return { body: withCaption(`📄 ${clip(m.document?.filename || 'Dokument', 200)}`, m.document?.caption), attachment: media('document', m.document) };
+      return { body: withCaption(`📄 ${clip(m.document?.filename || "Document", 200)}`, m.document?.caption), attachment: media('document', m.document) };
     case 'sticker':
       return { body: 'Sticker', attachment: media('sticker', m.sticker) };
     case 'location': {
@@ -121,11 +121,11 @@ export function whatsappBody(m: any): { body: string; attachment?: Attachment } 
       const lat = Number(l.latitude);
       const lng = Number(l.longitude);
       const place = [l.name, l.address].filter(Boolean).map((x) => clip(x, 300)).join(', ');
-      return { body: `📍 Standort${place ? `: ${place}` : ''}`, attachment: Number.isFinite(lat) && Number.isFinite(lng) ? { kind: 'location', lat, lng } : undefined };
+      return { body: `📍 Location${place ? `: ${place}` : ''}`, attachment: Number.isFinite(lat) && Number.isFinite(lng) ? { kind: 'location', lat, lng } : undefined };
     }
     case 'contacts': {
       const list = (Array.isArray(m.contacts) ? m.contacts : []).map((c: any) => [c.name?.formatted_name, c.phones?.[0]?.phone].filter(Boolean).join(' '));
-      return { body: `👤 Kontakt geteilt: ${clip(list.join('; '), 1000) || '–'}` };
+      return { body: `👤 Contact shared: ${clip(list.join('; '), 1000) || '–'}` };
     }
     case 'button':
       return { body: clip(m.button?.text || m.button?.payload) };
@@ -133,14 +133,14 @@ export function whatsappBody(m: any): { body: string; attachment?: Attachment } 
       const i = m.interactive ?? {};
       const r = i.button_reply ?? i.list_reply;
       if (r) return { body: clip(r.title || r.id) + (r.description ? `\n${clip(r.description, 300)}` : '') };
-      return { body: 'Antwort auf ein Formular' };
+      return { body: 'Form response' };
     }
     case 'reaction':
-      return { body: m.reaction?.emoji ? `Reagiert mit ${clip(m.reaction.emoji, 20)}` : '' };
+      return { body: m.reaction?.emoji ? `Reacted with ${clip(m.reaction.emoji, 20)}` : '' };
     case 'order':
-      return { body: `🛒 Bestellung (${(m.order?.product_items ?? []).length} Artikel)` };
+      return { body: `🛒 Order (${(m.order?.product_items ?? []).length} items)` };
     default:
-      return { body: '(Nachrichtentyp wird hier nicht angezeigt – bitte in WhatsApp ansehen)' };
+      return { body: '(This message type is not shown here. View it in WhatsApp.)' };
   }
 }
 
@@ -150,7 +150,7 @@ function messengerBody(msg: any): { body: string; attachment?: Attachment } {
   const a = Array.isArray(msg?.attachments) ? msg.attachments[0] : undefined;
   if (!a) return { body: text };
   const url = typeof a.payload?.url === 'string' && /^https:\/\//.test(a.payload.url) ? a.payload.url : undefined;
-  const LABEL: Record<string, string> = { image: '📷 Bild', video: '🎬 Video', audio: '🎤 Audio', file: '📄 Datei', share: '🔗 Geteilter Beitrag', story_mention: '📣 Hat dich in einer Story erwähnt', reel: '🎬 Reel', ig_reel: '🎬 Reel', sticker: 'Sticker', location: '📍 Standort' };
+  const LABEL: Record<string, string> = { image: '📷 Image', video: '🎬 Video', audio: '🎤 Audio', file: '📄 File', share: '🔗 Shared post', story_mention: '📣 Mentioned you in a story', reel: '🎬 Reel', ig_reel: '🎬 Reel', sticker: 'Sticker', location: '📍 Location' };
   if (a.type === 'location' && a.payload?.coordinates) {
     const lat = Number(a.payload.coordinates.lat);
     const lng = Number(a.payload.coordinates.long);
@@ -280,14 +280,14 @@ export function templateInfo(t: any): TemplateInfo {
     placeholders(header.text).forEach((p, i) => slots.push({ key: `header.${p}`, label: `Kopfzeile {{${p}}}`, kind: 'text', example: ex[i] }));
   } else if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(format)) {
     const kind = format.toLowerCase() as 'image' | 'video' | 'document';
-    slots.push({ key: 'header.media', label: `${kind === 'image' ? 'Bild' : kind === 'video' ? 'Video' : 'Dokument'} für die Kopfzeile (https-Link)`, kind });
-  } else if (format) reason = `Kopfzeile vom Typ ${format} wird hier nicht unterstützt`;
+    slots.push({ key: 'header.media', label: `${kind === 'image' ? "Image" : kind === 'video' ? 'Video' : "Document"} for the header (HTTPS link)`, kind });
+  } else if (format) reason = `Header type ${format} is not supported here`;
   const bodyEx = body?.example?.body_text?.[0] ?? (body?.example?.body_text_named_params ?? []).map((x: any) => x.example);
   placeholders(body?.text).forEach((p, i) => slots.push({ key: `body.${p}`, label: `Text {{${p}}}`, kind: 'text', example: bodyEx?.[i] }));
   buttons.forEach((b, i) => {
     const type = String(b.type).toUpperCase();
     if (type === 'URL') placeholders(b.url).forEach((p) => slots.push({ key: `button.${i}.${p}`, label: `Button „${clip(b.text, 40)}“ (Link-Ende)`, kind: 'text', example: b.example?.[0] }));
-    else if (!['QUICK_REPLY', 'PHONE_NUMBER'].includes(type)) reason ||= `Button vom Typ ${type} wird hier nicht unterstützt`;
+    else if (!['QUICK_REPLY', 'PHONE_NUMBER'].includes(type)) reason ||= `Buttons of type ${type} are not supported here`;
   });
   return {
     name: String(t?.name ?? ''),
@@ -310,8 +310,8 @@ export function buildTemplate(t: TemplateInfo, values: Record<string, string>): 
   const v: Record<string, string> = {};
   for (const s of t.slots) {
     const val = String(values?.[s.key] ?? '').trim();
-    if (!val) throw new Error(`Bitte „${s.label}“ ausfüllen`);
-    if (s.kind !== 'text' && !/^https:\/\/\S+$/.test(val)) throw new Error(`„${s.label}“ muss ein https-Link sein`);
+    if (!val) throw new Error(`Please fill in “${s.label}”`);
+    if (s.kind !== 'text' && !/^https:\/\/\S+$/.test(val)) throw new Error(`“${s.label}” must be an https link`);
     v[s.key] = val.slice(0, s.kind === 'text' ? 1024 : 2000);
   }
   const param = (key: string, p: string) => (/^\d+$/.test(p) ? { type: 'text', text: v[key] } : { type: 'text', parameter_name: p, text: v[key] });
@@ -350,32 +350,31 @@ export class MetaApiError extends Error {
   }
 }
 
-/** The Meta error codes people actually run into, in plain German. */
+/** Common Meta error codes with concise English explanations. */
 export function knownError(code: number, sub?: number): string | undefined {
-  if (code === 190) return 'Zugriffstoken ungültig oder abgelaufen – bitte einen neuen (dauerhaften) Token eintragen';
-  if (code === 131047 || sub === 2018278) return 'Außerhalb des 24-Stunden-Fensters – bitte eine Vorlage senden';
-  if (code === 131026) return 'Nachricht nicht zustellbar (hat die Nummer WhatsApp?)';
-  if (code === 131030) return 'Empfänger ist nicht als Testnummer freigegeben (Meta-App im Testmodus)';
-  if (code === 131049) return 'Meta hat die Marketing-Nachricht nicht zugestellt (Limit pro Person)';
-  if (code === 131050) return 'Kontakt hat Marketing-Nachrichten abbestellt';
-  if ([131056, 130429, 4, 80007, 613].includes(code)) return 'Meta drosselt gerade – bitte kurz warten';
-  if (code === 132000) return 'Anzahl der Vorlagen-Variablen passt nicht';
-  if (code === 132001) return 'Vorlage nicht gefunden (Name oder Sprache prüfen)';
-  if (code === 132015 || code === 132016) return 'Vorlage ist pausiert oder deaktiviert';
-  if (code === 133010) return 'Telefonnummer ist noch nicht bei WhatsApp registriert';
-  if (code === 551) return 'Person ist gerade nicht erreichbar';
+  if (code === 190) return 'Access token is invalid or expired. Enter a new long-lived token.';
+  if (code === 131047 || sub === 2018278) return 'Outside the 24-hour window. Send a template message instead.';
+  if (code === 131026) return 'Message could not be delivered. Is the number registered with WhatsApp?';
+  if (code === 131030) return 'Recipient is not approved as a test number (Meta app is in test mode).';
+  if (code === 131049) return 'Meta did not deliver the marketing message (per-person limit).';
+  if (code === 131050) return 'Contact has unsubscribed from marketing messages.';
+  if ([131056, 130429, 4, 80007, 613].includes(code)) return 'Meta is rate limiting requests. Please wait briefly.';
+  if (code === 132000) return 'The number of template variables does not match.';
+  if (code === 132001) return 'Template not found. Check its name and language.';
+  if (code === 132015 || code === 132016) return 'Template is paused or disabled.';
+  if (code === 133010) return 'Phone number is not registered with WhatsApp yet.';
+  if (code === 551) return 'Person is not reachable right now.';
   return undefined;
 }
 
-/** Meta's error object → one German sentence (unknown codes keep Meta's own text). */
+/** Meta's error object → English user-facing text, including for unknown provider codes. */
 export function metaErrorText(status: number, e: any): string {
   const code = Number(e?.code);
-  const detail = String(e?.error_data?.details || e?.error_user_msg || e?.message || '').slice(0, 300);
   const known = knownError(code, Number(e?.error_subcode));
   if (known) return known;
-  if (code === 200 || code === 10 || code === 3) return `Fehlende Berechtigung bei Meta${detail ? `: ${detail}` : ''}`;
-  if (code === 100) return `Ungültige Angabe: ${detail || 'bitte IDs prüfen'}`;
-  return `Meta (${status}${code ? `/${code}` : ''}): ${detail || 'Fehler'}`;
+  if (code === 200 || code === 10 || code === 3) return `Missing permission in Meta (code ${code}).`;
+  if (code === 100) return 'Invalid value in Meta (code 100).';
+  return `Meta error (HTTP ${status}${code ? `, code ${code}` : ''}).`;
 }
 
 export async function graphCall<T = any>(f: FetchLike, version: string, token: string, method: string, path: string, body?: unknown, timeoutMs = 15_000): Promise<T> {
@@ -388,7 +387,7 @@ export async function graphCall<T = any>(f: FetchLike, version: string, token: s
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (e) {
-    throw new MetaApiError(`Meta nicht erreichbar: ${(e as Error).message}`, 502);
+    throw new MetaApiError(`Meta is unreachable: ${(e as Error).message}`, 502);
   }
   const raw = await r.text();
   let data: any = null;

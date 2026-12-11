@@ -98,7 +98,7 @@ export const associationsModule: Module = {
     const listeners: ((c: AssocChange) => void)[] = [];
 
     const cascade = (table: string, type?: string) => {
-      if (!/^[a-z_]+$/.test(table) || (type && !TYPE_RE.test(type))) throw new Error('associations.cascade: ungültiger Name');
+      if (!/^[a-z_]+$/.test(table) || (type && !TYPE_RE.test(type))) throw new Error("associations.cascade: invalid name");
       const name = `assoc_cascade_${table}${type ? `_${type}` : ''}`;
       const cond = type ? `(a_type = '${type}' AND a_id = OLD.id) OR (b_type = '${type}' AND b_id = OLD.id)` : `a_id = OLD.id OR b_id = OLD.id`;
       db.raw.exec(`CREATE TRIGGER IF NOT EXISTS ${name} AFTER DELETE ON ${table} BEGIN DELETE FROM associations WHERE ${cond}; END;`);
@@ -132,7 +132,7 @@ export const associationsModule: Module = {
           input.map((l) => {
             const s = String(l).trim();
             const hit = avail.find((x) => x.id === s || x.name.toLowerCase() === s.toLowerCase());
-            if (!hit) throw bad(`Unbekanntes Label „${s.slice(0, 60)}“ für ${a.type} ↔ ${b.type}`);
+            if (!hit) throw bad(`Unknown label “${s.slice(0, 60)}” for ${a.type} ↔ ${b.type}`);
             return hit.id;
           }),
         ),
@@ -142,7 +142,7 @@ export const associationsModule: Module = {
 
     const setPrimary = (loc: string, from: Ref, to: Ref) => {
       const row = rowFor(loc, from, to);
-      if (!row) throw bad('Nicht verknüpft');
+      if (!row) throw bad("Not linked");
       // No transaction here: callers may already be inside one (imports, merges, snapshots).
       db.run(
         `UPDATE associations SET primary_of = '' WHERE location_id = ? AND primary_of = ? AND ((a_id = ? AND b_type = ?) OR (b_id = ? AND a_type = ?))`,
@@ -159,7 +159,7 @@ export const associationsModule: Module = {
 
     const service: AssociationsService = {
       registerType(def) {
-        if (!TYPE_RE.test(def.type) || def.type.startsWith('p_')) throw new Error(`associations: Typ „${def.type}“ ungültig (p_ ist eigenen Objekten vorbehalten)`);
+        if (!TYPE_RE.test(def.type) || def.type.startsWith('p_')) throw new Error(`associations: type “${def.type}” is invalid (p_ is reserved for custom objects)`);
         fixed.set(def.type, def);
         if (def.table) cascade(def.table, def.type);
       },
@@ -168,11 +168,11 @@ export const associationsModule: Module = {
       type,
       exists,
       link(loc, a, b, opts = {}) {
-        if (a.type === b.type && a.id === b.id) throw bad('Ein Datensatz kann nicht mit sich selbst verknüpft werden');
+        if (a.type === b.type && a.id === b.id) throw bad("A record cannot be linked with itself");
         for (const r of [a, b]) {
           const t = type(loc, r.type);
-          if (!t) throw bad(`Unbekannter Objekttyp: ${r.type}`);
-          if (!t.get(loc, r.id)) throw notFound(`${t.label} nicht gefunden`);
+          if (!t) throw bad(`Unknown object type: ${r.type}`);
+          if (!t.get(loc, r.id)) throw notFound(`${t.label} not found`);
         }
         const labels = opts.labels ? resolveLabels(loc, a, b, opts.labels) : undefined;
         const cur = rowFor(loc, a, b);
@@ -268,8 +268,8 @@ export const associationsModule: Module = {
     // --- built-in record types ----------------------------------------------------------------
     service.registerType({
       type: 'contact',
-      label: 'Kontakt',
-      plural: 'Kontakte',
+      label: "Contact",
+      plural: "Contacts",
       icon: 'contact',
       table: 'contacts',
       get: (loc, rid) => {
@@ -289,26 +289,26 @@ export const associationsModule: Module = {
       table: 'opportunities',
       get: (loc, rid) => {
         const o = db.get('SELECT o.id, o.name, o.value, o.status, o.pipeline_id, p.name AS pipeline FROM opportunities o JOIN pipelines p ON p.id = o.pipeline_id WHERE o.id = ? AND o.location_id = ?', rid, loc);
-        const status: Record<string, string> = { open: 'offen', won: 'gewonnen', lost: 'verloren', abandoned: 'aufgegeben' };
-        return o ? { id: o.id, name: o.name, sub: `${o.pipeline} · ${new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(o.value || 0)} · ${status[o.status] ?? o.status}`, link: `opportunities?pipeline=${o.pipeline_id}` } : undefined;
+        const status: Record<string, string> = { open: 'open', won: 'won', lost: 'lost', abandoned: 'abandoned' };
+        return o ? { id: o.id, name: o.name, sub: `${o.pipeline} · ${new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(o.value || 0)} · ${status[o.status] ?? o.status}`, link: `opportunities?pipeline=${o.pipeline_id}` } : undefined;
       },
       search: (loc, q, limit) => db.all('SELECT id, name, value FROM opportunities WHERE location_id = ? AND name LIKE ? ORDER BY updated_at DESC LIMIT ?', loc, `%${q}%`, limit).map((o) => ({ id: o.id, name: o.name, sub: `${o.value} €` })),
     });
     service.registerType({
       type: 'task',
-      label: 'Aufgabe',
-      plural: 'Aufgaben',
+      label: "Task",
+      plural: "Tasks",
       icon: 'tasks',
       table: 'tasks',
       get: (loc, rid) => {
         const t = db.get('SELECT id, title, due_at, done FROM tasks WHERE id = ? AND location_id = ?', rid, loc);
-        return t ? { id: t.id, name: t.title, sub: t.done ? 'erledigt' : t.due_at ? `fällig ${t.due_at.slice(0, 10)}` : 'offen', link: 'tasks' } : undefined;
+        return t ? { id: t.id, name: t.title, sub: t.done ? 'done' : t.due_at ? `due ${t.due_at.slice(0, 10)}` : 'open', link: 'tasks' } : undefined;
       },
     });
 
     // --- API ------------------------------------------------------------------------------------
     const ref = (t: unknown, rid: unknown, what: string): Ref => {
-      const type = str(t, `${what}: Typ`, { required: true, max: 60 });
+      const type = str(t, `${what}: type`, { required: true, max: 60 });
       const idv = str(rid, `${what}: ID`, { required: true, max: 64 });
       return { type, id: idv };
     };
@@ -316,18 +316,18 @@ export const associationsModule: Module = {
 
     router.get('/api/associations/types', 'location', (ctx) => types(ctx.locationId).map(typeOut));
     router.get('/api/associations', 'location', (ctx) => {
-      const r = ref(ctx.query.get('type'), ctx.query.get('id'), 'Datensatz');
-      if (!type(ctx.locationId, r.type)) throw bad('Unbekannter Objekttyp');
+      const r = ref(ctx.query.get('type'), ctx.query.get('id'), 'Record');
+      if (!type(ctx.locationId, r.type)) throw bad("Unknown object type");
       return service.list(ctx.locationId, r, { type: ctx.query.get('to_type') || undefined, label: ctx.query.get('label') || undefined });
     });
     router.get('/api/associations/search', 'location', (ctx) => {
       const t = type(ctx.locationId, String(ctx.query.get('type') ?? ''));
-      if (!t) throw bad('Unbekannter Objekttyp');
+      if (!t) throw bad("Unknown object type");
       if (!t.search) return [];
       return t.search(ctx.locationId, String(ctx.query.get('q') ?? '').slice(0, 100), Math.min(Number(ctx.query.get('limit')) || 10, 50));
     });
     router.post('/api/associations', 'location', (ctx) => {
-      const a = ref(ctx.body.from_type, ctx.body.from_id, 'Von');
+      const a = ref(ctx.body.from_type, ctx.body.from_id, "From");
       const b = ref(ctx.body.to_type, ctx.body.to_id, 'Zu');
       const labels = Array.isArray(ctx.body.labels) ? ctx.body.labels.map(String) : ctx.body.label ? [String(ctx.body.label)] : undefined;
       const row = service.link(ctx.locationId, a, b, { labels, primary: !!ctx.body.primary });
@@ -335,7 +335,7 @@ export const associationsModule: Module = {
     });
     const byId = (loc: string, aid: string) => {
       const r = parseJson(db.get('SELECT * FROM associations WHERE id = ? AND location_id = ?', aid, loc), ['labels']);
-      if (!r) throw notFound('Verknüpfung nicht gefunden');
+      if (!r) throw notFound("Link not found");
       return r;
     };
     router.patch('/api/associations/:id', 'location', (ctx) => {
@@ -353,7 +353,7 @@ export const associationsModule: Module = {
           notify({ kind: 'updated', locationId: ctx.locationId, a, b, primaryOf: '' });
         } else if (pf === a.id) setPrimary(ctx.locationId, a, b);
         else if (pf === b.id) setPrimary(ctx.locationId, b, a);
-        else throw bad('primary_for muss eine der beiden IDs sein');
+        else throw bad("primary_for must be one of the two IDs");
       }
       return byId(ctx.locationId, r.id);
     });
@@ -370,12 +370,12 @@ export const associationsModule: Module = {
       return service.labels(ctx.locationId, t1 || undefined, t2 || undefined);
     });
     router.post('/api/association-labels', 'location', (ctx) => {
-      const t1 = str(ctx.body.a_type, 'Typ 1', { required: true, max: 60 });
-      const t2 = str(ctx.body.b_type, 'Typ 2', { required: true, max: 60 });
-      if (!type(ctx.locationId, t1) || !type(ctx.locationId, t2)) throw bad('Unbekannter Objekttyp');
+      const t1 = str(ctx.body.a_type, "Type 1", { required: true, max: 60 });
+      const t2 = str(ctx.body.b_type, "Type 2", { required: true, max: 60 });
+      if (!type(ctx.locationId, t1) || !type(ctx.locationId, t2)) throw bad("Unknown object type");
       const name = str(ctx.body.name, 'Name', { required: true, max: 60 });
       const [x, y] = pairTypes(t1, t2);
-      if (db.get('SELECT id FROM association_labels WHERE location_id = ? AND a_type = ? AND b_type = ? AND lower(name) = lower(?)', ctx.locationId, x, y, name)) throw bad('Label existiert schon');
+      if (db.get('SELECT id FROM association_labels WHERE location_id = ? AND a_type = ? AND b_type = ? AND lower(name) = lower(?)', ctx.locationId, x, y, name)) throw bad("Label already exists");
       const row = { id: id(), location_id: ctx.locationId, a_type: x, b_type: y, name, created_at: now() };
       db.insert('association_labels', row);
       return row;

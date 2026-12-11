@@ -45,40 +45,40 @@ type Signer = {
 
 const TRIGGER: TriggerMeta = {
   type: 'contract.signer_signed',
-  label: 'Vertrag: Unterzeichner hat unterschrieben',
+  label: 'Contract: signer has signed',
   category: 'payments',
-  summary: 'Bei Verträgen mit mehreren Unterzeichnern: eine Person hat ihren Teil unterschrieben.',
-  doc: 'Feuert je Unterschrift eines Signaturlaufs mit mehreren Unterzeichnern (Rolle, Name, E-Mail, Position, verbleibende Unterschriften). Ist es die letzte, folgt zusätzlich „Vertrag unterschrieben“. {{event.signer.role}}, {{event.signer.name}}, {{event.remaining}} und {{event.contract.title}} stehen im Ereignis.',
+  summary: 'For contracts with multiple signers: one person has signed their part.',
+  doc: 'Fires for each signature in a signing run with multiple signers (role, name, email, position, remaining signatures). The final signature also fires “Contract signed”. Available event fields: {{event.signer.role}}, {{event.signer.name}}, {{event.remaining}}, and {{event.contract.title}}.',
   fields: [],
   sample: { contract: { id: 'c1', title: 'Rahmenvertrag' }, signer: { role: 'Geschäftsführung', name: 'Erika Muster', email: 'erika@example.com', position: 1 }, remaining: 1 },
   keywords: 'vertrag unterschrift unterzeichner signatur reihenfolge rolle esign',
 };
 
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account or project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 
 /** MCP: read and set the signers of a contract (thin relays onto the REST routes – key, member areas and audit log apply). */
 export const CONTRACT_SIGNER_TOOLS: Tool[] = [
   {
     name: 'ghl_contract_signers',
-    title: 'Unterzeichner eines Vertrags',
-    description: 'Die Unterzeichner eines Vertrags mit Rolle, Reihenfolge (sequential = nacheinander, parallel = alle gleichzeitig) und Stand je Person (waiting, invited, viewed, signed, declined) samt persönlichem Link. Ohne Unterzeichner (mode null) unterschreibt wie früher nur der Kontakt.',
-    inputSchema: obj({ ...LOC, contract_id: { type: 'string', description: 'Vertrags-ID' } }, ['location_id', 'contract_id']),
+    title: 'Contract signers',
+    description: 'Lists contract signers, their roles, signing order (sequential or parallel), status (waiting, invited, viewed, signed, declined), and personal links. Without signers (mode null), only the contact signs, as before.',
+    inputSchema: obj({ ...LOC, contract_id: { type: 'string', description: 'Contract ID' } }, ['location_id', 'contract_id']),
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/contracts/${encodeURIComponent(a.contract_id)}/signers`, { location: a.location_id }),
   },
   {
     name: 'ghl_contract_signers_set',
-    title: 'Unterzeichner festlegen und Signaturlauf starten',
-    description: `Legt für einen Vertragsentwurf mehrere Unterzeichner mit Rollen fest (höchstens ${MAX_SIGNERS}; Reihenfolge = Reihenfolge der Liste) und startet mit send=true den Signaturlauf: Bei sequential bekommt zuerst Person 1 ihren Link, die nächste erst nach deren Unterschrift; bei parallel alle sofort. Eine leere Liste stellt wieder auf „nur der Kontakt unterschreibt“ um. Verschickt E-Mails – vor send=true nachfragen.`,
+    title: 'Set signers and start signing',
+    description: `Set multiple signers and roles for a contract draft (maximum ${MAX_SIGNERS}; list order determines signing order). With send=true, start signing: in sequential mode, signer 1 gets the link first and the next signer receives theirs after the previous signature; in parallel mode, everyone gets a link immediately. An empty list returns to contact-only signing. Sends email; confirm before setting send=true.`,
     inputSchema: obj(
       {
         ...LOC,
-        contract_id: { type: 'string', description: 'Vertrags-ID (Entwurf)' },
-        mode: { type: 'string', enum: ['sequential', 'parallel'], description: 'sequential (Standard): nacheinander; parallel: alle gleichzeitig' },
+        contract_id: { type: 'string', description: 'Contract ID (draft)' },
+        mode: { type: 'string', enum: ['sequential', 'parallel'], description: 'sequential (default): one at a time; parallel: everyone at once' },
         signers: { type: 'array', items: { type: 'object', properties: { role: { type: 'string' }, name: { type: 'string' }, email: { type: 'string' } }, required: ['name', 'email'], additionalProperties: false } },
-        send: { type: 'boolean', description: 'Gleich senden (E-Mail an die erste bzw. alle Personen)' },
+        send: { type: 'boolean', description: 'Send now (email the first signer or all signers)' },
       },
       ['location_id', 'contract_id', 'signers'],
     ),
@@ -146,10 +146,10 @@ export const contractSignersModule: Module = {
       const [first, ...rest] = s.name.split(/\s+/);
       const person = { first_name: first ?? '', last_name: rest.join(' '), name: s.name, full_name: s.name, email: s.email };
       const vars = { contact: person, signer: { ...person, role: s.role, position: s.position }, location: loc, contract: { title: c.title, url: signerUrl(s) } };
-      const subject = render(input.subject || 'Bitte unterschreiben: {{contract.title}}', vars);
+      const subject = render(input.subject || 'Please sign: {{contract.title}}', vars);
       const body = render(
         input.body ||
-          'Hallo {{signer.first_name}},\n\nbitte lies und unterschreibe „{{contract.title}}“ als {{signer.role|Unterzeichner}}:\n{{contract.url}}\n\nViele Grüße\n{{location.name}}',
+          'Hi {{signer.first_name}},\n\nPlease review and sign “{{contract.title}}” as {{signer.role|Signer}}:\n{{contract.url}}\n\nBest regards,\n{{location.name}}',
         vars,
       );
       const contact = db.get<{ id: string }>('SELECT id FROM contacts WHERE location_id = ? AND lower(email) = ? LIMIT 1', c.location_id, s.email);
@@ -166,7 +166,7 @@ export const contractSignersModule: Module = {
         result = { status: 'failed', error: (e as Error).message };
       }
       db.run(`UPDATE contract_signers SET status = CASE WHEN status = 'waiting' THEN 'invited' ELSE status END, invited_at = ? WHERE id = ?`, now(), s.id);
-      if (contact) logActivity(app, c.location_id, contact.id, 'contract.sent', `Vertrag „${c.title}“ zum Unterschreiben gesendet${s.role ? ` (${s.role})` : ''}`);
+      if (contact) logActivity(app, c.location_id, contact.id, 'contract.sent', `Contract “${c.title}” sent for signature${s.role ? ` (${s.role})` : ''}`);
       return result;
     }
 
@@ -189,20 +189,20 @@ export const contractSignersModule: Module = {
     router.put('/api/contracts/:id/signers', 'location', (ctx) => {
       const c = contractOf(ctx.locationId, ctx.params.id);
       if (!c || c.kind !== 'contract') throw notFound();
-      if (c.status !== 'draft') throw bad('Nach dem Versand lassen sich die Unterzeichner nicht mehr ändern');
+      if (c.status !== 'draft') throw bad("The signers can no longer be changed after sending");
       const raw = ctx.body.signers;
-      if (!Array.isArray(raw)) throw bad('Unterzeichner fehlen');
-      if (raw.length > MAX_SIGNERS) throw bad(`Höchstens ${MAX_SIGNERS} Unterzeichner`);
+      if (!Array.isArray(raw)) throw bad("Signers are missing");
+      if (raw.length > MAX_SIGNERS) throw bad(`At most ${MAX_SIGNERS} signers`);
       const mode = ctx.body.mode === 'parallel' ? 'parallel' : 'sequential';
       const seen = new Set<string>();
       const clean = raw.map((x: any, i: number) => {
-        if (!x || typeof x !== 'object') throw bad(`Unterzeichner ${i + 1}: ungültig`);
-        const name = str(x.name, `Unterzeichner ${i + 1}: Name`, { required: true, max: 200 });
+        if (!x || typeof x !== 'object') throw bad(`Signer ${i + 1}: invalid`);
+        const name = str(x.name, `Signer ${i + 1}: name`, { required: true, max: 200 });
         const email = normalizeEmail(x.email);
-        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw bad(`Unterzeichner ${i + 1}: E-Mail-Adresse fehlt oder ist ungültig`);
-        if (seen.has(email)) throw bad(`Unterzeichner ${i + 1}: Diese E-Mail-Adresse steht schon in der Liste`);
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw bad(`Signer ${i + 1}: email address is missing or invalid`);
+        if (seen.has(email)) throw bad(`Signer ${i + 1}: this email address is already on the list`);
         seen.add(email);
-        return { role: str(x.role, `Unterzeichner ${i + 1}: Rolle`, { max: 80 }), name, email };
+        return { role: str(x.role, `Signer ${i + 1}: role`, { max: 80 }), name, email };
       });
       db.tx(() => {
         db.run('DELETE FROM contract_signers WHERE contract_id = ?', c.id);
@@ -217,17 +217,17 @@ export const contractSignersModule: Module = {
       const c = contractOf(ctx.locationId, ctx.params.id);
       if (!c || c.kind !== 'contract') throw notFound();
       const s = db.get<Signer>('SELECT * FROM contract_signers WHERE id = ? AND contract_id = ?', ctx.params.sid, c.id);
-      if (!s) throw notFound('Unterzeichner nicht gefunden');
-      if (!['sent', 'viewed'].includes(c.status) || !ACTIVE.has(s.status)) throw bad('Diese Person ist gerade nicht mit Unterschreiben dran');
+      if (!s) throw notFound("Signer not found");
+      if (!['sent', 'viewed'].includes(c.status) || !ACTIVE.has(s.status)) throw bad("It is not this person's turn to sign right now");
       return { ...overview(c), message: await invite(c, s, { userId: ctx.user?.id }) };
     });
 
     // --- the hooks into contracts.ts --------------------------------------------------------------------------------------------
     /** "Senden" on a contract with signers starts (or, sent again, repeats the invitations of) the signing run. */
     async function startRun(ctx: Ctx, c: any) {
-      if (['signed', 'declined', 'void'].includes(c.status)) throw bad('Dieser Vertrag ist abgeschlossen');
-      if (ctx.body.channel === 'sms') throw bad('Verträge mit mehreren Unterzeichnern gehen per E-Mail raus');
-      const input = { subject: str(ctx.body.subject, 'Betreff', { max: 300 }), body: str(ctx.body.body, 'Nachricht', { max: 20_000 }), userId: ctx.user?.id };
+      if (['signed', 'declined', 'void'].includes(c.status)) throw bad("This contract is completed");
+      if (ctx.body.channel === 'sms') throw bad("Contracts with several signers go out by email");
+      const input = { subject: str(ctx.body.subject, "Subject", { max: 300 }), body: str(ctx.body.body, "Message", { max: 20_000 }), userId: ctx.user?.id };
       if (c.status === 'draft') {
         const loc = app.location(c.location_id)!;
         const contact = c.contact_id ? getContact(app, c.location_id, c.contact_id) : undefined;
@@ -238,7 +238,7 @@ export const contractSignersModule: Module = {
       let results = await inviteDue(fresh, input);
       // Sent again: remind whoever is signing right now.
       if (!results.length) for (const s of signersOf(c.id).filter((x) => ACTIVE.has(x.status))) results.push(await invite(fresh, s, input));
-      if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.sent', `Vertrag „${c.title}“ an ${signersOf(c.id).length} Unterzeichner gesendet`);
+      if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.sent', `Contract “${c.title}” sent to ${signersOf(c.id).length} signers`);
       const failed = results.find((r) => r.status === 'failed');
       return { ...contractOut(contractOf(c.location_id, c.id)), message: failed ? { status: 'failed', error: failed.error } : { status: results[0]?.status ?? 'sent' }, signers: overview(fresh) };
     }
@@ -257,7 +257,7 @@ export const contractSignersModule: Module = {
     };
     function refuseSingle(ctx: Ctx, next: Handler) {
       const c = db.get<any>('SELECT id FROM contracts WHERE public_token = ?', ctx.params.token);
-      if (c && runOf(c.id)) throw new HttpError(409, 'Dieser Vertrag wird über die persönlichen Links der Unterzeichner unterschrieben');
+      if (c && runOf(c.id)) throw new HttpError(409, "This contract is signed via the signers' personal links");
       return next(ctx);
     }
     router.wrappers.push((route, next) => {
@@ -274,12 +274,12 @@ export const contractSignersModule: Module = {
 
     router.get('/sign/:token', 'public', (ctx) => {
       const found = byToken(ctx.params.token);
-      if (!found) return html(messagePage('Nicht gefunden', 'Diesen Link gibt es nicht.'), 404);
+      if (!found) return html(messagePage("Not found", 'This link was not found.'), 404);
       const { s, c } = found;
       if (s.status === 'invited' && ['sent', 'viewed'].includes(c.status)) {
         db.run(`UPDATE contract_signers SET status = 'viewed', viewed_at = ? WHERE id = ? AND status = 'invited'`, now(), s.id);
         if (c.status === 'sent') db.run(`UPDATE contracts SET status = 'viewed', viewed_at = ? WHERE id = ? AND status = 'sent'`, now(), c.id);
-        if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.viewed', `Vertrag „${c.title}“ geöffnet von ${s.name}${s.role ? ` (${s.role})` : ''}`);
+        if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.viewed', `Contract “${c.title}” opened by ${s.name}${s.role ? ` (${s.role})` : ''}`);
       }
       return html(page(db.get<any>('SELECT * FROM contracts WHERE id = ?', c.id), db.get<Signer>('SELECT * FROM contract_signers WHERE id = ?', s.id)));
     });
@@ -287,27 +287,27 @@ export const contractSignersModule: Module = {
     const open = (tok: string) => {
       const found = byToken(tok);
       if (!found) throw notFound();
-      if (!['sent', 'viewed'].includes(found.c.status)) throw new HttpError(409, 'Dieser Vertrag ist schon abgeschlossen');
-      if (found.s.status === 'waiting') throw new HttpError(409, 'Du bist noch nicht an der Reihe – wir schicken dir eine E-Mail, sobald du unterschreiben kannst');
-      if (!ACTIVE.has(found.s.status)) throw new HttpError(409, 'Du hast schon geantwortet');
+      if (!['sent', 'viewed'].includes(found.c.status)) throw new HttpError(409, "This contract is already completed");
+      if (found.s.status === 'waiting') throw new HttpError(409, "It is not your turn yet; we will email you as soon as you can sign");
+      if (!ACTIVE.has(found.s.status)) throw new HttpError(409, "You have already answered");
       return found;
     };
 
     router.post('/api/public/sign/:token', 'public', async (ctx) => {
       const { s, c } = open(ctx.params.token);
       const name = str(ctx.body.name, 'Name', { required: true, max: 200 });
-      if (!ctx.body.agree) throw bad('Bitte der Unterschrift zustimmen');
-      if (!isSignatureImage(ctx.body.signature)) throw bad('Unterschrift fehlt');
+      if (!ctx.body.agree) throw bad("Please agree to the signature");
+      if (!isSignatureImage(ctx.body.signature)) throw bad("Signature is missing");
       const at = now();
       const hash = sha256(`${c.title}\n\n${c.content}`);
       const done = db.run(
         `UPDATE contract_signers SET status = 'signed', signed_at = ?, signed_name = ?, signature = ?, ip = ?, ua = ?, content_hash = ? WHERE id = ? AND status IN ('invited','viewed')`,
         at, name, ctx.body.signature, ctx.ip, String(ctx.req.headers['user-agent'] ?? '').slice(0, 300), hash, s.id,
       ).changes;
-      if (!done) throw new HttpError(409, 'Du hast schon geantwortet');
+      if (!done) throw new HttpError(409, "You have already answered");
       const list = signersOf(c.id);
       const remaining = list.filter((x) => x.status !== 'signed').length;
-      if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.signer_signed', `Vertrag „${c.title}“: ${name}${s.role ? ` (${s.role})` : ''} hat unterschrieben`);
+      if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.signer_signed', `Contract “${c.title}”: ${name}${s.role ? ` (${s.role})` : ''} signed`);
       app.events.emit(c.location_id, 'contract.signer_signed', { contactId: c.contact_id, contract: { id: c.id, title: c.title }, signer: { role: s.role, name, email: s.email, position: s.position }, remaining });
       if (remaining === 0) await complete(c, list);
       else await inviteDue(c);
@@ -316,11 +316,11 @@ export const contractSignersModule: Module = {
 
     router.post('/api/public/sign/:token/decline', 'public', (ctx) => {
       const { s, c } = open(ctx.params.token);
-      const reason = str(ctx.body.reason, 'Grund', { max: 2000 });
+      const reason = str(ctx.body.reason, "Reason", { max: 2000 });
       db.run(`UPDATE contract_signers SET status = 'declined', decline_reason = ?, ip = ?, signed_at = ? WHERE id = ?`, reason, ctx.ip, now(), s.id);
       db.run(`UPDATE contracts SET status = 'declined', signed_at = ?, decline_reason = ?, signer_name = ?, signer_email = ?, signer_ip = ?, updated_at = ? WHERE id = ?`, now(), reason, s.name, s.email, ctx.ip, now(), c.id);
-      if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.declined', `Vertrag „${c.title}“ abgelehnt von ${s.name}${s.role ? ` (${s.role})` : ''}`);
-      void notifyTeam(app, c.location_id, `Vertrag abgelehnt: ${c.title}`, `${s.name}${s.role ? ` (${s.role})` : ''} hat abgelehnt.\nGrund: ${reason || '–'}\n\n${contractUrl(c)}`);
+      if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.declined', `Contract “${c.title}” declined by ${s.name}${s.role ? ` (${s.role})` : ''}`);
+      void notifyTeam(app, c.location_id, `Contract declined: ${c.title}`, `${s.name}${s.role ? ` (${s.role})` : ''} declined.\nReason: ${reason || '–'}\n\n${contractUrl(c)}`);
       app.events.emit(c.location_id, 'contract.declined', { contactId: c.contact_id, contract: { id: c.id, title: c.title }, signer: { role: s.role, name: s.name, email: s.email } });
       return { ok: true };
     });
@@ -335,13 +335,13 @@ export const contractSignersModule: Module = {
         at, names.slice(0, 1000), list[0].email, last.ip, last.ua, list[0].signature, sha256(`${c.title}\n\n${c.content}`), at, c.id,
       ).changes;
       if (!ok) return;
-      if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.signed', `Vertrag „${c.title}“ von allen unterschrieben`);
-      void notifyTeam(app, c.location_id, `Vertrag unterschrieben: ${c.title}`, `Alle ${list.length} Unterzeichner haben „${c.title}“ unterschrieben: ${names}.\n\n${contractUrl(c)}`);
+      if (c.contact_id) logActivity(app, c.location_id, c.contact_id, 'contract.signed', `Contract “${c.title}” signed by everyone`);
+      void notifyTeam(app, c.location_id, `Contract signed: ${c.title}`, `All ${list.length} signers have signed “${c.title}”: ${names}.\n\n${contractUrl(c)}`);
       const loc = app.location(c.location_id)!;
       for (const s of list) {
-        const text = `Hallo ${s.signed_name || s.name},\n\n„${c.title}“ ist jetzt von allen unterschrieben. Hier kannst du den Vertrag mit allen Unterschriften ansehen und als PDF speichern:\n${signerUrl(s)}\n\nViele Grüße\n${loc.name}`;
+        const text = `Hi ${s.signed_name || s.name},\n\n“${c.title}” has now been signed by everyone. View or download the fully signed contract as a PDF here:\n${signerUrl(s)}\n\nBest regards,\n${loc.name}`;
         try {
-          await deliverEmail(loc, { to: s.email, subject: `Deine Kopie: ${c.title}`, text, html: textToHtml(text) });
+          await deliverEmail(loc, { to: s.email, subject: `Your copy: ${c.title}`, text, html: textToHtml(text) });
         } catch (e) {
           console.error('[contract-signers] copy', (e as Error).message);
         }
@@ -354,41 +354,41 @@ export const contractSignersModule: Module = {
       const loc = app.location(c.location_id)!;
       const list = signersOf(c.id);
       const run = runOf(c.id);
-      const when = (v: string | null) => (v ? `${formatInTz(v, loc.timezone, { weekday: undefined })} Uhr` : '');
+      const when = (v: string | null) => (v ? formatInTz(v, loc.timezone, { weekday: undefined }) : '');
       const state = (s: Signer) =>
-        s.status === 'signed' ? `Unterschrieben am ${when(s.signed_at)}` : s.status === 'declined' ? 'Abgelehnt' : ACTIVE.has(s.status) ? 'Ist dran' : run?.mode === 'parallel' ? 'Offen' : 'Wartet';
+        s.status === 'signed' ? `Signed on ${when(s.signed_at)}` : s.status === 'declined' ? 'Declined' : ACTIVE.has(s.status) ? 'Your turn' : run?.mode === 'parallel' ? "Open" : "Waiting";
       const rows = list
         .map(
           (s) =>
-            `<tr${me?.id === s.id ? ' style="font-weight:600"' : ''}><td style="padding:6px 8px 6px 0">${s.position}.</td><td style="padding:6px 8px 6px 0">${escapeHtml(s.role || '–')}</td><td style="padding:6px 8px 6px 0">${escapeHtml(s.signed_name || s.name)}${me?.id === s.id ? ' (du)' : ''}</td><td style="padding:6px 0">${escapeHtml(state(s))}</td></tr>`,
+            `<tr${me?.id === s.id ? ' style="font-weight:600"' : ''}><td style="padding:6px 8px 6px 0">${s.position}.</td><td style="padding:6px 8px 6px 0">${escapeHtml(s.role || '–')}</td><td style="padding:6px 8px 6px 0">${escapeHtml(s.signed_name || s.name)}${me?.id === s.id ? ' (you)' : ''}</td><td style="padding:6px 0">${escapeHtml(state(s))}</td></tr>`,
         )
         .join('');
       const signatures = list
         .filter((s) => s.status === 'signed' && s.signature)
         .map(
           (s) =>
-            `<div style="flex:1 1 240px"><img src="${escapeHtml(s.signature!)}" alt="Unterschrift ${escapeHtml(s.signed_name || s.name)}" style="max-width:260px;max-height:100px;border-bottom:1px solid #111;display:block"><p style="margin:4px 0 0">${escapeHtml(s.signed_name || s.name)}${s.role ? ` · ${escapeHtml(s.role)}` : ''}</p><p class="muted" style="margin:2px 0;font-size:12px">${escapeHtml(when(s.signed_at))} · IP ${escapeHtml(s.ip ?? '')}</p></div>`,
+            `<div style="flex:1 1 240px"><img src="${escapeHtml(s.signature!)}" alt="Signature by ${escapeHtml(s.signed_name || s.name)}" style="max-width:260px;max-height:100px;border-bottom:1px solid #111;display:block"><p style="margin:4px 0 0">${escapeHtml(s.signed_name || s.name)}${s.role ? ` · ${escapeHtml(s.role)}` : ''}</p><p class="muted" style="margin:2px 0;font-size:12px">${escapeHtml(when(s.signed_at))} · IP ${escapeHtml(s.ip ?? '')}</p></div>`,
         )
         .join('');
       const canSign = me && ACTIVE.has(me.status) && ['sent', 'viewed'].includes(c.status);
       const notice =
         c.status === 'void'
-          ? '<p class="error">Dieser Vertrag ist nicht mehr gültig.</p>'
+          ? '<p class="error">This contract is no longer valid.</p>'
           : c.status === 'declined'
-            ? '<p class="error">Dieser Vertrag wurde abgelehnt.</p>'
+            ? '<p class="error">This contract was declined.</p>'
             : me?.status === 'waiting'
-              ? '<p class="muted">Du bist noch nicht an der Reihe. Sobald die Personen vor dir unterschrieben haben, bekommst du eine E-Mail.</p>'
+              ? '<p class="muted">It is not your turn yet. You will receive an email after the people ahead of you have signed.</p>'
               : me?.status === 'signed' && c.status !== 'signed'
-                ? '<p class="muted">Danke, deine Unterschrift ist gespeichert. Wenn alle unterschrieben haben, bekommst du eine Kopie per E-Mail.</p>'
+                ? '<p class="muted">Thank you. Your signature has been saved. You will receive a copy by email once everyone has signed.</p>'
                 : '';
       const form = canSign
         ? `<form id="sign" style="margin-top:20px;border-top:1px solid var(--line);padding-top:16px">
-    <label for="n">Vollständiger Name</label><input id="n" name="name" required value="${escapeHtml(me!.name)}" autocomplete="name">
-    <label style="margin-top:14px" for="pad">Unterschrift <span class="muted" style="font-weight:400">(mit Maus oder Finger zeichnen)</span></label>
+    <label for="n">Full name</label><input id="n" name="name" required value="${escapeHtml(me!.name)}" autocomplete="name">
+    <label style="margin-top:14px" for="pad">Signature <span class="muted" style="font-weight:400">(draw with a mouse or finger)</span></label>
     <canvas id="pad" width="600" height="180" style="width:100%;max-width:600px;height:180px;border:1px dashed #9ca3af;border-radius:9px;background:#fff;touch-action:none;display:block"></canvas>
-    <p style="margin:6px 0"><button type="button" class="btn secondary" id="clear" style="padding:6px 12px">Löschen</button></p>
-    <label class="check" style="margin-top:12px"><input type="checkbox" name="agree" required> Ich habe den Vertrag gelesen und stimme ihm${me!.role ? ` als ${escapeHtml(me!.role)}` : ''} mit meiner elektronischen Unterschrift zu.</label>
-    <div class="row" style="margin-top:16px"><button type="submit">Verbindlich unterschreiben</button><button type="button" class="btn secondary" id="decline">Ablehnen</button></div>
+    <p style="margin:6px 0"><button type="button" class="btn secondary" id="clear" style="padding:6px 12px">Delete</button></p>
+    <label class="check" style="margin-top:12px"><input type="checkbox" name="agree" required> I have read and agree to this contract${me!.role ? ` as ${escapeHtml(me!.role)}` : ''} by signing electronically.</label>
+    <div class="row" style="margin-top:16px"><button type="submit">Sign electronically</button><button type="button" class="btn secondary" id="decline">Decline</button></div>
     <div class="error" id="err" role="alert"></div>
   </form>
   <script>
@@ -401,10 +401,10 @@ export const contractSignersModule: Module = {
     cv.addEventListener('pointerup',function(){draw=false});
     document.getElementById('clear').onclick=function(){x.clearRect(0,0,cv.width,cv.height);ink=false};
     var f=document.getElementById('sign'),err=document.getElementById('err');
-    async function post(path,data){var r=await fetch('/api/public/sign/'+T+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});var j=await r.json();if(!r.ok)throw new Error(j.error||'Fehler');location.reload()}
-    f.onsubmit=async function(e){e.preventDefault();err.textContent='';if(!ink){err.textContent='Bitte unterschreiben.';return}
+    async function post(path,data){var r=await fetch('/api/public/sign/'+T+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});var j=await r.json();if(!r.ok)throw new Error(j.error||'Request failed');location.reload()}
+    f.onsubmit=async function(e){e.preventDefault();err.textContent='';if(!ink){err.textContent='Please sign.';return}
       try{await post('',{name:f.name.value,agree:f.agree.checked,signature:cv.toDataURL('image/png')})}catch(x){err.textContent=x.message}};
-    document.getElementById('decline').onclick=async function(){var why=prompt('Ablehnen – möchtest du uns einen Grund nennen? (optional)');if(why===null)return;try{await post('/decline',{reason:why})}catch(x){err.textContent=x.message}};
+    document.getElementById('decline').onclick=async function(){var why=prompt('Decline this contract? You can optionally tell us why.');if(why===null)return;try{await post('/decline',{reason:why})}catch(x){err.textContent=x.message}};
   })();
   </script>`
         : '';
@@ -416,10 +416,10 @@ export const contractSignersModule: Module = {
   <h1 style="margin-top:24px">${escapeHtml(c.title)}</h1>
   <div class="doc">${contractHtml(c.content)}</div>
   <div style="margin-top:28px;border-top:1px solid var(--line);padding-top:16px">
-    <p><strong>Unterzeichner</strong> <span class="muted" style="font-size:13px">${run?.mode === 'parallel' ? '(in beliebiger Reihenfolge)' : '(in dieser Reihenfolge)'}</span></p>
+    <p><strong>Signers</strong> <span class="muted" style="font-size:13px">${run?.mode === 'parallel' ? '(in any order)' : '(in this order)'}</span></p>
     <table style="width:100%;font-size:14px;border-collapse:collapse">${rows}</table>
     ${signatures ? `<div class="row" style="margin-top:18px;gap:18px;flex-wrap:wrap">${signatures}</div>` : ''}
-    ${c.status === 'signed' ? `<p class="muted" style="font-size:12px;margin-top:14px;overflow-wrap:anywhere">Dokument-Prüfsumme (SHA-256): ${escapeHtml(c.content_hash ?? '')}</p><p class="noprint" style="margin-top:12px"><button onclick="print()">Als PDF speichern / drucken</button></p>` : ''}
+    ${c.status === 'signed' ? `<p class="muted" style="font-size:12px;margin-top:14px;overflow-wrap:anywhere">Document checksum (SHA-256): ${escapeHtml(c.content_hash ?? '')}</p><p class="noprint" style="margin-top:12px"><button onclick="print()">Save as PDF / Print</button></p>` : ''}
     ${notice}
   </div>
   ${form}

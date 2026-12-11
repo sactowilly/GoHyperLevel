@@ -7,7 +7,7 @@ import { FIRST_TOUR, learn } from './learn';
 import { useAcademy } from './progress';
 
 /**
- * „In 10 Minuten startklar – Academy starten“: the first suggestion on the start page (Dashboard, Agentur) and in the goal setup
+ * The Academy invitation on the start page (Dashboard or Agency) and in the goal setup
  * of new logins (areas/GoalSetup.tsx). Shown until the first tour is done – on a public demo always, since all visitors share
  * one login – and hidden for this browser with ✕.
  */

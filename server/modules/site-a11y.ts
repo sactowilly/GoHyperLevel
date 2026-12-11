@@ -11,19 +11,19 @@ import { tokensOf } from '../services/site-style.js';
 import type { Tool } from './mcp.js';
 
 /**
- * Barrierefreiheits-Prüfung (BFSG, EN 301 549 / WCAG 2.1 AA): checks the pages of a site the way visitors get them – alt texts,
+ * Accessibility check (BFSG, EN 301 549 / WCAG 2.1 AA): checks the pages of a site the way visitors get them – alt text,
  * heading order, form labels, link/button names, iframes, contrast, focus, language – with a fix hint per finding and the block
- * it sits in; drafts the "Erklärung zur Barrierefreiheit" from the result and the company data (never publishes without a click).
+ * where it appears; drafts an accessibility statement from the results and company data (never publishes without a click).
  * The automatic check is a start, not a certificate: the report lists what has to be tested by hand.
  */
 
 const MANUAL = [
-  'Die ganze Seite nur mit der Tastatur bedienen (Tab, Shift+Tab, Enter, Esc): Ist immer sichtbar, wo der Fokus ist? Kommt man überall hin?',
-  'Auf 200 % vergrößern und auf dem Handy quer/hochkant ansehen: Geht nichts verloren, scrollt nichts seitwärts?',
-  'Mit einem Screenreader (VoiceOver, NVDA) die wichtigsten Wege durchgehen: Formular ausfüllen, Termin buchen, Kaufen.',
-  'Videos und Audio: Untertitel bzw. ein Transkript vorhanden? Nichts startet von allein mit Ton?',
-  'Sind Texte verständlich geschrieben, Fehlermeldungen in Formularen klar und Pflichtfelder gekennzeichnet?',
-  'Sind alle Informationen auch ohne Farbe verständlich (nicht nur „der rote Button“)?',
+  'Navigate the entire site using only the keyboard (Tab, Shift+Tab, Enter, Esc): Is the focus always visible? Can you reach every control?',
+  'Zoom to 200% and view the site on a phone in portrait and landscape: Is any content lost? Is there horizontal scrolling?',
+  'Use a screen reader (VoiceOver, NVDA) to try the main journeys: fill out a form, book an appointment, and make a purchase.',
+  'Video and audio: Are captions or transcripts available? Does anything play sound automatically?',
+  'Is the text clear? Are form errors understandable and required fields identified?',
+  'Can people understand all information without relying on color (for example, “the red button”)?',
 ];
 
 export const siteA11yModule: Module = {
@@ -33,7 +33,7 @@ export const siteA11yModule: Module = {
 
     const funnelOr404 = (ctx: Ctx, fid = ctx.params.id) => {
       const f = parseJson(db.get('SELECT * FROM funnels WHERE id = ? AND location_id = ?', fid, ctx.locationId), ['settings']);
-      if (!f) throw notFound('Website nicht gefunden');
+      if (!f) throw notFound("Website not found");
       return f;
     };
 
@@ -66,8 +66,8 @@ export const siteA11yModule: Module = {
           rule: 'statement',
           level: 'info',
           wcag: 'BFSG §14',
-          message: 'Es gibt noch keine Erklärung zur Barrierefreiheit.',
-          hint: 'Wer vom BFSG erfasst ist (Online-Handel, Buchungs- und Bezahlstrecken für Verbraucher), muss eine Erklärung veröffentlichen. Erstelle unten den Entwurf – Kleinstunternehmen mit reinen Dienstleistungen sind ausgenommen.',
+          message: 'There is no accessibility statement yet.',
+          hint: 'Businesses covered by the German Accessibility Strengthening Act (BFSG), including online shops and consumer booking or payment flows, must publish an accessibility statement. Create a draft below. Micro-enterprises that provide services only are exempt.',
         });
       }
       return out;
@@ -101,7 +101,7 @@ export const siteA11yModule: Module = {
     /** The editor's check of a draft: blocks, page layout and site settings that are not saved yet. */
     router.post('/api/funnel-pages/:id/a11y', 'location', (ctx) => {
       const p = parseJson(db.get('SELECT * FROM funnel_pages WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId), ['blocks', 'seo', 'layout']);
-      if (!p) throw notFound('Seite nicht gefunden');
+      if (!p) throw notFound("Page not found");
       const f = funnelOr404(ctx, p.funnel_id);
       const draft = ctx.body?.settings && typeof ctx.body.settings === 'object' ? { ...f, settings: { ...f.settings, ...cleanSiteSettings(ctx.body.settings, f.settings) } } : f;
       const layout = ctx.body?.layout && typeof ctx.body.layout === 'object' ? cleanPageLayout(ctx.body.layout, p.layout) : p.layout;
@@ -113,18 +113,18 @@ export const siteA11yModule: Module = {
 
     // --- the statement -----------------------------------------------------------------------------------------------------------
     router.post('/api/funnels/:id/a11y/statement', 'location', (ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
       const f = funnelOr404(ctx);
       const r = report(ctx, f);
       const profile = app.services.legalTexts?.profile?.(ctx.locationId) as { company: string; email: string; phone: string; street: string; zip: string; city: string; website: string } | undefined;
-      const date = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: app.location(ctx.locationId)?.timezone || 'Europe/Berlin' }).format(new Date());
+      const date = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: app.location(ctx.locationId)?.timezone || 'Europe/Berlin' }).format(new Date());
       const doc = statementDoc({
         company: profile?.company ?? '',
         email: profile?.email ?? '',
         phone: profile?.phone ?? '',
         website: pageUrl(app, f),
         address: [profile?.street, [profile?.zip, profile?.city].filter(Boolean).join(' ')].filter(Boolean).join(', '),
-        scope: f.kind === 'website' ? 'diese Website' : 'diese Seiten',
+        scope: f.kind === 'website' ? 'this website' : 'these pages',
         date,
         issues: [...r.site.issues, ...r.pages.flatMap((p) => p.issues)] as A11yIssue[],
         pages: r.pages.filter((p) => p.slug !== 'barrierefreiheit').map((p) => p.name),
@@ -137,7 +137,7 @@ export const siteA11yModule: Module = {
         if (page) db.update('funnel_pages', page.id, { blocks, updated_at: now() });
         else {
           const pos = db.get<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM funnel_pages WHERE funnel_id = ?', f.id)!.n;
-          const row = { id: id(), location_id: ctx.locationId, funnel_id: f.id, name: 'Barrierefreiheit', slug: 'barrierefreiheit', position: pos, blocks, seo: { title: doc.title }, layout: {}, created_at: now(), updated_at: now() };
+          const row = { id: id(), location_id: ctx.locationId, funnel_id: f.id, name: "Accessibility", slug: 'barrierefreiheit', position: pos, blocks, seo: { title: doc.title }, layout: {}, created_at: now(), updated_at: now() };
           db.insert('funnel_pages', row);
           out.page = { id: row.id, url: pageUrl(app, f, row) };
         }
@@ -151,9 +151,9 @@ export const siteA11yModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_site_a11y_check',
-        title: 'Barrierefreiheits-Prüfung (BFSG)',
-        description: 'Prüft die Seiten einer Website/eines Funnels automatisch auf Barrierefreiheit (Alternativtexte, Überschriften, Formular-Labels, Link-/Button-Namen, Kontraste, Sprache, Fokus) und liefert je Befund Hinweis und Block. Das ist eine Hilfe, kein Zertifikat – manuelle Prüfungen stehen unter `manual`.',
-        inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, funnel_id: { type: 'string', description: 'Website/Funnel-ID (aus GET /api/funnels)' }, page_id: { type: 'string', description: 'nur eine Seite' } }, required: ['location_id', 'funnel_id'], additionalProperties: false },
+        title: 'Accessibility check (BFSG)',
+        description: 'Automatically checks website and funnel pages for accessibility (alt text, headings, form labels, link and button names, contrast, language, and focus) and returns a hint and block for each finding. This is a guide, not a certification; manual checks are listed under `manual`.',
+        inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, funnel_id: { type: 'string', description: 'Website/funnel ID (from GET /api/funnels)' }, page_id: { type: 'string', description: 'Check only this page' } }, required: ['location_id', 'funnel_id'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         run: (call, a) => call.api('GET', `/api/funnels/${encodeURIComponent(a.funnel_id)}/a11y${a.page_id ? `?page=${encodeURIComponent(a.page_id)}` : ''}`, { location: a.location_id }),
       },

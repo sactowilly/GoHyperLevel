@@ -6,8 +6,8 @@
 #   docker network ls             # HyperLevel's network, e.g. gohigh_default → GOHIGH_NETWORK in .env
 #   docker compose up -d --build  # first build 10–20 min (Python, ffmpeg, Whisper, YOLO), image ~4 GB
 #
-# Then in HyperLevel: Agentur → Integrationen → Einrichtung → OpenShorts → Adresse http://openshorts:8000
-# → „Speichern & testen“. Details, sizing and the hosted alternative: docs/video-studio.md.
+# Then in HyperLevel: Agency → Integrations → Setup → OpenShorts → Address http://openshorts:8000
+# → "Save & test". Details, sizing, and the hosted alternative: docs/video-studio.md.
 #
 # Design choices:
 # - CPU-only image (no GPU): 5–8 minutes per 8-minute video.

@@ -21,12 +21,14 @@ describe('marketing pages in the web app', () => {
   it('every tab can be opened by its address (campaigns/segments, /gallery, /deliverability) and is not mistaken for a campaign id', () => {
     const main = read('main.tsx');
     expect(main).toContain("['segments', 'gallery', 'templates', 'deliverability', 'links'].includes(id)");
-    for (const key of ['campaigns', 'segments', 'gallery', 'templates', 'deliverability', 'links']) expect(campaigns).toContain(`['${key}', '`);
+    for (const key of ['campaigns', 'segments', 'gallery', 'templates', 'deliverability', 'links']) expect(campaigns).toMatch(new RegExp(`\\['${key}',\\s*["']`));
   });
 
-  it('shows the new campaign states and recipient states in German', () => {
-    expect(campaigns).toContain("testing: ['A/B-Test läuft'");
-    expect(campaigns).toContain("held: ['wartet auf Gewinner'");
+  it('shows campaign and recipient states in English', () => {
+    expect(campaigns).toContain("testing: ['A/B test running'");
+    expect(campaigns).toContain("held: ['Waiting for the winner'");
+    expect(campaigns).toContain("draft: ['Draft'");
+    expect(campaigns).toContain("pending: ['Pending'");
   });
 });
 

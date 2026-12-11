@@ -577,7 +577,7 @@ function PageLayoutCard({ layout, setLayout, page, funnel, languages, onTranslat
       <Check checked={layout.header === false} onChange={(v) => setLayout({ ...layout, header: v ? false : undefined })} label={t('Kopfzeile auf dieser Seite ausblenden (z. B. Landingpage)')} />
       <Check checked={layout.footer === false} onChange={(v) => setLayout({ ...layout, footer: v ? false : undefined })} label={t('Fußzeile auf dieser Seite ausblenden')} />
       <Field label={t('Sprache dieser Seite')} hint={t('Wird im Quelltext (lang) und in hreflang für Google verwendet.')}>
-        <Select value={layout.lang ?? ''} onChange={(v) => setLayout({ ...layout, lang: v || undefined })} options={list.length ? list.map((l) => [l.code, l.label]) : [['de', t('Deutsch')], ['en', t('English')]]} placeholder={t('Standard ({lang})', { lang: languages?.default ?? 'de' })} />
+        <Select value={layout.lang ?? ''} onChange={(v) => setLayout({ ...layout, lang: v || undefined })} options={list.length ? list.map((l) => [l.code, l.label]) : [['en', t('English')]]} placeholder={t('Standard ({lang})', { lang: languages?.default ?? 'en' })} />
       </Field>
       <div className="row" style={{ alignItems: 'end' }}>
         <div style={{ width: 120 }}>

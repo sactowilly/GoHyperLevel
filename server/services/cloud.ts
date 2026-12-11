@@ -42,40 +42,40 @@ export const PLAN_INFO: Record<PlanKey, PlanInfo> = {
   solo: {
     key: 'solo',
     name: 'Cloud Solo',
-    tagline: 'Für dich allein: eine Person, Kontakte, Funnels und Workflows unbegrenzt.',
+    tagline: 'For one person, with unlimited contacts, funnels, and workflows.',
     price_month_cents: 4999,
     users: 1,
     white_label: false,
     client_accounts: false,
     custom_domain: false,
-    highlights: ['1 Nutzer', 'Alle Funktionen außer White-Label und Kunden-Accounts', 'Unbegrenzt Kontakte, Funnels und Workflows', 'Datenexport jederzeit'],
+    highlights: ['1 user', 'Every feature except white-labeling and client accounts', 'Unlimited contacts, funnels, and workflows', 'Export your data at any time'],
   },
   team: {
     key: 'team',
     name: 'Cloud Team & Company',
-    tagline: 'Für Teams und Firmen: unbegrenzt Nutzer, ein Preis pro Firma.',
+    tagline: 'For teams and companies: unlimited users at one price per company.',
     price_month_cents: 9999,
     users: null,
     white_label: false,
     client_accounts: false,
     custom_domain: false,
-    highlights: ['Unbegrenzt Nutzer – keine Gebühr pro Platz', 'Alle Funktionen außer White-Label und Kunden-Accounts', 'Unbegrenzt Kontakte, Funnels und Workflows', 'Datenexport jederzeit'],
+    highlights: ['Unlimited users with no per-seat fee', 'Every feature except white-labeling and client accounts', 'Unlimited contacts, funnels, and workflows', 'Export your data at any time'],
   },
   agency: {
     key: 'agency',
-    name: 'Cloud Agentur',
-    tagline: 'White-Label für Agenturen: deine Marke statt unserer, Kunden-Accounts ohne Aufpreis.',
+    name: 'Cloud Agency',
+    tagline: 'White-labeling for agencies: your brand instead of ours, with client accounts at no extra charge.',
     price_month_cents: 19900,
     users: null,
     white_label: true,
     client_accounts: true,
     custom_domain: true,
     highlights: [
-      'White-Label: dein Name, Logo und deine Farben',
-      'Eigene Login-Domain und eigene Domains für deine Kunden',
-      'Installierbare App mit deinem Namen und Icon',
-      'Unbegrenzt Nutzer und Kunden-Sub-Accounts',
-      'Alle Funktionen – nichts gesperrt',
+      'White-labeling: your name, logo, and colors',
+      'Your own sign-in domain and custom domains for your clients',
+      'Installable app with your name and icon',
+      'Unlimited users and client sub-accounts',
+      'Every feature included',
     ],
   },
 };
@@ -104,10 +104,10 @@ export const DEFAULT_FAIR_USE: Record<PlanKey, FairUse> = {
 };
 
 export const FAIR_USE_LABEL: Record<keyof FairUse, string> = {
-  emails: 'E-Mails pro Monat',
-  sms: 'SMS pro Monat inklusive',
-  ai: 'KI-Aufrufe pro Monat inklusive',
-  storage_mb: 'Medien-Speicher',
+  emails: 'Emails per month',
+  sms: 'SMS included per month',
+  ai: 'AI requests included per month',
+  storage_mb: 'Media storage',
 };
 
 // --- settings ---------------------------------------------------------------------------------------------
@@ -167,7 +167,7 @@ export interface CloudSettings {
   operator: Operator;
 }
 
-export const DEFAULT_OPERATOR: Operator = { name: '', street: '', zip_city: '', country: 'Deutschland', email: '', phone: '', vat_id: '', register: '', representative: '', hosting: '' };
+export const DEFAULT_OPERATOR: Operator = { name: '', street: '', zip_city: '', country: 'Germany', email: '', phone: '', vat_id: '', register: '', representative: '', hosting: '' };
 
 export function defaultSettings(env: NodeJS.ProcessEnv = process.env): CloudSettings {
   const trial = Number(env.PGHL_CLOUD_TRIAL_DAYS ?? 14);
@@ -211,40 +211,40 @@ export function normalizeDomainLoose(v: unknown): string {
 
 const int = (v: unknown, label: string, min: number, max: number): number => {
   const n = Number(v);
-  if (!Number.isInteger(n) || n < min || n > max) throw new Error(`${label}: ganze Zahl von ${min} bis ${max}`);
+  if (!Number.isInteger(n) || n < min || n > max) throw new Error(`${label}: a whole number from ${min} to ${max}`);
   return n;
 };
 const limit = (v: unknown, label: string): Limit => {
   if (v === null || v === undefined || v === '') return null;
-  return int(v, `${label} (leer = unbegrenzt)`, 0, 1_000_000_000);
+  return int(v, `${label} (empty = unlimited)`, 0, 1_000_000_000);
 };
 const cost = (v: unknown, label: string): number => {
   const n = Number(String(v).replace(',', '.'));
-  if (!Number.isFinite(n) || n < 0 || n > 10_000) throw new Error(`${label}: 0 bis 10.000 Cent`);
+  if (!Number.isFinite(n) || n < 0 || n > 10_000) throw new Error(`${label}: 0 to 10,000 cents`);
   return n;
 };
 const text = (v: unknown, label: string, max: number): string => {
   const s = String(v ?? '').trim();
-  if (s.length > max) throw new Error(`${label} ist zu lang`);
+  if (s.length > max) throw new Error(`${label} is too long`);
   return s;
 };
 const url = (v: unknown, label: string): string => {
   const s = text(v, label, 500);
-  if (s && !/^https:\/\/\S+$/i.test(s)) throw new Error(`${label}: bitte mit https:// angeben`);
+  if (s && !/^https:\/\/\S+$/i.test(s)) throw new Error(`${label}: please start with https://`);
   return s;
 };
 
-/** Merges a patch from the browser into the current settings; throws German messages. */
+/** Merges a patch from the browser into the current settings; throws English messages. */
 export function cleanSettings(b: any, cur: CloudSettings): CloudSettings {
   const s: CloudSettings = structuredClone(cur);
   const bool = (k: 'signup_open' | 'card_required' | 'stripe_tax' | 'tax_id_collection' | 'b2b_only' | 'block_disposable') => {
     if (b[k] !== undefined) s[k] = !!b[k];
   };
   for (const k of ['signup_open', 'card_required', 'stripe_tax', 'tax_id_collection', 'b2b_only', 'block_disposable'] as const) bool(k);
-  if (b.trial_days !== undefined) s.trial_days = int(b.trial_days, 'Testphase (Tage)', 0, 90);
-  if (b.yearly_discount_percent !== undefined) s.yearly_discount_percent = int(b.yearly_discount_percent, 'Jahresrabatt (%)', 0, 60);
+  if (b.trial_days !== undefined) s.trial_days = int(b.trial_days, "Trial (days)", 0, 90);
+  if (b.yearly_discount_percent !== undefined) s.yearly_discount_percent = int(b.yearly_discount_percent, "Yearly discount (%)", 0, 60);
   if (b.prices && typeof b.prices === 'object') {
-    for (const k of PLAN_KEYS) if (b.prices[k] !== undefined) s.prices[k] = int(b.prices[k], `Preis ${PLAN_INFO[k].name} (in Cent pro Monat)`, 100, 1_000_000);
+    for (const k of PLAN_KEYS) if (b.prices[k] !== undefined) s.prices[k] = int(b.prices[k], `Price ${PLAN_INFO[k].name} (in cents per month)`, 100, 1_000_000);
   }
   if (b.fair_use && typeof b.fair_use === 'object') {
     for (const k of PLAN_KEYS) {
@@ -252,39 +252,39 @@ export function cleanSettings(b: any, cur: CloudSettings): CloudSettings {
     }
   }
   if (b.overage && typeof b.overage === 'object') for (const m of METRICS) if (b.overage[m] !== undefined) s.overage[m] = b.overage[m] === 'bill' ? 'bill' : 'block';
-  if (b.unit_cost && typeof b.unit_cost === 'object') for (const m of METRICS) if (b.unit_cost[m] !== undefined) s.unit_cost[m] = cost(b.unit_cost[m], `Kosten je ${m}`);
+  if (b.unit_cost && typeof b.unit_cost === 'object') for (const m of METRICS) if (b.unit_cost[m] !== undefined) s.unit_cost[m] = cost(b.unit_cost[m], `Cost per ${m}`);
   if (b.markup_percent !== undefined) {
     const m = Number(b.markup_percent);
-    if (!Number.isFinite(m) || m < 0 || m > 1000) throw new Error('Aufschlag: 0 bis 1000 %');
+    if (!Number.isFinite(m) || m < 0 || m > 1000) throw new Error("Markup: 0 to 1000 %");
     s.markup_percent = m;
   }
-  if (b.grace_days !== undefined) s.grace_days = int(b.grace_days, 'Kulanzzeit (Tage)', 0, 60);
-  if (b.retention_days !== undefined) s.retention_days = int(b.retention_days, 'Aufbewahrung im Nur-Lesen-Modus (Tage)', 1, 365);
-  if (b.deletion_notice_days !== undefined) s.deletion_notice_days = int(b.deletion_notice_days, 'Frist bis zur Löschung (Tage)', 1, 90);
-  if (b.self_delete_days !== undefined) s.self_delete_days = int(b.self_delete_days, 'Frist bei eigener Löschung (Tage)', 0, 60);
-  if (b.signups_per_ip_hour !== undefined) s.signups_per_ip_hour = int(b.signups_per_ip_hour, 'Anmeldungen pro Stunde und Adresse', 1, 100);
-  if (b.agency_max_clients !== undefined) s.agency_max_clients = int(b.agency_max_clients, 'Kunden-Accounts (0 = unbegrenzt)', 0, 100_000);
+  if (b.grace_days !== undefined) s.grace_days = int(b.grace_days, "Grace period (days)", 0, 60);
+  if (b.retention_days !== undefined) s.retention_days = int(b.retention_days, "Retention in read-only mode (days)", 1, 365);
+  if (b.deletion_notice_days !== undefined) s.deletion_notice_days = int(b.deletion_notice_days, "Time until deletion (days)", 1, 90);
+  if (b.self_delete_days !== undefined) s.self_delete_days = int(b.self_delete_days, "Time for self-deletion (days)", 0, 60);
+  if (b.signups_per_ip_hour !== undefined) s.signups_per_ip_hour = int(b.signups_per_ip_hour, "Sign-ups per hour and address", 1, 100);
+  if (b.agency_max_clients !== undefined) s.agency_max_clients = int(b.agency_max_clients, "Client accounts (0 = unlimited)", 0, 100_000);
   if (b.extra_blocked_domains !== undefined) {
     const list = (Array.isArray(b.extra_blocked_domains) ? b.extra_blocked_domains : String(b.extra_blocked_domains).split(/[\s,;]+/)).map((x: unknown) => String(x).trim().toLowerCase().replace(/^@/, '')).filter(Boolean);
-    if (list.some((x: string) => !/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(x) || x.length > 100)) throw new Error('Gesperrte Domains: nur Domain-Namen, z. B. wegwerf-mail.de');
+    if (list.some((x: string) => !/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(x) || x.length > 100)) throw new Error("Blocked domains: domain names only, e.g. throwaway-mail.com");
     s.extra_blocked_domains = [...new Set<string>(list)].slice(0, 500);
   }
   if (b.cloud_domain !== undefined) {
     const raw = String(b.cloud_domain ?? '').trim();
     s.cloud_domain = normalizeDomainLoose(raw);
-    if (raw && !s.cloud_domain) throw new Error('Cloud-Domain: bitte nur den Domain-Namen angeben, z. B. cloud.example.com');
+    if (raw && !s.cloud_domain) throw new Error("Cloud domain: please give the domain name only, e.g. cloud.example.com");
   }
-  if (b.mail_location_id !== undefined) s.mail_location_id = text(b.mail_location_id, 'Absender-Sub-Account', 60);
+  if (b.mail_location_id !== undefined) s.mail_location_id = text(b.mail_location_id, "Sender sub-account", 60);
   if (b.default_snapshot_id !== undefined) s.default_snapshot_id = text(b.default_snapshot_id, 'Snapshot', 60);
-  if (b.status_url !== undefined) s.status_url = url(b.status_url, 'Status-Seite');
-  if (b.docs_url !== undefined) s.docs_url = url(b.docs_url, 'Link zur Selbst-Hosting-Anleitung');
+  if (b.status_url !== undefined) s.status_url = url(b.status_url, "Status page");
+  if (b.docs_url !== undefined) s.docs_url = url(b.docs_url, "Link to the self-hosting guide");
   if (b.support_email !== undefined) {
-    s.support_email = text(b.support_email, 'Support-E-Mail', 200);
-    if (s.support_email && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(s.support_email)) throw new Error('Support-E-Mail ist ungültig');
+    s.support_email = text(b.support_email, "Support email", 200);
+    if (s.support_email && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(s.support_email)) throw new Error("The support email is not valid");
   }
   if (b.price_note !== undefined) s.price_note = b.price_note === 'gross' ? 'gross' : b.price_note === 'none' ? 'none' : 'net';
   if (b.operator && typeof b.operator === 'object') {
-    for (const k of Object.keys(DEFAULT_OPERATOR) as (keyof Operator)[]) if (b.operator[k] !== undefined) s.operator[k] = text(b.operator[k], `Anbieter: ${k}`, 200);
+    for (const k of Object.keys(DEFAULT_OPERATOR) as (keyof Operator)[]) if (b.operator[k] !== undefined) s.operator[k] = text(b.operator[k], `Provider: ${k}`, 200);
   }
   return s;
 }
@@ -367,7 +367,7 @@ const RESERVED = new Set([
 /** A DNS-safe sub-domain label for the tenant; `taken` says whether a candidate exists already. */
 export function tenantSlug(company: string, taken: (slug: string) => boolean, rnd: () => string = () => Math.random().toString(36).slice(2, 6)): string {
   let base = slugify(company).replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/g, '');
-  if (base === 'seite' || base.length < 3) base = `firma${base.length < 3 && base ? `-${base}` : ''}`;
+  if (base === 'seite' || base.length < 3) base = `company${base.length < 3 && base ? `-${base}` : ''}`;
   if (RESERVED.has(base)) base = `${base}-co`;
   if (!taken(base)) return base;
   for (let n = 2; n <= 20; n++) if (!taken(`${base}-${n}`)) return `${base}-${n}`;
@@ -393,10 +393,10 @@ export function entitlements(k: PlanKey, s: Pick<CloudSettings, 'agency_max_clie
 }
 
 export const CANCEL_REASONS: Record<string, string> = {
-  price: 'Zu teuer',
-  features: 'Es fehlt eine Funktion',
-  switched: 'Zu einem anderen Anbieter gewechselt',
-  selfhost: 'Ich hoste selbst',
-  not_needed: 'Brauche ich nicht mehr',
-  other: 'Anderer Grund',
+  price: 'Too expensive',
+  features: 'Missing a feature',
+  switched: 'Switched to another provider',
+  selfhost: 'I self-host now',
+  not_needed: 'I no longer need it',
+  other: 'Other reason',
 };

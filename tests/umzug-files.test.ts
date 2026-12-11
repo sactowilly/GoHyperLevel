@@ -85,8 +85,8 @@ describe('readers', () => {
     const z = zip({ 'a.csv': 'x,y\n1,2', '__MACOSX/._a.csv': 'junk', 'sub/b.csv': 'x\n3' });
     expect(readZip(z).map((e) => e.name)).toEqual(['a.csv', 'b.csv']);
     expect(() => readZip(Buffer.from('PK\x03\x04 not a zip at all, really not'))).toThrow(/ZIP/);
-    expect(() => readZip(zip({ 'big.csv': 'x'.repeat(5000) }), { maxEntryBytes: 1000 })).toThrow(/größer/);
-    expect(() => readZip(zip({ 'a.csv': '1', 'b.csv': '2' }), { maxEntries: 1 })).toThrow(/mehr als/);
+    expect(() => readZip(zip({ 'big.csv': 'x'.repeat(5000) }), { maxEntryBytes: 1000 })).toThrow(/larger than/);
+    expect(() => readZip(zip({ 'a.csv': '1', 'b.csv': '2' }), { maxEntries: 1 })).toThrow(/more than/);
   });
   it('understands the words vendors use for consent', () => {
     expect(['Subscribed', 'active', 'Marketable', 'ja'].map(consentOf)).toEqual(['ok', 'ok', 'ok', 'ok']);
@@ -107,7 +107,7 @@ describe('readers', () => {
   });
   it('refuses Excel and binary files with a clear message', () => {
     expect(() => parseUpload('kontakte.xlsx', Buffer.from('PK'))).toThrow(/CSV/);
-    expect(() => parseUpload('x.csv', Buffer.from([0, 1, 2, 0, 3]))).toThrow(/Binär/);
+    expect(() => parseUpload('x.csv', Buffer.from([0, 1, 2, 0, 3]))).toThrow(/binary file/);
     // Excel's German "CSV (Trennzeichen-getrennt)" is Windows-1252, not UTF-8.
     const latin = parseUpload('export.csv', Buffer.from('E-Mail;Vorname;Nachname\nmax@example.com;Jörg;Müller\n', 'latin1'));
     expect(latin[0].rows[0]).toEqual(['max@example.com', 'Jörg', 'Müller']);
@@ -135,7 +135,7 @@ describe('Mailchimp audience export (ZIP) – upload, preview, mapping, import, 
   it('uploads the ZIP and recognises the export', async () => {
     const r = await upload('mailchimp', 'audience.zip', zip({ 'subscribed_members_export_abc.csv': MC_SUBSCRIBED, 'unsubscribed_members_export_abc.csv': MC_UNSUB, 'cleaned_members_export_abc.csv': MC_CLEANED }));
     expect(r.status).toBe(200);
-    expect(r.data).toMatchObject({ kind: 'contacts', rows: 4, detected: 'Mailchimp-Audience-Export erkannt' });
+    expect(r.data).toMatchObject({ kind: 'contacts', rows: 4, detected: 'Mailchimp audience export detected' });
     expect(r.data.tables.map((x: any) => x.name)).toEqual(['subscribed_members_export_abc.csv', 'unsubscribed_members_export_abc.csv', 'cleaned_members_export_abc.csv']);
     fileId = r.data.id;
     // the file itself is on disk, mode 600, nowhere else
@@ -145,7 +145,7 @@ describe('Mailchimp audience export (ZIP) – upload, preview, mapping, import, 
   it('previews with an automatic mapping that can be edited', async () => {
     const r = await t.api.post('/api/umzug/preview', { source: 'mailchimp', file_ids: [fileId] });
     expect(r.status).toBe(200);
-    expect(r.data.counts).toEqual([{ part: 'contacts', key: 'contacts', label: 'Kontakte', total: 4 }]);
+    expect(r.data.counts).toEqual([{ part: 'contacts', key: 'contacts', label: 'Contacts', total: 4 }]);
     expect(r.data.mapping).toMatchObject({ 'Email Address': 'email', 'First Name': 'first_name', 'Last Name': 'last_name', Address: 'address', 'Phone Number': 'phone', Birthday: 'date_of_birth', TAGS: 'tag', Lieblingsfarbe: 'new:text:Lieblingsfarbe', MEMBER_RATING: '', OPTIN_TIME: '' });
   });
   it('imports with the edited mapping: new field, tags, status per file, merge into the existing contact', async () => {
@@ -160,8 +160,8 @@ describe('Mailchimp audience export (ZIP) – upload, preview, mapping, import, 
     expect(JSON.parse(anna.tags)).toEqual(expect.arrayContaining(['alt', 'Kunde', 'VIP', 'Umzug 2026']));
     expect(JSON.parse(anna.custom)).toEqual({ farbe: 'Blau' });
     expect(email('cleo@example.com').dnd).toBe(1);
-    expect(JSON.parse(email('cleo@example.com').tags)).toContain('Mailchimp: abgemeldet');
-    expect(JSON.parse(email('dirk@example.com').tags)).toContain('Mailchimp: unzustellbar');
+    expect(JSON.parse(email('cleo@example.com').tags)).toContain('Mailchimp: unsubscribed');
+    expect(JSON.parse(email('dirk@example.com').tags)).toContain('Mailchimp: undeliverable');
     expect(email('ben@example.com').dnd).toBe(0);
     expect(t.app.db.get<any>(`SELECT type FROM custom_fields WHERE location_id = ? AND key = 'farbe'`, loc())?.type).toBe('select');
     expect(t.app.db.all<any>(`SELECT body FROM notes WHERE contact_id = ?`, email('anna@example.com').id).map((n) => n.body)).toEqual(['Notiz hier']);

@@ -67,9 +67,9 @@ export function actorOf(app: App, ctx: Ctx): Actor {
     if (ctx.user) return { id: ctx.user.id.startsWith('key:') ? null : ctx.user.id, name: ctx.user.name, via };
     const bearer = String(ctx.req.headers.authorization ?? '').match(/^Bearer\s+(.+)$/i)?.[1];
     const key = bearer ? app.db.get<{ name: string }>('SELECT name FROM api_keys WHERE key_hash = ?', sha256(bearer)) : undefined;
-    return { id: null, name: key ? `API: ${key.name}` : 'KI-App', via: via === 'session' ? 'api_key' : via };
+    return { id: null, name: key ? `API: ${key.name}` : "AI app", via: via === 'session' ? 'api_key' : via };
   }
-  return { id: ctx.user?.id ?? null, name: ctx.user?.name ?? 'Unbekannt', via };
+  return { id: ctx.user?.id ?? null, name: ctx.user?.name ?? "Unknown", via };
 }
 
 /**
@@ -90,9 +90,9 @@ export function accessOf(ctx: Ctx, b: BoardRow): Access | null {
 export function loadBoard(app: App, ctx: Ctx, boardId: string, need: Access = 'view'): { board: BoardRow; access: Access } {
   const b = app.db.get<BoardRow>('SELECT * FROM boards WHERE id = ? AND location_id = ?', String(boardId), ctx.locationId);
   const access = b ? accessOf(ctx, b) : null;
-  if (!b || !access) throw notFound('Board nicht gefunden');
-  if (RANK[access] < RANK[need]) throw new HttpError(403, need === 'owner' ? 'Nur die Besitzerin bzw. der Besitzer des Boards (oder die Agentur) darf das' : 'Dieses Board ist für dich nur lesbar');
-  if (need !== 'view' && ctx.scope === 'read') throw new HttpError(403, 'Diese Verbindung darf nur lesen');
+  if (!b || !access) throw notFound("Board not found");
+  if (RANK[access] < RANK[need]) throw new HttpError(403, need === 'owner' ? "Only the board's owner (or the agency) may do this" : "This board is read-only for you");
+  if (need !== 'view' && ctx.scope === 'read') throw new HttpError(403, "This connection is read-only");
   return { board: b, access };
 }
 
@@ -193,7 +193,7 @@ function moveHead(app: App, ctx: Ctx, board: BoardRow, to: VersionRow, redo: num
 export function undoBoard(app: App, ctx: Ctx, board: BoardRow): { board: BoardRow; from: VersionRow; to: VersionRow } {
   const cur = versionRow(app, board.id, board.head);
   const parent = cur?.parent_n != null ? versionRow(app, board.id, cur.parent_n) : undefined;
-  if (!cur || !parent) throw new HttpError(409, 'Es gibt nichts mehr rückgängig zu machen');
+  if (!cur || !parent) throw new HttpError(409, "There is nothing left to undo");
   const next = app.db.tx(() => moveHead(app, ctx, board, parent, [...redoOf(board), cur.n].slice(-LIMITS.versionsPerBoard)));
   return { board: next, from: cur, to: parent };
 }
@@ -204,7 +204,7 @@ export function redoBoard(app: App, ctx: Ctx, board: BoardRow): { board: BoardRo
   const cur = versionRow(app, board.id, board.head);
   const n = stack[stack.length - 1];
   const target = n !== undefined ? versionRow(app, board.id, n) : undefined;
-  if (!cur || !target) throw new HttpError(409, 'Es gibt nichts zum Wiederherstellen');
+  if (!cur || !target) throw new HttpError(409, "There is nothing to restore");
   const next = app.db.tx(() => moveHead(app, ctx, board, target, stack.slice(0, -1)));
   return { board: next, from: cur, to: target };
 }
@@ -212,7 +212,7 @@ export function redoBoard(app: App, ctx: Ctx, board: BoardRow): { board: BoardRo
 /** An old state saved as a new version (so the history stays and can itself be undone). */
 export function restoreVersion(app: App, ctx: Ctx, board: BoardRow, n: number): Created {
   const v = versionRow(app, board.id, n);
-  if (!v) throw notFound('Version nicht gefunden');
+  if (!v) throw notFound("Version not found");
   const st = JSON.parse(v.state) as BoardState;
   return saveState(app, ctx, board, { name: st.name, icon: st.icon, accent: st.accent, spec: parseSpec(st.spec) }, { kind: 'restore', summary: `Version ${n} wiederhergestellt` });
 }

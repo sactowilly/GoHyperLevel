@@ -5,7 +5,7 @@ import './site.css';
 import { useT } from '../../i18n';
 
 /** German labels (message ids of the sites catalog), shown through t(). */
-const CODES: [string, string][] = [['301', '301 – dauerhaft (Google übernimmt die neue Adresse)'], ['302', '302 – vorübergehend'], ['307', '307 – vorübergehend, Methode bleibt'], ['308', '308 – dauerhaft, Methode bleibt']];
+const CODES: [string, string][] = [['301', "301 – permanent (Google adopts the new address)"], ['302', "302 – temporary"], ['307', "307 – temporary, method kept"], ['308', "308 – permanent, method kept"]];
 
 /** Redirects of a website: exact paths and wildcards (`/blog/*` → `/magazin/$1`), a tester, bulk import and the list of unknown paths. */
 export function RedirectsTab({ funnel }: { funnel: any }) {
@@ -118,7 +118,7 @@ export function RedirectsTab({ funnel }: { funnel: any }) {
         <div className="row" style={{ alignItems: 'end' }}>
           <div style={{ width: 320, maxWidth: '100%' }}>
             <Field label={t('Pfad eingeben')}>
-              <Input value={test.path} onChange={(v) => setTest({ path: v, out: null })} placeholder="/blog/mein-beitrag" onKeyDown={(e) => e.key === 'Enter' && test.path && act(() => api.post(`/api/funnels/${funnel.id}/redirects/test`, { path: test.path })).then((o) => o && setTest({ ...test, out: o }))} />
+              <Input value={test.path} onChange={(v) => setTest({ path: v, out: null })} placeholder="/blog/my-post" onKeyDown={(e) => e.key === 'Enter' && test.path && act(() => api.post(`/api/funnels/${funnel.id}/redirects/test`, { path: test.path })).then((o) => o && setTest({ ...test, out: o }))} />
             </Field>
           </div>
           <button className="btn secondary" disabled={!test.path} onClick={async () => setTest({ ...test, out: await act(() => api.post(`/api/funnels/${funnel.id}/redirects/test`, { path: test.path })) })}>

@@ -51,7 +51,7 @@ describe('KI-Assistent settings', () => {
     const s = (await t.api.get('/api/ai/settings')).data;
     expect(s).toMatchObject({ key_set: false, settings: { enabled: false, model: 'claude-sonnet-5-5', bot_mode: 'off', monthly_limit_usd: 20 } });
     expect(s.models.map((m: any) => m.id)).toEqual(['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-4-5']);
-    expect((await t.api.put('/api/ai/settings', { enabled: true })).data.error).toContain('API-Schlüssel');
+    expect((await t.api.put('/api/ai/settings', { enabled: true })).data.error).toContain("API key");
     expect((await t.api.put('/api/ai/settings', { api_key: 'abc' })).data.error).toContain('sk-ant-');
     expect((await t.api.post('/api/ai/suggest', { contact_id: 'x' })).status).toBe(404);
 
@@ -70,7 +70,7 @@ describe('KI-Assistent settings', () => {
     const row = t.app.db.get('SELECT * FROM ai_settings WHERE location_id = ?', t.api.location)!;
     expect(row.api_key).toMatch(/^v1:/);
     expect(row.api_key).not.toContain(KEY);
-    expect((await t.api.get('/api/ai/status')).data).toEqual({ enabled: true, bot_mode: 'off', assistant_name: 'KI-Assistent' });
+    expect((await t.api.get('/api/ai/status')).data).toEqual({ enabled: true, bot_mode: 'off', assistant_name: 'AI assistant' });
   });
 
   it('tests the connection without spending tokens', async () => {
@@ -82,12 +82,12 @@ describe('KI-Assistent settings', () => {
     respond = () => ({ status: 401, json: { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } } });
     const bad = await t.api.post('/api/ai/test', { api_key: 'sk-ant-api03-wrong-wrong-wrong-wrong-wrong' });
     expect(bad.status).toBe(502);
-    expect(bad.data.error).toContain('API-Schlüssel ist ungültig');
+    expect(bad.data.error).toContain('API key is invalid');
   });
 
   it('validates pipeline choices', async () => {
-    expect((await t.api.put('/api/ai/settings', { create_opportunity: true })).data.error).toContain('Pipeline');
-    expect((await t.api.put('/api/ai/settings', { pipeline_id: 'gibtsnicht' })).data.error).toContain('Pipeline nicht gefunden');
+    expect((await t.api.put('/api/ai/settings', { create_opportunity: true })).data.error).toContain('choose a pipeline');
+    expect((await t.api.put('/api/ai/settings', { pipeline_id: 'gibtsnicht' })).data.error).toContain('Pipeline not found');
   });
 });
 
@@ -131,11 +131,11 @@ describe('reply suggestions and summaries', () => {
     expect((await t.api.get('/api/ai/settings')).data.sources).toEqual({ profile: true, faq_count: 1 });
     // The volatile part (time, conversation) stays out of the cached system prompt.
     expect(system).not.toContain('Frage Nummer');
-    expect(system).not.toMatch(/Jetzt: /);
+    expect(system).not.toMatch(/Current time: /);
     const user = req.body.messages[0].content as string;
-    expect(user).toContain('Vorname: Anna');
+    expect(user).toContain('First name: Anna');
     expect(user).toContain('Tags: lead');
-    expect(user).toContain('Feld budget: 5000');
+    expect(user).toContain('Field budget: 5000');
     expect(user).not.toContain('streng-geheim');
     expect(user).not.toContain('Frage Nummer 4\n');
     expect(user).toContain('Frage Nummer 5');
@@ -143,7 +143,7 @@ describe('reply suggestions and summaries', () => {
     expect(user).not.toContain('hunter2');
     expect(user).not.toContain('sk-ant-api03-leaked');
     expect(user).toContain('Termin am Dienstag anbieten');
-    expect(user).toContain('Kanal E-Mail');
+    expect(user).toContain('Email channel');
   });
 
   it('logs every call with tokens and cost', async () => {
@@ -169,17 +169,17 @@ describe('reply suggestions and summaries', () => {
     respond = () => text('kein json');
     const bad = await t.api.post('/api/ai/summarize', { conversation_id: convId });
     expect(bad.status).toBe(502);
-    expect(bad.data.error).toContain('unbrauchbar');
+    expect(bad.data.error).toContain('summary was unusable');
   });
 
-  it('handles API errors in German and retries without the fallback beta when it is unknown', async () => {
+  it('handles API errors in English and retries without the fallback beta when it is unknown', async () => {
     respond = () => ({ status: 429, json: { type: 'error', error: { type: 'rate_limit_error', message: 'slow down' } } });
     const limited = await t.api.post('/api/ai/suggest', { conversation_id: convId });
     expect(limited.status).toBe(429);
-    expect(limited.data.error).toContain('Zu viele Anfragen');
+    expect(limited.data.error).toContain('Too many requests');
     respond = () => ({ status: 529, json: { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } } });
     const busy = await t.api.post('/api/ai/suggest', { conversation_id: convId });
-    expect(busy.data.error).toContain('überlastet');
+    expect(busy.data.error).toContain('overloaded');
     expect(calls).toHaveLength(3); // one retry on overload
     calls.length = 0;
     respond = (b) => (b.fallbacks ? { status: 400, json: { type: 'error', error: { type: 'invalid_request_error', message: 'Unexpected value(s) `server-side-fallback-2026-07-01` for the `anthropic-beta` header.' } } } : text('Klappt.'));
@@ -190,10 +190,10 @@ describe('reply suggestions and summaries', () => {
     expect(calls[1].body.fallbacks).toBeUndefined();
     respond = () => ({ status: 200, json: { model: 'claude-sonnet-5-5', content: [], stop_reason: 'refusal', usage: { input_tokens: 50, output_tokens: 0 } } });
     const refused = await t.api.post('/api/ai/suggest', { conversation_id: convId });
-    expect(refused.data.error).toContain('abgelehnt');
+    expect(refused.data.error).toContain('declined the request');
     const errors = (await t.api.get('/api/ai/usage')).data.recent.filter((x: any) => x.status === 'error');
     expect(errors.length).toBeGreaterThanOrEqual(3);
-    expect(errors[0]).toMatchObject({ input_tokens: 50, error: expect.stringContaining('abgelehnt') });
+    expect(errors[0]).toMatchObject({ input_tokens: 50, error: expect.stringContaining('declined the request') });
   });
 
   it('respects the monthly cost limit', async () => {
@@ -203,7 +203,7 @@ describe('reply suggestions and summaries', () => {
     calls.length = 0;
     const blocked = await t.api.post('/api/ai/suggest', { conversation_id: convId });
     expect(blocked.status).toBe(409);
-    expect(blocked.data.error).toContain('Monatslimit');
+    expect(blocked.data.error).toContain('Monthly limit');
     expect(calls).toHaveLength(0);
     expect((await t.api.get('/api/ai/usage')).data.recent[0]).toMatchObject({ status: 'blocked', cost_usd: 0 });
     await t.api.put('/api/ai/settings', { monthly_limit_usd: 50 });
@@ -261,10 +261,10 @@ describe('live-chat bot', () => {
     const v = await chat({ body: 'Kann ich bitte mit einem Mitarbeiter sprechen?', name: 'Dora Druck', email: 'dora@test.de' });
     await flush();
     expect(calls).toHaveLength(0); // decided without the model
-    expect((await chatLog(v.visitor)).at(-1).body).toContain('Ich gebe dich an unser Team weiter');
+    expect((await chatLog(v.visitor)).at(-1).body).toContain('pass your message to our team');
     const { conv, data } = await threadOf('dora@test.de');
     const st = (await t.api.get(`/api/ai/conversations/${conv.id}`)).data;
-    expect(st).toMatchObject({ bot_status: 'handoff', handoff_reason: 'Besucher möchte mit einem Menschen sprechen' });
+    expect(st).toMatchObject({ bot_status: 'handoff', handoff_reason: 'Visitor wants to speak to a person' });
     expect((await t.api.get(`/api/contacts/${data.contact.id}`)).data.tags).toContain('braucht-mensch');
 
     respond = () => botJson();
@@ -280,10 +280,10 @@ describe('live-chat bot', () => {
 
   it('hands over on low confidence, broken JSON, keywords and API errors', async () => {
     const cases: [string, () => Reply, string][] = [
-      ['Habt ihr Rabatte für Vereine?', () => botJson({ confidence: 0.3 }), 'unsicher'],
-      ['Macht ihr auch Apps?', () => text('{"reply": "Ja"}'), 'unbrauchbar'],
-      ['Ich habe eine Beschwerde', () => botJson(), 'Stichwort „beschwerde“'],
-      ['Geht das schnell?', () => ({ status: 401, json: { error: { message: 'bad key' } } }), 'KI nicht verfügbar'],
+      ['Habt ihr Rabatte für Vereine?', () => botJson({ confidence: 0.3 }), '30% confidence'],
+      ['Macht ihr auch Apps?', () => text('{"reply": "Ja"}'), 'unusable'],
+      ['I have a complaint', () => botJson(), 'Keyword “complaint”'],
+      ['Geht das schnell?', () => ({ status: 401, json: { error: { message: 'bad key' } } }), 'AI unavailable'],
     ];
     for (const [i, [msg, reply, reason]] of cases.entries()) {
       respond = reply;
@@ -333,7 +333,7 @@ describe('live-chat bot', () => {
     respond = () => botJson({ reply: 'Wie heißt du, und wie erreichen wir dich?' });
     const v = await chat({ body: 'Ich hätte gern ein Angebot für eine Website.' });
     await flush();
-    expect(calls[0].body.messages[0].content).toContain('Fehlende Kontaktdaten: Name, E-Mail');
+    expect(calls[0].body.messages[0].content).toContain('Missing contact details: Name, Email');
     respond = () => botJson({ reply: 'Danke Mia! Wir schicken dir das Angebot.', lead: { first_name: 'Mia', last_name: 'Muster', email: 'Mia@Example.com', phone: '' }, buying_intent: true, intent_summary: 'Angebot Website' });
     await chat({ body: 'Mia Muster, mia@example.com', visitor: v.visitor });
     await flush();

@@ -66,7 +66,7 @@ export interface Ping {
 export function ping(app: App, w: Webinar, reg: Registration, p: Ping, at = nowOf(app)): { clock: RoomClock; counter?: number } {
   const nowIso = at.toISOString();
   if (p.mode === 'replay') {
-    if (!replayWindow(w, reg, at).available) throw new HttpError(410, 'Die Aufzeichnung ist nicht (mehr) verfügbar');
+    if (!replayWindow(w, reg, at).available) throw new HttpError(410, "The recording is no longer available");
     const prev = reg.last_seen_at && reg.replay_at ? Date.parse(reg.last_seen_at) : 0;
     const gap = at.getTime() - prev;
     const add = p.playing && prev && gap <= PRESENCE_MS ? Math.min(gap / 1000, 30) : 0;
@@ -75,7 +75,7 @@ export function ping(app: App, w: Webinar, reg: Registration, p: Ping, at = nowO
     app.db.run('UPDATE webinar_registrations SET replay_pos_s = ?, replay_watched_s = MIN(replay_watched_s + ?, ?), replay_at = COALESCE(replay_at, ?), last_seen_at = ? WHERE id = ?', pos, add, w.duration_s * 4, first ? nowIso : null, nowIso, reg.id);
     if (first) {
       const percent = percentOf(pos, w.duration_s);
-      note(app, w, reg, 'webinar.replay', `Aufzeichnung von „${w.title}“ angesehen`, w.settings.tags.replay);
+      note(app, w, reg, 'webinar.replay', `Watched the recording of “${w.title}”`, w.settings.tags.replay);
       emit(app, w, reg, 'webinar.replay_watched', { percent });
     }
     return { clock: clockFor(w, reg, at) };
@@ -99,7 +99,7 @@ export function ping(app: App, w: Webinar, reg: Registration, p: Ping, at = nowO
       reg.id,
     );
     if (firstTime) {
-      note(app, w, reg, 'webinar.attended', `Im Webinar „${w.title}“ (ab ${clock(c.offset_s)} Min.)`, w.settings.tags.attended);
+      note(app, w, reg, 'webinar.attended', `Attended “${w.title}” (from ${clock(c.offset_s)} min.)`, w.settings.tags.attended);
       emit(app, w, reg, 'webinar.attended', { offset_s: Math.round(c.offset_s) });
     }
   }
@@ -143,7 +143,7 @@ export function ctaClick(app: App, w: Webinar, reg: Registration, at = nowOf(app
   const first = !reg.cta_clicked_at;
   app.db.run('UPDATE webinar_registrations SET cta_clicked_at = COALESCE(cta_clicked_at, ?), cta_clicks = cta_clicks + 1 WHERE id = ?', at.toISOString(), reg.id);
   if (first) {
-    note(app, w, reg, 'webinar.cta_clicked', `Angebot im Webinar „${w.title}“ angeklickt${o.title ? `: ${o.title}` : ''}`, w.settings.tags.cta);
+    note(app, w, reg, 'webinar.cta_clicked', `Clicked the offer in “${w.title}”${o.title ? `: ${o.title}` : ''}`, w.settings.tags.cta);
     emit(app, w, reg, 'webinar.cta_clicked', { offer: { title: o.title, url } });
   }
   return { url };
@@ -164,7 +164,7 @@ export function attributePurchase(app: App, locationId: string, d: { contactId?:
     if (!w || t?.type !== 'product' || t.product_id !== d.productId) continue;
     const cents = Math.max(0, Math.round(Number(d.amount_cents) || 0));
     app.db.run('UPDATE webinar_registrations SET purchased_at = COALESCE(purchased_at, ?), purchase_cents = purchase_cents + ?, purchase_count = purchase_count + 1 WHERE id = ?', nowOf(app).toISOString(), cents, reg.id);
-    note(app, w, reg, 'webinar.purchased', `Nach dem Webinar „${w.title}“ gekauft (${(cents / 100).toFixed(2).replace('.', ',')} €)`, w.settings.tags.purchased, { amount_cents: cents });
+    note(app, w, reg, 'webinar.purchased', `Purchased after “${w.title}” (${(cents / 100).toFixed(2)} €)`, w.settings.tags.purchased, { amount_cents: cents });
     return true;
   }
   return false;
@@ -174,23 +174,23 @@ export function attributePurchase(app: App, locationId: string, d: { contactId?:
 
 /** An attendee's question: stored with the webinar and put into the sub-account's conversations (channel Chat). */
 export function askQuestion(app: App, w: Webinar, reg: Registration, body: string, at = nowOf(app)): { id: string } {
-  if (!w.settings.room.questions) throw new HttpError(403, 'Fragen sind für dieses Webinar ausgeschaltet');
+  if (!w.settings.room.questions) throw new HttpError(403, "Questions are turned off for this webinar");
   const text = body.replace(/\s+/g, ' ').trim();
-  if (!text) throw bad('Bitte eine Frage eingeben');
-  if (text.length > 1000) throw bad('Die Frage ist zu lang (höchstens 1000 Zeichen)');
+  if (!text) throw bad("Please enter a question");
+  if (text.length > 1000) throw bad("The question is too long (at most 1000 characters)");
   const recent = app.db.get<{ n: number; last: string | null }>('SELECT COUNT(*) n, MAX(created_at) last FROM webinar_questions WHERE registration_id = ?', reg.id)!;
-  if (Number(recent.n) >= 10) throw new HttpError(429, 'Du hast schon viele Fragen gestellt – das Team meldet sich bei dir');
-  if (recent.last && at.getTime() - Date.parse(recent.last) < 4000) throw new HttpError(429, 'Bitte einen Moment warten, bevor du die nächste Frage stellst');
+  if (Number(recent.n) >= 10) throw new HttpError(429, "You have already asked a lot of questions; the team will get back to you");
+  if (recent.last && at.getTime() - Date.parse(recent.last) < 4000) throw new HttpError(429, "Please wait a moment before asking the next question");
   const contact = getContact(app, w.location_id, reg.contact_id);
-  if (!contact) throw new HttpError(404, 'Kontakt nicht gefunden');
+  if (!contact) throw new HttpError(404, "Contact not found");
   const conversationId = getOrCreateConversation(app, w.location_id, contact.id);
-  const msg = { id: newId(), location_id: w.location_id, conversation_id: conversationId, contact_id: contact.id, channel: 'chat', direction: 'in', subject: `Webinar-Frage: ${w.title}`.slice(0, 200), body: text, status: 'received', error: '', source: 'Webinar', created_at: new Date().toISOString() };
+  const msg = { id: newId(), location_id: w.location_id, conversation_id: conversationId, contact_id: contact.id, channel: 'chat', direction: 'in', subject: `Webinar question: ${w.title}`.slice(0, 200), body: text, status: 'received', error: '', source: 'Webinar', created_at: new Date().toISOString() };
   app.db.insert('messages', msg);
   app.db.run('UPDATE conversations SET last_message_at = ?, last_message = ?, unread = unread + 1 WHERE id = ?', msg.created_at, text.slice(0, 140), conversationId);
   const c = clockFor(w, reg, at);
   const q = { id: newId(), location_id: w.location_id, webinar_id: w.id, registration_id: reg.id, contact_id: contact.id, session_start: reg.session_start, offset_s: c.state === 'running' ? c.offset_s : null, body: text, message_id: msg.id, created_at: at.toISOString() };
   app.db.insert('webinar_questions', q);
-  logActivity(app, w.location_id, contact.id, 'webinar.question', `Frage im Webinar „${w.title}“: ${text.slice(0, 120)}`, { webinar_id: w.id });
+  logActivity(app, w.location_id, contact.id, 'webinar.question', `Question in “${w.title}”: ${text.slice(0, 120)}`, { webinar_id: w.id });
   app.events.emit(w.location_id, 'message.inbound', { contactId: contact.id, contact, message: msg });
   return { id: q.id };
 }
@@ -208,12 +208,12 @@ export function conversationOf(app: App, w: Webinar, reg: Registration) {
 /** One answer of a viewer to a poll; changing the mind is not possible (the result would not mean anything). */
 export function vote(app: App, w: Webinar, reg: Registration, pollId: string, choice: unknown): { counts: number[]; mine: number[] } {
   const poll = w.settings.room.polls.find((p) => p.id === pollId);
-  if (!poll) throw new HttpError(404, 'Umfrage nicht gefunden');
+  if (!poll) throw new HttpError(404, "Poll not found");
   const picked = [...new Set((Array.isArray(choice) ? choice : [choice]).map(Number))].filter((n) => Number.isInteger(n) && n >= 0 && n < poll.options.length);
-  if (!picked.length) throw bad('Bitte eine Antwort wählen');
-  if (!poll.multiple && picked.length > 1) throw bad('Bei dieser Umfrage ist nur eine Antwort möglich');
+  if (!picked.length) throw bad("Please choose an answer");
+  if (!poll.multiple && picked.length > 1) throw bad("Only one answer is possible in this poll");
   const first = app.db.run('INSERT OR IGNORE INTO webinar_votes (registration_id, poll_id, webinar_id, location_id, choice, created_at) VALUES (?, ?, ?, ?, ?, ?)', reg.id, poll.id, w.id, w.location_id, JSON.stringify(picked), nowOf(app).toISOString()).changes > 0;
-  if (first) logActivity(app, w.location_id, reg.contact_id, 'webinar.poll', `Umfrage im Webinar „${w.title}“: ${poll.question.slice(0, 80)} → ${picked.map((i) => poll.options[i]).join(', ')}`, { webinar_id: w.id, poll_id: poll.id });
+  if (first) logActivity(app, w.location_id, reg.contact_id, 'webinar.poll', `Poll in “${w.title}”: ${poll.question.slice(0, 80)} → ${picked.map((i) => poll.options[i]).join(', ')}`, { webinar_id: w.id, poll_id: poll.id });
   return pollCounts(app, w, poll.id, reg.id);
 }
 

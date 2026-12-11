@@ -85,7 +85,7 @@ export function TriggerDrawer({ trigger, renderTrigger, onClose, onSave }: { tri
 
 // --- sticky notes ------------------------------------------------------------------------------------------
 
-const NOTE_LABEL: Record<NoteColor, string> = { yellow: 'Gelb', blue: 'Blau', green: 'Grün', pink: 'Rosa', purple: 'Lila' };
+const NOTE_LABEL: Record<NoteColor, string> = { yellow: "Yellow", blue: "Blue", green: "Green", pink: "Pink", purple: "Purple" };
 
 export function Note({ note, onChange, onRemove }: { note: CanvasNote; onChange: (p: Partial<CanvasNote>) => void; onRemove: () => void }) {
   const t = useT('wfcanvas');

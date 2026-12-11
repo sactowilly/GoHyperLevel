@@ -34,11 +34,11 @@ describe('agent writes', () => {
     const result = r.events.find((e) => e.type === 'tool_result');
     expect(result).toMatchObject({ status: 'ok' });
     expect(result.undo).toHaveLength(1);
-    expect(result.undo[0].label).toBe('Aufgabe „Vom Agenten erledigt“ erledigt');
+    expect(result.undo[0].label).toBe('Task „Vom Agenten erledigt“ completed');
     expect(t.app.db.get<any>('SELECT done FROM tasks WHERE id = ?', task.id)!.done).toBe(1);
     // journaled as the agent, on behalf of the person
     const entry = t.app.db.get<any>('SELECT * FROM undo_entries WHERE id = ?', result.undo[0].id)!;
-    expect(entry).toMatchObject({ actor_kind: 'agent', via: 'agent', actor: 'KI-Agent (im Auftrag von Chef)' });
+    expect(entry).toMatchObject({ actor_kind: 'agent', via: 'agent', actor: 'AI agent (on behalf of Chef)' });
     // it survives a reload of the conversation (the card shows "Rückgängig" again)
     const convs = (await t.api.get('/api/agent/conversations')).data;
     const conv = (await t.api.get(`/api/agent/conversations/${convs[0].id}`)).data;

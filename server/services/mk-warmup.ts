@@ -10,9 +10,9 @@ export type WarmupPlan = 'conservative' | 'standard' | 'fast';
 export const WARMUP_PLANS: WarmupPlan[] = ['conservative', 'standard', 'fast'];
 
 export const PLAN_INFO: Record<WarmupPlan, { label: string; text: string; start: number; growth: number }> = {
-  conservative: { label: 'Behutsam (ca. 6 Wochen)', text: 'Für neue Domains ohne Versandhistorie oder wenn die Liste alt ist. Beginnt mit 20 Mails am Tag.', start: 20, growth: 1.2 },
-  standard: { label: 'Standard (ca. 4 Wochen)', text: 'Der übliche Weg: beginnt mit 50 Mails am Tag und steigert täglich um etwa ein Drittel.', start: 50, growth: 1.3 },
-  fast: { label: 'Zügig (ca. 2,5 Wochen)', text: 'Nur für eine saubere, aktive Liste: beginnt mit 100 Mails am Tag und steigt schnell.', start: 100, growth: 1.45 },
+  conservative: { label: 'Gradual (about 6 weeks)', text: 'For new domains without a sending history or for older lists. Starts with 20 emails per day.', start: 20, growth: 1.2 },
+  standard: { label: 'Standard (about 4 weeks)', text: 'The usual approach: starts with 50 emails per day and increases by about one third each day.', start: 50, growth: 1.3 },
+  fast: { label: 'Fast (about 2.5 weeks)', text: 'Only for a clean, active list: starts with 100 emails per day and ramps up quickly.', start: 100, growth: 1.45 },
 };
 
 /** From this daily volume on, the sender counts as warmed up and nothing is capped any more. */

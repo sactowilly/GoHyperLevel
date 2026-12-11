@@ -20,7 +20,7 @@ function chownTree(path) {
 if (typeof process.getuid === 'function' && process.getuid() === 0) {
   mkdirSync(data, { recursive: true });
   if (statSync(data).uid !== UID) {
-    console.log(`[start] ${data} gehört nicht dem App-Nutzer – Rechte werden angepasst …`);
+    console.log(`[start] ${data} is not owned by the app user; adjusting permissions …`);
     chownTree(data);
   }
   process.setgroups([GID]);

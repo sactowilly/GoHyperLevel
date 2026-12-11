@@ -36,7 +36,7 @@ const timeFilter = (q: URLSearchParams): TimeFilter => ({
   user_id: q.get('user_id') ?? undefined,
   project_id: q.get('project_id') ?? undefined,
   task_id: q.get('task_id') ?? undefined,
-  from: ymdParam(q.get('from'), 'Von'),
+  from: ymdParam(q.get('from'), "From"),
   to: ymdParam(q.get('to'), 'Bis'),
   billable: q.get('billable') ?? undefined,
   billed: q.get('billed') ?? undefined,
@@ -80,9 +80,9 @@ export const pmTimeModule: Module = {
     });
     router.get('/api/pm/time/export.csv', 'location', (ctx): RawResult => {
       const entries = listEntries(app, ctx.locationId, { ...timeFilter(ctx.query), limit: 5000 }, viewerOf(ctx));
-      const rows = entries.map((e) => [e.day, e.user_name, e.project_name, e.task_title, e.note, (e.seconds / 3600).toFixed(2).replace('.', ','), e.billable ? 'ja' : 'nein', e.approval, e.invoice_number ?? '']);
-      const body = '\uFEFF' + toCsv([['Datum', 'Person', 'Projekt', 'Aufgabe', 'Notiz', 'Stunden', 'Abrechenbar', 'Freigabe', 'Rechnung'], ...rows]);
-      return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="zeiten.csv"' }, body };
+      const rows = entries.map((e) => [e.day, e.user_name, e.project_name, e.task_title, e.note, (e.seconds / 3600).toFixed(2), e.billable ? 'yes' : 'no', e.approval, e.invoice_number ?? '']);
+      const body = '\uFEFF' + toCsv([["Date", 'Person', "Project", "Task", "Note", "Hours", "Billable", "Approval", "Invoice"], ...rows]);
+      return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="timesheet.csv"' }, body };
     });
 
     // --- timesheets -----------------------------------------------------------------------------------
@@ -90,8 +90,8 @@ export const pmTimeModule: Module = {
       const viewer = viewerOf(ctx);
       const wanted = ctx.query.get('user_id');
       const target = wanted && wanted !== 'me' ? wanted : (viewer.id ?? '');
-      if (!target) throw bad('Person angeben (user_id)');
-      if (target !== viewer.id && !viewer.manager) throw bad('Wochenzettel anderer Personen sieht nur die Leitung');
+      if (!target) throw bad("Give a person (user_id)");
+      if (target !== viewer.id && !viewer.manager) throw bad("Only management sees other people's timesheets");
       return timesheetOf(app, ctx.locationId, target, ctx.query.get('week') ?? '');
     });
     router.post('/api/pm/timesheet/submit', 'location', (ctx) => submitWeek(app, ctx.locationId, user(ctx, ctx.body?.user_id), String(ctx.body?.week ?? ''), who(ctx)));
@@ -102,13 +102,13 @@ export const pmTimeModule: Module = {
     });
 
     // --- billing (payments area) ----------------------------------------------------------------------
-    const billingFilter = (q: URLSearchParams) => ({ project_id: q.get('project_id') ?? undefined, from: ymdParam(q.get('from'), 'Von'), to: ymdParam(q.get('to'), 'Bis'), user_id: q.get('user_id') ?? undefined, include_unapproved: q.get('include_unapproved') === '1' });
+    const billingFilter = (q: URLSearchParams) => ({ project_id: q.get('project_id') ?? undefined, from: ymdParam(q.get('from'), "From"), to: ymdParam(q.get('to'), 'Bis'), user_id: q.get('user_id') ?? undefined, include_unapproved: q.get('include_unapproved') === '1' });
     router.get('/api/pm/billing/unbilled', 'location', (ctx) => unbilledSummary(app, ctx.locationId, billingFilter(ctx.query)));
     router.get('/api/pm/billing/entries', 'location', (ctx) => ({ entries: billableEntries(app, ctx.locationId, billingFilter(ctx.query)).map((e) => ({ id: e.id, user_id: e.user_id, project_id: e.project_id, task_title: e.task_title, note: e.note, seconds: e.seconds, started_at: e.started_at })) }));
     router.post('/api/pm/billing/invoice', 'location', (ctx) => invoiceFromTime(app, ctx.locationId, ctx.body ?? {}, who(ctx)));
     router.get('/api/pm/billing/rates', 'location', (ctx) => ({ rates: listRates(app, ctx.locationId), default_rate_cents: getSettings(app, ctx.locationId).default_rate_cents }));
     router.put('/api/pm/billing/rates', 'location', (ctx) => {
-      if (!viewerOf(ctx).manager) throw bad('Stundensätze ändert nur die Leitung');
+      if (!viewerOf(ctx).manager) throw bad("Only management changes hourly rates");
       return setRate(app, ctx.locationId, ctx.body ?? {});
     });
 

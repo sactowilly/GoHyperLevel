@@ -20,7 +20,7 @@ describe('systeme.io: connect', () => {
     const s = r.data.sources.find((x: any) => x.key === 'systeme');
     expect(s.label).toBe('systeme.io');
     expect(s.parts.map((p: any) => p.key)).toEqual(['contacts', 'products', 'courses', 'students', 'templates', 'automations', 'reference']);
-    expect(s.limits.join(' ')).toContain('Funnel-Seiten');
+    expect(s.limits.join(' ')).toContain('Funnel pages');
     expect(s.credentials).toEqual([expect.objectContaining({ key: 'api_key', secret: true })]);
   });
   it('refuses a wrong key and connects with the right one (account = the platform sub-domain)', async () => {
@@ -92,10 +92,10 @@ describe('systeme.io: import', () => {
     expect(h.email('anna@example.com').created_at).toBe('2024-01-05T10:00:00.000Z');
     // unsubscribed / bounced / unconfirmed → do not disturb plus a tag naming why
     expect(h.email('ben@example.com').dnd).toBe(1);
-    expect(h.tags('ben@example.com')).toContain('systeme.io: abgemeldet');
-    expect(h.tags('cleo@example.com')).toContain('systeme.io: unzustellbar');
+    expect(h.tags('ben@example.com')).toContain('systeme.io: unsubscribed');
+    expect(h.tags('cleo@example.com')).toContain('systeme.io: undeliverable');
     expect(h.email('dirk@example.com').dnd).toBe(1);
-    expect(h.tags('dirk@example.com')).toContain('systeme.io: unbestätigt');
+    expect(h.tags('dirk@example.com')).toContain('systeme.io: unconfirmed');
     expect(h.email('emil@example.com').dnd).toBe(0);
     expect(h.lines(imported).contacts.created).toBe(6); // five + the person only known from a course access
   });
@@ -103,8 +103,8 @@ describe('systeme.io: import', () => {
   it('writes the consent ledger: legacy for "subscribed" (with the page as proof), revoked for withdrawals, nothing for unconfirmed', () => {
     const anna = h.ledger('anna@example.com');
     expect(anna).toHaveLength(1);
-    expect(anna[0]).toMatchObject({ channel: 'email', action: 'legacy', purpose: '*', source_kind: 'import', source_label: 'Umzug aus systeme.io', proof_url: 'https://meinshop.systeme.io/webinar-anmeldung', created_at: '2024-01-05T10:00:00.000Z' });
-    expect(anna[0].note).toContain('ohne eigenen Nachweis');
+    expect(anna[0]).toMatchObject({ channel: 'email', action: 'legacy', purpose: '*', source_kind: 'import', source_label: 'Import from systeme.io', proof_url: 'https://meinshop.systeme.io/webinar-anmeldung', created_at: '2024-01-05T10:00:00.000Z' });
+    expect(anna[0].note).toContain('no proof is available');
     expect(anna[0].note).toContain('systeme.io');
     expect(h.ledger('ben@example.com')).toMatchObject([{ channel: 'email', action: 'revoked', purpose: '*' }]);
     expect(h.ledger('cleo@example.com')).toMatchObject([{ action: 'revoked' }]);
@@ -125,11 +125,11 @@ describe('systeme.io: import', () => {
       { name: 'Kurs-Paket – Quartal', price_cents: 7900, currency: 'EUR', recurring: 'month' },
     ]);
     const w = imported.warnings.join('\n');
-    expect(w).toContain('alle 3 Monate');
-    expect(w).toContain('begrenzt auf 6 Zahlungen');
-    expect(w).toContain('Testphase');
+    expect(w).toContain('every 3 months');
+    expect(w).toContain('limited to 6 payments');
+    expect(w).toContain('trial period');
     const one = h.one("SELECT description FROM products WHERE location_id = ? AND name = 'Kurs-Paket – Einmalzahlung'");
-    expect(one.description).toContain('Kurs „Fotokurs“');
+    expect(one.description).toContain('systeme.io product “Kurs-Paket”');
   });
 
   it('imports the course structure in order, as a draft, with a hint where the content is missing', () => {
@@ -140,10 +140,10 @@ describe('systeme.io: import', () => {
     const lessons = h.t.app.db.all<any>('SELECT title, body, published, module_id FROM course_lessons WHERE course_id = ? ORDER BY position', course.id);
     const start = lessons.filter((l) => l.module_id === mods[0].id);
     expect(start.map((l) => l.title)).toEqual(['Willkommen', 'Blende', 'Entwurf']);
-    expect(start[1].body).toContain('liegt bei systeme.io');
-    expect(start[1].body).toContain('2 Tage nach der vorigen Lektion');
+    expect(start[1].body).toContain('stored in systeme.io');
+    expect(start[1].body).toContain('unlocks 2 days after the previous lesson');
     expect(start[2].published).toBe(0);
-    expect(imported.warnings.join('\n')).toContain('nicht die Inhalte');
+    expect(imported.warnings.join('\n')).toContain('but not lesson content');
   });
 
   it('gives course access to active enrolments only, creates the unknown person by e-mail, and tags community members', () => {
@@ -160,42 +160,43 @@ describe('systeme.io: import', () => {
     expect(rows[0].body).toContain('{{contact.hobby}}');
     expect(rows[1].body).toBe('');
     const w = imported.warnings.join('\n');
-    expect(w).toContain('visuellen Editor');
-    expect(w).toContain('Platzhalter ohne Entsprechung');
+    expect(w).toContain('built in the visual editor');
+    expect(w).toContain('unmatched placeholders were left in place');
   });
 
   it('builds workflow drafts from the e-mail campaign and the automation rules', () => {
     const wfs = h.q('SELECT name, status, trigger, steps FROM workflows WHERE location_id = ? ORDER BY name');
     expect(wfs.every((w) => w.status === 'draft')).toBe(true);
-    const folge = wfs.find((w) => w.name.startsWith('Folge: Willkommensfolge'))!;
+    const folge = wfs.find((w) => w.name.startsWith('Sequence: Willkommensfolge'))!;
     const steps = JSON.parse(folge.steps);
     const kinds = steps.map((s: any) => s.type);
     expect(kinds).toEqual(['add_note', 'send_email', 'wait', 'send_email']);
     expect(steps[1].body).toContain('{{contact.first_name|}}');
     expect(steps[2]).toMatchObject({ amount: 2, unit: 'days' });
-    expect(steps[3].body).toContain('einfügen');
-    const rule = wfs.find((w) => w.name.startsWith('Regel 801'))!;
+    expect(steps[3].body).toContain('Add the content of the email');
+    const rule = wfs.find((w) => w.name.startsWith('Rule 801'))!;
     expect(JSON.parse(rule.trigger)).toEqual({ type: 'contact.tag_added', config: { tag: 'Kunde' } });
     const rs = JSON.parse(rule.steps);
     expect(rs.some((s: any) => s.type === 'add_tag' && s.tags[0] === 'VIP')).toBe(true);
     expect(rs.some((s: any) => s.type === 'add_note' && /Willkommensfolge/.test(s.body))).toBe(true);
-    const sale = wfs.find((w) => w.name.startsWith('Regel 802'))!;
+    const sale = wfs.find((w) => w.name.startsWith('Rule 802'))!;
     expect(JSON.parse(sale.trigger).type).toBe('product.purchased');
     expect(JSON.parse(sale.steps).some((s: any) => s.type === 'webhook')).toBe(true);
-    const visit = wfs.find((w) => w.name.startsWith('Regel 803'))!;
+    const visit = wfs.find((w) => w.name.startsWith('Rule 803'))!;
     expect(JSON.parse(visit.trigger).type).toBe('manual');
     expect(imported.warnings.join('\n')).toContain('page_visited');
   });
 
-  it('keeps the funnels as a reference page in the wiki space "Umzug"', () => {
-    const space = h.one("SELECT * FROM wiki_spaces WHERE location_id = ? AND name = 'Umzug'");
+  it('keeps the funnels as a reference page in the wiki space "Migration"', () => {
+    const space = h.one("SELECT * FROM wiki_spaces WHERE location_id = ? AND name = 'Migration'");
     expect(space).toBeTruthy();
-    const page = h.one("SELECT * FROM wiki_pages WHERE location_id = ? AND title = 'Funnels aus systeme.io'");
+    const page = h.one("SELECT * FROM wiki_pages WHERE location_id = ? AND title = 'Funnels from systeme.io'");
     expect(page.space_id).toBe(space.id);
     expect(page.body).toContain('## Webinar-Funnel');
+    expect(page.body).toContain('| # | Step | Type | Address |');
     expect(page.body).toContain('| 1 | Anmeldung | squeeze | https://meinshop.systeme.io/webinar-anmeldung |');
     expect(page.body).toContain('## Alter Funnel (inaktiv)');
-    expect(page.created_by_name).toBe('Umzug (systeme.io)');
+    expect(page.created_by_name).toBe('Migration (systeme.io)');
   });
 
   it('reports every kind in the job report', () => {
@@ -229,7 +230,7 @@ describe('systeme.io: re-run and undo', () => {
   });
 
   it('a person-edited reference page stays as it is on the next run', async () => {
-    const page = h.one("SELECT id FROM wiki_pages WHERE location_id = ? AND title = 'Funnels aus systeme.io'");
+    const page = h.one("SELECT id FROM wiki_pages WHERE location_id = ? AND title = 'Funnels from systeme.io'");
     h.t.app.db.run("UPDATE wiki_pages SET body = 'Meine Notizen', updated_by_name = 'Paul' WHERE id = ?", page.id);
     const again = await h.run({ source: 'systeme', parts: ['reference'] });
     expect(again.status).toBe('done');
@@ -250,7 +251,7 @@ describe('systeme.io: re-run and undo', () => {
     expect(h.count('course_enrollments')).toBe(0);
     expect(h.email('anna@example.com')).toBeUndefined();
     // the edited page was not ours to delete any more
-    expect(h.one("SELECT 1 x FROM wiki_pages WHERE location_id = ? AND title = 'Funnels aus systeme.io'")).toBeTruthy();
+    expect(h.one("SELECT 1 x FROM wiki_pages WHERE location_id = ? AND title = 'Funnels from systeme.io'")).toBeTruthy();
     expect(done.undo.kept.references).toBe(1);
   });
 });
@@ -271,7 +272,7 @@ describe('systeme.io: rate limits and errors', () => {
     h.t.app.services.umzugFetch = f.fetch;
     const job = await h.run({ source: 'systeme', parts: ['contacts', 'courses'] });
     expect(job.status, job.error).toBe('done');
-    expect(job.notes.join(' ')).toContain('übersprungen');
+    expect(job.notes.join(' ')).toContain('skipped');
     h.t.app.services.umzugFetch = fake.fetch;
   });
   it('stops on a revoked key', async () => {
@@ -281,11 +282,11 @@ describe('systeme.io: rate limits and errors', () => {
     // Without a mapping the job reads the source first (the preview fails with the German message) …
     const early = await h.t.api.post('/api/umzug/jobs', { source: 'systeme', parts: ['contacts'] });
     expect(early.status).toBe(400);
-    expect(early.data.error).toContain('ungültig');
+    expect(early.data.error).toContain('invalid');
     // … with a mapping it starts, and the running job stops at the first 401 instead of going on.
     const job = await h.run({ source: 'systeme', parts: ['contacts'], mapping: { email: 'email' } });
     expect(job.status).toBe('failed');
-    expect(job.error).toContain('ungültig');
+    expect(job.error).toContain('invalid');
     h.t.app.services.umzugFetch = fake.fetch;
   });
 });

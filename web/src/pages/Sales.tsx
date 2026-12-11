@@ -7,23 +7,23 @@ import { SalesSequences } from './SalesSequences';
 import './sales.css';
 
 /**
- * Vertrieb (docs/sales.md): Sequenzen aus dem eigenen Postfach, Angebote aus dem Deal, Quoten und Rangliste, der Dubletten-Assistent
- * und der Datensatz-Zugriff mit Teams. Positionen am Deal und die Gesprächsnotizen stehen im Deal selbst (Opportunities).
+ * Sales (docs/sales.md): sequences from your own mailbox, quotes from a deal, quotas and leaderboard, duplicate review,
+ * and record access by team. Deal line items and meeting notes are available on each opportunity.
  */
 
 const TABS: [string, string][] = [
-  ['sequenzen', 'Sequenzen'],
-  ['angebote', 'Angebote'],
-  ['quoten', 'Quoten & Rangliste'],
-  ['dubletten', 'Dubletten'],
-  ['zugriff', 'Zugriff & Teams'],
+  ['sequenzen', 'Sequences'],
+  ['angebote', "Quotes"],
+  ['quoten', 'Quotas & leaderboard'],
+  ['dubletten', 'Duplicates'],
+  ['zugriff', 'Access & teams'],
 ];
 
 export function Sales({ tab }: { tab?: string }) {
   const cur = TABS.some(([k]) => k === tab) ? tab! : 'sequenzen';
   return (
     <div className="sales" data-tour="sales-page">
-      <PageHead title="Vertrieb" sub="Sequenzen, Angebote, Quoten, Dubletten und wer welche Datensätze sieht" />
+      <PageHead title="Sales" sub="Sequences, quotes, quotas, duplicates, and record access" />
       <Tabs tabs={TABS} value={cur} onChange={(v) => navigate(`sales/${v}`)} />
       <div style={{ marginTop: 14 }}>
         {cur === 'sequenzen' && <SalesSequences />}

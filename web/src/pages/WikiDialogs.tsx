@@ -402,7 +402,7 @@ function foldDiff(lines: { t: 'same' | 'add' | 'del'; text: string }[]) {
 }
 
 // German labels (message ids of the collab catalog), shown through t()
-const VIA: Record<string, string> = { ai: 'KI', import: 'Import', toggle: 'Checkliste', restore: 'Wiederherstellung', mcp: 'KI-App', api: 'API' };
+const VIA: Record<string, string> = { ai: "AI", import: 'Import', toggle: "Checklist", restore: "Restore", mcp: "AI app", api: 'API' };
 
 export function VersionsDialog({ page, store, canEdit, onRestored, onClose }: { page: { id: string; title: string }; store: CardStore; canEdit: boolean; onRestored: (p: any) => void; onClose: () => void }) {
   const t = useT('collab');
@@ -668,11 +668,11 @@ export function IconDialog({ value, onPick, onClose }: { value: string; onPick: 
 
 // German labels (message ids of the collab catalog), shown through t()
 const AI_ACTIONS: [string, string, string][] = [
-  ['summarize', 'Zusammenfassen', 'Kurzfassung mit den wichtigsten Punkten'],
-  ['rewrite', 'Umschreiben', 'klarer, kürzer, freundlicher – oder wie du es beschreibst'],
-  ['continue', 'Weiterschreiben', 'schreibt die Seite sinnvoll weiter'],
-  ['translate', 'Übersetzen', 'in eine andere Sprache, Formatierung bleibt'],
-  ['tasks', 'Aufgaben finden', 'macht aus dem Text eine Checkliste'],
+  ['summarize', "Summarise", "short version with the key points"],
+  ['rewrite', "Rewrite", "clearer, shorter, friendlier – or as you describe it"],
+  ['continue', "Continue", "continues the page sensibly"],
+  ['translate', "Translate", "into another language, formatting stays"],
+  ['tasks', "Find tasks", "turns the text into a checklist"],
 ];
 
 export function AiDialog({ pageId, selection, onInsert, onReplace, onClose }: { pageId: string; selection: string; onInsert: (text: string) => void; onReplace: (text: string, selection: boolean) => void; onClose: () => void }) {

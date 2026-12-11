@@ -26,7 +26,7 @@ describe('tasks', () => {
     const done = await t.api.patch(`/api/tasks/${task.id}`, { done: true });
     expect(done.status).toBe(200);
     // The answer tells the web app what to offer as "Rückgängig".
-    expect(labelOf(done as any)).toBe('Aufgabe „Angebot schreiben“ erledigt');
+    expect(labelOf(done as any)).toBe('Task „Angebot schreiben“ completed');
     const id = undoOf(done as any)!;
     expect(id).toBeTruthy();
 
@@ -69,15 +69,15 @@ describe('contacts', () => {
 
     const del = await t.api.del(`/api/contacts/${c.id}`);
     expect(del.status).toBe(200);
-    expect(labelOf(del as any)).toBe('Kontakt „Erika Muster“ gelöscht');
+    expect(labelOf(del as any)).toBe('Contact „Erika Muster“ deleted');
     expect(t.app.db.get('SELECT id FROM contacts WHERE id = ?', c.id)).toBeUndefined();
     expect(t.app.db.get('SELECT id FROM notes WHERE id = ?', n1.id)).toBeUndefined();
 
     // It is in the trash with what comes back along.
     const trash = (await t.api.get('/api/undo/trash')).data;
     const item = trash.items.find((i: any) => i.entity_id === c.id);
-    expect(item.kids_text).toContain('2 Notizen');
-    expect(item.kids_text).toContain('1 Aufgabe');
+    expect(item.kids_text).toContain('2 Notes');
+    expect(item.kids_text).toContain('1 Task');
 
     const r = await t.api.post(`/api/undo/${undoOf(del as any)}`, {});
     expect(r.status).toBe(200);
@@ -106,7 +106,7 @@ describe('contacts', () => {
   it('tag add/remove is one entry each and undoes cleanly', async () => {
     const c = (await t.api.post('/api/contacts', { first_name: 'Tina', email: 'tina@example.com' })).data;
     const add = await t.api.post(`/api/contacts/${c.id}/tags`, { add: ['vip'] });
-    expect(labelOf(add as any)).toBe('Kontakt „Tina“ Tag „vip“ hinzugefügt');
+    expect(labelOf(add as any)).toBe('Contact „Tina“ Tag “vip” added');
     expect(JSON.parse(t.app.db.get('SELECT tags FROM contacts WHERE id = ?', c.id)!.tags)).toEqual(['vip']);
     expect((await t.api.post(`/api/undo/${undoOf(add as any)}`, {})).status).toBe(200);
     expect(JSON.parse(t.app.db.get('SELECT tags FROM contacts WHERE id = ?', c.id)!.tags)).toEqual([]);
@@ -117,9 +117,9 @@ describe('contacts', () => {
     for (let i = 0; i < 4; i++) ids.push((await t.api.post('/api/contacts', { first_name: `Bulk${i}`, email: `bulk${i}@example.com` })).data.id);
     const r = await t.api.post('/api/contacts/bulk', { ids, action: 'add_tag', tag: 'Messe' });
     expect(r.data.count).toBe(4);
-    expect(labelOf(r as any)).toBe('4 Kontakte: Tag „Messe“ hinzugefügt');
+    expect(labelOf(r as any)).toBe('4 Contacts: Tag “Messe” added');
     const list = (await t.api.get('/api/undo?limit=5')).data.items;
-    const group = list.find((i: any) => i.id === undoOf(r as any) || i.label.startsWith('4 Kontakte'));
+    const group = list.find((i: any) => i.id === undoOf(r as any) || i.label.startsWith('4 Contacts'));
     expect(group.count).toBe(4);
     for (const id of ids) expect(JSON.parse(t.app.db.get('SELECT tags FROM contacts WHERE id = ?', id)!.tags)).toEqual(['Messe']);
     const u = await t.api.post(`/api/undo/${group.id}`, {});
@@ -142,7 +142,7 @@ describe('deals', () => {
     expect(t.app.db.get('SELECT stage_id FROM opportunities WHERE id = ?', deal.id)!.stage_id).toBe(s0.id);
 
     const won = await t.api.patch(`/api/opportunities/${deal.id}`, { status: 'won' });
-    expect(labelOf(won as any)).toBe('Deal „Auftrag“ als gewonnen markiert');
+    expect(labelOf(won as any)).toBe('Deal „Auftrag“ marked as won');
     expect((await t.api.post(`/api/undo/${undoOf(won as any)}`, {})).status).toBe(200);
     expect(t.app.db.get('SELECT status FROM opportunities WHERE id = ?', deal.id)!.status).toBe('open');
   });
@@ -156,7 +156,7 @@ describe('conflicts', () => {
     const r = await t.api.post(`/api/undo/${undoOf(first as any)}`, {});
     expect(r.status).toBe(409);
     expect(r.data.conflict).toBe(true);
-    expect(r.data.diff).toEqual([expect.objectContaining({ label: 'Titel', entry: 'Konflikt 2', now: 'Konflikt 3', restore: 'Konflikt' })]);
+    expect(r.data.diff).toEqual([expect.objectContaining({ label: 'Title', entry: 'Konflikt 2', now: 'Konflikt 3', restore: 'Konflikt' })]);
     expect(t.app.db.get('SELECT title FROM tasks WHERE id = ?', task.id)!.title).toBe('Konflikt 3');
     const forced = await t.api.post(`/api/undo/${undoOf(first as any)}`, { force: true });
     expect(forced.status).toBe(200);
@@ -177,11 +177,11 @@ describe('edge cases', () => {
     const free = (await t.api.post('/api/tasks', { title: 'Frei' })).data;
     const bulk = await t.api.post('/api/pm/tasks/bulk', { ids: [linked.id, free.id], action: 'delete' });
     expect(bulk.status, JSON.stringify(bulk.data)).toBe(200);
-    expect(labelOf(bulk as any)).toBe('2 Aufgaben gelöscht');
+    expect(labelOf(bulk as any)).toBe('2 Tasks deleted');
     const delContact = await t.api.del(`/api/contacts/${c.id}`);
     const r = await t.api.post(`/api/undo/${undoOf(bulk as any)}`, {});
     expect(r.status).toBe(409);
-    expect(r.data.error).toContain('verknüpfter Datensatz');
+    expect(r.data.error).toContain('linked record');
     // nothing came back – not even the task that would have worked
     expect(t.app.db.get('SELECT id FROM tasks WHERE id = ?', free.id)).toBeUndefined();
     expect(t.app.db.get('SELECT undone_at FROM undo_entries WHERE id = ?', undoOf(bulk as any))!.undone_at).toBeNull();
@@ -206,7 +206,7 @@ describe('edge cases', () => {
       expect(undoOf(del as any)).toBeNull();
       const entry = t.app.db.get<any>('SELECT id, restorable, reason FROM undo_entries WHERE entity_id = ?', c.id)!;
       expect(entry.restorable).toBe(0);
-      expect(entry.reason).toContain('nicht im Papierkorb');
+      expect(entry.reason).toContain('not saved to Trash');
       const r = await t.api.post(`/api/undo/${entry.id}`, {});
       expect(r.status).toBe(422);
       // it shows in the Verlauf, with the reason and no restore button

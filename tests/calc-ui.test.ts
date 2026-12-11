@@ -40,11 +40,11 @@ describe('editing the input by path', () => {
   });
 
   it('finds the limits and the unit of every path the panel edits', () => {
-    expect(leafOf('customers.churn')).toMatchObject({ unit: '% pro Monat', min: 0, max: 100 });
-    expect(leafOf('pricing.plans.3.cap')).toMatchObject({ kind: 'number', unit: '€/Monat' });
-    expect(leafOf('costs.variable.payment.methods.1.pct')?.desc).toMatch(/Prozent vom Bruttobetrag/);
+    expect(leafOf('customers.churn')).toMatchObject({ unit: '% per month', min: 0, max: 100 });
+    expect(leafOf('pricing.plans.3.cap')).toMatchObject({ kind: 'number', unit: '€/month' });
+    expect(leafOf('costs.variable.payment.methods.1.pct')?.desc).toMatch(/Percentage of the gross amount/);
     expect(leafOf('matrix.customers.4')).toMatchObject({ kind: 'number', max: 100_000_000 });
-    expect(leafOf('tax.est.grundfreibetrag')?.desc).toMatch(/Grundfreibetrag/);
+    expect(leafOf('tax.est.grundfreibetrag')?.desc).toMatch(/Basic tax-free allowance/);
     expect(leafOf('customers.growth.months')).toMatchObject({ kind: 'integer', min: 1, max: 120 });
     expect(leafOf('nope.nothing')).toBeUndefined();
     expect(leafOf('pricing.plans')).toBeUndefined();
@@ -68,7 +68,7 @@ describe('editing the input by path', () => {
   it('a combination the fields cannot rule out (tariff zones out of order) is a readable error the page shows, not a crash', () => {
     const input = setAt(defaultInput(), 'tax.est.grundfreibetrag', 10_000_000);
     expect(() => normalizeInput(input)).toThrow(CalcInputError);
-    expect(() => normalizeInput(input)).toThrow(/die Zonen müssen aufsteigend sein/);
+    expect(() => normalizeInput(input)).toThrow(/zone limits must be in ascending order/);
   });
 
   it('picking a tax year loads its tariff and Soli Freigrenze exactly as the select does', () => {
@@ -102,10 +102,10 @@ describe('chart scales', () => {
   });
 
   it('axis labels are short and use a real minus sign', () => {
-    expect(axisLabel(1200)).toBe('1.200');
-    expect(axisLabel(25000)).toBe('25 Tsd.');
-    expect(axisLabel(-250000)).toBe('−250 Tsd.');
-    expect(axisLabel(1_500_000)).toBe('1,5 Mio.');
-    expect(axisLabel(0.5)).toBe('0,5');
+    expect(axisLabel(1200)).toBe('1,200');
+    expect(axisLabel(25000)).toBe('25K');
+    expect(axisLabel(-250000)).toBe('−250K');
+    expect(axisLabel(1_500_000)).toBe('1.5M');
+    expect(axisLabel(0.5)).toBe('0.5');
   });
 });

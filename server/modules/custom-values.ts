@@ -59,15 +59,15 @@ function resolve(rest: string, data: Record<string, any>): string | undefined {
   return undefined;
 }
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, any>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_custom_values',
-    title: 'Custom Values lesen',
-    description: 'Listet die Custom Values (globale Platzhalter) eines Sub-Accounts: Schlüssel, Name, Wert, Ordner und den Platzhalter {{custom_values.schluessel}}, der in E-Mails, SMS, Workflows, Dokumenten und Seiten funktioniert. needs_value = aus einem Snapshot, Wert fehlt noch.',
-    inputSchema: obj({ ...LOC, folder: { type: 'string', description: 'Nur dieser Ordner' } }, ['location_id']),
+    title: 'List custom values',
+    description: 'Lists a project’s custom values (global placeholders): key, name, value, folder, and placeholder syntax such as {{custom_values.phone_hotline}}, which works in emails, SMS, workflows, documents, and pages. needs_value means a snapshot still needs a value.',
+    inputSchema: obj({ ...LOC, folder: { type: 'string', description: 'Limit results to this folder' } }, ['location_id']),
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
       const r = await call.api('GET', '/api/custom-values', { location: a.location_id });
@@ -76,15 +76,15 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_custom_value_set',
-    title: 'Custom Value setzen',
-    description: 'Legt einen Custom Value an oder ändert ihn (über den Schlüssel, z. B. telefon_hotline). Danach ersetzt {{custom_values.<key>}} den Text überall, wo Platzhalter wirken. name und folder sind optional (Standard: Name aus dem Schlüssel, kein Ordner).',
+    title: 'Set a custom value',
+    description: 'Creates or updates a custom value by key, for example phone_hotline. {{custom_values.<key>}} is then replaced wherever placeholders are supported. name and folder are optional; by default, the display name comes from the key and no folder is used.',
     inputSchema: obj(
       {
         ...LOC,
-        key: { type: 'string', description: 'Schlüssel: Kleinbuchstaben, Ziffern, Unterstrich (wird sonst aus dem Text gebildet)' },
-        value: { type: 'string', description: 'Der Wert (Text, bis 5000 Zeichen)' },
-        name: { type: 'string', description: 'Anzeigename' },
-        folder: { type: 'string', description: 'Ordner (optional)' },
+        key: { type: 'string', description: 'Key: lowercase letters, digits, and underscores. If omitted, it is generated from the text.' },
+        value: { type: 'string', description: 'Value text, up to 5,000 characters' },
+        name: { type: 'string', description: "Display name" },
+        folder: { type: 'string', description: "Folder (optional)" },
       },
       ['location_id', 'key', 'value'],
     ),
@@ -121,18 +121,18 @@ export const customValuesModule: Module = {
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...TOOLS];
 
     const writable = (ctx: Ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
     };
     const rowOf = (ctx: Ctx, rid: string) => {
       const r = db.get<ValueRow>('SELECT * FROM custom_values WHERE id = ? AND location_id = ?', rid, ctx.locationId);
-      if (!r) throw notFound('Custom Value nicht gefunden');
+      if (!r) throw notFound("Custom value not found");
       return r;
     };
     const text = (v: unknown, field: string, max: number) => {
       if (v === undefined || v === null) return '';
-      if (typeof v === 'object') throw bad(`${field}: bitte Text angeben`);
+      if (typeof v === 'object') throw bad(`${field}: please enter text`);
       const s = String(v);
-      if (s.length > max) throw bad(`${field} ist zu lang (höchstens ${max} Zeichen)`);
+      if (s.length > max) throw bad(`${field} is too long (at most ${max} characters)`);
       return s;
     };
     const folderOf = (v: unknown) => text(v, 'Ordner', LIMITS.folder).trim().replace(/\s+/g, ' ');
@@ -140,13 +140,13 @@ export const customValuesModule: Module = {
 
     function create(ctx: Ctx, b: Record<string, any>) {
       const name = text(b.name, 'Name', LIMITS.name).trim() || String(b.key ?? '').trim();
-      if (!name) throw bad('Name fehlt');
+      if (!name) throw bad("Name is missing");
       const key = b.key !== undefined && b.key !== '' ? cleanKey(b.key) : keyFromName(name);
-      if (!key) throw bad('Schlüssel: nur Kleinbuchstaben, Ziffern und Unterstrich, beginnend mit einem Buchstaben (z. B. telefon_hotline)');
-      if (db.get('SELECT 1 FROM custom_values WHERE location_id = ? AND key = ?', ctx.locationId, key)) throw new HttpError(409, `Den Schlüssel „${key}“ gibt es schon`);
+      if (!key) throw bad("Key: only lower-case letters, digits and underscores, starting with a letter (e.g. phone_hotline)");
+      if (db.get('SELECT 1 FROM custom_values WHERE location_id = ? AND key = ?', ctx.locationId, key)) throw new HttpError(409, `The key “${key}” already exists`);
       const n = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM custom_values WHERE location_id = ?', ctx.locationId)!.n;
-      if (n >= LIMITS.perLocation) throw bad(`Höchstens ${LIMITS.perLocation} Custom Values je Sub-Account`);
-      const row: ValueRow = { id: id(), location_id: ctx.locationId, key, name, value: text(b.value, 'Wert', LIMITS.value), folder: folderOf(b.folder), description: text(b.description, 'Hinweis', LIMITS.description).trim(), in_snapshot: b.in_snapshot ? 1 : 0, needs_value: 0, created_at: now(), updated_at: now() };
+      if (n >= LIMITS.perLocation) throw bad(`At most ${LIMITS.perLocation} custom values per sub-account`);
+      const row: ValueRow = { id: id(), location_id: ctx.locationId, key, name, value: text(b.value, "Value", LIMITS.value), folder: folderOf(b.folder), description: text(b.description, "Note", LIMITS.description).trim(), in_snapshot: b.in_snapshot ? 1 : 0, needs_value: 0, created_at: now(), updated_at: now() };
       db.insert('custom_values', row);
       return row;
     }
@@ -154,20 +154,20 @@ export const customValuesModule: Module = {
       const p: Partial<ValueRow> = { updated_at: now() };
       if (b.name !== undefined) {
         p.name = text(b.name, 'Name', LIMITS.name).trim();
-        if (!p.name) throw bad('Name fehlt');
+        if (!p.name) throw bad("Name is missing");
       }
       if (b.key !== undefined && b.key !== r.key) {
         const key = cleanKey(b.key);
-        if (!key) throw bad('Schlüssel: nur Kleinbuchstaben, Ziffern und Unterstrich, beginnend mit einem Buchstaben');
-        if (db.get('SELECT 1 FROM custom_values WHERE location_id = ? AND key = ? AND id != ?', ctx.locationId, key, r.id)) throw new HttpError(409, `Den Schlüssel „${key}“ gibt es schon`);
+        if (!key) throw bad("Key: only lower-case letters, digits and underscores, starting with a letter");
+        if (db.get('SELECT 1 FROM custom_values WHERE location_id = ? AND key = ? AND id != ?', ctx.locationId, key, r.id)) throw new HttpError(409, `The key “${key}” already exists`);
         p.key = key;
       }
       if (b.value !== undefined) {
-        p.value = text(b.value, 'Wert', LIMITS.value);
+        p.value = text(b.value, "Value", LIMITS.value);
         p.needs_value = 0;
       }
       if (b.folder !== undefined) p.folder = folderOf(b.folder);
-      if (b.description !== undefined) p.description = text(b.description, 'Hinweis', LIMITS.description).trim();
+      if (b.description !== undefined) p.description = text(b.description, "Note", LIMITS.description).trim();
       if (b.in_snapshot !== undefined) p.in_snapshot = b.in_snapshot ? 1 : 0;
       db.update('custom_values', r.id, p);
       return db.get<ValueRow>('SELECT * FROM custom_values WHERE id = ?', r.id)!;
@@ -190,9 +190,9 @@ export const customValuesModule: Module = {
     router.put('/api/custom-values/by-key/:key', 'location', (ctx) => {
       writable(ctx);
       const key = cleanKey(ctx.params.key);
-      if (!key) throw bad('Schlüssel: nur Kleinbuchstaben, Ziffern und Unterstrich, beginnend mit einem Buchstaben');
+      if (!key) throw bad("Key: only lower-case letters, digits and underscores, starting with a letter");
       const b = ctx.body ?? {};
-      if (b.value === undefined) throw bad('Wert fehlt');
+      if (b.value === undefined) throw bad('Value is missing');
       const r = db.get<ValueRow>('SELECT * FROM custom_values WHERE location_id = ? AND key = ?', ctx.locationId, key);
       return out(r ? patch(ctx, r, { value: b.value, ...(b.name ? { name: b.name } : {}), ...(b.folder !== undefined ? { folder: b.folder } : {}) }) : create(ctx, { key, name: b.name || key, value: b.value, folder: b.folder }));
     });
@@ -220,13 +220,13 @@ export const customValuesModule: Module = {
       writable(ctx);
       const b = ctx.body ?? {};
       const form = db.get<{ id: string; fields: string }>('SELECT id, fields FROM forms WHERE id = ? AND location_id = ?', String(b.form_id ?? ''), ctx.locationId);
-      if (!form) throw notFound('Formular nicht gefunden');
+      if (!form) throw notFound("Form not found");
       const field = (JSON.parse(form.fields || '[]') as any[]).find((f) => f?.id === String(b.field_id ?? ''));
-      if (!field) throw bad('Feld nicht gefunden');
-      if (['file', 'signature', 'payment', 'heading', 'page_break'].includes(field.type)) throw bad('Dieses Feld liefert keinen Text');
+      if (!field) throw bad("Field not found");
+      if (['file', 'signature', 'payment', 'heading', 'page_break'].includes(field.type)) throw bad("This field does not deliver text");
       const key = cleanKey(b.value_key);
-      if (!key || !db.get('SELECT 1 FROM custom_values WHERE location_id = ? AND key = ?', ctx.locationId, key)) throw bad('Custom Value nicht gefunden – erst anlegen, dann als Ziel wählen');
-      if (db.get('SELECT 1 FROM custom_value_form_targets WHERE form_id = ? AND field_id = ? AND value_key = ?', form.id, field.id, key)) throw new HttpError(409, 'Dieses Ziel gibt es schon');
+      if (!key || !db.get('SELECT 1 FROM custom_values WHERE location_id = ? AND key = ?', ctx.locationId, key)) throw bad("Custom value not found; create it first, then choose it as the target");
+      if (db.get('SELECT 1 FROM custom_value_form_targets WHERE form_id = ? AND field_id = ? AND value_key = ?', form.id, field.id, key)) throw new HttpError(409, "This target already exists");
       const row = { id: id(), location_id: ctx.locationId, form_id: form.id, field_id: field.id, value_key: key, created_at: now() };
       db.insert('custom_value_form_targets', row);
       return targetOut(row);
@@ -234,7 +234,7 @@ export const customValuesModule: Module = {
     router.delete('/api/custom-values/form-targets/:id', 'location', (ctx) => {
       writable(ctx);
       const r = db.run('DELETE FROM custom_value_form_targets WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!r.changes) throw notFound('Ziel nicht gefunden');
+      if (!r.changes) throw notFound("Target not found");
       return { ok: true };
     });
     app.events.on('form.submitted', (e) => {
@@ -303,7 +303,7 @@ export const customValuesModule: Module = {
     if (undo?.register) {
       undo.register(
         'custom_value',
-        tableEntity(app, { noun: 'Custom Value', plural: 'Custom Values', area: 'settings', table: 'custom_values', title: (r) => String(r.name), contactCol: null, volatile: ['updated_at'], fields: { name: { label: 'Name' }, key: { label: 'Schlüssel' }, value: { label: 'Wert' }, folder: { label: 'Ordner' } } }),
+        tableEntity(app, { noun: "Custom value", plural: "Custom values", area: 'settings', table: 'custom_values', title: (r) => String(r.name), contactCol: null, volatile: ['updated_at'], fields: { name: { label: 'Name' }, key: { label: "Key" }, value: { label: "Value" }, folder: { label: 'Folder' } } }),
       );
       undo.track({ method: 'PATCH', pattern: '/api/custom-values/:id', entity: 'custom_value' });
       undo.track({ method: 'DELETE', pattern: '/api/custom-values/:id', entity: 'custom_value' });

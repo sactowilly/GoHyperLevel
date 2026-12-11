@@ -4,7 +4,7 @@ import { Icon } from '../icons';
 import { Badge, Modal, act, toast } from '../ui';
 import './cognee.css';
 
-/** Pieces shared by the agency card and the sub-account tab of the Wissensgedächtnis (docs/cognee.md). */
+/** Pieces shared by the agency card and the sub-account knowledge memory tab (docs/cognee.md). */
 
 export type Json = Record<string, any>;
 
@@ -19,25 +19,25 @@ export function Note({ level = 'info', children }: { level?: 'critical' | 'warni
 
 /** Where the Cognee server's access control stands, as a badge. */
 export function PostureBadge({ state }: { state?: string | null }) {
-  if (state === 'closed') return <Badge tone="green">Zugriffskontrolle an</Badge>;
-  if (state === 'open') return <Badge tone="red">Server ohne Anmeldung!</Badge>;
-  return <Badge tone="yellow">Zugriffskontrolle nicht geprüft</Badge>;
+  if (state === 'closed') return <Badge tone="green">Access control enabled</Badge>;
+  if (state === 'open') return <Badge tone="red">Server has no authentication!</Badge>;
+  return <Badge tone="yellow">Access control not checked</Badge>;
 }
 
 /**
- * "Daten in Cognee löschen": offered after a type or the whole sub-account was switched off (and on request). The deletion
+ * "Delete data in Cognee": offered after a type or the whole sub-account was switched off (and on request). The deletion
  * is queued and sent to Cognee in the background; the dialog says what it removes.
  */
 export function PurgeDialog({ types, labels, url, onClose }: { types: string[]; labels: Record<string, string>; url: string; onClose: (done?: boolean) => void }) {
   const [busy, setBusy] = useState(false);
   return (
     <Modal
-      title="Daten in Cognee löschen?"
+      title="Delete data in Cognee?"
       onClose={() => onClose()}
       footer={
         <>
           <button className="btn secondary" onClick={() => onClose()}>
-            Später
+            Later
           </button>
           <button
             className="btn danger"
@@ -47,25 +47,25 @@ export function PurgeDialog({ types, labels, url, onClose }: { types: string[]; 
               const r = await act(() => api.post<Json>(url, { types, confirm: true }));
               setBusy(false);
               if (r) {
-                toast(`Löschung angestoßen (${r.items} ${r.items === 1 ? 'Eintrag' : 'Einträge'})`);
+                toast(`Deletion started (${r.items} ${r.items === 1 ? "entry" : "entries"})`);
                 onClose(true);
               }
             }}
           >
-            Jetzt in Cognee löschen
+            Delete from Cognee now
           </button>
         </>
       }
     >
       <p>
-        Die Freigabe ist beendet – es wird nichts mehr übertragen. Die bereits übertragenen Daten liegen aber noch auf dem Cognee-Server:
+        Sharing has stopped, and no more data will be transferred. Previously shared data is still on the Cognee server:
       </p>
       <ul>
         {types.map((t) => (
           <li key={t}>{labels[t] ?? t}</li>
         ))}
       </ul>
-      <p className="muted small">„Jetzt löschen“ entfernt diese Daten dort endgültig (das jeweilige Dataset mit Wissensgraph und Vektoren). In HyperLevel bleibt alles unverändert. Bei „Später“ bleiben sie in Cognee, bis du sie über „Status“ löschst.</p>
+      <p className="muted small">“Delete now” permanently removes this data there (the corresponding dataset, knowledge graph, and vectors). HyperLevel is unchanged. If you choose “Later”, the data stays in Cognee until you delete it from “Status”.</p>
     </Modal>
   );
 }

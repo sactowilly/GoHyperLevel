@@ -149,7 +149,7 @@ export async function importFromGhl(
   progress: ImportProgress = { part: '', done: 0, log: [], counts: {} },
 ) {
   const db = app.db;
-  const say = (s: string) => progress.log.push(`${new Date().toLocaleTimeString('de-DE')} ${s}`);
+  const say = (s: string) => progress.log.push(`${new Date().toLocaleTimeString('en-GB')} ${s}`);
   const count = (k: string, n = 1) => (progress.counts[k] = (progress.counts[k] ?? 0) + n);
   const fieldKeyById = new Map<string, string>();
   const want = (p: ImportPart) => parts.includes(p);
@@ -177,9 +177,9 @@ export async function importFromGhl(
         );
         count('custom_fields');
       }
-      say(`Eigene Felder: ${progress.counts.custom_fields ?? 0}`);
+      say(`Custom fields: ${progress.counts.custom_fields ?? 0}`);
     } catch (e) {
-      say(`Eigene Felder übersprungen: ${(e as Error).message}`);
+      say(`Custom fields skipped: ${(e as Error).message}`);
     }
   }
 
@@ -192,7 +192,7 @@ export async function importFromGhl(
       count('tags', names.length);
       say(`Tags: ${names.length}`);
     } catch (e) {
-      say(`Tags übersprungen: ${(e as Error).message}`);
+      say(`Tags skipped: ${(e as Error).message}`);
     }
   }
 
@@ -252,9 +252,9 @@ export async function importFromGhl(
         startAfterId = j.meta.startAfterId;
         startAfter = j.meta.startAfter;
       }
-      say(`Kontakte: ${progress.counts.contacts ?? 0}`);
+      say(`Contacts: ${progress.counts.contacts ?? 0}`);
     } catch (e) {
-      say(`Kontakte abgebrochen: ${(e as Error).message}`);
+      say(`Contacts import stopped: ${(e as Error).message}`);
     }
   }
 
@@ -274,7 +274,7 @@ export async function importFromGhl(
       }
       say(`Pipelines: ${progress.counts.pipelines ?? 0}`);
     } catch (e) {
-      say(`Pipelines übersprungen: ${(e as Error).message}`);
+      say(`Pipelines skipped: ${(e as Error).message}`);
     }
   }
 
@@ -311,7 +311,7 @@ export async function importFromGhl(
       }
       say(`Opportunities: ${progress.counts.opportunities ?? 0}`);
     } catch (e) {
-      say(`Opportunities abgebrochen: ${(e as Error).message}`);
+      say(`Opportunities import stopped: ${(e as Error).message}`);
     }
   }
 
@@ -352,9 +352,9 @@ export async function importFromGhl(
         calendarByGhl.set(c.id, { id: cid, duration });
         count('calendars');
       }
-      say(`Kalender: ${progress.counts.calendars ?? 0}`);
+      say(`Calendars: ${progress.counts.calendars ?? 0}`);
     } catch (e) {
-      say(`Kalender übersprungen: ${(e as Error).message}`);
+      say(`Calendars skipped: ${(e as Error).message}`);
     }
   }
 
@@ -368,7 +368,7 @@ export async function importFromGhl(
         db.tx(() => {
           for (const ev of j.events ?? []) {
             const status = ev.appointmentStatus === 'cancelled' ? 'cancelled' : ev.appointmentStatus === 'showed' ? 'showed' : ev.appointmentStatus === 'noshow' ? 'noshow' : 'confirmed';
-            const row = { calendar_id: cal.id, contact_id: contactIdByGhl.get(ev.contactId) ?? null, title: ev.title || 'Termin', start_at: new Date(ev.startTime).toISOString(), end_at: new Date(ev.endTime).toISOString(), status };
+            const row = { calendar_id: cal.id, contact_id: contactIdByGhl.get(ev.contactId) ?? null, title: ev.title || 'Appointment', start_at: new Date(ev.startTime).toISOString(), end_at: new Date(ev.endTime).toISOString(), status };
             const existing = db.get('SELECT id FROM appointments WHERE location_id = ? AND external_id = ?', locationId, ev.id);
             if (existing) db.update('appointments', existing.id, row);
             else db.insert('appointments', { id: id(), location_id: locationId, external_id: ev.id, manage_token: randomToken(18), reminder_sent: 1, source: 'GHL-Import', notes: ev.notes ?? '', created_at: now(), ...row });
@@ -376,10 +376,10 @@ export async function importFromGhl(
           }
         });
       } catch (e) {
-        say(`Termine (${ghlCal}) übersprungen: ${(e as Error).message}`);
+        say(`Appointments for ${ghlCal} skipped: ${(e as Error).message}`);
       }
     }
-    say(`Termine: ${progress.counts.appointments ?? 0}`);
+    say(`Appointments: ${progress.counts.appointments ?? 0}`);
   }
 
   progress.part = 'fertig';

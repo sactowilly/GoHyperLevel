@@ -4,42 +4,42 @@ HyperLevel's inbox already handles email, SMS, website chat, calls, WhatsApp, Me
 
 | What | Use it for | Set up under |
 | --- | --- | --- |
-| [Telegram](#telegram) | Customer chats with your bot, lead capture via `t.me/<bot>?start=<campaign>` | Settings → Weitere Kanäle |
-| [Discord](#discord) | A community server: DMs, chosen channels and `/support` → inbox | Settings → Weitere Kanäle |
-| [Slack](#slack) | Team notifications; reply to customers from a Slack thread | Settings → Weitere Kanäle |
-| [Email providers](#email-providers) | Resend, Postmark, Amazon SES, Brevo, Mailgun as senders with bounce/complaint webhooks and inbound mail | Settings → E-Mail & SMS |
-| [SMS providers](#sms-providers) | seven.io, Bird (MessageBird), Vonage, Plivo with delivery reports and inbound SMS | Settings → E-Mail & SMS |
-| [Web push to contacts](#web-push-to-contacts) | Browser notifications to funnel visitors who opted in | Settings → Weitere Kanäle |
+| [Telegram](#telegram) | Customer chats with your bot, lead capture via `t.me/<bot>?start=<campaign>` | Settings → Additional channels |
+| [Discord](#discord) | A community server: DMs, chosen channels and `/support` → inbox | Settings → Additional channels |
+| [Slack](#slack) | Team notifications; reply to customers from a Slack thread | Settings → Additional channels |
+| [Email providers](#email-providers) | Resend, Postmark, Amazon SES, Brevo, Mailgun as senders with bounce/complaint webhooks and inbound mail | Settings → Email & SMS |
+| [SMS providers](#sms-providers) | seven.io, Bird (MessageBird), Vonage, Plivo with delivery reports and inbound SMS | Settings → Email & SMS |
+| [Web push to contacts](#web-push-to-contacts) | Browser notifications to funnel visitors who opted in | Settings → Additional channels |
 
 Everything is per sub-account. Tokens, API keys and signing secrets are stored encrypted (AES-256-GCM with the server secret) and are never sent back to the browser. Webhooks from providers are checked by signature where the provider signs; every webhook address additionally contains a random key, so it cannot be guessed. HyperLevel must be reachable on a public **https** address (`PGHL_BASE_URL`) for any webhook to arrive.
 
-All channels work like the existing ones: messages land in **Konversationen** (with a channel filter and icon), contacts are created or matched, `STOP` switches on „Nicht stören“, workflows start on *Nachricht empfangen*, and `POST /api/messages` / the MCP tool `ghl_send_message` send on the new channels.
+All channels work like the existing ones: messages land in **Conversations** (with a channel filter and icon), contacts are created or matched, `STOP` switches on “Do not disturb”, workflows start on *Message received*, and `POST /api/messages` / the MCP tool `ghl_send_message` send on the new channels.
 
 ## Telegram
 
 1. In Telegram, talk to **@BotFather** → `/newbot` → pick a name and a username ending in `bot`. Copy the **token** (`123456789:AA…`).
-2. HyperLevel → **Settings → Weitere Kanäle → Telegram**: paste the token → **Speichern** (HyperLevel checks it with `getMe` and shows `@your_bot`).
-3. Click **Webhook setzen**. HyperLevel calls `setWebhook` with `https://<domain>/hooks/telegram/<locationId>` and a random secret token; Telegram sends that token in the `X-Telegram-Bot-Api-Secret-Token` header with every update and HyperLevel refuses updates without it.
-4. **Verbindung testen** shows the bot, whether the webhook points at HyperLevel and how many updates are pending.
+2. HyperLevel → **Settings → Additional channels → Telegram**: paste the token → **Save** (HyperLevel checks it with `getMe` and shows `@your_bot`).
+3. Click **Set webhook**. HyperLevel calls `setWebhook` with `https://<domain>/hooks/telegram/<locationId>` and a random secret token; Telegram sends that token in the `X-Telegram-Bot-Api-Secret-Token` header with every update and HyperLevel refuses updates without it.
+4. **Test connection** shows the bot, whether the webhook points at HyperLevel and how many updates are pending.
 
 What arrives: private chats only (groups and channels are ignored). Text, photos, voice messages, audio, video, documents, stickers and locations; files are loaded from Telegram when someone opens them (Telegram keeps files up to 20 MB available to bots). A contact who shares their own phone number gets it on the contact.
 
-**Lead capture with deep links:** `https://t.me/<bot>?start=<campaign>` (campaign: 1–64 characters `A–Z a–z 0–9 _ -`). Whoever opens the link and taps *Start* becomes a contact (source *Telegram*, tags from the settings) with an attribution touch `telegram / bot / <campaign>`, fires the workflow trigger **„Telegram-Bot gestartet“** (filter by campaign) and optionally receives the welcome text (merge fields allowed). The settings card builds these links; the MCP tool `ghl_telegram_link` too.
+**Lead capture with deep links:** `https://t.me/<bot>?start=<campaign>` (campaign: 1–64 characters `A–Z a–z 0–9 _ -`). Whoever opens the link and taps *Start* becomes a contact (source *Telegram*, tags from the settings) with an attribution touch `telegram / bot / <campaign>`, fires the workflow trigger **“Telegram bot started”** (filter by campaign) and optionally receives the welcome text (merge fields allowed). The settings card builds these links; the MCP tool `ghl_telegram_link` too.
 
-**Replying:** the composer shows a *Telegram* tab for contacts who started the bot (text up to 4096 characters, optional https file link: image, PDF, audio, video – then the text becomes the caption, max. 1024). Workflow action **„Telegram senden“**. A blocked bot shows *Kontakt hat den Bot blockiert* on the message.
+**Replying:** the composer shows a *Telegram* tab for contacts who started the bot (text up to 4096 characters, optional https file link: image, PDF, audio, video – then the text becomes the caption, max. 1024). Workflow action **“Send Telegram message”**. A blocked bot shows *Contact blocked the bot* on the message.
 
 **Cost:** free.
 
 ## Discord
 
 1. [Discord Developer Portal](https://discord.com/developers/applications) → **New Application** → **Bot** → *Reset Token*, copy it. On the same page switch on the privileged **Message Content Intent**.
-2. HyperLevel → **Settings → Weitere Kanäle → Discord**: paste the token, optionally the IDs of channels to read (enable *Developer Mode* in Discord, right-click a channel → *Copy Channel ID*) → **Speichern**. HyperLevel reads the application id and public key itself.
-3. **Bot auf deinen Server einladen** opens the invite link (permissions: view channels, send messages, read message history).
+2. HyperLevel → **Settings → Additional channels → Discord**: paste the token, optionally the IDs of channels to read (enable *Developer Mode* in Discord, right-click a channel → *Copy Channel ID*) → **Save**. HyperLevel reads the application id and public key itself.
+3. **Invite bot to your server** opens the invite link (permissions: view channels, send messages, read message history).
 4. Optional slash command: paste the **Interactions Endpoint URL** (`https://<domain>/hooks/discord/<locationId>`) into *General Information* (Discord sends a signed PING; HyperLevel checks the Ed25519 signature) and click **/support registrieren**. Members can then type `/support nachricht:…` anywhere the bot is; they get a private confirmation and the message lands in the inbox.
 
 How messages arrive: HyperLevel keeps one Gateway connection (WebSocket) per sub-account with a bot – direct messages to the bot and messages in the chosen channels become conversations; other channels and bots are ignored. The connection resumes after drops; a bad token or a missing intent is shown on the card.
 
-**Replying:** by direct message (default) or, when *Auf Kanal-Nachrichten im Kanal antworten* is on, as a reply in the channel the person wrote in. Up to 2000 characters. Workflow action **„Discord senden“**. Members who block DMs from server members get an error on the message.
+**Replying:** by direct message (default) or, when *Reply to channel messages in the channel* is on, as a reply in the channel the person wrote in. Up to 2000 characters. Workflow action **“Send Discord message”**. Members who block DMs from server members get an error on the message.
 
 **Cost:** free.
 
@@ -51,21 +51,21 @@ Slack is for your **team**: every new customer message (any channel) appears in 
 1. [api.slack.com/apps](https://api.slack.com/apps) → *Create New App* → *From scratch*.
 2. **OAuth & Permissions** → Bot Token Scopes: `chat:write`, `reactions:write`, `channels:history` (and `groups:history` for private channels) → *Install to Workspace* → copy the **Bot User OAuth Token** (`xoxb-…`).
 3. **Basic Information** → copy the **Signing Secret**.
-4. HyperLevel → **Settings → Weitere Kanäle → Slack**: token, signing secret and the **channel ID** (channel → details → bottom). Invite the bot into the channel (`/invite @your-app`).
+4. HyperLevel → **Settings → Additional channels → Slack**: token, signing secret and the **channel ID** (channel → details → bottom). Invite the bot into the channel (`/invite @your-app`).
 5. Slack app → **Event Subscriptions** → on → Request URL `https://<domain>/hooks/slack/<locationId>` (verified automatically) → *Subscribe to bot events*: `message.channels` (and `message.groups`). Save.
-6. **Testnachricht** in HyperLevel posts a test.
+6. **Test message** in HyperLevel posts a test.
 
 HyperLevel checks `X-Slack-Signature` (HMAC-SHA256 with the signing secret, max. 5 minutes old) and ignores Slack's retries of the same event.
 
-**Only notifications:** choose *Nur Incoming Webhook* and paste an incoming-webhook URL (`https://hooks.slack.com/services/…`). You can limit which inbox channels are forwarded.
+**Only notifications:** choose *Incoming webhook only* and paste an incoming-webhook URL (`https://hooks.slack.com/services/…`). You can limit which inbox channels are forwarded.
 
 **Cost:** free (the free Slack plan is enough).
 
 ## Email providers
 
-Choose the provider under **Settings → E-Mail & SMS → E-Mail-Versand → Anbieter**. The panel asks for the credentials, the sender (must be verified at the provider) and shows the **webhook address** of this sub-account (`https://<domain>/hooks/mail/<provider>/<locationId>/<key>`). *Speichern & aktivieren* makes it the sender for everything (inbox, campaigns, workflows, notifications); *Verbindung testen* makes a harmless read call.
+Choose the provider under **Settings → Email & SMS → Email delivery → Provider**. The panel asks for the credentials, the sender (must be verified at the provider) and shows the **webhook address** of this sub-account (`https://<domain>/hooks/mail/<provider>/<locationId>/<key>`). *Save & activate* makes it the sender for everything (inbox, campaigns, workflows, notifications); *Test connection* makes a harmless read call.
 
-Delivery reports update the message status: *zugestellt*, *unzustellbar* (hard bounce), *als Spam gemeldet*; soft bounces only add a note. A **hard bounce or a complaint switches the contact to „Nicht stören“** and fires the workflow triggers **„E-Mail unzustellbar (Bounce)“** / **„E-Mail als Spam gemeldet“**. Unsubscribes recorded by the provider also set „Nicht stören“.
+Delivery reports update the message status: *Delivered*, *Undeliverable* (hard bounce), *Reported as spam*; soft bounces only add a note. A **hard bounce or a complaint switches the contact to “Do not disturb”** and fires the workflow triggers **“Email undeliverable (bounce)”** / **“Email reported as spam”**. Unsubscribes recorded by the provider also set “Do not disturb”.
 
 | Provider | Credentials | Webhook check | Inbound mail | Cost (approx., check current pricing) |
 | --- | --- | --- | --- | --- |
@@ -88,7 +88,7 @@ Providers send a report again when they get no `2xx` (SNS, Mailgun, Resend retry
 
 ## SMS providers
 
-Choose under **Settings → E-Mail & SMS → SMS-Versand → Anbieter**. Numbers are sent in E.164 form (contacts store `+49…`). Delivery reports set *zugestellt* / *fehlgeschlagen* (with the provider's reason); inbound SMS create or match the contact by phone number, `STOP` sets „Nicht stören“.
+Choose under **Settings → Email & SMS → SMS delivery → Provider**. Numbers are sent in E.164 form (contacts store `+49…`). Delivery reports set *Delivered* / *Failed* (with the provider's reason); inbound SMS create or match the contact by phone number, `STOP` sets “Do not disturb”.
 
 | Provider | Credentials | Webhook check | Cost (approx., check current pricing) |
 | --- | --- | --- | --- |
@@ -107,10 +107,10 @@ Signatures over the URL (seven.io, Bird, Plivo) need `PGHL_BASE_URL` to be exact
 
 ## Web push to contacts
 
-1. **Settings → Weitere Kanäle → Push an Kontakte**: switch on *Glocke auf Funnels und Websites zeigen*, adjust the texts.
+1. **Settings → Additional channels → Push to contacts**: switch on *Show bell on funnels and websites*, adjust the texts.
 2. Funnel and website pages get a small bell (bottom left). It opens a short opt-in window on your HyperLevel domain (funnel pages are sandboxed, so the browser permission is asked there), which subscribes the browser with HyperLevel's own VAPID keys.
 3. The subscription is linked to the contact through the attribution visitor id – right away if the visitor is already known, or as soon as they fill in a form or book an appointment. The opt-in link from the card also works in emails or on other websites.
-4. Send with the workflow action **„Push an Kontakt“** (title, text, https link; merge fields allowed), from the inbox (*Push* tab for contacts with devices) or via `POST /api/messages` with `channel: "push"` (`subject` = title, `url` = link). Each push is stored in the conversation.
+4. Send with the workflow action **“Send push to contact”** (title, text, https link; merge fields allowed), from the inbox (*Push* tab for contacts with devices) or via `POST /api/messages` with `channel: "push"` (`subject` = title, `url` = link). Each push is stored in the conversation.
 
 Delivery goes through the browsers' push services (Google, Mozilla, Apple, Microsoft) – free. Expired subscriptions are removed automatically. On iPhones, web push only works after the page was added to the home screen.
 
@@ -118,7 +118,7 @@ Delivery goes through the browsers' push services (Google, Mozilla, Apple, Micro
 
 | Channel | Address |
 | --- | --- |
-| Telegram | `/hooks/telegram/<locationId>` (set by „Webhook setzen“) |
+| Telegram | `/hooks/telegram/<locationId>` (set by “Set webhook”) |
 | Discord interactions | `/hooks/discord/<locationId>` |
 | Slack events | `/hooks/slack/<locationId>` |
 | Email providers | `/hooks/mail/<resend\|postmark\|ses\|brevo\|mailgun>/<locationId>/<key>` |

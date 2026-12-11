@@ -1,9 +1,9 @@
 {
   "name": "gohigh",
   "label": "HyperLevel",
-  "description": "Selbst gehostetes CRM: Kontakte, Deals, Termine, Rechnungen, Nachrichten – Sofort-Auslöser per REST-Hook, Aktionen und Suchen.",
+  "description": "Self-hosted CRM: contacts, deals, appointments, invoices, and messages, with instant REST webhook triggers, actions, and searches.",
   "version": "1.0.0",
-  "language": "de",
+  "language": "en",
   "theme": "#2563eb",
   "countries": [
     "de",
@@ -12,13 +12,13 @@
   ],
   "groups": [
     {
-      "label": "Auslöser",
+      "label": "Triggers",
       "modules": [
         "watchEvents"
       ]
     },
     {
-      "label": "Kontakte",
+      "label": "Contacts",
       "modules": [
         "createContact",
         "updateContact",
@@ -37,7 +37,7 @@
       ]
     },
     {
-      "label": "Weitere",
+      "label": "Other",
       "modules": [
         "createTask",
         "sendMessage",

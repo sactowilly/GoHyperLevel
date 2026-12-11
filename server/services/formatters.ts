@@ -23,17 +23,17 @@ export const str = (v: unknown): string => (v === null || v === undefined ? '' :
  * `(a+)+`, back references, look-behind) or is huge. The text it runs on is cut to 10 000 characters by the callers.
  */
 export function safeRegex(pattern: string, flags = ''): RegExp {
-  if (pattern.length > 200) throw new FormatError('Regulärer Ausdruck zu lang (max. 200 Zeichen)');
-  if (!/^[gimsuy]*$/.test(flags)) throw new FormatError('Ungültige Optionen für den regulären Ausdruck');
-  if (/\\[1-9]|\(\?<[=!]|\(\?<\w+>.*\\k</.test(pattern)) throw new FormatError('Rückverweise und Look-behind sind nicht erlaubt');
+  if (pattern.length > 200) throw new FormatError('Regular expression is too long (maximum 200 characters)');
+  if (!/^[gimsuy]*$/.test(flags)) throw new FormatError('Invalid regular expression flags');
+  if (/\\[1-9]|\(\?<[=!]|\(\?<\w+>.*\\k</.test(pattern)) throw new FormatError('Backreferences and lookbehind are not allowed');
   // A group that is repeated and itself contains a repeated part: (a+)+ (a*)* (a|aa)+ (.*a){3,}
   if (/\((?:[^()\\]|\\.)*(?:[+*]|\{\d+,\d*\})(?:[^()\\]|\\.)*\)(?:[+*]|\{\d+,\d*\})/.test(pattern) || /\((?:[^()\\]|\\.)*\|(?:[^()\\]|\\.)*\)(?:[+*]|\{\d+,\d*\})/.test(pattern)) {
-    throw new FormatError('Dieser reguläre Ausdruck könnte sehr lange laufen (verschachtelte Wiederholungen) und ist nicht erlaubt');
+    throw new FormatError('This regular expression may take a long time to run (nested repetitions) and is not allowed');
   }
   try {
     return new RegExp(pattern, flags);
   } catch {
-    throw new FormatError('Ungültiger regulärer Ausdruck');
+    throw new FormatError('Invalid regular expression');
   }
 }
 
@@ -81,43 +81,43 @@ export type TextOp =
   | 'initials' | 'reverse' | 'strip_html' | 'remove_diacritics' | 'repeat' | 'line_count' | 'word_count';
 
 export const TEXT_OPS: Record<TextOp, string> = {
-  upper: 'GROSSBUCHSTABEN',
-  lower: 'kleinbuchstaben',
-  capitalize: 'Ersten Buchstaben groß',
-  title: 'Jedes Wort Groß',
-  trim: 'Leerzeichen am Rand entfernen',
-  collapse_spaces: 'Mehrfache Leerzeichen zu einem',
-  replace: 'Text ersetzen',
-  regex_replace: 'Ersetzen mit regulärem Ausdruck',
-  split: 'Teilen (an Trennzeichen)',
-  extract: 'Extrahieren (regulärer Ausdruck)',
-  extract_email: 'Erste E-Mail-Adresse extrahieren',
-  extract_phone: 'Erste Telefonnummer extrahieren',
-  extract_number: 'Erste Zahl extrahieren',
-  extract_url: 'Erste URL extrahieren',
-  substring: 'Teilstück (ab Position, Länge)',
-  left: 'Die ersten n Zeichen',
-  right: 'Die letzten n Zeichen',
-  length: 'Länge (Zeichen)',
-  truncate: 'Kürzen mit „…“',
-  pad_left: 'Links auffüllen',
-  pad_right: 'Rechts auffüllen',
-  slug: 'URL-Kürzel (slug)',
-  url_encode: 'URL-kodieren',
-  url_decode: 'URL-dekodieren',
-  prepend: 'Text davor setzen',
-  append: 'Text anhängen',
-  default: 'Ersatzwert, wenn leer',
-  phone: 'Telefonnummer vereinheitlichen (+49 …)',
-  first_word: 'Erstes Wort',
-  last_word: 'Letztes Wort',
-  initials: 'Initialen',
-  reverse: 'Umkehren',
-  strip_html: 'HTML entfernen',
-  remove_diacritics: 'Akzente entfernen (é → e)',
-  repeat: 'Wiederholen',
-  line_count: 'Zeilen zählen',
-  word_count: 'Wörter zählen',
+  upper: 'Uppercase',
+  lower: 'Lowercase',
+  capitalize: 'Capitalize first letter',
+  title: 'Capitalize Each Word',
+  trim: 'Trim surrounding whitespace',
+  collapse_spaces: 'Collapse repeated spaces',
+  replace: 'Replace text',
+  regex_replace: 'Replace with regular expression',
+  split: 'Split at separator',
+  extract: 'Extract with regular expression',
+  extract_email: 'Extract first email address',
+  extract_phone: 'Extract first phone number',
+  extract_number: 'Extract first number',
+  extract_url: 'Extract first URL',
+  substring: 'Substring (start, length)',
+  left: 'First n characters',
+  right: 'Last n characters',
+  length: 'Length (characters)',
+  truncate: 'Truncate with “…”',
+  pad_left: 'Pad on the left',
+  pad_right: 'Pad on the right',
+  slug: 'URL slug',
+  url_encode: 'Encode URL',
+  url_decode: 'Decode URL',
+  prepend: 'Prepend text',
+  append: 'Append text',
+  default: 'Fallback when empty',
+  phone: 'Normalize phone number (+49 …)',
+  first_word: 'First word',
+  last_word: 'Last word',
+  initials: 'Initials',
+  reverse: 'Reverse',
+  strip_html: 'Strip HTML',
+  remove_diacritics: 'Remove diacritics (é → e)',
+  repeat: 'Repeat',
+  line_count: 'Count lines',
+  word_count: 'Count words',
 };
 
 /** One text operation. `a`/`b` are the operation's arguments (e.g. search and replacement). Returns a string, or an array for `split`. */
@@ -225,7 +225,7 @@ export function textOp(op: TextOp | string, input: unknown, a?: unknown, b?: unk
       return s.normalize('NFKD').replace(/[̀-ͯ]/g, '');
     case 'repeat': {
       const n = Math.max(0, Math.floor(Number(a) || 0));
-      if (s.length * n > MAX_TEXT) throw new FormatError('Ergebnis wäre zu lang (höchstens 100 000 Zeichen)');
+      if (s.length * n > MAX_TEXT) throw new FormatError('Result would be too long (maximum 100,000 characters)');
       return s.repeat(n);
     }
     case 'line_count':
@@ -233,7 +233,7 @@ export function textOp(op: TextOp | string, input: unknown, a?: unknown, b?: unk
     case 'word_count':
       return s.trim() ? s.trim().split(/\s+/).length : 0;
     default:
-      throw new FormatError(`Unbekannte Text-Aktion: ${op}`);
+      throw new FormatError(`Unknown text operation: ${op}`);
   }
 }
 
@@ -266,20 +266,20 @@ export function parseNumber(v: unknown): number {
 export type NumberOp = 'round' | 'floor' | 'ceil' | 'abs' | 'format' | 'currency' | 'percent' | 'to_number' | 'pad' | 'clamp' | 'sign' | 'ordinal_de' | 'words_count' | 'fixed';
 
 export const NUMBER_OPS: Record<NumberOp, string> = {
-  round: 'Runden',
-  floor: 'Abrunden',
-  ceil: 'Aufrunden',
-  abs: 'Betrag (ohne Vorzeichen)',
-  format: 'Zahl formatieren (1.234,56)',
-  currency: 'Als Währung formatieren (1.234,56 €)',
-  percent: 'Als Prozent formatieren',
-  to_number: 'Text in Zahl umwandeln (1.234,56 → 1234.56)',
-  pad: 'Mit führenden Nullen auffüllen',
-  clamp: 'Auf Bereich begrenzen (min/max)',
-  sign: 'Vorzeichen (−1, 0, 1)',
-  ordinal_de: 'Ordnungszahl (3.)',
-  words_count: 'Ziffern zählen',
-  fixed: 'Feste Nachkommastellen (Punkt)',
+  round: 'Round',
+  floor: 'Round down',
+  ceil: "Round up",
+  abs: 'Absolute value',
+  format: 'Format number (1,234.56)',
+  currency: 'Format as currency ($1,234.56)',
+  percent: 'Format as percent',
+  to_number: 'Convert text to number (1,234.56 → 1234.56)',
+  pad: 'Pad with leading zeroes',
+  clamp: 'Clamp to range (min/max)',
+  sign: 'Sign (−1, 0, 1)',
+  ordinal_de: 'Ordinal number (3rd)',
+  words_count: 'Count digits',
+  fixed: 'Fixed decimal places (period)',
 };
 
 export interface NumberOpts {
@@ -304,8 +304,8 @@ export function roundTo(n: number, digits = 0, mode: 'half_up' | 'half_even' = '
 }
 
 /** Number format like Intl but with a fixed set of locales, so the output is the same on every machine. */
-export function formatNumber(n: number, digits: number | undefined, locale = 'de-DE', opts: { min?: number } = {}): string {
-  const loc = ['de-DE', 'en-US', 'en-GB', 'fr-FR', 'de-CH', 'de-AT'].includes(locale) ? locale : 'de-DE';
+export function formatNumber(n: number, digits: number | undefined, locale = 'en-US', opts: { min?: number } = {}): string {
+  const loc = ['de-DE', 'en-US', 'en-GB', 'fr-FR', 'de-CH', 'de-AT'].includes(locale) ? locale : 'en-US';
   const max = digits === undefined ? 20 : Math.min(20, Math.max(0, Math.floor(digits)));
   const min = digits === undefined ? (opts.min ?? 0) : max;
   return new Intl.NumberFormat(loc, { minimumFractionDigits: min, maximumFractionDigits: max }).format(n);
@@ -313,7 +313,7 @@ export function formatNumber(n: number, digits: number | undefined, locale = 'de
 
 export function numberOp(op: NumberOp | string, input: unknown, o: NumberOpts = {}): string | number {
   const n = parseNumber(input);
-  if (Number.isNaN(n)) throw new FormatError(str(input).trim() ? `„${str(input).slice(0, 40)}“ ist keine Zahl` : 'Keine Zahl angegeben');
+  if (Number.isNaN(n)) throw new FormatError(str(input).trim() ? `“${str(input).slice(0, 40)}” is not a number` : 'No number provided');
   switch (op) {
     case 'round':
       return roundTo(n, o.digits ?? 0, o.mode);
@@ -328,15 +328,15 @@ export function numberOp(op: NumberOp | string, input: unknown, o: NumberOpts = 
     case 'abs':
       return Math.abs(n);
     case 'format':
-      return formatNumber(roundTo(n, o.digits ?? 2), o.digits ?? 2, o.locale ?? 'de-DE');
+      return formatNumber(roundTo(n, o.digits ?? 2), o.digits ?? 2, o.locale ?? 'en-US');
     case 'currency': {
       const cur = /^[A-Za-z]{3}$/.test(o.currency ?? '') ? o.currency!.toUpperCase() : 'EUR';
-      const loc = ['de-DE', 'en-US', 'en-GB', 'fr-FR', 'de-CH', 'de-AT'].includes(o.locale ?? '') ? o.locale! : 'de-DE';
+      const loc = ['de-DE', 'en-US', 'en-GB', 'fr-FR', 'de-CH', 'de-AT'].includes(o.locale ?? '') ? o.locale! : 'en-US';
       return new Intl.NumberFormat(loc, { style: 'currency', currency: cur }).format(roundTo(n, 2));
     }
     case 'percent':
-      // 0.256 → 25,6 %; the input is a fraction unless `digits` is given with values already in percent (> 1)
-      return `${formatNumber(roundTo(n * 100, o.digits ?? 1), o.digits ?? 1, o.locale ?? 'de-DE')} %`;
+      // 0.256 → 25.6%; the input is a fraction unless `digits` is given with values already in percent (> 1)
+      return `${formatNumber(roundTo(n * 100, o.digits ?? 1), o.digits ?? 1, o.locale ?? 'en-US')}%`;
     case 'to_number':
       return n;
     case 'pad':
@@ -352,7 +352,7 @@ export function numberOp(op: NumberOp | string, input: unknown, o: NumberOpts = 
     case 'fixed':
       return roundTo(n, o.digits ?? 2).toFixed(Math.min(12, Math.max(0, o.digits ?? 2)));
     default:
-      throw new FormatError(`Unbekannte Zahl-Aktion: ${op}`);
+      throw new FormatError(`Unknown number operation: ${op}`);
   }
 }
 
@@ -362,7 +362,7 @@ export const DEFAULT_TZ = 'Europe/Berlin';
 export const tzOrDefault = (tz?: string) => (tz && isValidTz(tz) ? tz : DEFAULT_TZ);
 
 export type DateUnit = 'minutes' | 'hours' | 'days' | 'weeks' | 'months' | 'years' | 'business_days';
-export const DATE_UNITS: Record<DateUnit, string> = { minutes: 'Minuten', hours: 'Stunden', days: 'Tage', weeks: 'Wochen', months: 'Monate', years: 'Jahre', business_days: 'Werktage (Mo–Fr)' };
+export const DATE_UNITS: Record<DateUnit, string> = { minutes: "Minutes", hours: "Hours", days: 'Days', weeks: "weeks", months: "months", years: 'Years', business_days: 'Business days (Mon–Fri)' };
 
 interface Wall {
   y: number;
@@ -449,7 +449,7 @@ export function addBusinessDays(ymd: string, n: number, holidays: ReadonlySet<st
  */
 export function addToDate(at: Date, amount: number, unit: DateUnit | string, tz: string = DEFAULT_TZ, holidays: ReadonlySet<string> = new Set()): Date {
   const n = Math.trunc(Number(amount) || 0);
-  if (Math.abs(n) > 100_000) throw new FormatError('Betrag zu groß');
+  if (Math.abs(n) > 100_000) throw new FormatError("Amount too large");
   if (unit === 'minutes') return new Date(at.getTime() + n * 60_000);
   if (unit === 'hours') return new Date(at.getTime() + n * 3_600_000);
   const w = wallClock(at, tz);
@@ -469,7 +469,7 @@ export function addToDate(at: Date, amount: number, unit: DateUnit | string, tz:
     const mo = (total % 12) + 1;
     return fromWall({ ...w, y, mo, d: Math.min(w.d, daysInMonth(y, mo)) }, tz);
   }
-  throw new FormatError(`Unbekannte Einheit: ${unit}`);
+  throw new FormatError(`Unknown unit: ${unit}`);
 }
 
 export type DateBoundary = 'day' | 'week' | 'month' | 'year' | 'hour';
@@ -486,7 +486,7 @@ export function startOf(at: Date, unit: DateBoundary | string, tz: string = DEFA
   }
   if (unit === 'month') return fromWall({ ...w, d: 1, h: 0, mi: 0, s: 0 }, tz);
   if (unit === 'year') return fromWall({ y: w.y, mo: 1, d: 1, h: 0, mi: 0, s: 0 }, tz);
-  throw new FormatError(`Unbekannte Einheit: ${unit}`);
+  throw new FormatError(`Unknown unit: ${unit}`);
 }
 
 export function endOf(at: Date, unit: DateBoundary | string, tz: string = DEFAULT_TZ): Date {
@@ -529,12 +529,10 @@ export function diffDates(a: Date, b: Date, unit: DiffUnit | string, tz: string 
     else if (months < 0 && rest(wb) > rest(wa)) months += 1;
     return unit === 'years' ? Math.trunc(months / 12) : months;
   }
-  throw new FormatError(`Unbekannte Einheit: ${unit}`);
+  throw new FormatError(`Unknown unit: ${unit}`);
 }
 
-const MONTHS_DE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const DAYS_DE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const DAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** ISO weekday 1 (Mon) … 7 (Sun). */
@@ -545,16 +543,17 @@ export const isoWeekday = (ymd: string) => ['sun', 'mon', 'tue', 'wed', 'thu', '
  * ddd, Z (+02:00), plus the shortcuts "iso" (UTC), "date" (31.12.2026), "datetime" (31.12.2026 14:30), "time" (14:30),
  * "long" (Donnerstag, 31. Dezember 2026) and "unix". `lang` is de or en for names. Text in [brackets] is kept as it is.
  */
-export function formatDate(at: Date, pattern: string, tz: string = DEFAULT_TZ, lang: 'de' | 'en' = 'de'): string {
+/** `lang` remains accepted for old callers; generated month and weekday names are always English in this fork. */
+export function formatDate(at: Date, pattern: string, tz: string = DEFAULT_TZ, _lang: 'de' | 'en' = 'en'): string {
   const p = pattern || 'datetime';
   if (p === 'iso') return at.toISOString();
   if (p === 'unix') return String(Math.floor(at.getTime() / 1000));
-  if (p === 'iso_local') return formatDate(at, 'YYYY-MM-DD[T]HH:mm:ssZ', tz, lang);
+  if (p === 'iso_local') return formatDate(at, 'YYYY-MM-DD[T]HH:mm:ssZ', tz, _lang);
   const w = wallClock(at, tz);
   const ymd = ymdOf(w);
-  const names = lang === 'en' ? { m: MONTHS_EN, d: DAYS_EN } : { m: MONTHS_DE, d: DAYS_DE };
+  const names = { m: MONTHS_EN, d: DAYS_EN };
   const dow = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(weekdayKey(ymd));
-  const preset: Record<string, string> = { date: 'DD.MM.YYYY', datetime: 'DD.MM.YYYY HH:mm', time: 'HH:mm', long: lang === 'en' ? 'dddd, MMMM D, YYYY' : 'dddd, D. MMMM YYYY' };
+  const preset: Record<string, string> = { date: 'YYYY-MM-DD', datetime: 'YYYY-MM-DD HH:mm', time: 'HH:mm', long: 'dddd, MMMM D, YYYY' };
   const off = tzOffsetMinutes(at, tz);
   const offStr = `${off < 0 ? '-' : '+'}${pad2(Math.floor(Math.abs(off) / 60))}:${pad2(Math.abs(off) % 60)}`;
   const tokens: Record<string, string> = {
@@ -581,20 +580,20 @@ export function formatDate(at: Date, pattern: string, tz: string = DEFAULT_TZ, l
 export type DateOp = 'add' | 'subtract' | 'format' | 'convert_tz' | 'start_of' | 'end_of' | 'diff' | 'weekday' | 'is_business_day' | 'next_business_day' | 'age' | 'iso' | 'unix' | 'set_time';
 
 export const DATE_OPS: Record<DateOp, string> = {
-  add: 'Zeit addieren',
-  subtract: 'Zeit abziehen',
-  format: 'Formatieren',
-  convert_tz: 'In andere Zeitzone umrechnen',
-  start_of: 'Anfang von Tag/Woche/Monat/Jahr',
-  end_of: 'Ende von Tag/Woche/Monat/Jahr',
-  diff: 'Differenz zu einem anderen Datum',
-  weekday: 'Wochentag',
-  is_business_day: 'Ist Werktag? (ja/nein)',
-  next_business_day: 'Nächster Werktag',
-  age: 'Alter in Jahren',
-  iso: 'Als ISO-Zeitstempel (UTC)',
-  unix: 'Als Unix-Sekunden',
-  set_time: 'Uhrzeit setzen (HH:mm)',
+  add: 'Add time',
+  subtract: 'Subtract time',
+  format: 'Format a date',
+  convert_tz: 'Convert to another time zone',
+  start_of: 'Start of day, week, month, or year',
+  end_of: 'End of day, week, month, or year',
+  diff: 'Difference from another date',
+  weekday: 'Weekday',
+  is_business_day: 'Is this a business day? (yes/no)',
+  next_business_day: 'Next business day',
+  age: 'Age in years',
+  iso: 'ISO timestamp (UTC)',
+  unix: 'Unix timestamp in seconds',
+  set_time: 'Set the time (HH:mm)',
 };
 
 export interface DateOpts {
@@ -615,7 +614,7 @@ export function dateOp(op: DateOp | string, input: unknown, o: DateOpts = {}): s
   const tz = tzOrDefault(o.tz);
   const holidays = new Set((o.holidays ?? []).map(String));
   const at = parseDate(input === undefined || input === '' ? 'now' : input, tz, o.from);
-  if (!at) throw new FormatError(`„${str(input).slice(0, 40)}“ ist kein Datum`);
+  if (!at) throw new FormatError(`“${str(input).slice(0, 40)}” is not a date`);
   const iso = (d: Date) => d.toISOString();
   switch (op) {
     case 'add':
@@ -632,13 +631,13 @@ export function dateOp(op: DateOp | string, input: unknown, o: DateOpts = {}): s
       return iso(endOf(at, o.unit ?? 'day', tz));
     case 'diff': {
       const other = parseDate(o.other === undefined || o.other === '' ? 'now' : o.other, tz, o.from);
-      if (!other) throw new FormatError('Vergleichsdatum ist ungültig');
+      if (!other) throw new FormatError('Comparison date is invalid');
       return diffDates(at, other, o.unit ?? 'days', tz);
     }
     case 'weekday':
       return o.pattern === 'number' ? isoWeekday(ymdInTz(at, tz)) : formatDate(at, 'dddd', tz, o.lang);
     case 'is_business_day':
-      return isBusinessDay(ymdInTz(at, tz), holidays) ? 'ja' : 'nein';
+      return isBusinessDay(ymdInTz(at, tz), holidays) ? 'Yes' : 'No';
     case 'next_business_day': {
       const [y, mo, d] = addBusinessDays(ymdInTz(at, tz), 1, holidays).split('-').map(Number);
       return iso(fromWall({ ...wallClock(at, tz), y, mo, d }, tz));
@@ -651,11 +650,11 @@ export function dateOp(op: DateOp | string, input: unknown, o: DateOpts = {}): s
       return Math.floor(at.getTime() / 1000);
     case 'set_time': {
       const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(o.time ?? '');
-      if (!m) throw new FormatError('Uhrzeit als HH:mm angeben');
+      if (!m) throw new FormatError('Enter the time as HH:mm');
       return iso(fromWall({ ...wallClock(at, tz), h: +m[1], mi: +m[2], s: 0 }, tz));
     }
     default:
-      throw new FormatError(`Unbekannte Datums-Aktion: ${op}`);
+      throw new FormatError(`Unknown date operation: ${op}`);
   }
 }
 
@@ -683,7 +682,7 @@ export function nextInWindow(at: Date, w: Window, tz: string = DEFAULT_TZ): Date
   const days = w.days?.length ? w.days : ['mon', 'tue', 'wed', 'thu', 'fri'];
   const from = toMin(w.from ?? '09:00') ?? 540;
   const to = w.to === '24:00' ? 1440 : (toMin(w.to ?? '17:00') ?? 1020);
-  if (to <= from) throw new FormatError('Das Zeitfenster muss „von“ vor „bis“ liegen');
+  if (to <= from) throw new FormatError('The time range must have “from” before “to”');
   const holidays = new Set((w.holidays ?? []).map(String));
   const today = ymdInTz(at, tz);
   const wall = wallClock(at, tz);

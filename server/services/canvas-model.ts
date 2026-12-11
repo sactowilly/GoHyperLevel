@@ -17,14 +17,14 @@ export const CARD_KINDS = ['contact', 'company', 'deal', 'task', 'ticket', 'appo
 export type CardKind = (typeof CARD_KINDS)[number];
 
 export const CARD_LABELS: Record<CardKind, string> = {
-  contact: 'Kontakt',
-  company: 'Firma',
+  contact: "Contact",
+  company: "Company",
   deal: 'Deal',
-  task: 'Aufgabe',
+  task: "Task",
   ticket: 'Ticket',
-  appointment: 'Termin',
-  project: 'Projekt',
-  report: 'Bericht',
+  appointment: 'Appointment',
+  project: "Project",
+  report: "Report",
   pipeline: 'Pipeline',
 };
 
@@ -136,9 +136,9 @@ export const FRAME_PRESETS: { key: string; label: string; w: number; h: number; 
   { key: 'social-portrait', label: 'Social 1080×1350', w: 1080, h: 1350, group: 'Social' },
   { key: 'social-landscape', label: 'Social 1200×675', w: 1200, h: 675, group: 'Social' },
   { key: 'story', label: 'Story 1080×1920', w: 1080, h: 1920, group: 'Social' },
-  { key: 'a4', label: 'A4 (Hochformat)', w: 794, h: 1123, group: 'Druck' },
-  { key: 'a4-landscape', label: 'A4 (Querformat)', w: 1123, h: 794, group: 'Druck' },
-  { key: 'slide', label: 'Folie 16:9', w: 1920, h: 1080, group: 'Präsentation' },
+  { key: 'a4', label: 'A4 (Portrait)', w: 794, h: 1123, group: 'Print' },
+  { key: 'a4-landscape', label: 'A4 (Landscape)', w: 1123, h: 794, group: 'Print' },
+  { key: 'slide', label: 'Slide 16:9', w: 1920, h: 1080, group: "Presentation" },
 ];
 
 export const STICKY_COLORS: Record<string, string> = {
@@ -365,15 +365,15 @@ export function defaultsFor(type: ElementType): Partial<CanvasElement> {
     case 'sticky':
       return { w: 200, h: 200, fill: STICKY_COLORS.gelb, fontSize: 20, color: DEFAULT_INK, text: '' };
     case 'frame':
-      return { w: 800, h: 600, fill: '#ffffff', name: 'Rahmen' };
+      return { w: 800, h: 600, fill: '#ffffff', name: "Border" };
     case 'image':
       return { w: 320, h: 240, fit: 'cover' };
     case 'icon':
       return { w: 48, h: 48, stroke: DEFAULT_INK, strokeWidth: 2, icon: 'star' };
     case 'table':
-      return { w: 480, h: 160, stroke: '#adb5bd', fill: '#ffffff', fontSize: 14, color: DEFAULT_INK, header: true, cells: [['Spalte 1', 'Spalte 2', 'Spalte 3'], ['', '', ''], ['', '', '']] };
+      return { w: 480, h: 160, stroke: '#adb5bd', fill: '#ffffff', fontSize: 14, color: DEFAULT_INK, header: true, cells: [['Column 1', 'Column 2', 'Column 3'], ['', '', ''], ['', '', '']] };
     case 'chart':
-      return { w: 420, h: 260, fill: '#ffffff', stroke: '#dee2e6', color: DEFAULT_INK, chart: { kind: 'bar', labels: ['A', 'B', 'C'], series: [{ name: 'Werte', values: [3, 5, 2] }] } };
+      return { w: 420, h: 260, fill: '#ffffff', stroke: '#dee2e6', color: DEFAULT_INK, chart: { kind: 'bar', labels: ['A', 'B', 'C'], series: [{ name: 'Values', values: [3, 5, 2] }] } };
     case 'card':
       return { w: 300, h: 168 };
   }
@@ -397,7 +397,7 @@ export const CARD_SIZE: Record<CardKind, [number, number]> = {
  */
 export function createElement(input: Record<string, any>, newId: () => string, opts: { base?: string; seed?: () => number } = {}): CanvasElement {
   const type = oneOf(input?.type, ELEMENT_TYPES);
-  if (!type) throw new SceneError(`Unbekannter Elementtyp: ${String(input?.type ?? '').slice(0, 30) || '(leer)'}`);
+  if (!type) throw new SceneError(`Unknown element type: ${String(input?.type ?? '').slice(0, 30) || "(empty)"}`);
   const defaults = defaultsFor(type);
   const base: CanvasElement = { id: isId(input.id) ? input.id : newId(), type, x: 0, y: 0, w: 0, h: 0, ...defaults } as CanvasElement;
   if (type === 'card' && input.card?.kind && CARD_SIZE[input.card.kind as CardKind]) {
@@ -410,8 +410,8 @@ export function createElement(input: Record<string, any>, newId: () => string, o
   if (el.seed === undefined) el.seed = opts.seed ? opts.seed() : Math.floor(Math.random() * 2 ** 31);
   if (type === 'line' || type === 'arrow' || type === 'draw') fitToPoints(el);
   if (type === 'text') autoSizeText(el, rest.w === undefined);
-  if (type === 'card' && !el.card) throw new SceneError('CRM-Karte: card {kind, id} fehlt');
-  if (type === 'image' && !el.src) throw new SceneError('Bild: src muss eine Datei aus der Mediathek sein (/uploads/…)');
+  if (type === 'card' && !el.card) throw new SceneError('CRM card: card {kind, id} is required');
+  if (type === 'image' && !el.src) throw new SceneError('Image src must be a file from the media library (/uploads/…)');
   return el;
 }
 
@@ -510,20 +510,20 @@ export function sortByZ<T extends { z?: number; id: string }>(els: T[]): T[] {
 // --- text outline (agents) -----------------------------------------------------------------
 
 const TYPE_LABELS: Record<ElementType, string> = {
-  rect: 'Rechteck',
+  rect: 'Rectangle',
   ellipse: 'Ellipse',
-  diamond: 'Raute',
-  line: 'Linie',
-  arrow: 'Pfeil',
-  draw: 'Zeichnung',
+  diamond: 'Diamond',
+  line: "Line",
+  arrow: 'Arrow',
+  draw: 'Drawing',
   text: 'Text',
-  sticky: 'Notiz',
-  frame: 'Rahmen',
-  image: 'Bild',
+  sticky: "Note",
+  frame: "Border",
+  image: "Image",
   icon: 'Icon',
-  table: 'Tabelle',
-  chart: 'Diagramm',
-  card: 'CRM-Karte',
+  table: 'Table',
+  chart: "Chart",
+  card: 'CRM card',
 };
 export const typeLabel = (t: ElementType) => TYPE_LABELS[t] ?? t;
 
@@ -541,20 +541,20 @@ export function sceneOutline(elements: CanvasElement[], name = 'Board'): string 
     const t = e.type === 'frame' ? e.name : e.type === 'card' ? `${CARD_LABELS[e.card!.kind]} ${e.card!.id}` : e.type === 'table' ? (e.cells?.[0] ?? []).join(' | ') : e.type === 'chart' ? (e.chart?.title ?? e.chart?.kind) : e.type === 'icon' ? e.icon : e.text;
     return `${typeLabel(e.type)} "${short(t, 60)}" [${e.id}]`;
   };
-  const lines: string[] = [`# ${name} – ${els.length} Elemente`];
+  const lines: string[] = [`# ${name} – ${els.length} elements`];
   const line = (e: CanvasElement, indent: string) => {
     if (e.type === 'arrow' || e.type === 'line') {
       const from = e.start ? label(byId.get(e.start.id)) : `(${Math.round(e.x)},${Math.round(e.y)})`;
       const to = e.end ? label(byId.get(e.end.id)) : `(${Math.round(e.x + e.w)},${Math.round(e.y + e.h)})`;
-      lines.push(`${indent}- ${typeLabel(e.type)} [${e.id}]: ${from} → ${to}${e.text ? ` „${short(e.text, 40)}“` : ''}`);
+      lines.push(`${indent}- ${typeLabel(e.type)} [${e.id}]: ${from} → ${to}${e.text ? ` “${short(e.text, 40)}”` : ''}`);
       return;
     }
-    lines.push(`${indent}- ${label(e)} @ ${Math.round(e.x)},${Math.round(e.y)} ${Math.round(e.w)}×${Math.round(e.h)}${e.locked ? ' (gesperrt)' : ''}`);
+    lines.push(`${indent}- ${label(e)} @ ${Math.round(e.x)},${Math.round(e.y)} ${Math.round(e.w)}×${Math.round(e.h)}${e.locked ? ' (locked)' : ''}`);
   };
   const frames = els.filter((e) => e.type === 'frame');
   const inFrame = new Set<string>();
   for (const f of frames) {
-    lines.push(`## Rahmen "${short(f.name, 60)}" [${f.id}] ${Math.round(f.w)}×${Math.round(f.h)}${f.preset ? ` (${f.preset})` : ''}`);
+    lines.push(`## Frame "${short(f.name, 60)}" [${f.id}] ${Math.round(f.w)}×${Math.round(f.h)}${f.preset ? ` (${f.preset})` : ''}`);
     for (const e of els) if (e.frameId === f.id && e.type !== 'frame') {
       inFrame.add(e.id);
       line(e, '  ');
@@ -562,9 +562,9 @@ export function sceneOutline(elements: CanvasElement[], name = 'Board'): string 
   }
   const rest = els.filter((e) => e.type !== 'frame' && !inFrame.has(e.id));
   if (rest.length) {
-    if (frames.length) lines.push('## Ohne Rahmen');
+    if (frames.length) lines.push('## Unframed');
     for (const e of rest.slice(0, 2000)) line(e, '');
-    if (rest.length > 2000) lines.push(`… und ${rest.length - 2000} weitere`);
+    if (rest.length > 2000) lines.push(`… and ${rest.length - 2000} more`);
   }
   return lines.join('\n');
 }

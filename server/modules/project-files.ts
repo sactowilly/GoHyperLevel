@@ -35,15 +35,15 @@ export function projectFilesCap(): number | null {
  * at most 500 characters. Throws a 400 with a German message otherwise.
  */
 export function cleanPath(v: unknown): string {
-  if (typeof v !== 'string' || !v.trim()) throw bad('path fehlt');
+  if (typeof v !== 'string' || !v.trim()) throw bad("path is missing");
   let p = v.normalize('NFC').trim().replace(/\\/g, '/');
   // eslint-disable-next-line no-control-regex
-  if (/[\x00-\x1f\x7f]/.test(p)) throw bad('path: Steuerzeichen sind nicht erlaubt');
-  if (/^[A-Za-z]:\//.test(p)) throw bad('path: bitte einen relativen Pfad angeben (ohne Laufwerk)');
+  if (/[\x00-\x1f\x7f]/.test(p)) throw bad("path: control characters are not allowed");
+  if (/^[A-Za-z]:\//.test(p)) throw bad("path: please give a relative path (without a drive)");
   p = p.replace(/^(\.\/|\/)+/, '').replace(/\/{2,}/g, '/');
   const parts = p.split('/');
-  if (!p || p.endsWith('/') || parts.some((s) => s === '' || s === '.' || s === '..')) throw bad(`path „${v.slice(0, 80)}“ ist ungültig (relativ, ohne „..“, nicht leer)`);
-  if (p.length > 500) throw bad('path ist zu lang (höchstens 500 Zeichen)');
+  if (!p || p.endsWith('/') || parts.some((s) => s === '' || s === '.' || s === '..')) throw bad(`path “${v.slice(0, 80)}” is invalid (relative, without “..”, not empty)`);
+  if (p.length > 500) throw bad("path is too long (at most 500 characters)");
   return p;
 }
 
@@ -70,7 +70,7 @@ export function guessMime(path: string, text: boolean): string {
 const cleanMime = (v: unknown): string | null => {
   if (v === undefined || v === null || v === '') return null;
   const m = String(v).split(';')[0].trim().toLowerCase();
-  if (m.length > 100 || !/^[a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*$/.test(m)) throw bad(`mime „${String(v).slice(0, 60)}“ ist ungültig`);
+  if (m.length > 100 || !/^[a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*$/.test(m)) throw bad(`mime “${String(v).slice(0, 60)}” is invalid`);
   return m;
 };
 
@@ -90,8 +90,8 @@ export function isText(mime: string, buf: Uint8Array): boolean {
 const ACTIVE = /html|svg|xml|javascript|ecmascript|xhtml/;
 const servedType = (mime: string) => (ACTIVE.test(mime) ? 'application/octet-stream' : mime);
 const disposition = (path: string) => {
-  const name = path.slice(path.lastIndexOf('/') + 1) || 'datei';
-  const ascii = name.replace(/[^\w.-]+/g, '_').slice(0, 150) || 'datei';
+  const name = path.slice(path.lastIndexOf('/') + 1) || 'file';
+  const ascii = name.replace(/[^\w.-]+/g, '_').slice(0, 150) || 'file';
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name).slice(0, 600)}`;
 };
 
@@ -104,29 +104,29 @@ interface Incoming {
 
 /** Checks a batch completely before anything is written: shape, paths, sizes, duplicates. */
 function parseBatch(list: unknown): Incoming[] {
-  if (!Array.isArray(list) || !list.length) throw bad('files: Liste mit mindestens einer Datei erwartet');
-  if (list.length > BATCH_MAX_FILES) throw new HttpError(413, `Höchstens ${BATCH_MAX_FILES} Dateien je Aufruf – bitte aufteilen`);
+  if (!Array.isArray(list) || !list.length) throw bad("files: a list with at least one file expected");
+  if (list.length > BATCH_MAX_FILES) throw new HttpError(413, `At most ${BATCH_MAX_FILES} files per call; please split them up`);
   const seen = new Set<string>();
   let total = 0;
   return list.map((raw, i) => {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw bad(`files[${i}]: Objekt {path, content} oder {path, data} erwartet`);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw bad(`files[${i}]: an object {path, content} or {path, data} expected`);
     const f = raw as Record<string, unknown>;
     const path = cleanPath(f.path);
-    if (seen.has(path)) throw bad(`files: ${path} kommt doppelt vor`);
+    if (seen.has(path)) throw bad(`files: ${path} appears twice`);
     seen.add(path);
     const hasContent = typeof f.content === 'string';
     const hasData = typeof f.data === 'string';
-    if (hasContent === hasData) throw bad(`${path}: genau eines von content (Text) oder data (Base64) angeben`);
+    if (hasContent === hasData) throw bad(`${path}: give exactly one of content (text) or data (Base64)`);
     let buf: Buffer;
     if (hasContent) buf = Buffer.from(f.content as string, 'utf8');
     else {
       const b64 = (f.data as string).replace(/^data:[^,]*;base64,/, '').replace(/\s+/g, '');
-      if (!/^[A-Za-z0-9+/_-]*={0,2}$/.test(b64)) throw bad(`${path}: data ist kein gültiges Base64`);
+      if (!/^[A-Za-z0-9+/_-]*={0,2}$/.test(b64)) throw bad(`${path}: data is not valid Base64`);
       buf = Buffer.from(b64, 'base64');
     }
-    if (buf.length > FILE_MAX) throw new HttpError(413, `${path}: Datei größer als ${FILE_MAX / MB} MB`);
+    if (buf.length > FILE_MAX) throw new HttpError(413, `${path}: file larger than ${FILE_MAX / MB} MB`);
     total += buf.length;
-    if (total > BATCH_MAX_BYTES) throw new HttpError(413, `Mehr als ${BATCH_MAX_BYTES / MB} MB in einem Aufruf – bitte aufteilen`);
+    if (total > BATCH_MAX_BYTES) throw new HttpError(413, `More than ${BATCH_MAX_BYTES / MB} MB in one call; please split it up`);
     const mime = cleanMime(f.mime) ?? guessMime(path, hasContent);
     return { path, mime, buf, sha256: createHash('sha256').update(buf).digest('hex') };
   });
@@ -149,7 +149,7 @@ export function saveProjectFiles(app: App, locationId: string, list: unknown, so
   if (growth > 0) {
     const cap = projectFilesCap();
     const used = Number(db.get<{ n: number }>('SELECT COALESCE(SUM(size), 0) AS n FROM project_files WHERE location_id = ?', locationId)?.n ?? 0);
-    if (cap !== null && used + growth > cap) throw new HttpError(413, `Der Speicher für Projektdateien dieses Sub-Accounts ist voll (${Math.round(cap / MB)} MB) – alte Dateien löschen oder das Limit erhöhen (PGHL_PROJECT_FILES_MB)`);
+    if (cap !== null && used + growth > cap) throw new HttpError(413, `The project file storage of this sub-account is full (${Math.round(cap / MB)} MB); delete old files or raise the limit (PGHL_PROJECT_FILES_MB)`);
     app.services.storageGate?.(locationId, growth);
   }
   const out: { id: string; path: string; size: number; sha256: string; status: 'created' | 'updated' | 'unchanged' }[] = [];
@@ -170,22 +170,22 @@ export function saveProjectFiles(app: App, locationId: string, list: unknown, so
     }
   });
   const count = (s: string) => out.filter((f) => f.status === s).length;
-  return { name: `${out.length} Datei(en)`, created: count('created'), updated: count('updated'), unchanged: count('unchanged'), files: out };
+  return { name: `${out.length} file(s)`, created: count('created'), updated: count('updated'), unchanged: count('unchanged'), files: out };
 }
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects); mit einem Sub-Account-Zugang weglassen' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects); omit when using sub-account access' } };
 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_upload_files',
-    title: 'Projektdateien hochladen',
-    description: `Legt Dateien eines Projekts ab oder ersetzt sie (gleicher path = gleiche Datei; unveränderte Dateien bleiben stehen): Anweisungen und Wissensdateien eines claude.ai-Projekts, die wichtigen Dateien eines Repos aus Claude Code, Notizen. files: [{path: relativer Pfad wie „docs/plan.md“, content: Text (UTF-8)} oder {path, data: Base64 für Binärdateien}, mime?]. source z. B. „claude-project“ oder „claude-code“. Grenzen: ${FILE_MAX / MB} MB je Datei, ${BATCH_MAX_FILES} Dateien und ${BATCH_MAX_BYTES / MB} MB je Aufruf; ein MCP-Aufruf darf insgesamt etwa 12 MB groß sein – größere Mengen auf mehrere Aufrufe verteilen.`,
+    title: 'Upload project files',
+    description: `Add or replace project files (the same path refers to the same file; unchanged files are preserved): instructions and knowledge files from a claude.ai project, important files from a Claude Code repository, or notes. files: [{path: relative path such as "docs/plan.md", content: text (UTF-8)} or {path, data: Base64 for binary files}, mime?]. For example, source can be "claude-project" or "claude-code". Limits: ${FILE_MAX / MB} MB per file, ${BATCH_MAX_FILES} files, and ${BATCH_MAX_BYTES / MB} MB per call. An MCP call can be about 12 MB total; split larger uploads across multiple calls.`,
     inputSchema: {
       type: 'object',
       properties: {
         ...LOC,
         files: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' }, data: { type: 'string' }, mime: { type: 'string' } }, required: ['path'] } },
-        source: { type: 'string', description: 'Herkunft, z. B. claude-project, claude-code' },
+        source: { type: 'string', description: 'Source, for example claude-project or claude-code' },
       },
       required: ['files'],
     },
@@ -195,15 +195,15 @@ const TOOLS: Tool[] = [
   {
     // File Uploads extension (beta): the client sends the bytes by upload, not through the chat (modules/mcp.ts → fileArgs).
     name: 'ghl_upload_file',
-    title: 'Datei als Projektdatei hochladen',
-    description: `Lädt eine Datei des Nutzers (PDF, Bild, Tabelle, Audio …, bis ${FILE_MAX / MB} MB) als Projektdatei hoch – die Bytes gehen direkt an HyperLevel, nicht durch den Chat. path: Zielpfad wie „belege/rechnung-04.pdf“ (Standard: der Dateiname). Ohne Datei-Upload-Unterstützung der App: file.data mit Base64 mitgeben.`,
+    title: 'Upload a file to the project',
+    description: `Upload a user file (PDF, image, spreadsheet, audio, etc., up to ${FILE_MAX / MB} MB) as a project file. The bytes are sent directly to HyperLevel, not through the chat. path: destination path such as "receipts/invoice-04.pdf" (defaults to the file name). If the app does not support file uploads, pass file.data as Base64.`,
     inputSchema: {
       type: 'object',
       properties: {
         ...LOC,
         file: {
           type: 'object',
-          description: `Die Datei, bis ${FILE_MAX / MB} MB.`,
+          description: `The file, up to ${FILE_MAX / MB} MB.`,
           'x-mcp-file': { maxSize: FILE_MAX },
           properties: {
             id: { type: 'string', minLength: 1, maxLength: 128 },
@@ -214,8 +214,8 @@ const TOOLS: Tool[] = [
           },
           required: ['id', 'mimeType', 'size'],
         },
-        path: { type: 'string', description: 'Zielpfad, Standard: der Dateiname' },
-        source: { type: 'string', description: 'Herkunft, Standard „claude-upload“' },
+        path: { type: 'string', description: 'Destination path; defaults to the file name' },
+        source: { type: 'string', description: 'Source; defaults to "claude-upload"' },
       },
       required: ['file'],
     },
@@ -224,23 +224,23 @@ const TOOLS: Tool[] = [
     run: (call, a) => {
       const f = a.file ?? {};
       const data = typeof f.data === 'string' ? f.data : '';
-      if (!data && Number(f.size) > 0) throw new HttpError(400, 'Die Datei fehlt (Upload oder file.data in Base64)');
-      const name = String(f.name ?? f.id ?? 'datei').replace(/[\\/]+/g, '-').slice(0, 200) || 'datei';
+      if (!data && Number(f.size) > 0) throw new HttpError(400, 'The file is missing (upload it or provide file.data as Base64).');
+      const name = String(f.name ?? f.id ?? 'file').replace(/[\\/]+/g, '-').slice(0, 200) || 'file';
       return call.api('POST', '/api/project-files', { location: a.location_id, body: { files: [{ path: String(a.path ?? '').trim() || name, data, mime: f.mimeType }], source: a.source || 'claude-upload' } });
     },
   },
   {
     name: 'ghl_list_files',
-    title: 'Projektdateien auflisten',
-    description: 'Die abgelegten Dateien eines Projekts (Pfad, Typ, Größe, SHA-256, Herkunft, Datum), optional nur unter einem Pfad-Präfix (prefix, z. B. „src/“).',
+    title: 'List project files',
+    description: 'List a project’s stored files (path, type, size, SHA-256, source, and date), optionally filtered by a path prefix such as "src/".',
     inputSchema: { type: 'object', properties: { ...LOC, prefix: { type: 'string' } }, required: [] },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/project-files${a.prefix ? `?${new URLSearchParams({ prefix: String(a.prefix) })}` : ''}`, { location: a.location_id }),
   },
   {
     name: 'ghl_read_file',
-    title: 'Projektdatei lesen',
-    description: 'Eine Projektdatei (id aus ghl_list_files): Metadaten und – bei Textdateien bis 1 MB – der Inhalt. Binärdateien gibt es nur als Download in der App.',
+    title: 'Read project file',
+    description: 'Read a project file (ID from ghl_list_files): metadata and, for text files up to 1 MB, the content. Binary files are available for download in the app.',
     inputSchema: { type: 'object', properties: { ...LOC, id: { type: 'string' } }, required: ['id'] },
     annotations: { readOnlyHint: true, openWorldHint: false },
     untrusted: true,
@@ -248,8 +248,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_delete_file',
-    title: 'Projektdatei löschen',
-    description: 'Löscht eine Projektdatei endgültig (id aus ghl_list_files).',
+    title: 'Delete project file',
+    description: 'Permanently delete a project file (ID from ghl_list_files).',
     inputSchema: { type: 'object', properties: { ...LOC, id: { type: 'string' } }, required: ['id'] },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     run: (call, a) => call.api('DELETE', `/api/project-files/${encodeURIComponent(a.id)}`, { location: a.location_id }),
@@ -279,7 +279,7 @@ export const projectFilesModule: Module = {
 
     const own = (ctx: Ctx) => {
       const row = db.get(`SELECT ${META} FROM project_files WHERE id = ? AND location_id = ?`, ctx.params.id, ctx.locationId);
-      if (!row) throw notFound('Datei nicht gefunden');
+      if (!row) throw notFound("File not found");
       return row;
     };
 

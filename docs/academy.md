@@ -1,5 +1,3 @@
-**English** · [Deutsch](academy.de.md)
-
 # Academy – guided tours
 
 The **Academy** (menu item *Academy*, at the very bottom above *Settings*) teaches everyone how to run the company with the app – right in the real interface: the tour highlights the field or button, explains it in a sentence or two, tells you what to click or type, waits until you have done it (or you click “Next”), and moves on – across several pages if needed.
@@ -15,8 +13,10 @@ The **Academy** (menu item *Academy*, at the very bottom above *Settings*) teach
 - **Progress & badges** – saved per person on the server: tours started, tours finished (✓), last step. If you reload the page, you are straight back in the running tour.
 - **Practice company** (agency only) – a separate sub-account “Practice company (Academy)” with made-up contacts (and their companies), deals, tasks, an appointment, a form, a website, products, an invoice, a campaign, a workflow, two tickets, a help article, the custom object “Projects” with two records, association labels and a lead-scoring model (all e-mails `…@example.com`). E-mail and SMS are set to “Save only” there – nothing is sent. Tours with exercises offer to switch there at the start. Create and delete it in the Academy; as long as you are inside, a yellow notice at the top tells you that everything is just practice.
 - **Handover status** (agency only) – what is set up and what is missing (e-mail/SMS sending, invoice details, channels, telephony, browser phone, AI assistant, AI phone agent, Stripe, Google, website chat, social planner, service – assignment, support mailbox, help center and open tickets without an assignee –, HubSpot move, white label, domains, OAuth, mailboxes, Supabase, Todoist, SaaS, backups, agency keys, Android app with paired phones), **who has access** (with 2FA status) and **open items** (admins without 2FA, missing required setup, websites that are down, overdue tasks). It reads from the existing status endpoints – passwords, tokens and keys are never shown.
-- **Handbook** – the whole complete guide as a document (*Academy → Handbook*), for printing or “Save as PDF”. The same version is available as Markdown in [handbook.md](handbook.md) (German: [handbook.de.md](handbook.de.md)); in the app it follows the interface language.
+- **Handbook** – the whole complete guide as a document (*Academy → Handbook*), for printing or “Save as PDF”. The same version is available as Markdown in [handbook.md](handbook.md); in the app it follows the interface language.
 - **Guides in the app** – at the end of every tour, “More on this” leads to the matching guide from `docs/`, right in the app (signed in only; customer logins only see the guides without server details).
+
+<a id="einstieg"></a>
 
 ## Getting started
 
@@ -42,7 +42,7 @@ Technically: `web/src/tour/learn.tsx` (small, loads the tour engine only on clic
 - Tours are plain data in `web/src/tour/content/*.ts` (types in `web/src/tour/types.ts`), the engine is in `web/src/tour/engine.tsx`, the page in `web/src/pages/Academy.tsx`, the server in `server/modules/academy.ts`.
 - A step points at an element via `data-tour="key"` (on `Link`, `Field`, `Stat`, `Check` and `Empty` via the prop `tour`). Available automatically: `nav-<route>` (menu), `tab-<key>` (every tab), `page-head` / `page-title` / `page-actions` (page header), `modal` / `modal-foot`, `search`, `jump`, `help`, `project-switcher`, `account`. Only add attributes, never change the layout.
 - Step kinds: `info`, `click` (continues after a click on the element), `navigate` (`to`: route; `to: 'forms/'` = any subpage), `fill` (waits for a value; for a select list, for the option from `demo.fill`), `wait` (`toast`, `appear` or `route`). `route` opens the page before the step, `optional` allows a missing element (then `missing` explains), `admin`/`perm` hide steps, `demo` is “Do it for me”.
-- `tests/academy.test.ts` checks that every target exists as `data-tour` in the code, routes and tabs are real, guide links point to existing headings and `docs/handbook.md` / `docs/handbook.de.md` are up to date (with an English line in `web/src/tour/handbook.en.ts` for every text). Pages are all `case '…':` in `web/src/main.tsx` (also without a menu entry, e.g. `properties`). If chapters are renumbered, their IDs change – a migration in `server/modules/academy.ts` carries the saved progress along (see `002-journey-service-chapter`). After changes to the complete guide, regenerate the handbook:
+- `tests/academy.test.ts` checks that every target exists as `data-tour` in the code, routes and tabs are real, guide links point to existing headings, and `docs/handbook.md` is up to date (with an English line in `web/src/tour/handbook.en.ts` for every text). Pages are all `case '…':` in `web/src/main.tsx` (also without a menu entry, e.g. `properties`). If chapters are renumbered, their IDs change – a migration in `server/modules/academy.ts` carries the saved progress along (see `002-journey-service-chapter`). After changes to the complete guide, regenerate the handbook:
 
   ```
   npm run docs:gen

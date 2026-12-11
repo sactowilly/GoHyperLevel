@@ -98,7 +98,7 @@ export interface ExportViewer {
 /** Everything stored about one contact in one sub-account. */
 export function exportContact(app: App, locationId: string, contactId: string, viewer?: ExportViewer) {
   const contact = app.db.get<Contact>('SELECT * FROM contacts WHERE id = ? AND location_id = ?', contactId, locationId);
-  if (!contact) throw notFound('Kontakt nicht gefunden');
+  if (!contact) throw notFound("Contact not found");
   const data: Record<string, unknown[]> = {};
   for (const t of tables(app)) {
     if (t.name === 'contacts' || !t.cols.includes('contact_id')) continue;
@@ -140,7 +140,7 @@ export function exportContact(app: App, locationId: string, contactId: string, v
     location: { id: locationId, name: app.location(locationId)?.name ?? '' },
     contact: clean(contact),
     data,
-    note: 'Auskunft nach Art. 15 DSGVO: alle gespeicherten Daten zu dieser Person in diesem Sub-Account. Dateien sind als Liste enthalten.',
+    note: 'GDPR Article 15 data access request: all stored data about this person in this sub-account. Files are included as a list.',
   };
 }
 
@@ -148,7 +148,7 @@ export function exportContact(app: App, locationId: string, contactId: string, v
 export function eraseContact(app: App, locationId: string, contactId: string) {
   const { db } = app;
   const contact = db.get<Contact>('SELECT * FROM contacts WHERE id = ? AND location_id = ?', contactId, locationId);
-  if (!contact) throw notFound('Kontakt nicht gefunden');
+  if (!contact) throw notFound("Contact not found");
   const all = tables(app);
   const has = (name: string) => all.some((t) => t.name === name);
   const report: Record<string, number> = {};
@@ -185,7 +185,7 @@ export function eraseContact(app: App, locationId: string, contactId: string) {
       for (const a of affs) {
         if (has('affiliate_sessions')) db.run('DELETE FROM affiliate_sessions WHERE affiliate_id = ?', a.id);
         if (has('affiliate_login_tokens')) db.run('DELETE FROM affiliate_login_tokens WHERE affiliate_id = ?', a.id);
-        db.run(`UPDATE affiliates SET name = 'Gelöscht (DSGVO)', email = ?, iban = '', paypal_email = '', login_ip_hash = '', contact_id = NULL, status = 'disabled' WHERE id = ?`, `deleted-${a.id}@invalid`, a.id);
+        db.run(`UPDATE affiliates SET name = 'Deleted (GDPR)', email = ?, iban = '', paypal_email = '', login_ip_hash = '', contact_id = NULL, status = 'disabled' WHERE id = ?`, `deleted-${a.id}@invalid`, a.id);
         count('affiliates', 1);
       }
     }
@@ -198,13 +198,13 @@ export function eraseContact(app: App, locationId: string, contactId: string) {
     // names the person ("Termin … – Dora Muster", "Zertifikat … für Dora Muster", the e-mail address, the phone number).
     const named = mentionsOf(contact);
     const anyNamed = named.map(() => ' OR instr(lower(summary), lower(?)) > 0').join('');
-    count('audit_log', db.run(`UPDATE audit_log SET summary = '[gelöscht]' WHERE location_id = ? AND summary != '[gelöscht]' AND (entity_id = ?${anyNamed})`, locationId, contactId, ...named).changes);
+    count('audit_log', db.run(`UPDATE audit_log SET summary = '[deleted]' WHERE location_id = ? AND summary != '[deleted]' AND (entity_id = ?${anyNamed})`, locationId, contactId, ...named).changes);
     // Timelines of other records (the company the contact was linked to, the member a message went to) keep the event, not the name.
     for (const t of ['activities', 'record_activities']) {
       if (!has(t)) continue;
       for (const m of named) {
-        count(t, db.run(`UPDATE "${t}" SET summary = replace(summary, ?, '[gelöscht]') WHERE location_id = ? AND instr(summary, ?) > 0`, m, locationId, m).changes);
-        count(t, db.run(`UPDATE "${t}" SET summary = '[gelöscht]' WHERE location_id = ? AND instr(lower(summary), lower(?)) > 0`, locationId, m).changes);
+        count(t, db.run(`UPDATE "${t}" SET summary = replace(summary, ?, '[deleted]') WHERE location_id = ? AND instr(summary, ?) > 0`, m, locationId, m).changes);
+        count(t, db.run(`UPDATE "${t}" SET summary = '[deleted]' WHERE location_id = ? AND instr(lower(summary), lower(?)) > 0`, locationId, m).changes);
       }
     }
     // Notes, activity and properties the relational CRM keeps per record (object "contact").
@@ -229,17 +229,17 @@ export function eraseContact(app: App, locationId: string, contactId: string) {
 const TOOLS: Tool[] = [
   {
     name: 'ghl_contact_privacy_export',
-    title: 'DSGVO-Auskunft für einen Kontakt',
-    description: 'Alle gespeicherten Daten zu einem Kontakt (Art. 15 DSGVO) als JSON: Kontakt, Nachrichten, Termine, Formulare, Tickets, Community, Partner, Attribution …',
+    title: 'Export contact data (GDPR)',
+    description: 'Export all stored data about a contact as JSON under GDPR Article 15: contact, messages, appointments, forms, tickets, community, partners, attribution, and more.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, contact_id: { type: 'string' } }, required: ['contact_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', `/api/contacts/${encodeURIComponent(a.contact_id)}/privacy-export`, { location: a.location_id }),
   },
   {
     name: 'ghl_contact_erase',
-    title: 'Kontakt nach DSGVO löschen',
+    title: "Erase contact (GDPR)",
     description:
-      'Löscht einen Kontakt endgültig in allen Bereichen (Art. 17 DSGVO) – Nachrichten, Formulare, Dateien, Tickets, Community, Partnerdaten. Rechnungen/Verträge bleiben (gesetzliche Aufbewahrung). Nicht umkehrbar: confirm muss die E-Mail-Adresse des Kontakts (oder seine ID) sein.',
+      'Permanently erase a contact across the app under GDPR Article 17, including messages, forms, files, tickets, community, and partner data. Invoices and contracts remain for legally required retention. This cannot be undone: confirm must be the contact’s email address or ID.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, contact_id: { type: 'string' }, confirm: { type: 'string' } }, required: ['contact_id', 'confirm'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     run: (call, a) => call.api('POST', `/api/contacts/${encodeURIComponent(a.contact_id)}/erase`, { location: a.location_id, body: { confirm: a.confirm } }),
@@ -254,20 +254,20 @@ export const privacyModule: Module = {
     app.services.privacy = { exportContact: (loc: string, id: string) => exportContact(app, loc, id), eraseContact: (loc: string, id: string) => eraseContact(app, loc, id) };
 
     const confirmed = (ctx: Ctx, c: Contact) => {
-      const v = str(ctx.body?.confirm, 'Bestätigung', { max: 320 }).toLowerCase();
-      if (!v || (v !== String(c.id).toLowerCase() && v !== normalizeEmail(c.email))) throw bad('Zur Bestätigung die E-Mail-Adresse (oder die ID) des Kontakts eingeben');
+      const v = str(ctx.body?.confirm, "Confirmation", { max: 320 }).toLowerCase();
+      if (!v || (v !== String(c.id).toLowerCase() && v !== normalizeEmail(c.email))) throw bad("Enter the contact's email address (or ID) to confirm");
     };
 
     // Both exports land in the audit log through the security module's export hook (app.afterRead).
     router.get('/api/contacts/:id/privacy-export', 'location', (ctx) => {
       const out = exportContact(app, ctx.locationId, ctx.params.id, { userId: ctx.user?.id ?? null, admin: ctx.user?.role === 'admin' || (!ctx.user && !!ctx.viaApiKey) });
-      return { __raw: true, status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="dsgvo-auskunft-${ctx.params.id.replace(/[^\w-]/g, '')}.json"`, 'cache-control': 'no-store' }, body: JSON.stringify(out, null, 2) };
+      return { __raw: true, status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="gdpr-data-export-${ctx.params.id.replace(/[^\w-]/g, '')}.json"`, 'cache-control': 'no-store' }, body: JSON.stringify(out, null, 2) };
     });
 
     router.post('/api/contacts/:id/erase', 'location', (ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
       const c = db.get<Contact>('SELECT * FROM contacts WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!c) throw notFound('Kontakt nicht gefunden');
+      if (!c) throw notFound("Contact not found");
       confirmed(ctx, c);
       return eraseContact(app, ctx.locationId, c.id);
     });
@@ -276,14 +276,14 @@ export const privacyModule: Module = {
     const byEmail = (email: string) => db.all<Contact>('SELECT * FROM contacts WHERE lower(email) = ? ORDER BY location_id', email);
     router.get('/api/agency/privacy/export', 'admin', (ctx) => {
       const email = normalizeEmail(ctx.query.get('email'));
-      if (!/^[^@\s]+@[^@\s]+$/.test(email)) throw bad('E-Mail-Adresse fehlt');
+      if (!/^[^@\s]+@[^@\s]+$/.test(email)) throw bad("Email address is missing");
       const out = byEmail(email).map((c) => exportContact(app, c.location_id, c.id));
-      return { __raw: true, status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': 'attachment; filename="dsgvo-auskunft.json"', 'cache-control': 'no-store' }, body: JSON.stringify({ email, generated_at: now(), contacts: out }, null, 2) };
+      return { __raw: true, status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': 'attachment; filename="gdpr-data-export.json"', 'cache-control': 'no-store' }, body: JSON.stringify({ email, generated_at: now(), contacts: out }, null, 2) };
     });
     router.post('/api/agency/privacy/erase', 'admin', (ctx) => {
       const email = normalizeEmail(ctx.body?.email);
-      if (!/^[^@\s]+@[^@\s]+$/.test(email)) throw bad('E-Mail-Adresse fehlt');
-      if (normalizeEmail(ctx.body?.confirm) !== email) throw bad('Zur Bestätigung die E-Mail-Adresse noch einmal eingeben');
+      if (!/^[^@\s]+@[^@\s]+$/.test(email)) throw bad("Email address is missing");
+      if (normalizeEmail(ctx.body?.confirm) !== email) throw bad("Enter the email address again to confirm");
       const results = byEmail(email).map((c) => ({ location_id: c.location_id, ...eraseContact(app, c.location_id, c.id) }));
       return { ok: true, contacts: results.length, results };
     });

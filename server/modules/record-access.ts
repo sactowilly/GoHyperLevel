@@ -91,19 +91,19 @@ const CONTACT_LISTS: Record<string, { key?: string; field: string; conversation?
 const MEMORY_PERSONAL = ['contacts', 'notes', 'conversations'];
 /** Credentials and exports that would hand a restricted person more than they may see. */
 const REFUSED: { method?: string; re: RegExp; what: string }[] = [
-  { method: 'POST', re: /^\/api\/api-keys$/, what: 'API-Schlüssel anlegen' },
-  { re: /^\/api\/(webhooks|hooks)(\/|$)/, what: 'Webhooks und REST-Hooks' },
-  { re: /^\/api\/sheets\/export(\/|$)/, what: 'der Export nach Google Sheets' },
-  { method: 'POST', re: /^\/api\/(contacts|companies)\/import$/, what: 'der Import (er würde fremde Kontakte und Firmen überschreiben)' },
-  { method: 'POST', re: /^\/api\/mcp-oauth(\/|$)/, what: 'KI-Apps verbinden' },
-  { method: 'POST', re: /^\/api\/oauth\/consent(\/|$)/, what: 'KI-Apps verbinden' },
+  { method: 'POST', re: /^\/api\/api-keys$/, what: 'create API keys' },
+  { re: /^\/api\/(webhooks|hooks)(\/|$)/, what: 'webhooks and REST hooks' },
+  { re: /^\/api\/sheets\/export(\/|$)/, what: 'the Google Sheets export' },
+  { method: 'POST', re: /^\/api\/(contacts|companies)\/import$/, what: 'the import (it could overwrite another user’s contacts and companies)' },
+  { method: 'POST', re: /^\/api\/mcp-oauth(\/|$)/, what: 'connect AI apps' },
+  { method: 'POST', re: /^\/api\/oauth\/consent(\/|$)/, what: 'connect AI apps' },
 ];
 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_sales_access',
-    title: 'Datensatz-Zugriff und Teams',
-    description: 'Zeigt, wie der Datensatz-Zugriff dieses Sub-Accounts eingestellt ist (an/aus, Regel je Datensatzart für alle, Personen und Teams) und die Vertriebsteams mit ihren Mitgliedern. Nur lesen. Schlüssel und MCP sehen unabhängig davon alle Datensätze.',
+    title: 'Record access and teams',
+    description: 'Shows this sub-account’s record-access settings (enabled/disabled, rules per record type for everyone, individuals, and teams) and its sales teams and members. Read-only. API keys and MCP still see all records.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', '/api/sales/access', { location: a.location_id }),
@@ -216,7 +216,7 @@ export const recordAccessModule: Module = {
       return async (ctx) => {
         const r = who(ctx);
         if (!r) return next(ctx);
-        if (refused) throw new HttpError(403, `Mit eingeschränktem Datensatz-Zugriff nicht erlaubt: ${refused.what}`);
+        if (refused) throw new HttpError(403, `Not allowed with restricted record access: ${refused.what}`);
         // 1. the record the path names
         if (rec && limits(r, rec.entity) && ctx.params.id) denyUnless(permits(app, r, rec.entity, ctx.params.id));
         if (child && limits(r, child.entity)) {
@@ -242,7 +242,7 @@ export const recordAccessModule: Module = {
         const entity = writeEntity(route.method, pattern);
         if (entity) {
           const hidden = hiddenFieldsIn(r, entity, ctx.body);
-          if (hidden.length) throw new HttpError(403, `Das Feld „${hidden[0]}“ ist für dich ausgeblendet – du kannst es nicht ändern`);
+          if (hidden.length) throw new HttpError(403, `The field “${hidden[0]}” is hidden for you; you cannot change it`);
         }
         // 5. a new contact must not merge into somebody else's (the upsert would show it to the person who typed the address)
         if (key === 'POST /api/contacts') assertContactUpsertAllowed(app, r, ctx.body);
@@ -400,7 +400,7 @@ export const recordAccessModule: Module = {
     app.services.reportBlocked = (p: Principal, sourceKey: string, locations: string[]) => {
       if (sourceKey !== 'opportunities' && sourceKey !== 'companies') return undefined;
       const hidden = locations.some((l) => resolve(app, { locationId: l, user: p.user, via: p.via })?.hidden.deals.has('value'));
-      return hidden ? 'Der Betrag von Deals ist für dich ausgeblendet – dieser Bericht ist nicht verfügbar' : undefined;
+      return hidden ? 'Deal amounts are hidden from you, so this report is unavailable' : undefined;
     };
 
     // --- configuration ----------------------------------------------------------------------------------------------------------
@@ -483,11 +483,11 @@ export const recordAccessModule: Module = {
         const rules = b.rules ?? {};
         if (rules.default !== undefined) save('default', '', rules.default ?? {});
         for (const [uid, v] of Object.entries<any>(rules.users ?? {})) {
-          if (!people.has(uid)) throw bad('Eine der Personen gehört nicht zu diesem Sub-Account');
+          if (!people.has(uid)) throw bad("One of the people does not belong to this sub-account");
           save('user', uid, v);
         }
         for (const [tid, v] of Object.entries<any>(rules.teams ?? {})) {
-          if (!teams.has(tid)) throw bad('Eines der Teams gibt es nicht');
+          if (!teams.has(tid)) throw bad("One of the teams does not exist");
           save('team', tid, v);
         }
       });
@@ -498,12 +498,12 @@ export const recordAccessModule: Module = {
     router.get('/api/sales/teams', 'location', (ctx) => teamsOut(ctx.locationId));
 
     const setMembers = (loc: string, teamId: string, raw: unknown) => {
-      if (!Array.isArray(raw)) throw bad('Mitglieder: Liste erwartet');
+      if (!Array.isArray(raw)) throw bad("Members: a list expected");
       const people = new Set(peopleOf(app, loc, '').map((p) => p.id));
       const rows: { user_id: string; role: string }[] = [];
       for (const m of raw.slice(0, 200)) {
         const uid = typeof m === 'string' ? m : String(m?.user_id ?? '');
-        if (!people.has(uid)) throw bad('Eine der Personen gehört nicht zu diesem Sub-Account');
+        if (!people.has(uid)) throw bad("One of the people does not belong to this sub-account");
         if (!rows.some((x) => x.user_id === uid)) rows.push({ user_id: uid, role: typeof m === 'object' && m?.role === 'lead' ? 'lead' : 'member' });
       }
       db.run('DELETE FROM sales_team_members WHERE team_id = ?', teamId);
@@ -511,15 +511,15 @@ export const recordAccessModule: Module = {
     };
     const teamOf = (ctx: Ctx) => {
       const t = db.get<{ id: string }>('SELECT id FROM sales_teams WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!t) throw notFound('Team nicht gefunden');
+      if (!t) throw notFound("Team not found");
       return t.id;
     };
 
     router.post('/api/sales/teams', 'location', (ctx) => {
       mustConfig(ctx);
       const name = str(ctx.body?.name, 'Name', { required: true, max: 80 });
-      if (db.get('SELECT 1 AS x FROM sales_teams WHERE location_id = ? AND lower(name) = lower(?)', ctx.locationId, name)) throw bad('Ein Team mit diesem Namen gibt es schon');
-      const team = { id: id(), location_id: ctx.locationId, name, description: str(ctx.body?.description, 'Beschreibung', { max: 300 }), created_at: now() };
+      if (db.get('SELECT 1 AS x FROM sales_teams WHERE location_id = ? AND lower(name) = lower(?)', ctx.locationId, name)) throw bad("A team with this name already exists");
+      const team = { id: id(), location_id: ctx.locationId, name, description: str(ctx.body?.description, "Description", { max: 300 }), created_at: now() };
       db.tx(() => {
         db.insert('sales_teams', team);
         if (ctx.body?.members !== undefined) setMembers(ctx.locationId, team.id, ctx.body.members);
@@ -532,9 +532,9 @@ export const recordAccessModule: Module = {
       const patch: Record<string, any> = {};
       if (ctx.body?.name !== undefined) {
         patch.name = str(ctx.body.name, 'Name', { required: true, max: 80 });
-        if (db.get('SELECT 1 AS x FROM sales_teams WHERE location_id = ? AND lower(name) = lower(?) AND id != ?', ctx.locationId, patch.name, tid)) throw bad('Ein Team mit diesem Namen gibt es schon');
+        if (db.get('SELECT 1 AS x FROM sales_teams WHERE location_id = ? AND lower(name) = lower(?) AND id != ?', ctx.locationId, patch.name, tid)) throw bad("A team with this name already exists");
       }
-      if (ctx.body?.description !== undefined) patch.description = str(ctx.body.description, 'Beschreibung', { max: 300 });
+      if (ctx.body?.description !== undefined) patch.description = str(ctx.body.description, "Description", { max: 300 });
       db.tx(() => {
         if (Object.keys(patch).length) db.update('sales_teams', tid, patch, ctx.locationId);
         if (ctx.body?.members !== undefined) setMembers(ctx.locationId, tid, ctx.body.members);

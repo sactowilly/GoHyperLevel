@@ -17,8 +17,8 @@ export function cleanText(v: unknown, field: string, opts: { min?: number; max: 
     .replace(/\r\n?/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  if (opts.min && s.length < opts.min) throw bad(`${field}: bitte etwas schreiben`);
-  if (s.length > opts.max) throw bad(`${field}: höchstens ${opts.max} Zeichen`);
+  if (opts.min && s.length < opts.min) throw bad(`${field}: please write something`);
+  if (s.length > opts.max) throw bad(`${field}: at most ${opts.max} characters`);
   return s;
 }
 
@@ -107,7 +107,7 @@ export function ratingSummary(ratings: number[]): RatingSummary {
 
 export const cleanRating = (v: unknown): number => {
   const n = Math.round(Number(v));
-  if (!(n >= 1 && n <= 5)) throw bad('Bitte 1 bis 5 Sterne vergeben');
+  if (!(n >= 1 && n <= 5)) throw bad("Please give 1 to 5 stars");
   return n;
 };
 

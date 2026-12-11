@@ -65,14 +65,14 @@ const FRESH_MS = 48 * 3600_000;
 
 export function apiFor(app: App, mb: Pick<MailboxRow, 'provider' | 'connection_id' | 'shared_address'>): MailApi {
   const oauth = app.services.oauth;
-  if (!oauth) throw new HttpError(503, 'OAuth-Modul fehlt');
+  if (!oauth) throw new HttpError(503, "OAuth module is missing");
   const fetcher: typeof fetch = oauth.fetcher();
   const token = (force?: boolean) => oauth.token(mb.connection_id, force) as Promise<string>;
   return mb.provider === 'google' ? gmailApi(fetcher, token) : graphApi(fetcher, token, mb.shared_address);
 }
 
 /** Has this mailbox's connection lost its grant (only reconnecting helps)? */
-export const needsReconnect = (mb: Pick<MailboxRow, 'status' | 'last_error'>) => mb.status === 'error' && /neu verbinden/.test(mb.last_error ?? '');
+export const needsReconnect = (mb: Pick<MailboxRow, 'status' | 'last_error'>) => mb.status === 'error' && /reconnect|neu verbinden/i.test(mb.last_error ?? '');
 
 /** May the owner of a personal mailbox file mail into this sub-account? (Rights can change after the rules were set.) */
 export function ownerMayUse(app: App, userId: string | null, locationId: string): boolean {
@@ -448,7 +448,7 @@ export async function flushOutbox(app: App, mailboxId?: string): Promise<{ done:
         out.done++;
       } catch (e) {
         if (e instanceof OAuthError) {
-          db.run('UPDATE mailboxes SET status = ?, last_error = ?, updated_at = ? WHERE id = ?', 'error', e.needsReconnect ? 'Zugriff abgelaufen oder entzogen – bitte neu verbinden' : e.message.slice(0, 300), now(), mid);
+          db.run('UPDATE mailboxes SET status = ?, last_error = ?, updated_at = ? WHERE id = ?', 'error', e.needsReconnect ? "Access expired or revoked; please reconnect" : e.message.slice(0, 300), now(), mid);
           break;
         }
         const err = e as MailError;
@@ -458,7 +458,7 @@ export async function flushOutbox(app: App, mailboxId?: string): Promise<{ done:
         } else {
           // Gone (404) or not allowed (403): retrying will not help.
           db.run('DELETE FROM mailbox_outbox WHERE id = ?', row.id);
-          if (err instanceof MailError && err.status === 403) db.run('UPDATE mailboxes SET last_error = ?, updated_at = ? WHERE id = ?', `Keine Berechtigung zum Ändern von Mails: ${err.message}`.slice(0, 300), now(), mid);
+          if (err instanceof MailError && err.status === 403) db.run('UPDATE mailboxes SET last_error = ?, updated_at = ? WHERE id = ?', `Not allowed to modify messages: ${err.message}`.slice(0, 300), now(), mid);
         }
         out.failed++;
       }
@@ -517,7 +517,7 @@ const failDelay = (fails: number) => Math.min(POLL_MS * 2 ** Math.max(0, fails -
 export async function syncMailbox(app: App, mailboxId: string, opts: SyncOptions = {}): Promise<SyncResult> {
   const { db } = app;
   const first = getMailbox(app, mailboxId);
-  if (!first) throw notFound('Postfach nicht gefunden');
+  if (!first) throw notFound("Inbox not found");
   const counts = zero();
   if (running.has(mailboxId)) return { ...counts, more: false, busy: true };
   if (!canRead(first.access)) {
@@ -593,17 +593,17 @@ export async function syncMailbox(app: App, mailboxId: string, opts: SyncOptions
       }
     }
     if (counts.created || counts.deleted) {
-      app.services.audit?.({ action: 'mailbox.sync', summary: `${mb.name}: ${counts.created} neu${counts.linked ? `, ${counts.linked} verknüpft` : ''}${counts.deleted ? `, ${counts.deleted} gelöscht` : ''}`, locationId: mb.location_id, entityId: mb.id });
+      app.services.audit?.({ action: 'mailbox.sync', summary: `${mb.name}: ${counts.created} new${counts.linked ? `, ${counts.linked} linked` : ''}${counts.deleted ? `, ${counts.deleted} deleted` : ''}`, locationId: mb.location_id, entityId: mb.id });
     }
     return { ...counts, more };
   } catch (e) {
     const cur = getMailbox(app, mailboxId);
     const fails = Number(cur?.state?.fails ?? 0) + 1;
-    let msg = (e as Error).message || 'Fehler';
+    let msg = (e as Error).message || "Error";
     let nextMs = failDelay(fails);
     if (e instanceof OAuthError) {
       if (e.needsReconnect) {
-        msg = 'Zugriff abgelaufen oder entzogen – bitte neu verbinden';
+        msg = "Access expired or revoked; please reconnect";
         nextMs = 24 * 3600_000;
       }
     } else if (e instanceof MailError && (e.status === 403 || e.status === 401)) nextMs = Math.max(nextMs, 30 * 60_000);

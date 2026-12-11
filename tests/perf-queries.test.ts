@@ -36,6 +36,18 @@ describe('big-data queries', () => {
     expect(seed.counts.contacts).toBeGreaterThan(2000);
   });
 
+  it('generates English-facing sample content', () => {
+    const samples = JSON.stringify({
+      locations: db().all('SELECT name FROM locations'),
+      companies: db().all('SELECT company FROM contacts'),
+      opportunities: db().all('SELECT name FROM opportunities'),
+      messages: db().all('SELECT body FROM messages'),
+      tasks: db().all('SELECT title FROM tasks'),
+      invoices: db().all('SELECT title, items FROM invoices'),
+    });
+    expect(samples).not.toMatch(/Beispiel|Muster|Söhne|Projekt|Leistung|Anfrage|Rückfrage|Lieferung|Rechnung/i);
+  });
+
   it('locationStats equals the per-sub-account queries it replaced', () => {
     const since = new Date(Date.now() - 30 * 864e5).toISOString();
     const now = new Date().toISOString();

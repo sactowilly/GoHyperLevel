@@ -20,14 +20,14 @@ describe('variables and formatters', () => {
     );
     expect(vars).toMatchObject({ budget: 1234.5, who: 'Erika Muster', flag: true, list: ['a', 'b'] });
     expect(contactOf(t, contact.id).custom.note).toBe('Erika Muster / 1234.5');
-    expect(log[0].result).toContain('Variablen gesetzt');
+    expect(log[0].result).toContain('Variables set');
     expect(log[0].input).toBeTruthy();
     expect(log[0].set.vars.budget).toBe(1234.5);
   });
 
   it('rejects a number that is none', async () => {
     const { log } = await runWorkflow(t, [{ type: 'set_variable', rows: [{ name: 'x', value: 'abc', type: 'number' }] }]);
-    expect(results(log)[0]).toMatch(/keine Zahl/);
+    expect(results(log)[0]).toMatch(/not a number/i);
   });
 
   it('formats text, numbers and dates', async () => {
@@ -53,11 +53,11 @@ describe('variables and formatters', () => {
     expect(vars.c).toEqual(['x', 'y', 'z']);
     expect(vars.d).toBe('4711');
     expect(vars.e).toBe('+491711234567');
-    expect(vars.f).toMatch(/1\.234,50\s*€/);
+    expect(vars.f).toMatch(/€1,234\.50/);
     expect(vars.g).toBe(2.68);
-    expect(vars.h).toBe('1.234.567,9');
+    expect(vars.h).toBe('1,234,567.9');
     expect(vars.i).toBe('2026-04-01T10:00:00.000Z'); // Fri 12:00 Berlin (CET) + 3 business days = Wed, still 12:00 (CEST from 29 March) = 10:00Z
-    expect(vars.j).toBe('Sonntag, 29. März 2026 12:00');
+    expect(vars.j).toBe('Sunday, 29. March 2026 12:00');
     expect(vars.k).toBe('01.07.2026 08:00 -04:00');
   });
 
@@ -80,7 +80,7 @@ describe('math', () => {
       ],
     );
     expect(vars).toMatchObject({ m1: 59.97, m2: 47.5, m3: 25, m4: 1190.6 });
-    expect(results(log)[4]).toMatch(/Division durch 0/);
+    expect(results(log)[4]).toMatch(/Division by 0/i);
     expect(vars.bad).toBeUndefined();
   });
 });
@@ -101,7 +101,7 @@ describe('fields in bulk', () => {
     expect(c.city).toBe('Köln');
     expect(c.custom).toEqual({ alt: '1', quelle_kopie: 'MESSE' });
     expect(log.some((l) => l.error), JSON.stringify(log)).toBe(false);
-    expect(results(log)[2]).toContain('schon gefüllt');
+    expect(results(log)[2]).toContain('already has a value');
   });
 
   it('fires "contact.updated" with the changed fields and not for the workflow itself', async () => {
@@ -153,7 +153,7 @@ describe('lists, JSON, maps, random, code', () => {
     expect(vars).toMatchObject({ sku: 'A1', region: 'West', farbe: 'blau', wuerfel: 6 });
     expect(vars.code).toMatch(/^GH-[A-Z2-9]{6}$/);
     expect(vars.nope).toBeUndefined();
-    expect(log[1].result).toContain('nicht gefunden: data.nope');
+    expect(log[1].result).toContain('not found: data.nope');
   });
 
   it('runs the code step in the sandbox and writes variables', async () => {
@@ -167,18 +167,18 @@ describe('lists, JSON, maps, random, code', () => {
       { contact: { custom: { budget: '2500' } } },
     );
     expect(vars).toMatchObject({ segment: 'vip', extra: 12 });
-    expect(results(log)[1]).toMatch(/nicht bekannt/);
-    expect(results(log)[2]).toMatch(/Schritt-Grenze/);
+    expect(results(log)[1]).toMatch(/process.*not defined/);
+    expect(results(log)[2]).toMatch(/step limit/i);
     expect(vars.x).toBeUndefined();
   });
 
   it('refuses a broken code step or expression when the workflow is saved', async () => {
     const r = await t.api.post('/api/workflows', { name: 'kaputt', trigger: { type: 'manual', config: {} }, steps: [{ type: 'code', code: 'let = ' }] });
     expect(r.status).toBe(400);
-    expect(r.data.error).toMatch(/Code-Schritt/);
+    expect(r.data.error).toMatch(/Code step/);
     const r2 = await t.api.post('/api/workflows', { name: 'kaputt2', trigger: { type: 'manual', config: {} }, steps: [{ type: 'if', expression: '1 +', conditions: [] }] });
     expect(r2.status).toBe(400);
-    expect(r2.data.error).toMatch(/Ausdruck/);
+    expect(r2.data.error).toMatch(/expression/i);
   });
 
   it('uses an expression in Wenn/Sonst', async () => {
@@ -189,7 +189,7 @@ describe('lists, JSON, maps, random, code', () => {
       ],
       { contact: { tags: ['vip'], custom: { budget: '1500' } } },
     );
-    expect(results(log)).toEqual(['ja', 'Variablen gesetzt: path']);
+    expect(results(log)).toEqual(['Yes', 'Variables set: path']);
   });
 });
 
@@ -207,7 +207,7 @@ describe('find', () => {
     expect(contactOf(t, other.id).custom.gefunden).toBe('ja');
     expect(contactOf(t, other.id).custom.nie).toBeUndefined();
     expect(vars.contact_found).toBe(false);
-    expect(results(log)[3]).toContain('Ablauf beendet');
+    expect(results(log)[3]).toContain('workflow ended');
     expect(run.status).toBe('completed');
   });
 

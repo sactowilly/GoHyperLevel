@@ -1,5 +1,3 @@
-**English** · [Deutsch](handbook.de.md)
-
 # Handbook: Taking over the company with HyperLevel
 
 This handbook is the printed version of the complete guide **“Taking over the company”** from the **Academy** (the *Academy* menu item in HyperLevel). In 14 chapters it takes a successor through everything needed to run the company – from secure access and the daily routine to running the server. Altogether it takes about 5 hours; each chapter can be done on its own and resumed later.
@@ -16,7 +14,7 @@ This handbook is the printed version of the complete guide **“Taking over the 
 6. [Websites & funnels](#chapter-6-websites--funnels) – Page builder, blog, A/B tests, forms, calendar booking and custom domains.
 7. [Courses & community](#chapter-7-courses--community) – Online courses, members' area and community groups – access, moderation, members.
 8. [Revenue](#chapter-8-revenue) – Invoices & quotes, Stripe, products & buy links, accounting with Norman, contracts.
-9. [Reputation](#chapter-9-reputation) – Collecting reviews, connecting the Google profile, replying to reviews.
+9. [reputation](#chapter-9-reputation) – Collecting reviews, connecting the Google profile, replying to reviews.
 10. [Service & support](#chapter-10-service--support) – Tickets and SLAs, assignment, support mailbox, knowledge base, satisfaction (CSAT/NPS) and at-risk customers in the health score.
 11. [AI](#chapter-11-ai) – AI assistant in the inbox and chat, AI phone agent and the Claude tools (MCP).
 12. [Settings & integrations](#chapter-12-settings--integrations) – Channels, telephony, Stripe, integrations catalogue, Zapier/Make/n8n, HubSpot import, OAuth, Todoist, Supabase, Android app, SaaS, white label, domains, snapshots.
@@ -32,7 +30,7 @@ Password, two-factor sign-in, devices, who has access – and where credentials 
 1. **Welcome to the handover** – This guide takes you through everything you need to run the company with HyperLevel, in 14 chapters. Each chapter takes 10–35 minutes. Pause at any time with ✕ – the Academy picks up exactly where you left off.
 2. **The ground rule for credentials** – Passwords, API keys and tokens belong in a **password manager** (e.g. 1Password or Bitwarden) – never in notes, e-mails, chats or the project profile. HyperLevel never shows saved secrets again, only “stored”.
 3. **Your password** *(Settings → My account)* – Did someone else give you your password? Then change it now – long, unique, from the password manager.
-4. **Turn on two-factor sign-in** – With 2FA, a stolen password is no longer enough. When you sign in, HyperLevel also asks for a 6-digit code from your authenticator app. – *How to:* Click **Set up 2FA**, scan the QR code with the app and enter the code.
+4. **Turn on two-factor login** – With 2FA, a stolen password is no longer enough. When you sign in, HyperLevel also asks for a 6-digit code from your authenticator app. – *How to:* Click **Set up 2FA**, scan the QR code with the app and enter the code.
 5. **Save the backup codes** – Once 2FA is on, backup codes appear. Save them in the password manager or print them – they help if you lose your phone.
 6. **Signed-in devices** – At a handover: sign out all other devices. Afterwards only you are signed in.
 7. **Who has access?** *(Settings → Team)* – Delete the accounts of former staff and check who is an **admin**. Every admin should have the green 2FA mark – otherwise “Reset 2FA” and have them set it up again.
@@ -63,7 +61,7 @@ Projects and clients, the project switcher, Ctrl+K and each project's Claude ses
 5. **Try it** – Type the name of a project and press Enter. Esc closes the bar.
 6. **Claude sessions** – Many projects have a Claude session (claude.ai/code) where work on the project happens. The link is here and on the Claude button – that is how you take over ongoing development too.
 7. **Documents & artefacts** – Reports, concepts and Claude artefacts for the project. Read through them once when you take over.
-8. **Clients** *(Agency → Clients)* – All clients with contacts, websites and logins. This is also where you add new clients.
+8. **Customers** *(Agency → Clients)* – All clients with contacts, websites and logins. This is also where you add new clients.
 9. **Across all projects** *(Agency → Projects)* – Contacts, deals, tasks and documents are also available across projects – handy for the morning overview.
 10. **Help is always there** – Stuck on a page? Click the **?** at the top right – the matching tour starts there.
 
@@ -86,7 +84,7 @@ The 15-minute round every morning: inbox (including WhatsApp and calls), tasks, 
 2. **1. Dashboard** *(Dashboard)* – One glance is enough: new contacts, messages, appointments, revenue. Unusual numbers? Follow up.
 3. **2. Inbox: new items only** *(Conversations)* – E-mail, SMS, WhatsApp, Messenger, Instagram, chat and calls all land here. – *How to:* Click **New**.
 4. **Work through it** – From top to bottom: open, reply or keep as a task. Under “Drafts”, replies from the AI assistant and imported e-mail drafts wait for your approval.
-5. **Replying** – Choose the channel at the bottom of the thread and write. WhatsApp has a 24-hour window – after that, only with a template.
+5. **Reply** – Choose the channel at the bottom of the thread and write. WhatsApp has a 24-hour window – after that, only with a template.
 6. **3. Missed calls** *(Calls)* – Who called and didn't reach anyone – with voicemail to listen to. – *How to:* Click **Missed**.
 7. **Calling back** – “Call back” rings you first (phone or browser) and then connects.
 8. **4. Tasks** *(Tasks)* – What is due today, what is overdue (red)? Tick off what's done, add new tasks with a date.
@@ -119,7 +117,7 @@ Contact and company profiles, custom objects and properties, project profile, we
 4. **The history** – Everything that has happened with the client: messages, appointments, forms, purchases, notes, tasks. For important clients, read through it all once.
 5. **Tags** – Tags control newsletters, workflows and course access. Change them deliberately – removing a tag can, for example, take away access to a course.
 6. **Companies** *(Companies)* – Contacts belong to companies – automatically via the “Company” field or the e-mail domain. The company page shows all contacts, deals, tickets and tasks of a company.
-7. **Duplicate companies** – After a takeover, companies are often duplicated (“Muster GmbH” and “Muster”). Search for the name and merge them on the company page with “Merge”.
+7. **Duplicate companies** – After a takeover, companies are often duplicated (“Sample Ltd” and “Sample”). Search for the name and merge them on the company page with “Merge”.
 8. **Custom objects** *(Objects)* – Are there custom objects such as projects, contracts or vehicles? They are listed here and in the sidebar – with records and links to contacts and companies.
 9. **The project profile** *(Project)* – What is the project, what are its goals, which links, which servers? Keep it up to date – it is the company's memory.
 10. **Website monitoring** – Green = the website responds. It is checked every 10 minutes; if it goes down, you get an alert.
@@ -151,7 +149,7 @@ Campaigns with the e-mail designer, Social Planner, workflows, attribution, affi
 5. **Check the list** – Open every active workflow once: trigger, steps, history. Pause what nobody needs any more instead of deleting it.
 6. **Social Planner** *(Social Planner)* – Scheduled posts for Instagram, Facebook, LinkedIn & co. in a monthly calendar.
 7. **Where do the customers come from?** *(Attribution → Report)* – Attribution shows leads, deals and revenue per source, campaign or funnel – without any third-party tracking.
-8. **Advertising** – If Meta or Google Ads are connected: cost per lead and revenue per euro spent on ads, for each campaign. That shows you which ad pays off.
+8. **Marketing** – If Meta or Google Ads are connected: cost per lead and revenue per euro spent on ads, for each campaign. That shows you which ad pays off.
 9. **Affiliates** *(Affiliates)* – Partners who recommend you earn commission. Once a month: approve and pay out commissions.
 10. **Lead scoring** *(Lead scoring)* – Points for matching properties and activity show who is ready to buy. From a threshold such as MQL or SQL, a workflow can notify sales – check that the rules and thresholds are still right.
 11. **Marketing dashboard** *(Reports → Templates)* – The “Marketing” template shows new leads, lead → deal, leads per source and campaign performance – as your own dashboard with one click.
@@ -175,7 +173,7 @@ Page builder, blog, A/B tests, forms, calendar booking and custom domains. *(abo
 
 1. **All pages** *(Funnels & websites)* – Funnels (sequences such as sign-up → thank you) and whole websites. Each card shows views and domain.
 2. **The list** – Open every website once and click “Live ↗”: does everything look right, are the legal notice and privacy policy correct?
-3. **Editing** – Pages are made of blocks (hero, text, image, form, calendar, FAQ, pricing …) with a live preview. The “Funnels & websites” tour shows it step by step.
+3. **Edit** – Pages are made of blocks (hero, text, image, form, calendar, FAQ, pricing …) with a live preview. The “Funnels & websites” tour shows it step by step.
 4. **Blog** – Every website has a blog (the “Blog” tab in the editor). Posts can be scheduled; Claude can write drafts.
 5. **A/B tests** – For each page you can test two versions against each other (the “A/B test” tab) and put the winner live with one click.
 6. **Forms** *(Forms & surveys)* – Forms and surveys create contacts and start workflows. Under “Submissions” you see everything that came in.
@@ -201,7 +199,7 @@ Online courses, members' area and community groups – access, moderation, membe
 
 1. **Courses** *(Courses)* – Courses with modules and lessons. Members learn in the members' area without a password – they get a login link by e-mail.
 2. **Course list** – Status, lessons, participants. Open a course to see its content, participants and access.
-3. **Members' area** – Address and look of the members' area. Without working e-mail delivery, no login links arrive!
+3. **Member portal** – Address and look of the members' area. Without working e-mail delivery, no login links arrive!
 4. **How people get access** – By tag (e.g. kauf:kurs), when buying a product, by workflow or by hand. If the tag is removed, the access is gone.
 5. **Community** *(Community)* – Groups with channels, posts, events and a leaderboard in the members' area.
 6. **Moderation** – Check regularly for reports: hide or delete posts, or block members. You write posts as the team inside the group.
@@ -242,12 +240,12 @@ More: [Stripe & payments](stripe.md)
 
 ---
 
-## Chapter 9: Reputation
+## Chapter 9: reputation
 
 Collecting reviews, connecting the Google profile, replying to reviews. *(about 10 minutes)*
 
 1. **Reviews** *(Reviews)* – Average and distribution. The goal: new reviews regularly – they are the strongest selling point.
-2. **Requests** – Send a request after every completed job – ideally automatically, by workflow after the appointment.
+2. **Enquiries** – Send a request after every completed job – ideally automatically, by workflow after the appointment.
 3. **Google** – New Google reviews appear here. Reply to every one – including the bad ones, politely and factually.
 4. **Widget** – The review widget shows good reviews on the website. Is it embedded? If not, copy the code and paste it into the website.
 5. **Connect the Google profile** *(Settings → Reviews)* – With the business profile connected, you reply directly from HyperLevel and publish Google posts.
@@ -317,7 +315,7 @@ Channels, telephony, Stripe, integrations catalogue, Zapier/Make/n8n, HubSpot im
 
 1. **A word about secrets** – This applies to all settings: saved passwords, tokens and keys are never shown again. If you need to change one, simply enter the new one – you don't need the old one.
 2. **Company details** *(Settings → Company)* – Name, address, phone, e-mail for team notifications – usually the first thing that changes at a handover.
-3. **E-mail sending** *(Settings → Email & SMS)* – “Save only” means no e-mail goes out. Check that SMTP is set up and send yourself a test message.
+3. **Sending email** *(Settings → Email & SMS)* – “Save only” means no e-mail goes out. Check that SMTP is set up and send yourself a test message.
 4. **Channels** *(Settings → Channels)* – WhatsApp, Messenger and Instagram via the Meta app. The tokens belong to a system user in the company's Meta Business Manager.
 5. **Telephony** *(Settings → Telephony)* – Twilio account and number, forwarding, voicemail, browser phone and AI phone agent.
 6. **Stripe** *(Settings → Stripe)* – The sub-account's Stripe account. Access to the Stripe dashboard belongs in the password manager.
@@ -400,7 +398,7 @@ More: [Handbook](handbook.md)
 
 Besides the complete guide, every area has a short tour (5–15 steps). You will find them in the Academy or via the **?** at the top right of every page.
 
-### Getting started
+### First steps
 
 - **Finding your way around** (10 steps, about 5 min.) – Menu, project switcher, search, Ctrl+K and the “?” – the interface in five minutes.
 - **The Academy & the practice company** (7 steps, about 4 min.) – Complete guide, module tours, badges, handover status and the handbook.
@@ -441,7 +439,7 @@ Besides the complete guide, every area has a short tour (5–15 steps). You will
 - **Custom objects & associations** (14 steps, about 7 min.) – Your own record types such as vehicles or contracts: object builder, records and associations with labels.
 - **Properties & groups** (12 steps, about 5 min.) – Custom fields for contacts, companies, deals and custom objects – in groups, with type and help text – and the labels for associations.
 - **Wiki: capturing knowledge in the team** (12 steps, about 7 min.) – Pages in spaces and levels, with live cards from the CRM, checklists, comments, history and a sharing link.
-- **Team chat: quick coordination** (9 steps, about 6 min.) – Channels, direct messages and threads – with cards from the CRM, commands such as /aufgabe and the AI agent.
+- **Team chat: quick coordination** (9 steps, about 6 min.) – Channels, direct messages and threads – with cards from the CRM, task and contact commands, and the AI agent.
 - **Living Boards: your workspace, the way you want it** (12 steps, about 7 min.) – Put together your own start page from building blocks – by dragging, or by telling the board what you want to see – with history and undo.
 - **Sequences: reaching new customers in several steps** (11 steps, about 7 min.) – From your own mailbox: e-mails, tasks and calls with waiting times – and it stops as soon as someone replies.
 - **Quotas, duplicates and access** (10 steps, about 8 min.) – Targets and a leaderboard for the team, cleanly merging duplicate contacts and deciding who sees which records.
@@ -449,8 +447,8 @@ Besides the complete guide, every area has a short tour (5–15 steps). You will
 ### Marketing
 
 - **Campaigns & newsletters** (11 steps, about 7 min.) – E-mail or SMS newsletters to tags or smart lists – with test sends and scheduling.
-- **E-mail marketing: segments, tests & deliverability** (13 steps, about 8 min.) – Ready-made templates, audiences by behaviour, A/B tests, best-time sending and deliverability – for more opens and fewer spam folders.
-- **E-mail designer** (10 steps, about 6 min.) – Beautiful e-mails by drag & drop: sections, blocks, phone preview, test e-mail.
+- **Email marketing: segments, tests and deliverability** (13 steps, about 8 min.) – Ready-made templates, audiences by behaviour, A/B tests, best-time sending and deliverability – for more opens and fewer spam folders.
+- **Email designer** (10 steps, about 6 min.) – Beautiful e-mails by drag & drop: sections, blocks, phone preview, test e-mail.
 - **Automations (workflows)** (11 steps, about 8 min.) – Trigger → actions: send e-mails automatically, set tags, create tasks, wait, branch.
 - **Social Planner** (5 steps, about 4 min.) – Schedule posts for Instagram, Facebook, LinkedIn & co. – in a monthly calendar.
 - **Video studio** (8 steps, about 5 min.) – AI-picked shorts with subtitles from long videos – review, adjust and schedule them in the Social Planner.
@@ -492,7 +490,7 @@ Besides the complete guide, every area has a short tour (5–15 steps). You will
 - **Quotes: from deal to signature** (11 steps, about 8 min.) – Line items on the deal, a quote with options and a deposit, online signature and invoice.
 - **Accounting: Lexware Office & sevDesk** (6 steps, about 4 min.) – Finalised invoices go to Lexware Office or sevDesk by themselves, incoming payments come back – and won deals go to Google Ads if you want.
 
-### Reputation
+### reputation
 
 - **Collecting reviews** (7 steps, about 4 min.) – Send review requests: 4–5★ go to Google, criticism stays internal – plus a widget for the website.
 - **Google Business Profile** (5 steps, about 4 min.) – Connect the profile: all reviews, reply directly, publish Google posts.
@@ -515,7 +513,7 @@ Besides the complete guide, every area has a short tour (5–15 steps). You will
 - **AI providers (BYOK)** (8 steps, about 4 min.) – Any model with your own key: OpenAI, Anthropic, Gemini, OpenRouter, Groq, local models, fal.ai, kie.ai and more.
 - **AI Studio: build apps in the chat (beta)** (5 steps, about 3 min.) – With your own Claude, OpenAI or OpenRouter key, build small apps and websites in the chat, check them in the preview and publish them at their own address.
 - **AI studio: images, videos & voice** (12 steps, about 5 min.) – Generate images, videos, music and speech with your own AI provider (fal.ai, kie.ai, Replicate, OpenAI, Gemini, ElevenLabs …) – with any model.
-- **Werkstatt: have wishes built** (15 steps, about 6 min.) – A wish becomes a plan and, after your confirmation, a setup or a plugin of your own – at first just for you.
+- **Workshop: build from a request** (15 steps, about 6 min.) – A wish becomes a plan and, after your confirmation, a setup or a plugin of your own – at first just for you.
 - **Marketplace: discovering and installing plugins** (8 steps, about 4 min.) – Plugins with categories, search, live preview and ratings – installed with a clear list of permissions.
 - **Voice & speech recognition** (10 steps, about 6 min.) – Your own voice for the phone agent and AI agent, a microphone button, voicemail as text – with your provider (ElevenLabs, OpenAI, Deepgram, local …).
 - **Building workflows with AI** (8 steps, about 5 min.) – Describe a process in everyday language, review the suggestion and save it as a draft.
@@ -527,7 +525,7 @@ Besides the complete guide, every area has a short tour (5–15 steps). You will
 - **Connecting a mailbox: Gmail & Outlook** (12 steps, about 5 min.) – Connect Gmail or Outlook directly: e-mails in the inbox, reply from HyperLevel in the same thread, archive, labels, drafts and scheduled sending.
 - **Spatial mode and XR: working with gaze, pinch and headset** (9 steps, about 5 min.) – Large targets for Vision Pro, Quest and Android XR, four pages side by side on the headset's giant screen – and boards as floating panels in the room.
 - **Securing your account** (6 steps, about 4 min.) – Password, two-factor sign-in, signed-in devices and light/dark.
-- **Customising the look** (11 steps, about 5 min.) – Theme, accent colour, area colours, narrow sidebar, icon pack and which areas appear in the menu.
+- **Customise appearance** (11 steps, about 5 min.) – Theme, accent colour, area colours, narrow sidebar, icon pack and which areas appear in the menu.
 - **App & push notifications** (5 steps, about 3 min.) – Install HyperLevel as an app and get push notifications for messages, website outages, tasks and payments.
 - **Settings: the basics** (11 steps, about 7 min.) – Company details, e-mail and SMS sending, invoice details, custom fields & tags, API.
 - **Consent & legal** (11 steps, about 8 min.) – Collect consent with proof, cookie banner, legal texts and an order page under German law – as a draft, not as legal advice.
@@ -538,7 +536,7 @@ Besides the complete guide, every area has a short tour (5–15 steps). You will
 - **Team & access** (6 steps, about 4 min., agency) – Create staff and client logins, grant rights per area, reset 2FA.
 - **Your cloud account** (11 steps, about 5 min.) – Hosted accounts only: plan and invoices, team, usage, data export and deleting the account.
 - **Switching over: from your previous tool to here** (14 steps, about 7 min.) – Bring over contacts, deals, tickets, projects, wiki pages, tables, forms, appointments and more from 24 tools – from Mailchimp to sevDesk – with preview, dry run and undo.
-- **Checking e-mail deliverability** (9 steps, about 5 min.) – Check SPF, DKIM, DMARC and MX of your sender domain and copy the missing DNS records with instructions in German – so campaigns don't end up in spam.
+- **Check email delivery** (9 steps, about 5 min.) – Check SPF, DKIM, DMARC, and MX for your sender domain and copy missing DNS records with English instructions, so campaigns don't end up in spam.
 - **Knowledge memory (Cognee)** (9 steps, about 5 min.) – Query a knowledge graph built from the wiki, notes, tickets & co. – only with what your sub-account explicitly shares, with redaction and deletion.
 - **Integrations catalogue & apps** (7 steps, about 4 min.) – What is connected and what else is possible: all integrations with status, instructions and a direct route to setting them up.
 - **Composio: connecting 250+ apps** (9 steps, about 6 min.) – Connect Slack, HubSpot, Shopify, Google Sheets & co. via Composio, use them in workflows, receive app events and make them available to AI & MCP.

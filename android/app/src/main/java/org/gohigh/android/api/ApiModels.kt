@@ -51,7 +51,7 @@ data class DeviceInfo(
     @SerialName("last_ip") val lastIp: String? = null,
     @Serializable(LenientBooleanSerializer::class) val current: Boolean = false,
 ) {
-    val label: String get() = deviceName ?: name ?: "Gerät"
+    val label: String get() = deviceName ?: name ?: "Device"
 }
 
 // ---- Read endpoints ----

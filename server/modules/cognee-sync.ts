@@ -117,7 +117,7 @@ export const cogneeSyncModule: Module = {
       ...(app.services.privacyErase ?? []),
       (a: App, locationId: string, contact: { id: string }) => {
         const n = queueContactErasure(a, locationId, contact.id);
-        if (n) a.services.audit?.({ action: 'cognee.erase', locationId, actor: 'Wissensgedächtnis', summary: `${n} ${n === 1 ? 'Eintrag' : 'Einträge'} einer gelöschten Person in Cognee zur Löschung vorgemerkt` });
+        if (n) a.services.audit?.({ action: 'cognee.erase', locationId, actor: 'Knowledge memory', summary: `${n} ${n === 1 ? "entry" : "entries"} for a deleted person queued for removal from Cognee` });
       },
     ];
     app.events.on('contact.deleted', (e) => {

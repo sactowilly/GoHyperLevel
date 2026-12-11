@@ -19,31 +19,31 @@ export type Entity = (typeof ENTITIES)[number];
 export const LEVELS = ['all', 'team', 'own'] as const;
 export type Level = (typeof LEVELS)[number];
 
-export const ENTITY_LABEL: Record<Entity, string> = { contacts: 'Kontakte', companies: 'Firmen', deals: 'Deals', tasks: 'Aufgaben', conversations: 'Konversationen' };
-export const LEVEL_LABEL: Record<Level, string> = { all: 'Alle sehen', team: 'Nur das Team', own: 'Nur eigene' };
+export const ENTITY_LABEL: Record<Entity, string> = { contacts: "Contacts", companies: "Companies", deals: 'Deals', tasks: "Tasks", conversations: "Conversations" };
+export const LEVEL_LABEL: Record<Level, string> = { all: 'Everyone', team: 'Team members', own: 'Record owner' };
 
 /** Fields that can be hidden per record type; `custom.<key>` hides one custom field, `custom` all of them. */
 export const HIDEABLE: Record<Entity, { key: string; label: string }[]> = {
   contacts: [
     { key: 'email', label: 'E-Mail' },
-    { key: 'phone', label: 'Telefon' },
-    { key: 'address', label: 'Adresse (mit Ort, PLZ, Land)' },
-    { key: 'date_of_birth', label: 'Geburtstag' },
+    { key: 'phone', label: "Phone" },
+    { key: 'address', label: 'Address (city, postal code, country)' },
+    { key: 'date_of_birth', label: "Birthday" },
     { key: 'website', label: 'Website' },
-    { key: 'custom', label: 'Alle eigenen Felder' },
+    { key: 'custom', label: 'All custom fields' },
   ],
   companies: [
-    { key: 'phone', label: 'Telefon' },
-    { key: 'address', label: 'Adresse (mit Ort, PLZ, Land)' },
+    { key: 'phone', label: "Phone" },
+    { key: 'address', label: 'Address (city, postal code, country)' },
     { key: 'website', label: 'Website' },
-    { key: 'custom', label: 'Alle eigenen Felder' },
+    { key: 'custom', label: 'All custom fields' },
   ],
   deals: [
-    { key: 'value', label: 'Betrag' },
-    { key: 'source', label: 'Quelle' },
+    { key: 'value', label: "Amount" },
+    { key: 'source', label: "Source" },
   ],
-  tasks: [{ key: 'description', label: 'Beschreibung' }],
-  conversations: [{ key: 'preview', label: 'Vorschau der letzten Nachricht' }],
+  tasks: [{ key: 'description', label: "Description" }],
+  conversations: [{ key: 'preview', label: 'Last message preview' }],
 };
 
 export interface RuleSet {
@@ -258,7 +258,7 @@ export function permits(app: App, r: Resolved | null, e: Entity, recordId: strin
 export const permitsContact = (app: App, r: Resolved | null, contactId: string) => permits(app, r, 'contacts', contactId);
 
 /** Throws 404 – the same answer as for a record that does not exist – when the person may not open it. */
-export function denyUnless(ok: boolean, what = 'Nicht gefunden'): void {
+export function denyUnless(ok: boolean, what = "Not found"): void {
   if (!ok) throw new HttpError(404, what);
 }
 
@@ -348,9 +348,9 @@ export function assertContactUpsertAllowed(app: App, r: Resolved | null, input: 
   const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
   const phone = typeof input.phone === 'string' ? input.phone.trim() : '';
   const byEmail = email ? app.db.get<{ id: string }>('SELECT id FROM contacts WHERE location_id = ? AND email = ?', r.locationId, email) : undefined;
-  if (byEmail && !permits(app, r, 'contacts', byEmail.id)) throw new HttpError(409, 'Zu dieser E-Mail-Adresse gibt es schon einen Kontakt, der dir nicht zugeordnet ist – bitte beim Team nachfragen');
+  if (byEmail && !permits(app, r, 'contacts', byEmail.id)) throw new HttpError(409, "There is already a contact with this email address that is not assigned to you; please ask the team");
   const byPhone = !byEmail && phone ? app.db.get<{ id: string }>('SELECT id FROM contacts WHERE location_id = ? AND phone = ?', r.locationId, phone) : undefined;
-  if (byPhone && !permits(app, r, 'contacts', byPhone.id)) throw new HttpError(409, 'Zu dieser Telefonnummer gibt es schon einen Kontakt, der dir nicht zugeordnet ist – bitte beim Team nachfragen');
+  if (byPhone && !permits(app, r, 'contacts', byPhone.id)) throw new HttpError(409, "There is already a contact with this phone number that is not assigned to you; please ask the team");
 }
 
 /**
@@ -366,6 +366,6 @@ export function canConfigure(app: App, ctx: Ctx): boolean {
 }
 
 export function mustConfigure(app: App, ctx: Ctx): void {
-  if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
-  if (!canConfigure(app, ctx)) throw new HttpError(403, 'Nur Admins (und Mitglieder ohne eingeschränkten Zugriff mit dem Bereich „Einstellungen“) dürfen das ändern');
+  if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
+  if (!canConfigure(app, ctx)) throw new HttpError(403, "Only admins (and members without restricted access who have the “Settings” area) may change this");
 }

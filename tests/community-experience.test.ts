@@ -72,7 +72,7 @@ describe('community member experience', () => {
 
   it('checks polls, GIF and video links before they are stored', () => {
     expect(cleanPoll(undefined)).toBeNull();
-    expect(() => cleanPoll({ question: 'Fragen?', options: ['Nur eine'] })).toThrow(/mindestens zwei/i);
+    expect(() => cleanPoll({ question: 'Fragen?', options: ['Nur eine'] })).toThrow(/at least two/i);
     expect(() => cleanPoll({ question: '', options: ['a', 'b'] })).toThrow();
     const poll = cleanPoll({ question: 'Wann treffen wir uns?', options: ['Mo', 'Di', '', 'Mi'], days: '3' });
     expect(poll!.options).toEqual(['Mo', 'Di', 'Mi']);
@@ -82,7 +82,7 @@ describe('community member experience', () => {
     expect(cleanGifUrl('', { ownHost: 'localhost' })).toBe('');
     expect(cleanLinks([{ url: 'example.com/x', label: '' }])).toEqual([{ label: 'example.com', url: 'https://example.com/x' }]);
     expect(() => cleanLinks([{ url: 'javascript:alert(1)' }])).toThrow(/https/);
-    expect(() => cleanLinks([{ url: 'https://u:p@example.com' }])).toThrow(/Zugangsdaten/);
+    expect(() => cleanLinks([{ url: 'https://u:p@example.com' }])).toThrow(/credentials/i);
     expect(cleanJitsiUrl('https://meet.example.com/')).toBe('https://meet.example.com');
     expect(() => cleanJitsiUrl('http://meet.example.com')).toThrow();
     expect(() => cleanJitsiUrl('https://meet.example.com/room')).toThrow();
@@ -100,8 +100,10 @@ describe('community member experience', () => {
   });
 
   it('locates cities offline and draws a map without external tiles', () => {
-    expect(locate('Berlin', 'Deutschland')).toMatchObject({ place: 'Berlin', country: 'Deutschland', precision: 'city' });
-    expect(locate('', 'Österreich')).toMatchObject({ country: 'Österreich', precision: 'country' });
+    expect(locate('Berlin', 'Deutschland')).toMatchObject({ place: 'Berlin', country: 'Germany', precision: 'city' });
+    expect(locate('München', 'Germany')).toMatchObject({ place: 'Munich', country: 'Germany', precision: 'city' });
+    expect(locate('Munich', 'Deutschland')).toMatchObject({ place: 'Munich', country: 'Germany', precision: 'city' });
+    expect(locate('', 'Österreich')).toMatchObject({ country: 'Austria', precision: 'country' });
     expect(locate('Nirgendwo', '')).toBeNull();
     const svg = mapSvg('europe', [{ lat: 52.52, lon: 13.4, label: 'Berlin', href: '/x' }]);
     expect(svg).toContain('<svg');
@@ -123,7 +125,7 @@ describe('community member experience', () => {
     v = await submit(`${gUrl()}/p/${pid}`, `${gUrl()}/p/${pid}/vote`, { option: opts[1] }, benC);
     await submit(`${gUrl()}/p/${pid}`, `${gUrl()}/p/${pid}/vote`, { option: opts[1] }, caraC);
     const after = await page(`${gUrl()}/p/${pid}`, benC);
-    expect(after.html).toContain('2 Stimmen');
+    expect(after.html).toContain('2 Votes');
     expect(after.html).toContain('100 %');
     expect(t.app.db.get('SELECT COUNT(*) AS n FROM community_poll_votes')!.n).toBe(2);
     // A made-up option id is refused.
@@ -177,11 +179,11 @@ describe('community member experience', () => {
 });
 
 describe('community directory, profile and map', () => {
-  it('searches and filters members, shows "Mitglied seit" and online dots', async () => {
+  it('searches and filters members, shows "Member since" and online dots', async () => {
     const all = await page(`${gUrl()}/members`, annaC);
     expect(all.status).toBe(200);
     for (const n of ['Anna', 'Ben', 'Cara', 'Dora']) expect(all.html).toContain(n);
-    expect(all.html).toContain('Mitglied seit');
+    expect(all.html).toContain('Member since');
     const q = await page(`${gUrl()}/members?q=ben`, annaC);
     expect(q.html).toContain('Ben');
     expect(q.html).not.toContain('Cara');
@@ -191,7 +193,7 @@ describe('community directory, profile and map', () => {
     expect(lvl.html).not.toContain('>Dora<');
     // Switched off: no directory for members.
     await putExt({ directory: { enabled: false } });
-    expect((await page(`${gUrl()}/members`, annaC)).html).not.toContain('Mitglied seit');
+    expect((await page(`${gUrl()}/members`, annaC)).html).not.toContain('Member since');
     await putExt({ directory: { enabled: true } });
   });
 
@@ -200,13 +202,13 @@ describe('community directory, profile and map', () => {
     expect(r.status).toBeGreaterThanOrEqual(400); // the bad link stops the whole save
     const ok = await submit(`${base()}/profile`, `${base()}/profile`, [['display_name', 'Anna Muster'], ['bio', 'Coach'], ['headline', 'Coach für Selbstständige'], ['city', 'Berlin'], ['country', 'Deutschland'], ['link_label', 'Website'], ['link_url', 'https://anna.example'], ['show_on_map', '1'], ['show_online', '1'], ['show_activity', '1']], annaC);
     expect(ok.status).toBe(200);
-    expect(ok.html).toContain('Gespeichert.');
+    expect(ok.html).toContain('Saved.');
     const prof = await page(`${base()}/u/${handleOf(anna)}`, benC);
     expect(prof.html).toContain('Coach für Selbstständige');
     expect(prof.html).toMatch(/<a[^>]+href="https:\/\/anna\.example\/?"[^>]+rel="nofollow ugc noopener noreferrer"/);
     expect(prof.html).not.toContain('javascript:');
     expect(prof.html).toContain('cm-heat'); // activity calendar
-    expect(prof.html).toContain('Nachricht schreiben');
+    expect(prof.html).toContain('Send a message');
   });
 
   it('draws the member map only with the group switch on and for members who opted in', async () => {
@@ -216,7 +218,7 @@ describe('community directory, profile and map', () => {
     expect(map.html).toContain('class="cm-map"');
     expect(map.html).toContain('class="mp"');
     expect(map.html).toContain('Berlin');
-    expect(map.html).toContain('1 Mitglied zeigt ihren Ort');
+    expect(map.html).toContain('1 member has shared a location');
     // Names never sit on the map – only places – and Ben did not opt in.
     expect(map.html).not.toMatch(/<title>[^<]*Anna/);
     expect(map.html).not.toMatch(/https?:\/\/[^"'\s]*tile/i);
@@ -226,7 +228,7 @@ describe('community directory, profile and map', () => {
   it('shows who is online and lets people hide it', async () => {
     await page(gUrl(), benC);
     const side = await page(gUrl(), annaC);
-    expect(side.html).toContain('Online jetzt');
+    expect(side.html).toContain('Online now');
     await submit(`${base()}/profile`, `${base()}/profile`, [['display_name', 'Ben'], ['show_online', '0']], benC);
     const hidden = await page(`${gUrl()}/members`, annaC);
     expect(hidden.html).toBeTruthy();
@@ -308,14 +310,14 @@ describe('community direct messages', () => {
     expect(b.status).toBe(303);
     const blocked = await send(benC, anna, 'Bitte antworte');
     expect(blocked.status).toBe(403);
-    expect(blocked.html).toContain('nicht zugestellt');
-    expect(blocked.html).not.toContain('blockiert');
+    expect(blocked.html).toContain('This message could not be delivered.');
+    expect(blocked.html).not.toContain('blocked');
     await submit(dmUrl(ben), `${dmUrl(ben)}/unblock`, {}, annaC);
     expect((await send(benC, anna, 'Danke fürs Entsperren')).status).toBe(303);
     const msg = t.app.db.get<{ id: string }>(`SELECT id FROM community_dm_messages WHERE body LIKE 'Danke%'`)!;
     const rep = await submit(dmUrl(ben), `${dmUrl(ben)}/report`, { message_id: msg.id, reason: 'Belästigung' }, annaC);
     expect(rep.status).toBe(200);
-    expect(rep.html).toContain('Danke');
+    expect(rep.html).toContain('Thanks. The team will review the message.');
     const list = (await t.api.get('/api/community/dm-reports')).data;
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ reason: 'Belästigung', sender: { id: ben.id }, status: 'open' });
@@ -338,7 +340,7 @@ describe('community direct messages', () => {
     for (let i = 0; i < 3; i++) expect((await send(caraC, dora, `Hallo ${i}`)).status).toBe(303);
     const over = await send(caraC, dora, 'Zu viel');
     expect(over.status).toBe(429);
-    expect(over.html).toContain('pro Stunde');
+    expect(over.html).toContain('per hour');
     await putExt({ dms: { per_hour: 30, enabled: false } });
     const off = await send(doraC, cara, 'Hallo?');
     expect(off.status).toBe(403);

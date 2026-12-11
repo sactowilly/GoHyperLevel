@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { History, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { api } from '../api';
-import { useLocale, useT } from '../i18n';
+import { useT } from '../i18n';
 import { Check, Field, Modal, Select, Tabs, act, navigate } from '../ui';
 import { browserVoices, readAloud, stopReading } from '../focus/speech';
 import { canWake, loadCompanion, openCheckin, saveCompanion, setWake, useBus, useCompanion, wakeOn, type CheckinPrefs } from './store';
@@ -41,7 +41,6 @@ interface Defaults {
  */
 function AccountDefaults() {
   const t = useT('companion');
-  const locale = useLocale();
   const [d, setD] = useState<Defaults | null>(null);
   const [locName, setLocName] = useState('');
   const [agName, setAgName] = useState('');
@@ -52,7 +51,7 @@ function AccountDefaults() {
       .catch(() => setD(null));
   }, []);
   if (!d || (!d.may_edit && !d.may_edit_agency)) return null;
-  const builtin = locale === 'en' ? d.builtin.en : d.builtin.de;
+  const builtin = d.builtin.en;
   const saveLoc = async (patch: { name?: string; avatar?: string }) => {
     const r = await act(() => api.put<Defaults>('/api/companion/defaults', patch));
     if (r) (setD(r), void loadCompanion(true));
@@ -94,8 +93,7 @@ const browserTz = () => {
 
 export function CompanionSettings({ onClose, initialTab = 'companion' }: { onClose: () => void; initialTab?: 'companion' | 'voice' | 'checkins' | 'proactive' }) {
   const t = useT('companion');
-  const locale = useLocale();
-  const lang = locale === 'en' ? 'en' : 'de';
+  const lang = 'en' as const;
   const c = useCompanion();
   const bus = useBus();
   const p = c.prefs;
@@ -188,7 +186,7 @@ export function CompanionSettings({ onClose, initialTab = 'companion' }: { onClo
   const hasGoogle = conns.some((x) => x.provider === DEFAULT_TTS_PROVIDER);
   // a provider with its own default voice (Google, kie.ai) is connected – then the "add Google" hint is noise
   const hasJarvisVoice = conns.some((x) => !!JARVIS_PROVIDER_VOICES[x.provider]);
-  const jarvisLabel = JARVIS_VOICE_LABELS[p.tts_provider]?.[lang === 'en' ? 'en' : 'de'] ?? '';
+  const jarvisLabel = JARVIS_VOICE_LABELS[p.tts_provider]?.en ?? '';
   const who = p.tts_provider === BROWSER_TTS || p.tts_provider === ACCOUNT_TTS ? p.tts_provider : conn ? `c:${conn.id}` : `p:${p.tts_provider}`;
   const whoOptions: [string, string][] = [
     ...conns.map((x): [string, string] => [`c:${x.id}`, `${x.label || x.provider} (${x.provider})`]),
@@ -212,8 +210,8 @@ export function CompanionSettings({ onClose, initialTab = 'companion' }: { onClo
       return setHearing(false);
     }
     setHearing(true);
-    const plan = speechPlan(p, info ?? (await loadVoiceInfo()), lang === 'en' ? 'en' : 'de');
-    await readAloud(lang === 'en' ? `Good day. I am ${c.name}. How can I help?` : `Guten Tag, ich bin ${c.name}. Wie kann ich helfen?`, { ...plan, lang }); // i18n-ignore (spoken sample, chosen by language)
+    const plan = speechPlan(p, info ?? (await loadVoiceInfo()), lang);
+    await readAloud(`Good day. I am ${c.name}. How can I help?`, { ...plan, lang });
     setHearing(false);
   };
   const serverChosen = p.tts_provider !== BROWSER_TTS && p.tts_provider !== ACCOUNT_TTS;
@@ -382,7 +380,6 @@ export function CompanionSettings({ onClose, initialTab = 'companion' }: { onClo
               .{p.tts_provider === DEFAULT_TTS_PROVIDER && ` ${t('Bis dahin spricht die Browserstimme.')}`}
             </p>
           )}
-          {serverChosen && /^en-/i.test(p.tts_voice) && lang === 'de' && <p className="cmp-note">{t('Eine englische Stimme liest deutsche Antworten mit englischem Akzent.')}</p>}
           <Field label={t('Browserstimme')} hint={t('Spricht, wenn keine Stimme des Servers da ist. Automatisch = eine natürliche Stimme in deiner Sprache.')}>
             <Select value={p.browser_voice} onChange={(v) => void save({ browser_voice: v })} options={[['', t('Automatisch')], ...voices.map((v): [string, string] => [v.name, `${v.name} (${v.lang})`])]} />
           </Field>

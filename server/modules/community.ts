@@ -38,16 +38,16 @@ import type { Tool } from './mcp.js';
 const TOOLS: Tool[] = [
   {
     name: 'ghl_list_community_posts',
-    title: 'Community-Beiträge',
-    description: 'Neueste Beiträge der Community-Gruppen eines Projekts (ohne group_id: alle Gruppen) mit Gruppe, Kanal, Autor, Likes, Kommentaren und Status (visible, hidden).',
+    title: 'Community posts',
+    description: 'List recent posts in a project’s community groups. Omit `group_id` to include every group. Results include the group, channel, author, likes, comments, and visibility status (`visible` or `hidden`).',
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' },
-        group_id: { type: 'string', description: 'Gruppen-ID (aus GET /api/community/groups)' },
+        location_id: { type: 'string', description: 'Sub-account/project ID' },
+        group_id: { type: 'string', description: 'Group ID (from GET /api/community/groups)' },
         channel_id: { type: 'string' },
         status: { type: 'string', enum: ['visible', 'hidden'] },
-        limit: { type: 'number', description: 'Standard 20, höchstens 100' },
+        limit: { type: 'number', description: 'Default 20, maximum 100' },
       },
       required: ['location_id'],
       additionalProperties: false,
@@ -61,9 +61,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_create_community_post',
-    title: 'Community-Beitrag schreiben',
+    title: 'Create a community post',
     description:
-      'Schreibt einen Beitrag als Team (Admin) in eine Community-Gruppe. body ist Markdown (**fett**, Listen, [Link](https://…)); @handle erwähnt Mitglieder. Ohne channel_id landet er im ersten Kanal. pinned heftet ihn oben an, notify benachrichtigt alle Mitglieder der Gruppe.',
+      'Post to a community group as the team (admin). `body` accepts Markdown (**bold**, lists, [links](https://…)); `@handle` mentions members. If `channel_id` is omitted, the post goes in the first channel. Set `pinned` to keep it at the top and `notify` to notify every group member.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -89,19 +89,19 @@ const TOOLS: Tool[] = [
 
 const TRIGGERS = ['community.post_created', 'community.member_joined', 'community.level_reached'];
 
-const cleanImage = (v: unknown, field = 'Bild') => {
+const cleanImage = (v: unknown, field = "Image") => {
   const s = str(v, field, { max: 1000 });
-  if (s && !/^(https?:\/\/|\/)[^\s]*$/i.test(s)) throw bad(`${field}: bitte eine https://-Adresse`);
+  if (s && !/^(https?:\/\/|\/)[^\s]*$/i.test(s)) throw bad(`${field}: please use an https:// address`);
   return s;
 };
 const cleanLink = (v: unknown) => {
   const s = str(v, 'Link', { max: 1000 });
-  if (s && !/^https:\/\/[^\s]+$/i.test(s)) throw bad('Link muss mit https:// beginnen (z. B. Zoom oder Jitsi)');
+  if (s && !/^https:\/\/[^\s]+$/i.test(s)) throw bad("The link must start with https:// (e.g. Zoom or Jitsi)");
   return s;
 };
 const isoOf = (v: unknown, field: string) => {
   const t = Date.parse(String(v ?? ''));
-  if (Number.isNaN(t)) throw bad(`${field}: ungültiges Datum`);
+  if (Number.isNaN(t)) throw bad(`${field}: invalid date`);
   return new Date(t).toISOString();
 };
 
@@ -110,22 +110,22 @@ function lookups(app: App) {
   const { db } = app;
   const mustGroup = (loc: string, gid: string) => {
     const g = getGroup(app, loc, gid);
-    if (!g) throw notFound('Gruppe nicht gefunden');
+    if (!g) throw notFound("Group not found");
     return g;
   };
   const mustChannel = (g: any, cid: string) => {
     const c = db.get('SELECT * FROM community_channels WHERE id = ? AND group_id = ?', cid, g.id);
-    if (!c) throw notFound('Kanal nicht gefunden');
+    if (!c) throw notFound("Channel not found");
     return c;
   };
   const mustPost = (loc: string, pid: string) => {
     const p = parseJson(db.get('SELECT * FROM community_posts WHERE id = ? AND location_id = ?', pid, loc), ['images']);
-    if (!p) throw notFound('Beitrag nicht gefunden');
+    if (!p) throw notFound("Post not found");
     return { post: p, group: mustGroup(loc, p.group_id) };
   };
   const mustComment = (loc: string, cid: string) => {
     const c = db.get('SELECT * FROM community_comments WHERE id = ? AND location_id = ?', cid, loc);
-    if (!c) throw notFound('Kommentar nicht gefunden');
+    if (!c) throw notFound("Comment not found");
     return { comment: c, group: mustGroup(loc, c.group_id) };
   };
   return { mustGroup, mustChannel, mustPost, mustComment };
@@ -304,7 +304,7 @@ export const communityModule: Module = {
       }
     };
     const checkCourses = (loc: string, ids: string[]) => {
-      for (const cid of ids) if (!db.get('SELECT id FROM courses WHERE id = ? AND location_id = ?', cid, loc)) throw bad('Kurs nicht gefunden');
+      for (const cid of ids) if (!db.get('SELECT id FROM courses WHERE id = ? AND location_id = ?', cid, loc)) throw bad("Course not found");
     };
 
     // --- settings (digest) --------------------------------------------------------------
@@ -336,8 +336,8 @@ export const communityModule: Module = {
         location_id: ctx.locationId,
         name,
         slug: uniqueSlug('community_groups', ctx.locationId, b.slug || name),
-        description: str(b.description, 'Beschreibung', { max: 2000 }),
-        cover_image: cleanImage(b.cover_image, 'Titelbild'),
+        description: str(b.description, "Description", { max: 2000 }),
+        cover_image: cleanImage(b.cover_image, 'Cover image'),
         status: 'active',
         position: db.get<{ n: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS n FROM community_groups WHERE location_id = ?', ctx.locationId)!.n,
         access,
@@ -348,9 +348,9 @@ export const communityModule: Module = {
       db.tx(() => {
         db.insert('community_groups', g);
         // A sensible start: general chat, introductions and team-only announcements.
-        const starters: [string, string, number][] = Array.isArray(b.channels) && b.channels.length ? b.channels.map((c: any) => [String(c?.name ?? c), '', c?.admin_only ? 1 : 0]) : [['Allgemein', '💬', 0], ['Vorstellungsrunde', '👋', 0], ['Ankündigungen', '📣', 1]];
+        const starters: [string, string, number][] = Array.isArray(b.channels) && b.channels.length ? b.channels.map((c: any) => [String(c?.name ?? c), '', c?.admin_only ? 1 : 0]) : [["General", '💬', 0], ['Introductions', '👋', 0], ['Announcements', '📣', 1]];
         starters.slice(0, 20).forEach(([cname, emoji, adminOnly], i) => {
-          const n = String(cname).trim().slice(0, 60) || `Kanal ${i + 1}`;
+          const n = String(cname).trim().slice(0, 60) || `Channel ${i + 1}`;
           db.insert('community_channels', { id: id(), location_id: ctx.locationId, group_id: g.id, name: n, slug: uniqueSlug('community_channels', g.id, n), emoji, admin_only: adminOnly, position: i, created_at: now(), updated_at: now() });
         });
       });
@@ -366,11 +366,11 @@ export const communityModule: Module = {
       const patch: Record<string, any> = { updated_at: now() };
       if (b.name !== undefined) patch.name = str(b.name, 'Name', { required: true, max: 120 });
       if (b.slug !== undefined) patch.slug = uniqueSlug('community_groups', ctx.locationId, String(b.slug || g.name), g.id);
-      if (b.description !== undefined) patch.description = str(b.description, 'Beschreibung', { max: 2000 });
+      if (b.description !== undefined) patch.description = str(b.description, "Description", { max: 2000 });
       if (b.cover_image !== undefined) patch.cover_image = cleanImage(b.cover_image, 'Titelbild');
       if (b.position !== undefined) patch.position = num(b.position);
       if (b.status !== undefined) {
-        if (!['active', 'archived'].includes(b.status)) throw bad('Unbekannter Status');
+        if (!['active', 'archived'].includes(b.status)) throw bad("Unknown status");
         patch.status = b.status;
       }
       if (b.access !== undefined) {
@@ -396,8 +396,8 @@ export const communityModule: Module = {
     const channelFields = (b: any) => {
       const patch: Record<string, any> = {};
       if (b.name !== undefined) patch.name = str(b.name, 'Name', { required: true, max: 60 });
-      if (b.description !== undefined) patch.description = str(b.description, 'Beschreibung', { max: 300 });
-      if (b.category !== undefined) patch.category = str(b.category, 'Kategorie', { max: 40 });
+      if (b.description !== undefined) patch.description = str(b.description, "Description", { max: 300 });
+      if (b.category !== undefined) patch.category = str(b.category, "Category", { max: 40 });
       if (b.emoji !== undefined) patch.emoji = str(b.emoji, 'Emoji', { max: 8 });
       if (b.admin_only !== undefined) patch.admin_only = b.admin_only ? 1 : 0;
       return patch;
@@ -426,7 +426,7 @@ export const communityModule: Module = {
       const g = mustGroup(ctx.locationId, ctx.params.id);
       const ids = Array.isArray(ctx.body?.ids) ? ctx.body.ids.map(String) : [];
       const own = new Set(channels(g.id).map((c) => c.id));
-      if (ids.some((x: string) => !own.has(x))) throw bad('Kanal gehört nicht zu dieser Gruppe');
+      if (ids.some((x: string) => !own.has(x))) throw bad("The channel does not belong to this group");
       db.tx(() => ids.forEach((cid: string, i: number) => db.run('UPDATE community_channels SET position = ? WHERE id = ?', i, cid)));
       return channels(g.id);
     });
@@ -442,7 +442,7 @@ export const communityModule: Module = {
     router.delete('/api/community/groups/:id/channels/:cid', 'location', (ctx) => {
       const g = mustGroup(ctx.locationId, ctx.params.id);
       const c = mustChannel(g, ctx.params.cid);
-      if (channels(g.id).length <= 1) throw bad('Eine Gruppe braucht mindestens einen Kanal');
+      if (channels(g.id).length <= 1) throw bad("A group needs at least one channel");
       const to = ctx.query.get('move_to');
       db.tx(() => {
         if (to) db.run('UPDATE community_posts SET channel_id = ? WHERE channel_id = ?', mustChannel(g, to).id, c.id);
@@ -490,7 +490,7 @@ export const communityModule: Module = {
       const g = mustGroup(ctx.locationId, ctx.params.id);
       const b = ctx.body ?? {};
       const ch = b.channel_id ? mustChannel(g, String(b.channel_id)) : channels(g.id)[0];
-      if (!ch) throw bad('Die Gruppe hat keinen Kanal');
+      if (!ch) throw bad("The group has no channel");
       // Poll, video and GIF are checked before the post exists.
       const prepared = ui.postExtras.map((h) => h.fromApi?.(b, g));
       const post = createPost(app, g, ch, team(ctx), { title: b.title, body: b.body }, { pinned: !!b.pinned, notifyAll: !!b.notify });
@@ -509,8 +509,8 @@ export const communityModule: Module = {
       if (b.pinned !== undefined) db.run('UPDATE community_posts SET pinned = ? WHERE id = ?', b.pinned ? 1 : 0, post.id);
       if (b.channel_id !== undefined) db.run('UPDATE community_posts SET channel_id = ? WHERE id = ?', mustChannel(group, String(b.channel_id)).id, post.id);
       if (b.status !== undefined) {
-        if (!['visible', 'hidden'].includes(b.status)) throw bad('Unbekannter Status');
-        setHidden(app, 'post', post, b.status === 'hidden', str(b.reason, 'Grund', { max: 200 }) || 'vom Team');
+        if (!['visible', 'hidden'].includes(b.status)) throw bad("Unknown status");
+        setHidden(app, 'post', post, b.status === 'hidden', str(b.reason, "Reason", { max: 200 }) || 'by the team');
         if (b.status === 'visible') db.run(`UPDATE community_reports SET status = 'dismissed', resolved_at = ?, resolved_by = ?, action = 'show' WHERE target_id = ? AND status = 'open'`, now(), ctx.user?.name ?? '', post.id);
       }
       return postOut(getPost(app, group.id, post.id));
@@ -526,7 +526,7 @@ export const communityModule: Module = {
     });
     router.patch('/api/community/comments/:id', 'location', (ctx) => {
       const { comment } = mustComment(ctx.locationId, ctx.params.id);
-      if (!['visible', 'hidden'].includes(ctx.body?.status)) throw bad('Status: visible oder hidden');
+      if (!['visible', 'hidden'].includes(ctx.body?.status)) throw bad("Status: visible or hidden");
       setHidden(app, 'comment', comment, ctx.body.status === 'hidden');
       return db.get('SELECT * FROM community_comments WHERE id = ?', comment.id);
     });
@@ -564,8 +564,8 @@ export const communityModule: Module = {
     });
     router.post('/api/community/groups/:id/members/:contactId/ban', 'location', (ctx) => {
       const g = mustGroup(ctx.locationId, ctx.params.id);
-      if (!getContact(app, ctx.locationId, ctx.params.contactId)) throw notFound('Kontakt nicht gefunden');
-      setBan(app, g, ctx.params.contactId, true, { reason: str(ctx.body?.reason, 'Grund', { max: 300 }), by: ctx.user?.name ?? '', hideContent: !!ctx.body?.hide_content });
+      if (!getContact(app, ctx.locationId, ctx.params.contactId)) throw notFound("Contact not found");
+      setBan(app, g, ctx.params.contactId, true, { reason: str(ctx.body?.reason, "Reason", { max: 300 }), by: ctx.user?.name ?? '', hideContent: !!ctx.body?.hide_content });
       return { ok: true };
     });
     router.delete('/api/community/groups/:id/members/:contactId/ban', 'location', (ctx) => {
@@ -593,9 +593,9 @@ export const communityModule: Module = {
     });
     router.patch('/api/community/reports/:id', 'location', (ctx) => {
       const r = db.get('SELECT * FROM community_reports WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!r) throw notFound('Meldung nicht gefunden');
+      if (!r) throw notFound("Report not found");
       const action = String(ctx.body?.action ?? '');
-      if (!['dismiss', 'hide', 'delete'].includes(action)) throw bad('Aktion: dismiss, hide oder delete');
+      if (!['dismiss', 'hide', 'delete'].includes(action)) throw bad("Action: dismiss, hide or delete");
       const table = r.kind === 'post' ? 'community_posts' : 'community_comments';
       const target = db.get(`SELECT * FROM ${table} WHERE id = ?`, r.target_id);
       // All open reports about the same item are settled together.
@@ -605,7 +605,7 @@ export const communityModule: Module = {
         if (target?.status === 'hidden') setHidden(app, r.kind, target, false);
       } else if (action === 'hide') {
         settle('resolved');
-        if (target) setHidden(app, r.kind, target, true, 'nach Meldung');
+        if (target) setHidden(app, r.kind, target, true, 'after report');
       } else {
         settle('resolved');
         if (target) r.kind === 'post' ? deletePost(app, parseJson(target, ['images'])) : deleteComment(app, target);
@@ -616,15 +616,15 @@ export const communityModule: Module = {
     // --- events -----------------------------------------------------------------------------------
     const eventFields = (b: any, cur: any = {}) => {
       const patch: Record<string, any> = {};
-      if (b.title !== undefined) patch.title = str(b.title, 'Titel', { required: true, max: 160 });
-      if (b.description !== undefined) patch.description = str(b.description, 'Beschreibung', { max: 3000 });
+      if (b.title !== undefined) patch.title = str(b.title, "Title", { required: true, max: 160 });
+      if (b.description !== undefined) patch.description = str(b.description, "Description", { max: 3000 });
       if (b.link !== undefined) patch.link = cleanLink(b.link);
-      if (b.starts_at !== undefined) patch.starts_at = isoOf(b.starts_at, 'Beginn');
-      if (b.ends_at !== undefined && b.ends_at !== '') patch.ends_at = isoOf(b.ends_at, 'Ende');
+      if (b.starts_at !== undefined) patch.starts_at = isoOf(b.starts_at, "Start");
+      if (b.ends_at !== undefined && b.ends_at !== '') patch.ends_at = isoOf(b.ends_at, "End");
       const start = patch.starts_at ?? cur.starts_at;
       if (patch.starts_at && !patch.ends_at && !cur.ends_at) patch.ends_at = new Date(Date.parse(start) + 60 * 60_000).toISOString();
       const end = patch.ends_at ?? cur.ends_at;
-      if (start && end && Date.parse(end) <= Date.parse(start)) throw bad('Das Ende muss nach dem Beginn liegen');
+      if (start && end && Date.parse(end) <= Date.parse(start)) throw bad("The end must be after the start");
       return patch;
     };
     router.get('/api/community/groups/:id/events', 'location', (ctx) => {
@@ -635,25 +635,25 @@ export const communityModule: Module = {
     router.post('/api/community/groups/:id/events', 'location', (ctx) => {
       const g = mustGroup(ctx.locationId, ctx.params.id);
       const b = ctx.body ?? {};
-      if (!b.starts_at) throw bad('Beginn fehlt');
+      if (!b.starts_at) throw bad("Start is missing");
       const e: Record<string, any> = { id: id(), location_id: ctx.locationId, group_id: g.id, title: '', description: '', link: '', ...eventFields({ title: b.title ?? '', ...b }), created_at: now(), updated_at: now() };
       db.insert('community_events', e);
       if (b.notify) {
         const tz = app.location(ctx.locationId)?.timezone || 'Europe/Berlin';
         const when = formatInTz(e.starts_at, tz, { weekday: 'short', year: undefined });
         const all = db.all<{ contact_id: string }>('SELECT contact_id FROM community_members WHERE group_id = ? AND banned_at IS NULL', g.id).map((r) => r.contact_id);
-        notify(app, g, all, { kind: 'event', text: `Neuer Termin: ${e.title} (${when})`, actor: ctx.user?.name ?? 'Team' });
+        notify(app, g, all, { kind: 'event', text: `New event: ${e.title} (${when})`, actor: ctx.user?.name ?? 'Team' });
       }
       return e;
     });
     router.patch('/api/community/events/:id', 'location', (ctx) => {
       const e = db.get('SELECT * FROM community_events WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!e) throw notFound('Termin nicht gefunden');
+      if (!e) throw notFound("Appointment not found");
       db.update('community_events', e.id, { ...eventFields(ctx.body ?? {}, e), updated_at: now() });
       return db.get('SELECT * FROM community_events WHERE id = ?', e.id);
     });
     router.delete('/api/community/events/:id', 'location', (ctx) => {
-      if (!db.run('DELETE FROM community_events WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound('Termin nicht gefunden');
+      if (!db.run('DELETE FROM community_events WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound("Appointment not found");
       return { ok: true };
     });
 
@@ -661,7 +661,7 @@ export const communityModule: Module = {
     router.get('/api/community/groups/:id/leaderboard', 'location', (ctx) => {
       const g = mustGroup(ctx.locationId, ctx.params.id);
       const period = (ctx.query.get('period') ?? 'all') as Period;
-      if (!(period in PERIODS)) throw bad('Zeitraum: week, month oder all');
+      if (!(period in PERIODS)) throw bad("Period: week, month or all");
       const s = groupSettings(g);
       return leaderboard(app, g.id, period).map((r, i) => {
         const pr = db.get('SELECT display_name, handle FROM community_profiles WHERE location_id = ? AND contact_id = ?', ctx.locationId, r.contact_id);
@@ -725,9 +725,9 @@ export const communityModule: Module = {
             created_at: now(),
             updated_at: now(),
           });
-          const chs = Array.isArray(raw.channels) && raw.channels.length ? raw.channels : [{ name: 'Allgemein' }];
+          const chs = Array.isArray(raw.channels) && raw.channels.length ? raw.channels : [{ name: "General" }];
           chs.slice(0, 50).forEach((c: any, i: number) => {
-            const cname = String(c?.name ?? '').slice(0, 60) || `Kanal ${i + 1}`;
+            const cname = String(c?.name ?? '').slice(0, 60) || `Channel ${i + 1}`;
             db.insert('community_channels', {
               id: id(),
               location_id: loc,

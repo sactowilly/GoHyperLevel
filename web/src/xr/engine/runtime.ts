@@ -63,7 +63,7 @@ export class Runtime {
 
   constructor(private o: RuntimeOptions) {
     const gl = o.canvas.getContext('webgl2', { xrCompatible: true, alpha: true, antialias: true, powerPreference: 'high-performance' } as WebGLContextAttributes);
-    if (!gl) throw new Error('WebGL2 ist in diesem Browser nicht verfügbar.');
+    if (!gl) throw new Error('WebGL2 is not available in this browser.');
     this.gl = gl as WebGL2RenderingContext;
     this.renderer = new Renderer(this.gl);
     this.scene = new Scene(this.renderer, o.theme);
@@ -184,7 +184,7 @@ export class Runtime {
   // --- the immersive session ----------------------------------------------------------------------------------------------
   async start(mode: XrMode): Promise<void> {
     const xr = (navigator as unknown as XrNav).xr;
-    if (!xr) throw new Error('Dieses Gerät bietet kein WebXR.');
+    if (!xr) throw new Error('This device does not support WebXR.');
     const gl = this.gl as WebGL2RenderingContext & { makeXRCompatible?: () => Promise<void> };
     await gl.makeXRCompatible?.();
     const session = await xr.requestSession(mode, { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });

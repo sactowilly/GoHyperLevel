@@ -5,8 +5,8 @@ import { Empty, Modal, Spinner, confirmAsk, toastError, useLoad } from '../ui';
 import { Mini, cellsOfSpec } from './Mini';
 import type { BoardFull, BoardState, Catalogue, VersionItem } from './types';
 
-const VIA: Record<string, string> = { session: 'Editor', agent: 'HyperLevel Agent', mcp: 'MCP', api_key: 'API-Schlüssel', voice: 'Sprache' };
-const KIND: Record<string, string> = { create: 'Angelegt', template: 'Aus Vorlage', edit: 'Bearbeitet', agent: 'Per Wunsch', undo: 'Rückgängig', redo: 'Wiederhergestellt', restore: 'Zurückgeholt' };
+const VIA: Record<string, string> = { session: 'Editor', agent: 'HyperLevel Agent', mcp: 'MCP', api_key: 'API key', voice: "Voice" };
+const KIND: Record<string, string> = { create: "Created", template: "From template", edit: "Edited", agent: 'By request', undo: "Undo", redo: "Restored", restore: 'Restored' };
 
 function Preview({ boardId, n, catalogue }: { boardId: string; n: number; catalogue: Catalogue | null }) {
   const { data, error } = useLoad(() => api.get<{ state: BoardState }>(`/api/boards/${boardId}/versions/${n}`), [boardId, n]);
@@ -16,7 +16,7 @@ function Preview({ boardId, n, catalogue }: { boardId: string; n: number; catalo
     <div className="bd-hist-prev">
       <Mini cells={cellsOfSpec(data.state.spec.widgets)} accent={data.state.accent} catalogue={catalogue} />
       <p className="muted small">
-        {data.state.name} · {data.state.spec.widgets.length} Widgets
+        {data.state.name} · {data.state.spec.widgets.length} widgets
       </p>
     </div>
   );
@@ -28,12 +28,12 @@ export function History({ board, catalogue, canEdit, onRestore, onClose }: { boa
   const [open, setOpen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <Modal title="Verlauf" onClose={onClose} wide>
+    <Modal title="History" onClose={onClose} wide>
       <div className="bd-hist" data-tour="board-history">
-        <p className="muted small">Jede Änderung ist eine Version – auch die per Sprache oder durch den Agenten. Zurückholen legt den alten Stand als neue Version an.</p>
+        <p className="muted small">Every change creates a version, including voice and agent edits. Restoring an earlier version creates a new version, so nothing is lost.</p>
         {error && <p className="bd-error">{error}</p>}
         {loading && !data && <Spinner />}
-        {data && !data.versions.length && <Empty>Noch keine Änderungen.</Empty>}
+        {data && !data.versions.length && <Empty>No changes yet.</Empty>}
         <ol className="bd-hist-list">
           {data?.versions.map((v) => (
             <li key={v.n} className={v.current ? 'current' : ''}>
@@ -49,11 +49,11 @@ export function History({ board, catalogue, canEdit, onRestore, onClose }: { boa
                 </div>
                 <span className="bd-hist-tools">
                   {v.current ? (
-                    <span className="bd-badge tone-green">Aktuell</span>
+                    <span className="bd-badge tone-green">Current</span>
                   ) : (
                     <>
                       <button type="button" className="btn ghost small" onClick={() => setOpen(open === v.n ? null : v.n)} aria-expanded={open === v.n}>
-                        <Icon name="eye" size={14} /> {open === v.n ? 'Verbergen' : 'Ansehen'}
+                        <Icon name="eye" size={14} /> {open === v.n ? 'Hide' : 'View'}
                       </button>
                       {canEdit && (
                         <button
@@ -61,7 +61,7 @@ export function History({ board, catalogue, canEdit, onRestore, onClose }: { boa
                           className="btn secondary small"
                           disabled={busy}
                           onClick={async () => {
-                            if (!confirmAsk(`Das Board auf Version ${v.n} zurücksetzen? Der jetzige Stand bleibt im Verlauf erhalten.`)) return;
+                            if (!confirmAsk(`Restore the board to version ${v.n}? The current version will remain in the history.`)) return;
                             setBusy(true);
                             try {
                               await onRestore(v.n);
@@ -73,7 +73,7 @@ export function History({ board, catalogue, canEdit, onRestore, onClose }: { boa
                             }
                           }}
                         >
-                          <Icon name="history" size={14} /> Zurückholen
+                          <Icon name="history" size={14} /> Restore
                         </button>
                       )}
                     </>

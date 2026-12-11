@@ -39,7 +39,7 @@ const fakeClaude = (async (_url: string, init: any = {}) => {
   if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
   const prompt: string = body?.messages?.[0]?.content ?? '';
   let r: Reply;
-  if (prompt.includes('Aufgabe: Fasse dieses Telefonat')) r = reply(JSON.stringify({ summary: 'Max Muster hat angerufen und einen Termin gebucht.', next_step: 'Termin vorbereiten.' }));
+  if (prompt.includes('Summarize this call between the AI phone assistant')) r = reply(JSON.stringify({ summary: 'Max Muster called and booked an appointment.', next_step: 'Prepare for the appointment.' }));
   else {
     const out = respond(prompt, body);
     r = out && typeof out === 'object' && 'status' in (out as any) ? (out as Reply) : reply(typeof out === 'string' ? out : JSON.stringify(out));
@@ -51,6 +51,7 @@ const fakeTwilio = (async () => new Response(JSON.stringify({ sid: 'X' }), { sta
 let t: Awaited<ReturnType<typeof startTestApp>>;
 let loc = '';
 const events: AppEvent[] = [];
+const notifications: { title: string; body: string }[] = [];
 const flush = () => t.app.events.flush();
 
 async function hook(name: string, params: Record<string, string>, opts: { query?: string; token?: string; sign?: boolean } = {}) {
@@ -85,6 +86,7 @@ beforeAll(async () => {
   loc = t.api.location;
   t.app.services.aiFetch = fakeClaude;
   t.app.services.twilioFetch = fakeTwilio;
+  t.app.services.pushNotify = (notice: { title: string; body: string }) => void notifications.push(notice);
   t.app.events.on('*', (e) => void events.push(e));
   await t.api.put('/api/telephony/settings', { account_sid: SID, auth_token: TOKEN, numbers: TWILIO_NUMBER, forward_to: MOBILE, hours_mode: 'always' });
   await t.api.put('/api/ai/settings', { api_key: KEY, enabled: true, facts: 'Zahnarztpraxis Dr. Sonne in Leipzig. Notfälle bitte sofort weiterverbinden.' });
@@ -96,6 +98,7 @@ afterAll(async () => {
 });
 beforeEach(() => {
   claude.length = 0;
+  notifications.length = 0;
   delayMs = 0;
   respond = () => ({ say: 'Wie kann ich helfen?', action: 'none', args: EMPTY_ARGS });
 });
@@ -105,38 +108,38 @@ describe('voice agent building blocks', () => {
     const ok = (o: unknown, allowed?: any) => parseVoiceOutput(JSON.stringify(o), allowed);
     expect(ok({ say: 'Gern.', action: 'none', args: EMPTY_ARGS })).toMatchObject({ ok: true });
     expect(ok({ say: '', action: 'book_appointment', args: { ...EMPTY_ARGS, date: '2026-10-06', time: '10:30', first_name: 'Max' } })).toMatchObject({ ok: true, value: { action: 'book_appointment' } });
-    expect(parseVoiceOutput('kein json')).toMatchObject({ ok: false, error: 'Kein gültiges JSON' });
-    expect(ok({ say: 'x', action: 'hack', args: EMPTY_ARGS })).toMatchObject({ ok: false, error: 'action unbekannt' });
-    expect(ok({ say: 'x', action: 'transfer', args: EMPTY_ARGS }, ['none', 'end_call'])).toMatchObject({ ok: false, error: 'Werkzeug transfer ist hier nicht erlaubt' });
+    expect(parseVoiceOutput('not json')).toMatchObject({ ok: false, error: 'Not valid JSON' });
+    expect(ok({ say: 'x', action: 'hack', args: EMPTY_ARGS })).toMatchObject({ ok: false, error: 'unknown action' });
+    expect(ok({ say: 'x', action: 'transfer', args: EMPTY_ARGS }, ['none', 'end_call'])).toMatchObject({ ok: false, error: 'Tool transfer is not allowed here' });
     expect(ok({ say: 'x', action: 'none', args: EMPTY_ARGS, extra: 1 })).toMatchObject({ ok: false });
-    expect(ok({ say: 'x', action: 'none', args: { ...EMPTY_ARGS, sql: 'drop' } })).toMatchObject({ ok: false, error: 'args: unbekanntes Feld sql' });
-    expect(ok({ say: '', action: 'book_appointment', args: { ...EMPTY_ARGS, date: '2026-02-30', time: '10:00' } })).toMatchObject({ ok: false, error: 'args.date ungültig' });
-    expect(ok({ say: '', action: 'book_appointment', args: { ...EMPTY_ARGS, date: '2026-10-06', time: '25:00' } })).toMatchObject({ ok: false, error: 'args.time ungültig' });
-    expect(ok({ say: '', action: 'book_appointment', args: { ...EMPTY_ARGS, date: '2026-10-06' } })).toMatchObject({ ok: false, error: 'book_appointment: args.time fehlt' });
-    expect(ok({ say: 'Notiert.', action: 'take_message', args: EMPTY_ARGS })).toMatchObject({ ok: false, error: 'take_message: args.message fehlt' });
-    expect(ok({ say: 'ok', action: 'none', args: { ...EMPTY_ARGS, email: 'kaputt@' } })).toMatchObject({ ok: false, error: 'args.email ungültig' });
-    expect(ok({ say: 'ok', action: 'none', args: { ...EMPTY_ARGS, first_name: '<script>' } })).toMatchObject({ ok: false, error: 'args.first_name ungültig' });
-    expect(ok({ say: '', action: 'none', args: EMPTY_ARGS })).toMatchObject({ ok: false, error: 'say leer' });
-    expect(ok({ say: 'x'.repeat(801), action: 'none', args: EMPTY_ARGS })).toMatchObject({ ok: false, error: 'say ungültig' });
+    expect(ok({ say: 'x', action: 'none', args: { ...EMPTY_ARGS, sql: 'drop' } })).toMatchObject({ ok: false, error: 'args: unknown field sql' });
+    expect(ok({ say: '', action: 'book_appointment', args: { ...EMPTY_ARGS, date: '2026-02-30', time: '10:00' } })).toMatchObject({ ok: false, error: 'Invalid args.date' });
+    expect(ok({ say: '', action: 'book_appointment', args: { ...EMPTY_ARGS, date: '2026-10-06', time: '25:00' } })).toMatchObject({ ok: false, error: 'Invalid args.time' });
+    expect(ok({ say: '', action: 'book_appointment', args: { ...EMPTY_ARGS, date: '2026-10-06' } })).toMatchObject({ ok: false, error: 'book_appointment: args.time is missing' });
+    expect(ok({ say: 'Noted.', action: 'take_message', args: EMPTY_ARGS })).toMatchObject({ ok: false, error: 'take_message: args.message is missing' });
+    expect(ok({ say: 'ok', action: 'none', args: { ...EMPTY_ARGS, email: 'broken@' } })).toMatchObject({ ok: false, error: 'Invalid args.email' });
+    expect(ok({ say: 'ok', action: 'none', args: { ...EMPTY_ARGS, first_name: '<script>' } })).toMatchObject({ ok: false, error: 'Invalid args.first_name' });
+    expect(ok({ say: '', action: 'none', args: EMPTY_ARGS })).toMatchObject({ ok: false, error: 'say is empty' });
+    expect(ok({ say: 'x'.repeat(801), action: 'none', args: EMPTY_ARGS })).toMatchObject({ ok: false, error: 'Invalid say' });
     expect(VOICE_SCHEMA.properties.action.enum).toContain('book_appointment');
     expect(VOICE_SCHEMA.properties.args.required).toHaveLength(9);
   });
 
   it('builds the speech loop TwiML with barge-in and escapes text', () => {
-    const x = gatherTwiml({ say: 'Müller & Söhne <GmbH>', voice: 'Polly.Daniel-Neural', action: 'https://x/hooks/twilio/voice-ai/L?t=2' });
-    expect(x).toContain('<Gather input="speech" language="de-DE" speechTimeout="auto" timeout="6" action="https://x/hooks/twilio/voice-ai/L?t=2" method="POST" actionOnEmptyResult="true" bargeIn="true">');
-    expect(x).toContain('<Say voice="Polly.Daniel-Neural" language="de-DE">Müller &amp; Söhne &lt;GmbH&gt;</Say></Gather>');
-    const d = transferTwiml({ say: 'Ich verbinde.', voice: 'Polly.Vicki-Neural', numbers: [MOBILE], clients: [{ identity: 'u_a_b', params: { callId: 'c1' } }], action: 'https://x/t', timeout: 20 });
+    const x = gatherTwiml({ say: 'Müller & Söhne <GmbH>', voice: 'Polly.Matthew-Neural', action: 'https://x/hooks/twilio/voice-ai/L?t=2' });
+    expect(x).toContain('<Gather input="speech" language="en-US" speechTimeout="auto" timeout="6" action="https://x/hooks/twilio/voice-ai/L?t=2" method="POST" actionOnEmptyResult="true" bargeIn="true">');
+    expect(x).toContain('<Say voice="Polly.Matthew-Neural" language="en-US">Müller &amp; Söhne &lt;GmbH&gt;</Say></Gather>');
+    const d = transferTwiml({ say: 'I’ll connect you.', voice: 'Polly.Joanna-Neural', numbers: [MOBILE], clients: [{ identity: 'u_a_b', params: { callId: 'c1' } }], action: 'https://x/t', timeout: 20 });
     expect(d).toContain(`<Dial timeout="20" action="https://x/t" method="POST" answerOnBridge="true"><Number>${MOBILE}</Number><Client><Identity>u_a_b</Identity><Parameter name="callId" value="c1"/></Client></Dial>`);
   });
 
-  it('keeps answers speakable and says dates the German way', () => {
+  it('keeps answers speakable and formats dates in English in the business time zone', () => {
     expect(speakable('**Gern!** Hier: https://example.com/buchen 😀 # Termin')).toBe('Gern! Hier: Termin');
     const long = `${'Das ist ein Satz. '.repeat(60)}`;
     expect(speakable(long, 100).length).toBeLessThanOrEqual(100);
     expect(speakable(long, 100).endsWith('.')).toBe(true);
-    expect(spokenWhen('2026-10-06T08:30:00Z', 'Europe/Berlin')).toBe('Dienstag, 6. Oktober, um 10 Uhr 30');
-    expect(spokenWhen('2026-10-06T08:00:00Z', 'Europe/Berlin')).toBe('Dienstag, 6. Oktober, um 10 Uhr');
+    expect(spokenWhen('2026-10-06T08:30:00Z', 'Europe/Berlin')).toBe('Tuesday 6 October, at 10:30');
+    expect(spokenWhen('2026-10-06T08:00:00Z', 'Europe/Berlin')).toBe('Tuesday 6 October, at 10:00');
   });
 
   it('decides when to answer, which outcome counts and checks the settings', () => {
@@ -152,10 +155,10 @@ describe('voice agent building blocks', () => {
     expect(resolveOutcome({ outcomes: [], turns: 2, end: 'voicemail' })).toBe('voicemail');
     expect(resolveOutcome({ outcomes: [], turns: 9, end: 'limit' })).toBe('limit');
     const d = defaultVoiceSettings();
-    expect(() => cleanVoiceSettings({ voice: 'Alice' }, d)).toThrow('Unbekannte Stimme');
-    expect(() => cleanVoiceSettings({ max_turns: 100 }, d)).toThrow('2 bis 40');
-    expect(() => cleanVoiceSettings({ language: 'en-US' }, d)).toThrow('de-DE');
-    expect(() => cleanVoiceSettings({ transfer_number: '12' }, d)).toThrow('+49');
+    expect(() => cleanVoiceSettings({ voice: 'Alice' }, d)).toThrow('Unknown voice');
+    expect(() => cleanVoiceSettings({ max_turns: 100 }, d)).toThrow('2 to 40');
+    expect(() => cleanVoiceSettings({ language: 'de-DE' }, d)).toThrow('English only (en-US)');
+    expect(() => cleanVoiceSettings({ transfer_number: '12' }, d)).toThrow('in international format');
     expect(cleanVoiceSettings({ transfer_number: '0151 2223334', mode: 'no_answer' }, d)).toMatchObject({ transfer_number: '+491512223334', mode: 'no_answer' });
     const task = voiceTask({ persona: 'Wir duzen.', instructions: 'Notfälle sofort weiterverbinden.' }, 'Praxis', ['none', 'take_message', 'end_call']);
     expect(task).toContain('"take_message"');
@@ -169,18 +172,18 @@ describe('voice agent building blocks', () => {
   });
 });
 
-describe('KI-Telefonagent', () => {
+describe('AI phone agent', () => {
   it('stores settings and refuses unknown calendars and voices', async () => {
     const s = (await t.api.get('/api/voice-ai/settings')).data;
-    expect(s.settings).toMatchObject({ mode: 'off', voice: 'Polly.Vicki-Neural', language: 'de-DE', max_turns: 16 });
+    expect(s.settings).toMatchObject({ mode: 'off', voice: 'Polly.Joanna-Neural', language: 'en-US', max_turns: 16 });
     expect(s.ai_ready).toBe(true);
     expect(s.calendars.map((c: any) => c.id)).toContain(calendarId);
     expect((await t.api.put('/api/voice-ai/settings', { calendar_ids: ['nope'] })).status).toBe(400);
     expect((await t.api.put('/api/voice-ai/settings', { voice: 'Alice' })).status).toBe(400);
-    expect((await t.api.put('/api/voice-ai/settings', { transfer_number: TWILIO_NUMBER })).data.error).toContain('Twilio-Nummer');
-    const r = await t.api.put('/api/voice-ai/settings', { mode: 'always', persona: 'Ruhig und freundlich.', instructions: 'Termine für Erstgespräche vergeben.', calendar_ids: [calendarId], voice: 'Google.de-DE-Neural2-F' });
+    expect((await t.api.put('/api/voice-ai/settings', { transfer_number: TWILIO_NUMBER })).data.error).toContain('Twilio number itself');
+    const r = await t.api.put('/api/voice-ai/settings', { mode: 'always', persona: 'Ruhig und freundlich.', instructions: 'Termine für Erstgespräche vergeben.', calendar_ids: [calendarId], voice: 'Google.en-US-Neural2-F' });
     expect(r.status).toBe(200);
-    expect(r.data.settings).toMatchObject({ mode: 'always', calendar_ids: [calendarId], voice: 'Google.de-DE-Neural2-F' });
+    expect(r.data.settings).toMatchObject({ mode: 'always', calendar_ids: [calendarId], voice: 'Google.en-US-Neural2-F' });
     expect(r.data.active_now).toBe(true);
   });
 
@@ -198,8 +201,8 @@ describe('KI-Telefonagent', () => {
     const sid = callSid(10);
     const greet = await hook('voice', { CallSid: sid, From: '+4917011111', To: TWILIO_NUMBER, CallStatus: 'ringing' });
     expect(greet.status).toBe(200);
-    expect(greet.text).toContain(`<Gather input="speech" language="de-DE" speechTimeout="auto" timeout="6" action="http://localhost/hooks/twilio/voice-ai/${loc}?t=0" method="POST" actionOnEmptyResult="true" bargeIn="true">`);
-    expect(greet.text).toContain('<Say voice="Google.de-DE-Neural2-F" language="de-DE">Guten Tag, Sie sprechen mit dem digitalen Assistenten von Testfirma. Wie kann ich Ihnen helfen?</Say>');
+    expect(greet.text).toContain(`<Gather input="speech" language="en-US" speechTimeout="auto" timeout="6" action="http://localhost/hooks/twilio/voice-ai/${loc}?t=0" method="POST" actionOnEmptyResult="true" bargeIn="true">`);
+    expect(greet.text).toContain('<Say voice="Google.en-US-Neural2-F" language="en-US">Hello, you are speaking with the digital assistant for Testfirma. How can I help you?</Say>');
     expect(greet.text).not.toContain('<Dial');
     expect(callBySid(sid)).toMatchObject({ answered: 1, reason: 'ai', status: 'in-progress' });
 
@@ -213,8 +216,8 @@ describe('KI-Telefonagent', () => {
     const prompt: string = req.messages[0].content;
     expect(prompt).toContain('<freie_termine>');
     expect(prompt).toContain(`calendar_id: ${calendarId}`);
-    expect(prompt).toContain('Anrufer: Ich hätte gern einen Termin für ein Erstgespräch.');
-    expect(prompt).toContain('Anrufer-Nummer: +4917011111');
+    expect(prompt).toContain('Caller: Ich hätte gern einen Termin für ein Erstgespräch.');
+    expect(prompt).toContain('Caller number: +4917011111');
     expect(prompt).toContain('Termine für Erstgespräche vergeben.');
     expect(prompt).toContain('"book_appointment"');
     expect(prompt).toContain('"transfer"');
@@ -226,7 +229,7 @@ describe('KI-Telefonagent', () => {
     expect(appt).toBeTruthy();
     expect(appt.calendar_id).toBe(calendarId);
     expect(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(appt.start_at))).toBe(slot.date);
-    expect(r2.text).toContain('Ich habe Ihren Termin eingetragen: ');
+    expect(r2.text).toContain('Your appointment is booked for ');
     expect(r2.text).toContain(spokenWhen(appt.start_at, 'Europe/Berlin'));
     const contact = t.app.db.get('SELECT * FROM contacts WHERE id = ?', appt.contact_id)!;
     expect(contact).toMatchObject({ first_name: 'Max', last_name: 'Muster', phone: '+4917011111' });
@@ -238,17 +241,21 @@ describe('KI-Telefonagent', () => {
     await flush();
 
     const ses = sessionBySid(sid);
-    expect(ses).toMatchObject({ status: 'ended', outcome: 'booked', end_reason: 'agent', turns: 3, appointment_id: appt.id, summary: 'Max Muster hat angerufen und einen Termin gebucht.', next_step: 'Termin vorbereiten.' });
+    expect(ses).toMatchObject({ status: 'ended', outcome: 'booked', end_reason: 'agent', turns: 3, appointment_id: appt.id, summary: 'Max Muster called and booked an appointment.', next_step: 'Prepare for the appointment.' });
     expect(ses.transcript.map((x: any) => x.role)).toEqual(['agent', 'caller', 'agent', 'caller', 'agent', 'caller', 'agent']);
     const call = callBySid(sid);
     expect(call).toMatchObject({ status: 'completed', answered: 1 });
-    expect(call.transcription).toContain('Termin gebucht: Max Muster hat angerufen');
+    expect(call.transcription).toContain('Appointment booked: Max Muster called');
     const msg = t.app.db.get('SELECT * FROM messages WHERE id = ?', call.message_id)!;
     expect(msg).toMatchObject({ channel: 'call', status: 'completed' });
-    expect(msg.body).toContain('Max Muster hat angerufen');
+    expect(msg.body).toContain('Max Muster called');
+    const sms = t.app.db.get("SELECT body FROM messages WHERE contact_id = ? AND channel = 'sms' AND source = ?", contact.id, 'KI-Telefonagent');
+    expect(sms?.body).toContain('Your appointment with Testfirma:');
+    expect(sms?.body).toContain(`Manage or cancel: http://localhost/book/manage/${appt.manage_token}`);
     const note = t.app.db.get('SELECT * FROM notes WHERE contact_id = ? ORDER BY created_at DESC', contact.id)!;
-    expect(note.body).toContain('Ergebnis: Termin gebucht');
-    expect(note.body).toContain('Anrufer: Max Muster. Ja, der letzte Termin passt mir.');
+    expect(note.body).toContain('Outcome: Appointment booked');
+    expect(note.body).toContain('Caller: Max Muster. Ja, der letzte Termin passt mir.');
+    expect(notifications).toContainEqual(expect.objectContaining({ title: 'AI call: Max Muster · Appointment booked', body: 'Max Muster called and booked an appointment.' }));
     const done = events.find((e) => e.type === 'voice_ai.completed' && e.data.callId === call.id)!;
     expect(done.data).toMatchObject({ outcome: 'booked', outcomes: ['booked'], contactId: contact.id, appointmentId: appt.id, transferred: false, turns: 3 });
     expect(events.some((e) => e.type === 'call.completed' && e.data.callId === call.id)).toBe(true);
@@ -260,7 +267,7 @@ describe('KI-Telefonagent', () => {
     const detail = (await t.api.get(`/api/voice-ai/calls/${call.id}`)).data;
     expect(detail.transcript).toHaveLength(7);
     expect(detail.actions.find((a: any) => a.type === 'book_appointment').ok).toBe(true);
-    expect(detail.outcome_label).toBe('Termin gebucht');
+    expect(detail.outcome_label).toBe('Appointment booked');
   });
 
   it('looks up other days and recovers from a taken slot with a second model call', async () => {
@@ -272,7 +279,7 @@ describe('KI-Telefonagent', () => {
         day = lastSlotOfFirstDay(p).date;
         return { say: 'Einen Moment, ich schaue nach.', action: 'check_slots', args: { ...EMPTY_ARGS, date: day, calendar_id: calendarId } };
       }
-      expect(p).toContain(`Freie Zeiten in Kalender „Erstgespräch“`);
+      expect(p).toContain('Available times in Calendar “Erstgespräch”');
       expect(p).not.toContain('"check_slots":');
       return { say: 'An dem Tag ist ab 8 Uhr frei. Welche Uhrzeit passt Ihnen?', action: 'none', args: EMPTY_ARGS };
     };
@@ -284,7 +291,7 @@ describe('KI-Telefonagent', () => {
     claude.length = 0;
     respond = (p) =>
       p.includes('<werkzeug_ergebnis>')
-        ? (expect(p).toContain('Buchung fehlgeschlagen: Dieser Termin ist leider nicht (mehr) frei.'), { say: 'Um 3 Uhr nachts ist leider zu. Wie wäre 9 Uhr?', action: 'none', args: EMPTY_ARGS })
+        ? (expect(p).toContain('Booking failed: This time is no longer available.'), { say: 'Um 3 Uhr nachts ist leider zu. Wie wäre 9 Uhr?', action: 'none', args: EMPTY_ARGS })
         : { say: '', action: 'book_appointment', args: { ...EMPTY_ARGS, calendar_id: calendarId, date: day, time: '03:00', first_name: 'Nora', last_name: 'Nacht' } };
     const r2 = await speak(sid, 1, 'Dann um 3 Uhr nachts.');
     expect(claude).toHaveLength(2);
@@ -297,7 +304,7 @@ describe('KI-Telefonagent', () => {
     const sid = callSid(11);
     await hook('voice', { CallSid: sid, From: '+4917022222', To: TWILIO_NUMBER });
     const quiet = await speak(sid, 0, '');
-    expect(quiet.text).toContain('Sind Sie noch da?');
+    expect(quiet.text).toContain('Are you still there?');
     expect(quiet.text).toContain('?t=0"');
     expect(claude).toHaveLength(0);
 
@@ -307,18 +314,18 @@ describe('KI-Telefonagent', () => {
     expect(sessionBySid(sid).status).toBe('transferring');
 
     const back = await hook('voice-ai-transfer', { CallSid: sid, DialCallStatus: 'no-answer' }, { query: '?t=1' });
-    expect(back.text).toContain('Leider ist gerade niemand erreichbar.');
+    expect(back.text).toContain('No one is available right now.');
     expect(back.text).toContain('<Gather');
 
     respond = (p) => {
       expect(p).not.toContain('"transfer":');
-      expect(p).toContain('Weiterverbinden: nicht möglich');
+      expect(p).toContain('No one is available to take a transfer.');
       return { say: 'Ich habe es notiert, Dr. Sonne ruft Sie zurück. Kann ich sonst noch helfen?', action: 'take_message', args: { ...EMPTY_ARGS, message: 'Rückruf wegen Kostenvoranschlag, heute bis 18 Uhr erreichbar', first_name: 'Erika', last_name: 'Gabler' } };
     };
     const m = await speak(sid, 1, 'Dann soll er mich zurückrufen wegen dem Kostenvoranschlag. Erika Gabler hier.');
     expect(m.text).toContain('Ich habe es notiert');
-    const task = t.app.db.get(`SELECT * FROM tasks WHERE title LIKE 'Rückruf:%' ORDER BY created_at DESC`)!;
-    expect(task.title).toBe('Rückruf: Erika Gabler (+4917022222)');
+    const task = t.app.db.get(`SELECT * FROM tasks WHERE title LIKE 'Callback:%' ORDER BY created_at DESC`)!;
+    expect(task.title).toBe('Callback: Erika Gabler (+4917022222)');
     expect(task.description).toContain('Kostenvoranschlag');
 
     // The caller hangs up: Twilio's status callback ends the call and the session.
@@ -336,10 +343,10 @@ describe('KI-Telefonagent', () => {
     await hook('voice', { CallSid: sid, From: '+4917033333', To: TWILIO_NUMBER });
     await speak(sid, 0, '');
     const bye = await speak(sid, 0, '');
-    expect(bye.text).toContain('Ich höre Sie leider nicht.');
+    expect(bye.text).toContain('Please call back when you can. Goodbye!');
     expect(bye.text).toContain('<Hangup/>');
     await flush();
-    expect(sessionBySid(sid)).toMatchObject({ status: 'ended', outcome: 'hangup', end_reason: 'silence' });
+    expect(sessionBySid(sid)).toMatchObject({ status: 'ended', outcome: 'hangup', end_reason: 'silence', summary: 'The caller did not speak.' });
 
     await t.api.put('/api/voice-ai/settings', { max_turns: 2 });
     const sid2 = callSid(13);
@@ -347,9 +354,9 @@ describe('KI-Telefonagent', () => {
     await speak(sid2, 0, 'Frage eins');
     await speak(sid2, 1, 'Frage zwei');
     const capped = await speak(sid2, 2, 'Frage drei');
-    expect(capped.text).toContain('Unser Team meldet sich bei Ihnen.');
+    expect(capped.text).toContain('follow up. Goodbye!');
     expect(capped.text).toContain('<Hangup/>');
-    expect(claude.filter((c) => !c.body.messages[0].content.includes('Fasse dieses Telefonat'))).toHaveLength(2);
+    expect(claude.filter((c) => !c.body.messages[0].content.includes('Summarize this call between the AI phone assistant'))).toHaveLength(2);
     await flush();
     expect(sessionBySid(sid2)).toMatchObject({ outcome: 'limit', end_reason: 'limit', turns: 3 });
     await t.api.put('/api/voice-ai/settings', { max_turns: 16 });
@@ -360,10 +367,10 @@ describe('KI-Telefonagent', () => {
     await hook('voice', { CallSid: sid, From: '+4917055555', To: TWILIO_NUMBER });
     respond = () => 'das ist kein JSON';
     const once = await speak(sid, 0, 'Hallo?');
-    expect(once.text).toContain('Entschuldigung, das habe ich nicht ganz verstanden.');
+    expect(once.text).toContain('Could you rephrase that?');
     respond = () => ({ say: 'Ich buche.', action: 'book_appointment', args: { ...EMPTY_ARGS, date: '2026-13-01', time: '10:00' } });
     const vm = await speak(sid, 1, 'Ich möchte einen Termin.');
-    expect(vm.text).toContain('technische Störung');
+    expect(vm.text).toContain('Please leave your name, number, and a brief message after the beep.');
     expect(vm.text).toContain(`<Record action="http://localhost/hooks/twilio/voice-recording/${loc}"`);
     expect(callBySid(sid)).toMatchObject({ answered: 0, reason: 'ai_error' });
     expect(sessionBySid(sid).actions.filter((a: any) => a.type === 'invalid')).toHaveLength(2);
@@ -377,7 +384,7 @@ describe('KI-Telefonagent', () => {
     await hook('voice', { CallSid: sid2, From: '+4917066666', To: TWILIO_NUMBER });
     respond = () => ({ status: 500, json: { error: { message: 'boom' } } });
     const down = await speak(sid2, 0, 'Hallo, ist da jemand?');
-    expect(down.text).toContain('technische Störung');
+    expect(down.text).toContain('Please leave your name, number, and a brief message after the beep.');
     expect(down.text).toContain('<Record');
     expect(sessionBySid(sid2)).toMatchObject({ end_reason: 'error', status: 'fallback' });
   });
@@ -389,7 +396,7 @@ describe('KI-Telefonagent', () => {
     delayMs = 250;
     respond = () => ({ say: 'Unsere Praxis hat montags bis freitags geöffnet. Kann ich sonst helfen?', action: 'none', args: EMPTY_ARGS });
     const filler = await speak(sid, 0, 'Wann haben Sie geöffnet?');
-    expect(filler.text).toContain('Einen Moment bitte.');
+    expect(filler.text).toContain('One moment, please.');
     expect(filler.text).toContain(`<Redirect method="POST">http://localhost/hooks/twilio/voice-ai-wait/${loc}?t=1&amp;n=1</Redirect>`);
     const answer = await hook('voice-ai-wait', { CallSid: sid }, { query: '?t=1&n=1' });
     expect(answer.text).toContain('Unsere Praxis hat montags bis freitags geöffnet.');

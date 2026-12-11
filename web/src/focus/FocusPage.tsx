@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { EarOff, Menu, Settings2, Volume2, VolumeX, X } from 'lucide-react';
 import { api } from '../api';
 import { Go } from '../boards/views';
-import { useLocale, useT } from '../i18n';
+import { useT } from '../i18n';
 import { Icon } from '../icons';
 import { can, useSession } from '../session';
 import { navigate, toastError } from '../ui';
@@ -47,7 +47,7 @@ import '../companion/companion.css';
  */
 
 /** German texts are the message ids – the chips send the question in the UI language. */
-const CHIPS = ['Was brennt?', 'Offene Deals', 'Umsatz diesen Monat', 'Was ist überfällig?', 'Termine heute', 'Neue Kontakte diese Woche', 'Ungelesene Nachrichten'];
+const CHIPS = ["What’s burning?", "Open deals", "Revenue this month", "What is overdue?", "Appointments today", "New contacts this week", "Unread messages"];
 const MAX_HISTORY = 8;
 const READ_KEY = 'pghl.focus.read';
 const historyKey = (loc: string) => `pghl.focus.history.${loc}`;
@@ -93,8 +93,7 @@ type Mode = 'idle' | 'tiles' | 'agent' | 'briefing';
 
 export function FocusPage() {
   const t = useT('focus');
-  const locale = useLocale();
-  const lang: 'de' | 'en' = locale === 'en' ? 'en' : 'de';
+  const lang = 'en' as const;
   const session = useSession();
   const loc = session.locationId;
   const c = useCompanion();

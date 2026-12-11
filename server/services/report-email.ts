@@ -5,7 +5,7 @@ import { deltaPercent, formatValue, lowerIsBetter, type Format, type ReportResul
 /** Scheduled report e-mails: when they run next and the HTML/text they send (tables, no images). */
 
 export type Frequency = 'daily' | 'weekly' | 'monthly';
-export const FREQUENCIES: Record<Frequency, string> = { daily: 'Täglich', weekly: 'Wöchentlich', monthly: 'Monatlich' };
+export const FREQUENCIES: Record<Frequency, string> = { daily: "Daily", weekly: "Weekly", monthly: "Monthly" };
 /** The period a schedule reports on by default. */
 export const DEFAULT_SCHEDULE_RANGE: Record<Frequency, string> = { daily: 'yesterday', weekly: 'last_week', monthly: 'last_month' };
 
@@ -40,19 +40,19 @@ export interface EmailWidget {
 }
 
 const C = { ink: '#111827', muted: '#6b7280', line: '#e5e7eb', bar: '#2a78d6', up: '#047857', down: '#b91c1c', bg: '#f4f6fa' };
-const pct = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
-const signed = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+const pct = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+const signed = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
 
-/** "▲ 12,5 % ggü. Vorperiode" – arrow = direction, colour = good/bad for this measure. */
+/** Shows change from the previous period; the arrow and color show whether the value rose or fell. */
 function deltaHtml(key: string, cur: number | null | undefined, prev: number | null | undefined, format: Format): string {
   const tone = (up: boolean) => (up !== lowerIsBetter(key) ? C.up : C.down);
   if (format === 'percent' && cur !== null && cur !== undefined && prev !== null && prev !== undefined) {
     const diff = cur - prev;
-    return `<span style="color:${tone(diff >= 0)};font-size:13px">${diff >= 0 ? '▲' : '▼'} ${pct.format(Math.abs(diff))} Pkt. ggü. Vorperiode</span>`;
+    return `<span style="color:${tone(diff >= 0)};font-size:13px">${diff >= 0 ? '▲' : '▼'} ${pct.format(Math.abs(diff))} percentage points vs. previous period</span>`;
   }
   const d = deltaPercent(cur, prev);
-  if (d === null) return prev !== undefined ? `<span style="color:${C.muted};font-size:13px">Vorperiode: ${escapeHtml(formatValue(prev ?? null, format))}</span>` : '';
-  return `<span style="color:${tone(d >= 0)};font-size:13px">${d >= 0 ? '▲' : '▼'} ${pct.format(Math.abs(d))} % ggü. Vorperiode</span>`;
+  if (d === null) return prev !== undefined ? `<span style="color:${C.muted};font-size:13px">Previous period: ${escapeHtml(formatValue(prev ?? null, format))}</span>` : '';
+  return `<span style="color:${tone(d >= 0)};font-size:13px">${d >= 0 ? '▲' : '▼'} ${pct.format(Math.abs(d))}% vs. previous period</span>`;
 }
 
 function kpiHtml(w: EmailWidget, r: ReportResult): string {
@@ -67,7 +67,7 @@ function kpiHtml(w: EmailWidget, r: ReportResult): string {
 /** A chart as a table: label, a bar drawn with a cell width, the value. */
 function tableHtml(w: EmailWidget, r: ReportResult): string {
   const m = r.measures[0];
-  let rows = r.rows.map((row) => ({ label: row.l.filter(Boolean).join(' · ') || 'Gesamt', v: row.v[0] ?? 0, rest: row.v.slice(1) }));
+  let rows = r.rows.map((row) => ({ label: row.l.filter(Boolean).join(' · ') || 'Total', v: row.v[0] ?? 0, rest: row.v.slice(1) }));
   if (r.dims[0]?.type === 'date' && r.dims.length === 1) rows = rows.slice(-12);
   else rows = rows.slice(0, 10);
   const max = Math.max(1e-9, ...rows.map((x) => Math.abs(x.v)));
@@ -85,8 +85,8 @@ function tableHtml(w: EmailWidget, r: ReportResult): string {
     .join('');
   const head = `<tr><th style="text-align:left;color:${C.muted};font-size:12px;font-weight:600;padding:0 8px 4px 0">${escapeHtml(r.dims.map((d) => d.label).join(' · '))}</th><th></th><th style="text-align:right;color:${C.muted};font-size:12px;font-weight:600;padding:0 0 4px">${escapeHtml(m.label)}</th>${extra.map((e) => `<th style="text-align:right;color:${C.muted};font-size:12px;font-weight:600;padding:0 0 4px 10px">${escapeHtml(e.label)}</th>`).join('')}</tr>`;
   return `<div style="margin:18px 0 6px;font-weight:700;font-size:15px;color:${C.ink}">${escapeHtml(w.title)}</div>
-    ${rows.length ? `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse">${head}${body}</table>` : `<div style="color:${C.muted};font-size:13px">Keine Daten im Zeitraum.</div>`}
-    ${r.dims.length && r.rows.length > rows.length ? `<div style="color:${C.muted};font-size:12px;margin-top:4px">… ${r.rows.length - rows.length} weitere Zeilen im Dashboard</div>` : ''}`;
+    ${rows.length ? `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse">${head}${body}</table>` : `<div style="color:${C.muted};font-size:13px">No data in this period.</div>`}
+    ${r.dims.length && r.rows.length > rows.length ? `<div style="color:${C.muted};font-size:12px;margin-top:4px">… ${r.rows.length - rows.length} more rows in the dashboard</div>` : ''}`;
 }
 
 export function renderReportEmail(input: { title: string; rangeLabel: string; link: string; brand: string; widgets: EmailWidget[] }): { html: string; text: string } {
@@ -94,36 +94,36 @@ export function renderReportEmail(input: { title: string; rangeLabel: string; li
   const charts = input.widgets.filter((w) => !kpis.includes(w));
   const kpiRows: string[] = [];
   for (let i = 0; i < kpis.length; i += 2) kpiRows.push(`<tr>${kpis.slice(i, i + 2).map((w) => kpiHtml(w, w.result!)).join('<td style="width:10px"></td>')}</tr><tr><td style="height:10px"></td></tr>`);
-  const chartHtml = charts.map((w) => (w.result ? tableHtml(w, w.result) : `<div style="margin:18px 0 6px;font-weight:700;font-size:15px">${escapeHtml(w.title)}</div><div style="color:${C.down};font-size:13px">${escapeHtml(w.error ?? 'Fehler')}</div>`)).join('');
-  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(input.title)}</title></head>
+  const chartHtml = charts.map((w) => (w.result ? tableHtml(w, w.result) : `<div style="margin:18px 0 6px;font-weight:700;font-size:15px">${escapeHtml(w.title)}</div><div style="color:${C.down};font-size:13px">${escapeHtml(w.error ?? "Error")}</div>`)).join('');
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(input.title)}</title></head>
 <body style="margin:0;background:${C.bg};font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:${C.ink}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;background:#ffffff;border-radius:12px;border:1px solid ${C.line}"><tr><td style="padding:24px">
-  <div style="color:${C.muted};font-size:12px;text-transform:uppercase;letter-spacing:.05em">${escapeHtml(input.brand)} · Bericht</div>
+  <div style="color:${C.muted};font-size:12px;text-transform:uppercase;letter-spacing:.05em">${escapeHtml(input.brand)} · Report</div>
   <h1 style="font-size:22px;margin:4px 0 2px">${escapeHtml(input.title)}</h1>
   <div style="color:${C.muted};font-size:13px;margin-bottom:16px">${escapeHtml(input.rangeLabel)}</div>
   ${kpiRows.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate">${kpiRows.join('')}</table>` : ''}
   ${chartHtml}
-  <div style="margin-top:24px"><a href="${escapeHtml(input.link)}" style="display:inline-block;background:${C.bar};color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:600">Im Dashboard ansehen</a></div>
+  <div style="margin-top:24px"><a href="${escapeHtml(input.link)}" style="display:inline-block;background:${C.bar};color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:600">View dashboard</a></div>
 </td></tr></table>
-<div style="color:${C.muted};font-size:12px;margin-top:12px">Du bekommst diese E-Mail, weil sie unter Berichte → Zeitpläne eingerichtet ist.</div>
+<div style="color:${C.muted};font-size:12px;margin-top:12px">You received this email because it is configured under Reports → Schedules.</div>
 </td></tr></table></body></html>`;
   const lines = [`${input.title} – ${input.rangeLabel}`, ''];
   for (const w of input.widgets) {
     if (!w.result) {
-      lines.push(`${w.title}: ${w.error ?? 'Fehler'}`);
+      lines.push(`${w.title}: ${w.error ?? "Error"}`);
       continue;
     }
     const r = w.result;
     if (w.viz === 'kpi' || !r.dims.length) {
       const d = r.totals.p ? deltaPercent(r.totals.v[0], r.totals.p[0]) : null;
-      lines.push(`${w.title}: ${formatValue(r.totals.v[0], r.measures[0].format)}${d !== null ? ` (${signed.format(d)} % ggü. Vorperiode)` : ''}`);
+      lines.push(`${w.title}: ${formatValue(r.totals.v[0], r.measures[0].format)}${d !== null ? ` (${signed.format(d)}% vs. previous period)` : ''}`);
     } else {
       lines.push(`${w.title}:`);
       for (const row of r.rows.slice(0, 10)) lines.push(`  ${row.l.filter(Boolean).join(' · ')}: ${formatValue(row.v[0], r.measures[0].format)}`);
     }
     lines.push('');
   }
-  lines.push(`Im Dashboard ansehen: ${input.link}`);
+  lines.push(`View dashboard: ${input.link}`);
   return { html, text: lines.join('\n') };
 }

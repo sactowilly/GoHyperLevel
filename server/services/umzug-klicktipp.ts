@@ -40,12 +40,12 @@ const http = (creds: Record<string, string>, _meta: Record<string, string>, deps
       try {
         r = await f(`${BASE}/account/login`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }, body: new URLSearchParams({ username: creds.username ?? '', password: creds.password ?? '' }).toString() });
       } catch (e) {
-        throw new UmzugError(0, `KlickTipp nicht erreichbar: ${(e as Error).message}`);
+        throw new UmzugError(0, `KlickTipp could not be reached: ${(e as Error).message}`);
       }
       const j: any = await r.json().catch(() => ({}));
       const sessid = j?.sessid ?? j?.data?.sessid;
       const name = j?.session_name ?? j?.data?.session_name;
-      if (!r.ok || !sessid || !name) throw new UmzugError(401, 'KlickTipp: Benutzername oder Passwort ungültig');
+      if (!r.ok || !sessid || !name) throw new UmzugError(401, 'KlickTipp: username or password is invalid');
       session = { name: String(name), id: String(sessid) };
     },
   });
@@ -97,22 +97,22 @@ async function loadBatch(h: VendorHttp, ids: string[], state: { single: boolean 
 
 const STD_FIELD: Record<string, StdTarget> = { fieldFirstName: 'first_name', fieldLastName: 'last_name', fieldCompanyName: 'company', fieldStreet1: 'address', fieldCity: 'city', fieldZip: 'postal_code', fieldCountry: 'country', fieldMobilePhone: 'phone', fieldWebsite: 'website', fieldBirthday: 'date_of_birth' };
 const STD_LABEL: [string, string, FieldType][] = [
-  ['fieldFirstName', 'Vorname', 'text'],
-  ['fieldLastName', 'Nachname', 'text'],
-  ['fieldCompanyName', 'Firma', 'text'],
-  ['fieldStreet1', 'Straße', 'text'],
-  ['fieldStreet2', 'Adresszusatz', 'text'],
-  ['fieldCity', 'Ort', 'text'],
-  ['fieldZip', 'PLZ', 'text'],
-  ['fieldState', 'Bundesland', 'text'],
-  ['fieldCountry', 'Land', 'text'],
-  ['fieldMobilePhone', 'Mobiltelefon', 'phone'],
-  ['fieldPrivatePhone', 'Telefon privat', 'phone'],
-  ['fieldPhone', 'Telefon', 'phone'],
+  ['fieldFirstName', "First name", 'text'],
+  ['fieldLastName', "Last name", 'text'],
+  ['fieldCompanyName', "Company", 'text'],
+  ['fieldStreet1', "Street", 'text'],
+  ['fieldStreet2', 'Address line 2', 'text'],
+  ['fieldCity', 'City', 'text'],
+  ['fieldZip', "Postcode", 'text'],
+  ['fieldState', 'State/Region', 'text'],
+  ['fieldCountry', "Country", 'text'],
+  ['fieldMobilePhone', 'Mobile phone', 'phone'],
+  ['fieldPrivatePhone', 'Home phone', 'phone'],
+  ['fieldPhone', "Phone", 'phone'],
   ['fieldFax', 'Fax', 'phone'],
-  ['fieldWebsite', 'Webseite', 'url'],
-  ['fieldBirthday', 'Geburtstag', 'date'],
-  ['fieldLeadValue', 'Lead-Wert', 'number'],
+  ['fieldWebsite', "Website", 'url'],
+  ['fieldBirthday', "Birthday", 'date'],
+  ['fieldLeadValue', 'Lead value', 'number'],
 ];
 
 const EPOCH = (v: unknown) => (typeof v === 'number' || /^\d{9,11}$/.test(String(v ?? ''))) && Number(v) >= 100_000_000 && Number(v) < 4_102_444_800;
@@ -132,7 +132,7 @@ export function klicktippConsent(o: Json): { consent: Consent; native?: string; 
   const native = status || undefined;
   if (consent === 'pending') return { consent, native, proof: [] };
   if (consent === 'ok') {
-    return { consent, native, proof: [at ? { basis: 'confirmed', at, method: 'Opt-in im KlickTipp-Anmeldeprozess bestätigt' } : { basis: 'legacy', at: ts(o.date ?? o.created ?? o.subscribed), method: 'Kontakt in KlickTipp' }] };
+    return { consent, native, proof: [at ? { basis: 'confirmed', at, method: 'Opt-in confirmed during the KlickTipp signup process' } : { basis: 'legacy', at: ts(o.date ?? o.created ?? o.subscribed), method: 'Contact in KlickTipp' }] };
   }
   if (consent === 'unknown') return { consent, native, proof: [] };
   return { consent, native, proof: [{ basis: 'revoked', at: ts(o.unsubscribed ?? o.unsubscribed_date ?? o.date_unsubscribed) }] };
@@ -160,20 +160,20 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   const warnings: string[] = [];
   const count = counter(counts);
   if (parts.includes('contacts')) {
-    await count('contacts', 'subscribers', 'Kontakte (aktive)', async () => (await subscriberIds(h)).length);
+    await count('contacts', 'subscribers', 'Active contacts', async () => (await subscriberIds(h)).length);
     await count('contacts', 'tags', 'Tags', async () => Object.keys(mapOf(await h.get('/tag'))).length);
-    fields.push({ ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' });
+    fields.push({ ref: 'email', label: 'Email', type: 'email', std: 'email', group: 'standard' });
     const labels = new Map<string, string>(STD_LABEL.map(([k, l]) => [k, l]));
     try {
       for (const [k, name] of Object.entries(mapOf(await h.get('/field')))) if (!labels.has(k)) labels.set(k, name);
     } catch (e) {
       if (!(e instanceof UmzugError && e.skippable)) throw e;
-      warnings.push(`Eigene Felder nicht lesbar: ${e.message}`);
+      warnings.push(`Custom fields could not be read: ${e.message}`);
     }
     const typeOf = new Map<string, FieldType>(STD_LABEL.map(([k, , t]) => [k, t]));
     for (const [k, label] of labels) fields.push({ ref: `f:${k}`, label, type: typeOf.get(k) ?? (DATE_NAME.test(label) ? 'date' : 'text'), std: STD_FIELD[k], group: STD_FIELD[k] ? 'standard' : 'custom' });
-    fields.push({ ref: 'sms', label: 'SMS-Nummer', type: 'phone', group: 'custom' });
-    warnings.push('KlickTipp nennt über die Schnittstelle nur aktive Kontakte: wer sich abgemeldet hat, fehlt in dieser Liste – diese Personen kommen über den CSV-Export (Spalte „Status“) dazu. Dezimalfelder liefert KlickTipp als ganze Zahl mal 100.');
+    fields.push({ ref: 'sms', label: 'SMS number', type: 'phone', group: 'custom' });
+    warnings.push('KlickTipp returns only active contacts through its API. Contacts who unsubscribed are missing from this list; add them from a CSV export (Status column). Decimal fields are returned as whole numbers multiplied by 100.');
   }
   return { counts, fields, warnings };
 }
@@ -190,7 +190,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'contacts',
-    label: 'Kontakte',
+    label: "Contacts",
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       const names = new Map(Object.entries(mapOf(await ctx.http.get('/tag').catch(() => ({})))));
@@ -206,7 +206,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'tag_members',
-    label: 'Tags zuordnen',
+    label: 'Assign tags',
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       const tags = Object.entries(mapOf(await ctx.http.get('/tag')));
@@ -225,31 +225,31 @@ const steps = (): StepDef[] => [
 export const KLICKTIPP: SourceDef = {
   key: 'klicktipp',
   label: 'KlickTipp',
-  tagline: 'Kontakte mit Feldern und Tags, Opt-in-Status in den Einwilligungs-Nachweis',
+  tagline: 'Contacts with fields and tags; opt-in status in the consent ledger',
   credentials: [
-    { key: 'username', label: 'Benutzername', hint: 'Dein KlickTipp-Login (am besten ein eigener Benutzer nur für den Umzug)' },
-    { key: 'password', label: 'Passwort', secret: true, password: true, hint: 'Das Passwort dieses Benutzers – es wird verschlüsselt gespeichert und nur für den Umzug gelesen' },
+    { key: 'username', label: 'Username', hint: 'Your KlickTipp login (we recommend creating a dedicated migration user)' },
+    { key: 'password', label: 'Password', secret: true, password: true, hint: 'The password is stored encrypted and read only for the migration' },
   ],
   howto: [
-    'Die Schnittstelle ist im Tarif „Premium“ oder höher enthalten. Lege in KlickTipp unter „Konto“ → „Benutzer“ am besten einen eigenen Benutzer für den Umzug an – dann kannst du sein Passwort danach einfach ändern oder den Benutzer löschen.',
-    'Trage hier Benutzername und Passwort dieses Benutzers ein. HyperLevel meldet sich damit an (es entsteht eine Sitzung, die nur im Arbeitsspeicher bleibt) und liest nur – in KlickTipp wird nichts geändert.',
-    'Wer sich abgemeldet hat, steht nicht in der Liste der Schnittstelle. Exportiere diese Kontakte zusätzlich als CSV (Kontakte → „Exportieren“) und lade die Datei bei „Export-Datei hochladen“ hoch – der Status entscheidet dort, wer „Nicht stören“ bekommt.',
+    'API access is included in the “Premium” plan and above. In KlickTipp, we recommend creating a dedicated migration user under “Account” → “Users”; afterward, you can change its password or delete the user.',
+    'Enter that user’s username and password here. HyperLevel signs in with a session kept only in memory and reads data only; nothing is changed in KlickTipp.',
+    'Unsubscribed contacts are not included in the API list. Also export them as CSV (Contacts → “Export”) and upload the file here. Its status column determines which contacts are marked “Do not disturb.”',
   ],
   limits: [
-    'Abgemeldete Kontakte (die Schnittstelle liefert nur aktive – nimm dafür den CSV-Export)',
-    'Smart-Tags (sie werden aus Regeln berechnet) und Tag-Abfragen mit Bedingungen',
-    'E-Mail-Texte, Newsletter, Kampagnen und Automationen (der Kampagnen-Builder ist nicht lesbar – in HyperLevel als Workflow neu bauen)',
-    'Anmeldeprozesse und Formulare, Landingpages und Statistiken',
-    'Dezimalfelder (sie kommen als ganze Zahl mal 100) und die Feldtypen: KlickTipp nennt sie nicht, Datumsfelder werden am Wert erkannt',
+    'Unsubscribed contacts (the API returns only active contacts; use the CSV export for the rest)',
+    'Smart tags (calculated from rules) and conditional tag queries',
+    'Email copy, newsletters, campaigns and automations (the campaign builder is not available through the API; rebuild these as HyperLevel workflows)',
+    'Sign-up processes and forms, landing pages and analytics',
+    'Decimal fields (returned as whole numbers multiplied by 100) and field types; KlickTipp does not provide field types, so date fields are inferred from their values',
   ],
-  parts: [{ key: 'contacts', label: 'Kontakte, Felder und Tags', on: true, note: 'Ein bestätigtes Opt-in (mit Zeitpunkt) kommt als bestätigte Einwilligung in den Nachweis, alle anderen als Altbestand; „Ausstehend“ bleibt auf „Nicht stören“, bis die Person bestätigt.' }],
-  exports: [{ key: 'contacts', label: 'Kontakte-Export (CSV)', accept: ['.csv'], describe: 'Kontakte → „Exportieren“ (CSV mit allen Feldern). Hier stehen auch Abgemeldete – die Spalte „Status“ bestimmt, wer „Nicht stören“ bekommt.', part: 'contacts' }],
+  parts: [{ key: 'contacts', label: 'Contacts, fields and tags', on: true, note: 'A confirmed opt-in with a timestamp is recorded as confirmed consent; others are legacy. “Pending” contacts stay marked “Do not disturb” until they confirm.' }],
+  exports: [{ key: 'contacts', label: 'Contacts export (CSV)', accept: ['.csv'], describe: 'Contacts → “Export” (CSV with all fields). This also includes unsubscribed contacts; the “Status” column determines which are marked “Do not disturb.”', part: 'contacts' }],
   http,
   async connect(creds, deps): Promise<Account> {
     const h = http(creds, {}, deps);
     await h.get('/tag');
     const user = String(creds.username ?? '').trim().toLowerCase();
-    return { account: `acct-${createHash('sha256').update(user).digest('hex').slice(0, 12)}`, label: 'KlickTipp-Konto', meta: {} };
+    return { account: `acct-${createHash('sha256').update(user).digest('hex').slice(0, 12)}`, label: 'KlickTipp account', meta: {} };
   },
   describe: (h, parts) => describe(h, parts),
   steps: (parts) => steps().filter((s) => parts.includes(s.part)),

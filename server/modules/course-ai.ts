@@ -70,30 +70,30 @@ export const courseAiModule: Module = {
     const { router } = app;
 
     router.post('/api/course-ai/outline', 'location', async (ctx) => {
-      const topic = str(ctx.body?.topic, 'Thema', { required: true, max: 500 });
-      const audience = str(ctx.body?.audience, 'Zielgruppe', { max: 300 });
+      const topic = str(ctx.body?.topic, "Topic", { required: true, max: 500 });
+      const audience = str(ctx.body?.audience, "Audience", { max: 300 });
       const modules = Math.min(8, Math.max(2, Math.round(Number(ctx.body?.modules) || 4)));
       const lessons = Math.min(6, Math.max(1, Math.round(Number(ctx.body?.lessons_per_module) || 3)));
-      if (!app.services.aiRun) throw new HttpError(409, 'Der KI-Assistent ist nicht verfügbar');
+      if (!app.services.aiRun) throw new HttpError(409, "The AI assistant is not available");
       const r = await app.services.aiRun({
         locationId: ctx.locationId,
         purpose: 'course_ai',
-        system: [{ text: 'Du bist Kurs-Designer für Online-Kurse kleiner Unternehmen. Erstelle einen praxisnahen Kurs: klare Lernziele, kurze Lektionen mit Übung am Ende, verständliche Sprache. Lektionstexte in Markdown (Überschriften, Listen), 150–400 Wörter. Erfinde keine Fakten über das Unternehmen. Antworte als JSON nach dem Schema.' }],
-        user: `Thema: ${topic}\n${audience ? `Zielgruppe: ${audience}\n` : ''}Module: ${modules}, je ${lessons} Lektionen. Sprache: Deutsch.`,
+        system: [{ text: 'You design online courses for small businesses. Create a practical course with clear learning objectives, short lessons ending in an exercise, and plain English. Write lesson text in Markdown with headings and lists, 150–400 words. Do not invent facts about the business. Reply as JSON matching the schema.' }],
+        user: `Topic: ${topic}\n${audience ? `Audience: ${audience}\n` : ''}Modules: ${modules}, with ${lessons} lessons each. Language: English.`,
         schema: OUTLINE_SCHEMA,
         maxTokens: 12_000,
         timeoutMs: 180_000,
         userId: ctx.user?.id ?? null,
       });
       const outline = cleanOutline(readJson(r.text));
-      if (!outline) throw new HttpError(502, 'Die KI hat keinen brauchbaren Kursentwurf geliefert – bitte noch einmal versuchen');
+      if (!outline) throw new HttpError(502, "The AI did not return a usable course draft; please try again");
       return outline;
     });
 
     router.post('/api/course-ai/create', 'location', async (ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
       const o = cleanOutline(ctx.body?.outline);
-      if (!o) throw bad('Kursentwurf fehlt oder ist leer');
+      if (!o) throw bad("Course draft is missing or empty");
       const course = await callRoute(app, ctx, 'POST', '/api/courses', { title: o.title, description: o.description });
       let n = 0;
       for (const m of o.modules) {
@@ -109,16 +109,16 @@ export const courseAiModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_course_ai_outline',
-        title: 'Kursentwurf per KI',
-        description: 'Erstellt per KI einen Kursentwurf (Titel, Beschreibung, Module, Lektionen mit Text in Markdown) zu einem Thema. Speichert nichts – zum Anlegen ghl_course_ai_create mit dem Entwurf aufrufen. Kostet einen KI-Aufruf.',
+        title: 'Generate a course outline with AI',
+        description: 'Generate a course outline for a topic with a title, description, modules, and lessons with Markdown text. This does not save anything. Call ghl_course_ai_create with the outline to create the course. Uses one AI request.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, topic: { type: 'string' }, audience: { type: 'string' }, modules: { type: 'integer', minimum: 2, maximum: 8 }, lessons_per_module: { type: 'integer', minimum: 1, maximum: 6 } }, required: ['location_id', 'topic'], additionalProperties: false },
         annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
         run: (call, a) => call.api('POST', '/api/course-ai/outline', { location: a.location_id, body: { topic: a.topic, audience: a.audience, modules: a.modules, lessons_per_module: a.lessons_per_module } }),
       },
       {
         name: 'ghl_course_ai_create',
-        title: 'Kurs aus KI-Entwurf anlegen',
-        description: 'Legt einen Kursentwurf (aus ghl_course_ai_outline, ggf. bearbeitet) als Entwurfskurs mit unveröffentlichten Lektionen an.',
+        title: 'Create a course from an AI outline',
+        description: 'Create a draft course from an outline returned by ghl_course_ai_outline, which may be edited first. Lessons remain unpublished.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, outline: { type: 'object' } }, required: ['location_id', 'outline'], additionalProperties: false },
         annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
         run: (call, a) => call.api('POST', '/api/course-ai/create', { location: a.location_id, body: { outline: a.outline } }),

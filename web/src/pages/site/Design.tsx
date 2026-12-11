@@ -10,12 +10,12 @@ type Item = { label: string; url: string; children?: Item[] };
 
 // German labels (message ids of the sites catalog), shown through t()
 const SHADOW_PRESETS: [string, string, string][] = [
-  ['none', 'Keiner', 'none'],
-  ['soft', 'Dezent', '0 1px 2px rgba(17,24,39,.08)'],
+  ['none', "None", 'none'],
+  ['soft', "Subtle", '0 1px 2px rgba(17,24,39,.08)'],
   ['mid', 'Mittel', '0 6px 18px rgba(17,24,39,.10)'],
-  ['strong', 'Stark', '0 18px 44px rgba(17,24,39,.16)'],
+  ['strong', "Strong", '0 18px 44px rgba(17,24,39,.16)'],
 ];
-const RATIOS: [string, string][] = [['1.125', 'Klein (1,125)'], ['1.2', 'Ruhig (1,2)'], ['1.25', 'Standard (1,25)'], ['1.333', 'Deutlich (1,333)'], ['1.5', 'Groß (1,5)']];
+const RATIOS: [string, string][] = [['1.125', "Small (1.125)"], ['1.2', "Calm (1.2)"], ['1.25', "Default (1.25)"], ['1.333', "Distinct (1.333)"], ['1.5', "Large (1.5)"]];
 
 const Section = ({ title, hint, children, open }: { title: string; hint?: string; children: ReactNode; open?: boolean }) => (
   <details className="card ds-sec" open={open}>
@@ -96,7 +96,7 @@ export function DesignTab({ funnel, onSaved }: { funnel: any; onSaved: () => voi
       header: { enabled: false, brand: '', logo: '', menu: 'main', cta_text: '', cta_url: '', sticky: false, search: true, lang_switch: false, ...(d.data.header ?? {}) },
       footer: { enabled: false, text: '', columns: [], ...(d.data.footer ?? {}) },
       menus: d.data.menus ?? {},
-      languages: d.data.languages ?? { default: 'de', list: [{ code: 'de', label: 'Deutsch' }] },
+      languages: d.data.languages ?? { default: 'en', list: [{ code: 'en', label: 'English' }] },
       not_found: { page_id: '', heading: '', text: '', ...(d.data.not_found ?? {}) },
       search: d.data.search ?? { enabled: false },
       analytics: { enabled: true, respect_dnt: true, retention_days: 180, ...(s.analytics ?? {}) },

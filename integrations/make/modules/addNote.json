@@ -1,7 +1,7 @@
 {
   "name": "addNote",
-  "label": "Notiz hinzufügen",
-  "description": "Hängt eine Notiz an einen Kontakt.",
+  "label": "Add a note",
+  "description": "Adds a note to a contact.",
   "type": "action",
   "typeId": 4,
   "connection": "gohigh",
@@ -17,26 +17,26 @@
   "expect": [
     {
       "name": "contact_id",
-      "label": "Kontakt-ID",
+      "label": "Contact ID",
       "required": false,
-      "help": "Oder E-Mail/Telefon angeben",
+      "help": "Or provide an email or phone",
       "type": "text"
     },
     {
       "name": "email",
-      "label": "E-Mail",
+      "label": "Email",
       "required": false,
       "type": "text"
     },
     {
       "name": "phone",
-      "label": "Telefon",
+      "label": "Phone",
       "required": false,
       "type": "text"
     },
     {
       "name": "body",
-      "label": "Notiz",
+      "label": "Note",
       "required": true,
       "type": "text"
     }

@@ -103,7 +103,7 @@ describe('(a) coverage: every area is reachable', () => {
   it('ghl_api_routes finds routes of any module, never denied ones', async () => {
     const routes = allTools().find((x) => x.name === 'ghl_api_routes')!;
     const caller = { agency: false, locationId: locA, api: async () => ({}) };
-    const r: any = await routes.run(caller, { query: 'formular einsendungen' });
+    const r: any = await routes.run(caller, { query: 'form submissions' });
     expect(r.routes.some((x: string) => x.startsWith('GET /api/forms/:id/submissions'))).toBe(true);
     // features named the way people say them, not the way the routes are called
     for (const [query, route] of [['order bump', /\/api\/buy-offers/], ['pixel', /\/api\/ads\//], ['zoom', /\/api\/(calendars|appointments)/], ['manychat', /\/api\/ig-comments/]] as const)
@@ -230,7 +230,7 @@ describe('(c) confirmations exactly per the rules', () => {
     const second = await chat({ conversation_id: conv, message: 'Ja', source: 'focus' });
     expect(second.some((e) => e.type === 'tool_result' && e.status === 'ok')).toBe(false);
     expect(task(taskA).title).toBe('Angebot nachfassen');
-    expect(JSON.stringify(model.calls.at(-1)!.body.messages)).toContain('Nicht ausgeführt');
+    expect(JSON.stringify(model.calls.at(-1)!.body.messages)).toContain('Not run because the user sent a new message instead.');
     // the old card is dead
     expect((await t.api.post('/api/agent/confirm', { pending_id: card.pending_id, token: card.token, approve: true, args_hash: card.args_hash })).status).toBe(409);
     expect(task(taskA).title).toBe('Angebot nachfassen');
@@ -399,12 +399,14 @@ describe('"Erledige das hier" from any record page, noise-free results', () => {
     expect(routeRecord('settings/ai')).toBeNull();
     const wf = (await t.api.post('/api/workflows', { name: 'Willkommen', trigger: { type: 'contact.created', config: {} }, steps: [] })).data;
     expect((await t.api.get(`/api/agent/context?route=${encodeURIComponent(`workflows/${wf.id}`)}`)).data).toMatchObject({ entity: { type: 'workflow', id: wf.id, label: 'Willkommen' } });
+    const contract = (await t.api.post('/api/contracts', { kind: 'contract', title: 'Service agreement', content: 'English contract text.' })).data;
+    expect((await t.api.get(`/api/agent/context?route=${encodeURIComponent(`contracts/${contract.id}`)}`)).data).toMatchObject({ entity: { type: 'contract', id: contract.id, label: 'Service agreement' }, label: 'Contract: Service agreement' });
     // the server resolves the record when the client only sends the route – also the page focus mode was opened from
     model.reply(sse(anthropicSse([say('Erledigt.')])));
     await chat({ message: 'Pausiere das hier', ui: { route: 'focus', label: 'Fokus-Modus', from: `workflows/${wf.id}` } });
     const first = JSON.stringify(model.calls[0].body.messages[0]);
-    expect(first).toContain(`ausgewählt: workflow „Willkommen“ (ID ${wf.id})`);
-    expect(first).toContain(`geöffnet von: workflows/${wf.id}`);
+    expect(first).toContain(`selected: workflow “Willkommen” (ID ${wf.id})`);
+    expect(first).toContain(`opened from: workflows/${wf.id}`);
   });
 
   it('tool results lose empty fields, secrets and endless lists', () => {
@@ -415,7 +417,7 @@ describe('"Erledige das hier" from any record page, noise-free results', () => {
     expect(out.location_id).toBe('L');
     expect(out.rows).toHaveLength(61);
     expect(out.rows[0]).toEqual({ i: 0 });
-    expect(out.rows[60]).toContain('+20 weitere');
+    expect(out.rows[60]).toContain('+20 more');
     expect(out.long.length).toBeLessThan(4100);
   });
 

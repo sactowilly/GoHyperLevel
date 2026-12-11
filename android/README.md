@@ -1,69 +1,50 @@
-# HyperLevel – Android-App
+# HyperLevel for Android
 
-Native Android-App für HyperLevel (Paket `org.gohigh.android`, minSdk 26, target/compile 36): die Web-App unter
-`/app` im WebView plus 13 Home-Screen-Widgets (Jetpack Glance), Schnellaktionen, lokale Mitteilungen und
-In-App-Updates. Nutzerdoku: [../docs/android-app.md](../docs/android-app.md). Server-Vertrag: Mobile-API
-(`/api/mobile/*`, siehe `docs/api.md` im Server).
+The native Android app (package `org.gohigh.android`, minimum SDK 26, target and compile SDK 36) runs the web app at `/app` in a WebView. It also provides 13 Jetpack Glance home screen widgets, quick actions, local notifications, and in-app updates.
 
-## Bauen
+- [Android user guide](../docs/android-app.md)
+- [Mobile API and server contract](../docs/api.md)
 
-Voraussetzungen: JDK 21, Android SDK (Plattform 36, Build-Tools 36). `local.properties` mit `sdk.dir=…`
-oder `ANDROID_HOME` setzen.
+## Build
+
+Install JDK 21 and the Android SDK with platform 36 and Build Tools 36. Set `sdk.dir` in `local.properties` or set `ANDROID_HOME`.
 
 ```bash
-./gradlew assembleDebug                      # app/build/outputs/apk/debug/app-debug.apk (Paket …gohigh.debug)
-./gradlew assembleRelease -PsigningProps=/pfad/signing.properties
-./gradlew test                               # Unit-, Vertrags- und Render-Tests (Robolectric)
+./gradlew assembleDebug
+./gradlew assembleRelease -PsigningProps=/path/to/signing.properties
+./gradlew test
 ./gradlew lintDebug
 ```
 
-**Eigener Server:** `-PgohighBaseUrl=https://crm.deine-domain.de` (oder `GOHIGH_BASE_URL`) setzt den
-Standard-Server und den Host der App Links; `-PgohighApplicationId=de.deinefirma.crm` (oder `GOHIGH_APPLICATION_ID`)
-die Paket-ID. Auf dem Server muss `/.well-known/assetlinks.json` dieselbe Paket-ID und den Fingerabdruck deines
-Signatur-Zertifikats nennen (`PGHL_ANDROID_PACKAGE`, `PGHL_ANDROID_CERT_SHA256` oder *Agentur → Android-App*).
-Ohne Angaben: `https://crm.example.com` und `org.gohigh.android` – den Server kann man auch im Debug-Bereich der App-Einstellungen umstellen (Versionsnummer mehrmals antippen).
+The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. The test command runs unit, contract, and Robolectric rendering tests.
 
-`signing.properties` (nie einchecken) enthält `storeFile`, `storePassword`, `keyAlias`, `keyPassword`;
-alternativ `GOHIGH_SIGNING_PROPS=/pfad`. Ohne Angabe entsteht ein unsigniertes Release. Das Release-Zertifikat
-muss zu `/.well-known/assetlinks.json` des Servers passen (App Links).
+For a custom server, set `-PgohighBaseUrl=https://crm.example.com` or `GOHIGH_BASE_URL`. This sets the default server and the App Links host. Set a custom package ID with `-PgohighApplicationId=com.example.crm` or `GOHIGH_APPLICATION_ID`. The server's `/.well-known/assetlinks.json` must use the same package ID and the signing certificate's SHA-256 fingerprint. Configure these values with `PGHL_ANDROID_PACKAGE` and `PGHL_ANDROID_CERT_SHA256` or under **Agency → Android app**.
 
-## Tests & Screenshots
+The default server and package ID are `https://crm.example.com` and `org.gohigh.android`. To change the server on a device, tap the version number repeatedly in app settings to unlock the developer options.
 
-- `api/` – Parsing aller Antworten (Fixtures wie vom Server), Client gegen MockWebServer, Demo-Backend.
-- `data/`, `notify/`, `update/`, `util/`, `widget/` – Cache, Repository, Feed-Cursor, Updater (Version, SHA-256),
-  Deep Links, Formatierung, Widget-Logik.
-- `ui/main/` – `WebHealthTest` (Zustand wiederherstellen und Neu laden ohne Seite, Absturzzähler, Zeitplan und Urteil der
-  Seitenprüfung, Protokoll, WebView-Version, Diagnosetext) und `DiagnosticsSenderTest` (Fehlermeldung an den Mock-Server,
-  Teilen als Rückfall). Die JavaScript-Teile (`PROBE_JS`, `OFFLINE_RESET_JS`) prüft `tests/android-probe.test.ts` im
-  Server-Projekt gegen das echte `boot-guard.js`.
-- `feedback/` – Fehler melden & Wunschliste: API-Fehler-Protokoll, Schüttel-Erkennung, Fixtures von
-  `/api/mobile/bug-reports` und `/api/mobile/wishes` (erzeugt vom echten Server), Client und Demo-Backend.
-- `shots/WidgetShotsTest` rendert jedes Widget über echte RemoteViews (Glance → `AppWidgetHostView`) in hell/dunkel
-  und mehreren Größen; `ScreenShotsTest` die nativen Screens (Roborazzi). Ausgabe: `-PshotsDir=/pfad`
-  (Standard `app/build/shots`).
-- Vorschaubilder fürs Widget-Menü neu erzeugen:
-  `./gradlew testDebugUnitTest --tests '*PreviewImagesTest*' -PpreviewDir=/tmp/p` und als WebP nach
-  `app/src/main/res/drawable-nodpi/` kopieren.
-- Gegen einen echten Server (opt-in): `--tests '*LiveContractTest*' -PliveBase=http://… -PliveEmail=… -PlivePassword=…`
-  – koppelt per Login-Cookie und ruft jeden Endpunkt auf (danach wird das Test-Gerät wieder abgemeldet).
+Keep `signing.properties` outside version control. It contains `storeFile`, `storePassword`, `keyAlias`, and `keyPassword`. You can also point `GOHIGH_SIGNING_PROPS` at this file. With no signing configuration, the release build is unsigned. Use the release certificate fingerprint in the server's App Links configuration.
 
-## Aufbau (`app/src/main/java/org/gohigh/android/`)
+## Tests and screenshots
 
-| Paket | Inhalt |
+- `api/` tests API response parsing, the client against MockWebServer, and the demo backend.
+- `data/`, `notify/`, `update/`, `util/`, and `widget/` cover the cache, repository, notification cursor, update validation, deep links, English formatting, and widget logic.
+- `ui/main/` tests WebView state recovery, renderer crashes, page probes, diagnostic reports, and sharing when a diagnostic report cannot be sent. The server-side `tests/android-probe.test.ts` tests `PROBE_JS` and `OFFLINE_RESET_JS` against `boot-guard.js`.
+- `feedback/` tests bug reports, feature requests, shake detection, API errors, and the client and demo backend. The mobile API fixtures were generated by the server.
+- `shots/WidgetShotsTest` renders each widget through Glance RemoteViews in light and dark modes and at several sizes. `shots/ScreenShotsTest` renders native screens with Roborazzi. Use `-PshotsDir=/path/to/screenshots` to change the default `app/build/shots` output location.
+- To regenerate widget previews, run `./gradlew testDebugUnitTest --tests '*PreviewImagesTest*' -PpreviewDir=/tmp/p`. Convert the results to WebP, or copy them as PNG, into `app/src/main/res/drawable-nodpi/`.
+- To exercise a live server, run the opt-in `--tests '*LiveContractTest*' -PliveBase=https://CRM_HOST -PliveEmail=EMAIL -PlivePassword=PASSWORD` options. The suite pairs using a login cookie, exercises the mobile API, and signs out the test device.
+
+## Source layout
+
+| Package in `app/src/main/java/org/gohigh/android/` | Responsibilities |
 | --- | --- |
-| `api` | DTOs, `GoHighApi` (OkHttp + kotlinx.serialization), `FakeBackend`/`DemoData` (Demo-Modus) |
-| `data` | Einstellungen, Token im Android Keystore, Disk-Cache, `Repository`, Sitzung |
-| `widget` | 13 Glance-Widgets, gemeinsame Bausteine (`ui/Kit.kt`), Aktionen, Konfiguration |
-| `work` / `notify` / `update` | WorkManager-Refresh, Feed → Mitteilungen, Updater |
-| `feedback` | Screenshot (PixelCopy), Geräte-Infos, letzte API-Fehler (`ApiErrorLog`), Schütteln, Absturzberichte |
-| `ui` | WebView (`main`), Einstellungen, Schnellaktionen (`quick`), Widget-Einrichtung (`config`), Fehler melden & Wunschliste (`report`), Theme |
+| `api` | Data models, OkHttp client, JSON serialization, and demo backend |
+| `data` | Settings, Android Keystore tokens, disk cache, repository, and session |
+| `widget` | Glance widgets, shared UI, actions, and configuration |
+| `work`, `notify`, and `update` | WorkManager refreshes, feed notifications, and updates |
+| `feedback` | Screenshots, device details, recent API errors, shake detection, and crash reports |
+| `ui` | WebView, settings, quick actions, widget setup, feedback, and theme |
 
-`ui/main` im Detail: `MainActivity` (WebView in einem Container, den Compose nur als `View` kennt – die WebView lässt sich
-nach einem Absturz des Render-Prozesses austauschen), `WebHealth.kt` (reine Logik, ohne Android-Typen: Wiederherstellung des
-WebView-Zustands, Absturzzähler, Zeitplan und Urteil der Seitenprüfung, Protokoll `WebLog`, WebView-Version,
-Diagnosetext), `WebMonitor` (verbindet WebView-Rückrufe mit dieser Logik, sendet die Diagnose) und `WebFallback`
-(der Bildschirm „Die Seite lädt nicht“). Die Seitenprüfung fragt `#root` und `window.__pghlMounted` ab
-(`web/public/boot-guard.js`, `web/src/boot.tsx`); die Mindestversion `MIN_WEBVIEW_MAJOR` entspricht `build.target` in
-`vite.config.ts`.
+`MainActivity` hosts the WebView in a container so it can replace the view after a renderer crash. `WebHealth.kt` handles recovery, crash tracking, probe scheduling, and diagnostic text. `WebMonitor` connects these checks to WebView callbacks, and `WebFallback` presents recovery options. The page probe checks `#root` and `window.__pghlMounted`, which are set by `web/public/boot-guard.js` and `web/src/boot.tsx`. The minimum WebView version in `MIN_WEBVIEW_MAJOR` follows `build.target` in `vite.config.ts`.
 
-Icons: Material Symbols Rounded (Apache 2.0), erzeugt mit `python3 tools/material_symbols.py`.
+The app uses Material Symbols Rounded icons (Apache 2.0), generated with `python3 tools/material_symbols.py`.

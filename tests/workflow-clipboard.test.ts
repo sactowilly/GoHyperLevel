@@ -53,8 +53,8 @@ describe('paste', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(iff.then[0].target, 'a jump to a pasted step follows its new id').toBe(tag.id);
     expect(iff.else[0].target, 'a jump out of the pasted steps is cleared').toBe('');
-    expect(r.data.warnings.some((w: string) => w.includes('Sprungziel'))).toBe(true);
-    expect(r.data.warnings.some((w: string) => w.includes('Pipeline „gibt-es-nicht“'))).toBe(true);
+    expect(r.data.warnings.some((w: string) => w.includes('jump target'))).toBe(true);
+    expect(r.data.warnings.some((w: string) => w.includes('Pipeline “gibt-es-nicht”'))).toBe(true);
     // nothing was saved – the editor inserts and saves
     expect((await t.api.get(`/api/workflows/${target}`)).data.steps).toEqual([]);
   });

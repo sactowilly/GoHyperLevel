@@ -28,7 +28,7 @@ describe('own changes, admins, areas', () => {
     // Ben has the area but it is not his change.
     const no = await ben('POST', `/api/undo/${id}`, {});
     expect(no.status).toBe(403);
-    expect(no.data.error).toContain('eigenen');
+    expect(no.data.error).toContain('your own changes');
     expect(row('SELECT done FROM tasks WHERE id = ?', task.id).done).toBe(1);
     // Ben's own list does not show Anna's change.
     expect((await ben('GET', '/api/undo')).data.items.some((i: any) => i.id === id)).toBe(false);
@@ -185,8 +185,8 @@ describe('MCP tools and the phone API', () => {
     const list = await rpc(key, 'ghl_undo_list', { location_id: p.A });
     expect(list.error).toBeUndefined();
     const entry = list.data.changes.find((c: any) => c.entity_id === task.id);
-    expect(entry).toMatchObject({ label: 'Aufgabe „Vom Agenten – falsch“ geändert', actor_kind: 'api_key', can_undo: true });
-    expect(entry.changes[0]).toMatchObject({ l: 'Titel', from: 'Vom Agenten', to: 'Vom Agenten – falsch' });
+    expect(entry).toMatchObject({ label: 'Task „Vom Agenten – falsch“ updated', actor_kind: 'api_key', can_undo: true });
+    expect(entry.changes[0]).toMatchObject({ l: 'Title', from: 'Vom Agenten', to: 'Vom Agenten – falsch' });
     // The admin's own changes are not this key's.
     const mine = await rpc(key, 'ghl_undo_list', { location_id: p.A, actor: 'me' });
     expect(mine.data.changes.every((c: any) => c.actor_kind === 'api_key')).toBe(true);
@@ -195,7 +195,7 @@ describe('MCP tools and the phone API', () => {
     await admin('PATCH', `/api/tasks/${task.id}`, { title: 'Manuell korrigiert' });
     const conflict = await rpc(key, 'ghl_undo', { location_id: p.A, entry_id: entry.id });
     expect(conflict.data).toMatchObject({ restored: false, conflict: true });
-    expect(conflict.data.diff[0]).toMatchObject({ label: 'Titel', now: 'Manuell korrigiert' });
+    expect(conflict.data.diff[0]).toMatchObject({ label: 'Title', now: 'Manuell korrigiert' });
     expect(row('SELECT title FROM tasks WHERE id = ?', task.id).title).toBe('Manuell korrigiert');
     const forced = await rpc(key, 'ghl_undo', { location_id: p.A, entry_id: entry.id, force: true });
     expect(forced.data).toMatchObject({ restored: true });
@@ -230,12 +230,12 @@ describe('MCP tools and the phone API', () => {
     const done = await call('POST', `/api/mobile/tasks/${task.id}/complete`);
     expect(done.status).toBe(200);
     // the app's own write routes answer with the journal headers too (for a snackbar without a second request)
-    expect(decodeURIComponent(done.headers.get('x-undo-label')!)).toBe('Aufgabe „Vom Handy aus“ erledigt');
+    expect(decodeURIComponent(done.headers.get('x-undo-label')!)).toBe('Task „Vom Handy aus“ completed');
     expect(done.headers.get('x-undo-id')).toBeTruthy();
     const recent = await call('GET', '/api/mobile/undo/recent?limit=5');
     expect(recent.status).toBe(200);
     const item = recent.data.items.find((i: any) => i.entity_id === task.id);
-    expect(item).toMatchObject({ label: 'Aufgabe „Vom Handy aus“ erledigt', location_id: p.A, can_undo: true, actor_kind: 'app' });
+    expect(item).toMatchObject({ label: 'Task „Vom Handy aus“ completed', location_id: p.A, can_undo: true, actor_kind: 'app' });
     const r = await call('POST', `/api/mobile/undo/${item.id}`, {});
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(row('SELECT done FROM tasks WHERE id = ?', task.id).done).toBe(0);

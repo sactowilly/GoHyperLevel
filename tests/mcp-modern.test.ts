@@ -85,6 +85,7 @@ describe('MCP 2026-07-28 basics', () => {
     const mismatch = await post(agencyKey, { jsonrpc: '2.0', id: 2, method: 'tools/list', params: { _meta: meta() } }, { 'mcp-protocol-version': V, 'mcp-method': 'tools/call' });
     expect(mismatch.status).toBe(400);
     expect(mismatch.json.error.code).toBe(-32020);
+    expect(mismatch.json.error.message).toContain('does not match the method in the body');
     const name64 = await post(agencyKey, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'ghl_list_projects', arguments: {}, _meta: meta() } }, { 'mcp-method': 'tools/call', 'mcp-name': `=?base64?${Buffer.from('ghl_list_projects').toString('base64')}?=` });
     expect(name64.status).toBe(200);
     const unknown = await modern(agencyKey, 'nope/nothing');
@@ -164,7 +165,7 @@ describe('confirmation before sensitive tools (elicitation)', () => {
     const ask = first.inputRequests.confirm;
     expect(ask.method).toBe('elicitation/create');
     expect(ask.params.requestedSchema.properties.confirm.type).toBe('string');
-    expect(ask.params.message).toMatch(/Projektdatei löschen/);
+    expect(ask.params.message).toMatch(/Run “Delete project file”/);
     expect(exists(fid)).toBe(true);
 
     const wrong = (await modern(agencyKey, 'tools/call', { name: 'ghl_delete_file', arguments: args, inputResponses: { confirm: { action: 'accept', content: { confirm: 'ja' } } }, requestState: first.requestState }, ELICIT)).json.result;
@@ -173,7 +174,7 @@ describe('confirmation before sensitive tools (elicitation)', () => {
     const declined = (await modern(agencyKey, 'tools/call', { name: 'ghl_delete_file', arguments: args, inputResponses: { confirm: { action: 'decline' } }, requestState: first.requestState }, ELICIT)).json.result;
     expect(declined.isError).toBe(true);
     // Another id, other key or a changed state: asked again, nothing deleted.
-    const yes = { confirm: { action: 'accept', content: { confirm: 'LÖSCHEN' } } };
+    const yes = { confirm: { action: 'accept', content: { confirm: 'DELETE' } } };
     const otherArgs = (await modern(agencyKey, 'tools/call', { name: 'ghl_delete_file', arguments: { ...args, id: 'x' }, inputResponses: yes, requestState: first.requestState }, ELICIT)).json.result;
     expect(otherArgs.resultType).toBe('input_required');
     const otherCaller = (await modern(otherKey, 'tools/call', { name: 'ghl_delete_file', arguments: args, inputResponses: yes, requestState: first.requestState }, ELICIT)).json.result;
@@ -182,7 +183,7 @@ describe('confirmation before sensitive tools (elicitation)', () => {
     expect(tampered.resultType).toBe('input_required');
     expect(exists(fid)).toBe(true);
 
-    const ok = (await modern(agencyKey, 'tools/call', { name: 'ghl_delete_file', arguments: args, inputResponses: { confirm: { action: 'accept', content: { confirm: 'loeschen' } } }, requestState: first.requestState }, ELICIT)).json.result;
+    const ok = (await modern(agencyKey, 'tools/call', { name: 'ghl_delete_file', arguments: args, inputResponses: { confirm: { action: 'accept', content: { confirm: 'DELETE' } } }, requestState: first.requestState }, ELICIT)).json.result;
     expect(ok.resultType).toBe('complete');
     expect(ok.isError).toBe(false);
     expect(exists(fid)).toBe(false);
@@ -298,6 +299,6 @@ describe('File Uploads', () => {
     await fetch(`${t.base}${new URL(first.uploads[0].url).pathname}`, { method: 'PUT', headers: { authorization: `Bearer ${agencyKey}` }, body: bytes });
     const second = (await modern(agencyKey, 'tools/call', { name: 'ghl_upload_file', arguments: args, requestState: first.requestState }, FILES)).json.result;
     expect(second.isError).toBe(true);
-    expect(second.content[0].text).toMatch(/Prüfsumme/);
+    expect(second.content[0].text).toMatch(/checksum/i);
   });
 });

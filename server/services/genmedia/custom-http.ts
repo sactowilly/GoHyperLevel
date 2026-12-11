@@ -3,7 +3,7 @@ import { sniff } from './media.js';
 import { ProviderError, type Adapter, type AdapterCtx, type HttpTemplate, type Output, type Step } from './types.js';
 
 /**
- * Custom HTTP template ("Eigener Anbieter"): any provider without code. URL, method, headers and a
+ * Custom HTTP template: any provider without code. URL, method, headers and a
  * JSON body with placeholders; where the media URL (or base64) sits in the answer; optional polling
  * (status URL built from the first answer, done/fail conditions, interval). The key comes from the
  * connection (auth style) or a {{api_key}} placeholder in URL/headers – never in a stored template.
@@ -37,7 +37,7 @@ export function renderText(tpl: string, vars: Record<string, any>, opts: { url?:
   return String(tpl ?? '').replace(/\{\{\s*([\w.[\]*]+)\s*\}\}/g, (_m, path: string, offset: number) => {
     let v: any;
     if (path === 'api_key') {
-      if (opts.key === undefined) throw new ProviderError('{{api_key}} geht nur in Adresse und Kopfzeilen');
+      if (opts.key === undefined) throw new ProviderError('{{api_key}} is only supported in the URL and headers');
       v = opts.key;
     } else v = lookup(vars, path);
     if (v === undefined || v === null) return '';
@@ -58,10 +58,10 @@ export function renderJson(tpl: string, vars: Record<string, any>): any {
     const c = tpl[i];
     if (c === '{' && tpl[i + 1] === '{') {
       const end = tpl.indexOf('}}', i + 2);
-      if (end < 0) throw new ProviderError('Vorlage: „}}“ fehlt');
+      if (end < 0) throw new ProviderError('Template: missing “}}”');
       const path = tpl.slice(i + 2, end).trim();
-      if (!/^[\w.[\]*]+$/.test(path)) throw new ProviderError(`Vorlage: Platzhalter „${path}“ ungültig`);
-      if (path === 'api_key') throw new ProviderError('{{api_key}} geht nur in Adresse und Kopfzeilen');
+      if (!/^[\w.[\]*]+$/.test(path)) throw new ProviderError(`Template: invalid placeholder “${path}”`);
+      if (path === 'api_key') throw new ProviderError('{{api_key}} is only supported in the URL and headers');
       const v = lookup(vars, path);
       const wholeString = inStr && strStart === out.length - 1 && tpl[end + 2] === '"';
       if (wholeString) {
@@ -84,7 +84,7 @@ export function renderJson(tpl: string, vars: Record<string, any>): any {
   try {
     return JSON.parse(out);
   } catch {
-    throw new ProviderError('Vorlage: der Body ist nach dem Einsetzen kein gültiges JSON');
+    throw new ProviderError('Template body is not valid JSON after placeholders are replaced');
   }
 }
 
@@ -99,10 +99,10 @@ const ok = (v: any, list: string[]) => list.some((x) => String(x).toLowerCase() 
 function extract(ctx: AdapterCtx, tpl: HttpTemplate, data: any, path?: string): Step {
   if (ctx.capability === 'stt') {
     const text = pathGet(data, tpl.text_path || 'text')[0];
-    return typeof text === 'string' ? { status: 'done', outputs: [], text } : { status: 'failed', error: `Kein Text unter „${tpl.text_path || 'text'}“ in der Antwort` };
+    return typeof text === 'string' ? { status: 'done', outputs: [], text } : { status: 'failed', error: `No text under “${tpl.text_path || 'text'}” in the response` };
   }
   const p = path || tpl.result_path || '';
-  if (!p) return { status: 'failed', error: 'In der Vorlage fehlt der Ergebnis-Pfad' };
+  if (!p) return { status: 'failed', error: "The result path is missing from the template" };
   const found = pathGet(data, p);
   let outputs: Output[] = [];
   if (tpl.result_type === 'base64') {
@@ -110,14 +110,14 @@ function extract(ctx: AdapterCtx, tpl: HttpTemplate, data: any, path?: string): 
       .filter((v) => typeof v === 'string' && v.length > 16)
       .map((v: string) => ({ data: Buffer.from(v.replace(/^data:[\w/+.-]+;base64,/, ''), 'base64'), mime: tpl.result_mime }));
   } else outputs = urlsIn(found).map((url) => ({ url }));
-  return outputs.length ? { status: 'done', outputs } : { status: 'failed', error: `Keine Datei unter „${p}“ in der Antwort` };
+  return outputs.length ? { status: 'done', outputs } : { status: 'failed', error: `No file under “${p}” in the response` };
 }
 
 function target(ctx: AdapterCtx, tplUrl: string, vars: Record<string, any>): string {
   const auth = authFor(ctx.conn, 'bearer');
   const u = renderText(tplUrl, vars, { url: true, key: ctx.conn.apiKey });
   const full = /^https?:\/\//i.test(u) ? u : `${baseOf(ctx.conn, '')}${u.startsWith('/') ? '' : '/'}${u}`;
-  if (!/^https?:\/\//i.test(full)) throw new ProviderError('Vorlage: Adresse braucht https:// oder eine Basis-Adresse in der Verbindung');
+  if (!/^https?:\/\//i.test(full)) throw new ProviderError('Template URL must use https:// or a base URL from the connection');
   return withQuery(full, auth.query);
 }
 
@@ -130,20 +130,20 @@ function headersFor(ctx: AdapterCtx, extra: Record<string, string> | undefined, 
 async function send(ctx: AdapterCtx, method: string, url: string, headers: Record<string, string>, body: any) {
   const hasBody = method !== 'GET' && body !== undefined;
   const r = await ctx.fetch(url, { method, headers: { ...(hasBody ? { 'content-type': 'application/json' } : {}), ...headers }, body: hasBody ? JSON.stringify(body) : undefined, timeoutMs: 180_000, maxBytes: 60 * 1024 * 1024 });
-  ensureOk(r, 'Eigener Anbieter');
+  ensureOk(r, 'Custom provider');
   return r;
 }
 
 export const customHttpAdapter: Adapter = {
   id: 'custom_http',
-  label: 'Eigener Anbieter (HTTP-Vorlage)',
+  label: 'Custom provider (HTTP template)',
   capabilities: ['image', 'video', 'audio_tts', 'audio_music', 'stt'],
   defaultBase: '',
   defaultAuth: 'bearer',
   models: {},
   async submit(ctx): Promise<Step> {
     const tpl = ctx.template;
-    if (!tpl?.url) throw new ProviderError('Für diese Verbindung fehlt eine HTTP-Vorlage (KI-Studio → Eigene Anbieter)');
+    if (!tpl?.url) throw new ProviderError('This connection needs an HTTP template (AI Studio → Custom providers)');
     const vars = templateVars(ctx);
     const method = tpl.method ?? 'POST';
     const body = method === 'GET' ? undefined : tpl.body?.trim() ? renderJson(tpl.body, vars) : { prompt: ctx.input.prompt, ...(ctx.input.params ?? {}) };
@@ -152,32 +152,32 @@ export const customHttpAdapter: Adapter = {
     if (!type.includes('json')) {
       // Some APIs answer with the file itself (e.g. text-to-speech).
       if (sniff(r.body, type)) return { status: 'done', outputs: [{ data: r.body, mime: type.split(';')[0] }] };
-      throw new ProviderError('Eigener Anbieter: Antwort ist weder JSON noch eine Mediendatei');
+      throw new ProviderError('Custom provider response is neither JSON nor a media file');
     }
     const data = r.json();
     if (tpl.poll?.url) {
       const keep = JSON.stringify(data ?? {});
-      if (keep.length > MAX_BODY) throw new ProviderError('Eigener Anbieter: erste Antwort ist zu groß zum Merken');
+      if (keep.length > MAX_BODY) throw new ProviderError('Custom provider response is too large to store');
       return { status: 'pending', state: { response: data }, pollAfterMs: Math.max(2, Math.min(120, tpl.poll.interval_s ?? 5)) * 1000 };
     }
     return extract(ctx, tpl, data);
   },
   async poll(ctx, state): Promise<Step> {
     const tpl = ctx.template;
-    if (!tpl?.poll?.url) throw new ProviderError('Vorlage ohne Abfrage');
+    if (!tpl?.poll?.url) throw new ProviderError('Template has no polling URL');
     const vars = templateVars(ctx, { response: state.response ?? {} });
     const method = tpl.poll.method ?? 'GET';
     const body = method === 'POST' && tpl.poll.body?.trim() ? renderJson(tpl.poll.body, vars) : undefined;
     const r = await send(ctx, method, target(ctx, tpl.poll.url, vars), headersFor(ctx, tpl.headers, vars), body);
     const data = r.json();
-    if (data === null) throw new ProviderError('Eigener Anbieter: Abfrage-Antwort ist kein JSON');
+    if (data === null) throw new ProviderError('Custom provider polling response is not valid JSON');
     const status = pathGet(data, tpl.poll.done_path)[0];
     if (status !== undefined && ok(status, tpl.poll.done_values ?? [])) return extract(ctx, tpl, data, tpl.poll.result_path);
     if (tpl.poll.fail_path) {
       const f = pathGet(data, tpl.poll.fail_path)[0];
       if (f !== undefined && ok(f, tpl.poll.fail_values ?? ['failed', 'error', 'true'])) {
         const err = tpl.poll.error_path ? pathGet(data, tpl.poll.error_path)[0] : f;
-        return { status: 'failed', error: `Eigener Anbieter: ${String(err ?? 'fehlgeschlagen').slice(0, 300)}` };
+        return { status: 'failed', error: `Custom provider: ${String(err ?? 'failed').slice(0, 300)}` };
       }
     }
     return { status: 'pending', state, pollAfterMs: Math.max(2, Math.min(120, tpl.poll.interval_s ?? 5)) * 1000 };
@@ -186,28 +186,28 @@ export const customHttpAdapter: Adapter = {
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
-/** Validates a template the user saves (throws ProviderError with a German message). */
+/** Validates a template the user saves. */
 export function cleanTemplate(raw: any): HttpTemplate {
   const t = raw ?? {};
   const url = str(t.url, 1000);
-  if (!url || !(/^https?:\/\//i.test(url) || url.startsWith('/'))) throw new ProviderError('Adresse mit https:// oder als Pfad ab der Basis-Adresse (/v1/…) angeben');
+  if (!url || !(/^https?:\/\//i.test(url) || url.startsWith('/'))) throw new ProviderError('Enter an https:// URL or a path relative to the connection base URL (for example, /v1/…)');
   const method = ['GET', 'POST', 'PUT'].includes(String(t.method).toUpperCase()) ? (String(t.method).toUpperCase() as HttpTemplate['method']) : 'POST';
   const headers: Record<string, string> = {};
   for (const [k, v] of Object.entries(t.headers && typeof t.headers === 'object' ? t.headers : {}).slice(0, 20)) {
-    if (!/^[A-Za-z0-9-]{1,60}$/.test(k)) throw new ProviderError(`Kopfzeile „${k}“ ungültig`);
-    if (/^(host|content-length|cookie)$/i.test(k)) throw new ProviderError(`Kopfzeile „${k}“ ist nicht erlaubt`);
+    if (!/^[A-Za-z0-9-]{1,60}$/.test(k)) throw new ProviderError(`Invalid header “${k}”`);
+    if (/^(host|content-length|cookie)$/i.test(k)) throw new ProviderError(`Header “${k}” is not allowed`);
     headers[k] = str(v, 2000);
   }
   const body = typeof t.body === 'string' ? t.body.slice(0, MAX_BODY) : t.body && typeof t.body === 'object' ? JSON.stringify(t.body, null, 2) : '';
-  const sample = { prompt: 'Test "mit" Anführungszeichen', negative_prompt: '', aspect_ratio: '1:1', duration: 5, seed: 1, voice: 'v', language: 'de', model: 'm', image_url: 'https://example.com/a.png', audio_url: 'https://example.com/a.mp3', video_url: '', params: { a: 1 }, response: { id: 'x' } };
+  const sample = { prompt: 'Test "with" quotation marks', negative_prompt: '', aspect_ratio: '1:1', duration: 5, seed: 1, voice: 'v', language: 'en', model: 'm', image_url: 'https://example.com/a.png', audio_url: 'https://example.com/a.mp3', video_url: '', params: { a: 1 }, response: { id: 'x' } };
   if (body.trim()) renderJson(body, sample);
   const out: HttpTemplate = { url, method, headers, body, result_path: str(t.result_path, 200), result_type: t.result_type === 'base64' ? 'base64' : 'url', result_mime: str(t.result_mime, 60) || undefined, text_path: str(t.text_path, 200) || undefined };
   if (t.poll && typeof t.poll === 'object' && str(t.poll.url, 1000)) {
     const p = t.poll;
     const pollUrl = str(p.url, 1000);
-    if (!(/^https?:\/\//i.test(pollUrl) || pollUrl.startsWith('/') || pollUrl.startsWith('{{'))) throw new ProviderError('Abfrage-Adresse mit https://, als Pfad oder mit {{response.…}} angeben');
+    if (!(/^https?:\/\//i.test(pollUrl) || pollUrl.startsWith('/') || pollUrl.startsWith('{{'))) throw new ProviderError('Enter an https:// polling URL, a path, or a URL with {{response.…}}');
     const doneValues = (Array.isArray(p.done_values) ? p.done_values : String(p.done_values ?? '').split(',')).map((x: any) => String(x).trim()).filter(Boolean).slice(0, 10);
-    if (!str(p.done_path, 200) || !doneValues.length) throw new ProviderError('Für die Abfrage: Status-Pfad und „fertig“-Werte angeben');
+    if (!str(p.done_path, 200) || !doneValues.length) throw new ProviderError('For polling, provide the status path and the values that indicate completion');
     const failValues = (Array.isArray(p.fail_values) ? p.fail_values : String(p.fail_values ?? '').split(',')).map((x: any) => String(x).trim()).filter(Boolean).slice(0, 10);
     out.poll = {
       url: pollUrl,
@@ -223,6 +223,6 @@ export function cleanTemplate(raw: any): HttpTemplate {
     };
     if (out.poll.body?.trim()) renderJson(out.poll.body, sample);
   }
-  if (!out.result_path && !out.text_path) throw new ProviderError('Ergebnis-Pfad angeben (wo steht die Datei-URL in der Antwort?)');
+  if (!out.result_path && !out.text_path) throw new ProviderError('Provide a result path (where the response contains the file URL)');
   return out;
 }

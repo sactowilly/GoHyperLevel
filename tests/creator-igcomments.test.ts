@@ -110,12 +110,12 @@ describe('comment-to-DM: pure helpers', () => {
   it('validates rules', () => {
     const ok = cleanRule({ keywords: ['Guide', 'guide', ' '], dm_text: 'Hi' });
     expect(ok).toMatchObject({ kind: 'comment', platform: 'instagram', scope: 'all', keywords: ['Guide', 'guide'], max_per_hour: 60, enabled: true });
-    expect(() => cleanRule({ dm_text: 'Hi' })).toThrow(/Stichwort/);
+    expect(() => cleanRule({ dm_text: 'Hi' })).toThrow(/keyword/i);
     expect(cleanRule({ match_mode: 'any', dm_text: 'Hi' }).keywords).toEqual([]);
-    expect(() => cleanRule({ keywords: ['a'] })).toThrow(/Direktnachricht/);
+    expect(() => cleanRule({ keywords: ['a'] })).toThrow(/direct message/i);
     expect(() => cleanRule({ keywords: ['a'], dm_text: 'x', link_url: 'http://x.de' })).toThrow(/https/);
-    expect(() => cleanRule({ keywords: ['a'], dm_text: 'x', scope: 'post' })).toThrow(/Beitrag/);
-    expect(() => cleanRule({ keywords: ['a'], dm_text: 'x', max_per_hour: 0 })).toThrow(/Stunde/);
+    expect(() => cleanRule({ keywords: ['a'], dm_text: 'x', scope: 'post' })).toThrow(/post or reel/i);
+    expect(() => cleanRule({ keywords: ['a'], dm_text: 'x', max_per_hour: 0 })).toThrow(/per hour/i);
     expect(() => cleanRule({ kind: 'story_reply', platform: 'facebook', keywords: ['a'], dm_text: 'x' })).toThrow(/Instagram/);
     // a story reply has no public answer
     expect(cleanRule({ kind: 'story_reply', keywords: ['a'], dm_text: 'x', public_replies: ['Danke'] }).public_replies).toEqual([]);
@@ -136,8 +136,8 @@ describe('comment-to-DM: pure helpers', () => {
     expect(whatsappInteractive('49170', 'Hallo', [link])).toMatchObject({ type: 'interactive', interactive: { type: 'cta_url', action: { parameters: { display_text: 'Guide laden', url: 'https://example.com/g' } } } });
     const w = whatsappInteractive('49170', 'Wähle', [a, b]) as any;
     expect(w.interactive.action.buttons.map((x: any) => x.reply.title)).toEqual(['Anfänger', 'Profi']);
-    expect(() => whatsappInteractive('49170', 'x', [link, a])).toThrow(/nicht gemischt/);
-    expect(() => whatsappInteractive('49170', 'x', [a, b, a, b])).toThrow(/drei/);
+    expect(() => whatsappInteractive('49170', 'x', [link, a])).toThrow(/not both/i);
+    expect(() => whatsappInteractive('49170', 'x', [a, b, a, b])).toThrow(/three/);
     // the link is a button, so nobody has to copy it
     expect(dmContent({ dm_text: 'Viel Spaß', link_url: 'https://example.com/g', link_label: 'Öffnen', buttons: [a] })).toEqual({ text: 'Viel Spaß', buttons: [{ type: 'url', title: 'Öffnen', value: 'https://example.com/g' }, a] });
   });
@@ -217,7 +217,7 @@ describe('comment-to-DM: rules API', () => {
     failIg = false;
     expect(bad.facebook.ok).toBe(true);
     expect(bad.instagram.ok).toBe(false);
-    expect(bad.instagram.error).toContain('Meta-App');
+    expect(bad.instagram.error).toContain("Meta app");
     expect(t.app.db.get(`SELECT 1 AS x FROM audit_log WHERE location_id = ? AND action = 'igcomments.subscribe'`, loc)).toBeTruthy();
   });
 });
@@ -244,7 +244,7 @@ describe('comment-to-DM: instagram comments', () => {
     expect(c.tags).toEqual(expect.arrayContaining(['lead-magnet', 'instagram']));
     expect(c.custom.instagram).toBe('@lena.insta');
     const out = t.app.db.get<any>(`SELECT * FROM messages WHERE contact_id = ? AND direction = 'out'`, ev.contact_id);
-    expect(out).toMatchObject({ channel: 'instagram', source: 'Kommentar-zu-DM', status: 'sent', external_id: 'ig:m_pr1' });
+    expect(out).toMatchObject({ channel: 'instagram', source: 'Comment to DM', status: 'sent', external_id: 'ig:m_pr1' });
     expect(out.body).toContain('Hier ist dein Guide!');
     expect(out.body).toContain('[Guide laden → https://example.com/guide.pdf]');
     // the person is known under both ids, so their answer lands on the same contact
@@ -303,7 +303,7 @@ describe('comment-to-DM: instagram comments', () => {
     failPublic = false;
     const ev = t.app.db.get<any>('SELECT * FROM igc_events WHERE comment_id = ?', 'c130');
     expect(ev).toMatchObject({ status: 'done', dm_status: 'sent', public_status: 'failed' });
-    expect(ev.error).toContain('Antwort: ');
+    expect(ev.error).toContain('Reply: ');
     expect((await t.api.get(`/api/contacts/${ev.contact_id}`)).data.tags).toContain('x-fail');
     // Meta refuses a second private reply for one comment: the event shows it as a failure
     privateReplied.add('c131');
@@ -331,7 +331,7 @@ describe('comment-to-DM: instagram comments', () => {
     expect(privateReplies()).toHaveLength(2);
     const third = t.app.db.get<any>('SELECT * FROM igc_events WHERE comment_id = ?', 'c143');
     expect(third.status).toBe('rate_limited');
-    expect(third.error).toContain('2 pro Stunde');
+    expect(third.error).toContain('2 per hour');
     expect((await t.api.get('/api/ig-comments/rules')).data.find((x: any) => x.id === r.id).stats.matches).toBe(3);
   });
 
@@ -342,7 +342,7 @@ describe('comment-to-DM: instagram comments', () => {
     calls.length = 0;
     await hook(igComment('c150', 'guide', '6690'));
     expect(privateReplies()).toHaveLength(0);
-    expect(t.app.db.get<any>('SELECT error FROM igc_events WHERE comment_id = ?', 'c150').error).toContain('Konto');
+    expect(t.app.db.get<any>('SELECT error FROM igc_events WHERE comment_id = ?', 'c150').error).toContain('Account limit');
     t.app.db.run(`DELETE FROM igc_events WHERE id LIKE 'cap%'`);
   });
 
@@ -446,7 +446,7 @@ describe('comment-to-DM: workflow action with buttons', () => {
     const act = t.app.services.workflowActions.meta_buttons_send;
     calls.length = 0;
     const res = await act(run(), { channel: 'instagram', text: 'Hallo {{contact.first_name}}, was interessiert dich?', buttons: [{ type: 'reply', title: 'Anfänger', value: 'anfaenger' }, { type: 'reply', title: 'Profi', value: 'profi' }] }, { contact: { first_name: 'Lena' }, event: {} });
-    expect(String(res.result ?? res)).toContain('2 Buttons');
+    expect(String(res.result ?? res)).toContain('2 buttons');
     expect(callsTo((c) => c.path === 'me/messages').at(-1)!.body).toMatchObject({ recipient: { id: '6661' }, message: { text: 'Hallo Lena, was interessiert dich?', quick_replies: [{ title: 'Anfänger', payload: 'anfaenger' }, { title: 'Profi', payload: 'profi' }] } });
     await act(run(), { channel: 'instagram', text: 'Hier', buttons: [{ type: 'url', title: 'Öffnen', value: 'https://example.com' }] }, { event: {} });
     expect(callsTo((c) => c.path === 'me/messages').at(-1)!.body.message.attachment.payload.buttons[0]).toMatchObject({ type: 'web_url', url: 'https://example.com' });
@@ -456,9 +456,9 @@ describe('comment-to-DM: workflow action with buttons', () => {
   it('refuses unusable buttons before anything is sent', async () => {
     const act = t.app.services.workflowActions.meta_buttons_send;
     calls.length = 0;
-    await expect(act(run(), { channel: 'instagram', text: 'x', buttons: [] }, { event: {} })).rejects.toThrow('Mindestens ein Button');
+    await expect(act(run(), { channel: 'instagram', text: 'x', buttons: [] }, { event: {} })).rejects.toThrow('At least one button');
     await expect(act(run(), { channel: 'instagram', text: '', buttons: [{ type: 'reply', title: 'A' }] }, { event: {} })).rejects.toThrow();
-    await expect(act(run(), { channel: 'whatsapp', text: 'x', buttons: [{ type: 'url', title: 'A', value: 'https://a.de' }, { type: 'reply', title: 'B' }] }, { event: {} })).rejects.toThrow(/nicht gemischt/);
+    await expect(act(run(), { channel: 'whatsapp', text: 'x', buttons: [{ type: 'url', title: 'A', value: 'https://a.de' }, { type: 'reply', title: 'B' }] }, { event: {} })).rejects.toThrow(/not both/i);
     await expect(act(run(), { channel: 'instagram', text: 'x', buttons: [{ type: 'url', title: 'A', value: 'http://a.de' }] }, { event: {} })).rejects.toThrow(/https/);
     expect(callsTo((c) => c.method === 'POST')).toHaveLength(0);
   });

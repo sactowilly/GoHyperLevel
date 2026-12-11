@@ -18,10 +18,10 @@ export interface Business {
 export function checkBusiness(b: Record<string, unknown>, on: boolean): { error?: string; data?: Business } {
   const vat = normalizeVatId(b.vat_id);
   const confirmed = !!b.business;
-  if (vat && !VAT_ID.test(vat)) return { error: 'Die USt-IdNr. sieht nicht gültig aus (Ländercode und Nummer, z. B. DE123456789).' };
-  if (on && !vat && !confirmed) return { error: 'Unser Angebot richtet sich nur an Unternehmen: bitte die USt-IdNr. angeben oder bestätigen, dass du als Unternehmen bestellst.' };
+  if (vat && !VAT_ID.test(vat)) return { error: "The VAT number does not look valid (country code and number, e.g. GB123456789)." };
+  if (on && !vat && !confirmed) return { error: "Our offer is for businesses only: please enter your VAT number or confirm that you are ordering on behalf of a business." };
   return vat || confirmed ? { data: { vat_id: vat, confirmed } } : {};
 }
 
 /** The line for the customer's history. */
-export const businessNote = (d: Business) => [d.confirmed ? 'Bestellung als Unternehmen bestätigt (§ 14 BGB)' : '', d.vat_id ? `USt-IdNr. ${d.vat_id}` : ''].filter(Boolean).join(' · ');
+export const businessNote = (d: Business) => [d.confirmed ? 'Business order confirmed (§ 14 BGB)' : '', d.vat_id ? `VAT ID ${d.vat_id}` : ''].filter(Boolean).join(' · ');

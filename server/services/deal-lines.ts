@@ -54,7 +54,7 @@ export function setDealLines(app: App, loc: string, deal: { id: string; contact_
       db.run('UPDATE opportunities SET value = ?, updated_at = ? WHERE id = ? AND location_id = ?', amount, now(), deal.id, loc);
     }
   });
-  logActivity(app, loc, deal.contact_id, 'opportunity.lines', lines.length ? `„${deal.name}“: ${lines.length} Position${lines.length === 1 ? '' : 'en'}, Wert ${amount} (netto)` : `„${deal.name}“: Positionen entfernt`);
+  logActivity(app, loc, deal.contact_id, 'opportunity.lines', lines.length ? `“${deal.name}”: ${lines.length} line item${lines.length === 1 ? '' : 's'}, value ${amount} (net)` : `“${deal.name}”: line items removed`);
   return { amount };
 }
 

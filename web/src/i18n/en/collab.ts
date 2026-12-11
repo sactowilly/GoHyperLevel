@@ -3,7 +3,7 @@ import type { Catalog } from '../registry';
 /**
  * English – the team wiki and the team chat with their shared pieces (pages/Wiki.tsx, WikiEditor.tsx, WikiDialogs.tsx,
  * TeamChat.tsx, ChatParts.tsx, ChatDialogs.tsx, CollabKit.tsx). Page, space and channel names are the team's own content;
- * the chat commands /aufgabe, /kontakt, /agent and @alle keep their names.
+ * the legacy chat aliases /aufgabe, /kontakt and @alle remain accepted alongside /task, /contact and @everyone.
  */
 export default {
   // Wiki.tsx – navigation, spaces, page view
@@ -155,11 +155,7 @@ export default {
   '```Code```': '```code```',
   'Eingefügt – die Karte zeigt immer den aktuellen Stand.': 'Inserted – the card always shows the current state.',
   Info: 'Info',
-  Tipp: 'Tip',
-  Warnung: 'Warning',
-  Achtung: 'Caution',
-  Erfolg: 'Success',
-  '| Spalte 1 | Spalte 2 | Spalte 3 |\n| --- | --- | --- |\n| | | |\n| | | |': '| Column 1 | Column 2 | Column 3 |\n| --- | --- | --- |\n| | | |\n| | | |',
+
 
   // WikiDialogs.tsx – spaces, templates, AI page, import, sharing, history, move, trash, icons, AI help, comments
   'Bereich angelegt': 'Space created',
@@ -237,7 +233,7 @@ export default {
   'Das ist der aktuelle Stand.': 'This is the current state.',
   'Kein Unterschied im Text.': 'No difference in the text.',
   'KI-App': 'AI app',
-  Wiederherstellung: 'Restore',
+
   Verschoben: 'Moved',
   '„{title}“ verschieben': 'Move “{title}”',
   'Hierher verschieben': 'Move here',
@@ -257,16 +253,8 @@ export default {
   'Kein Symbol': 'No icon',
   Übernehmen: 'Apply',
   Englisch: 'English',
-  Zusammenfassen: 'Summarise',
-  'Kurzfassung mit den wichtigsten Punkten': 'short version with the key points',
-  Umschreiben: 'Rewrite',
-  'klarer, kürzer, freundlicher – oder wie du es beschreibst': 'clearer, shorter, friendlier – or as you describe it',
-  Weiterschreiben: 'Continue',
-  'schreibt die Seite sinnvoll weiter': 'continues the page sensibly',
-  Übersetzen: 'Translate',
-  'in eine andere Sprache, Formatierung bleibt': 'into another language, formatting stays',
-  'Aufgaben finden': 'Find tasks',
-  'macht aus dem Text eine Checkliste': 'turns the text into a checklist',
+
+
   'Gilt für deine Auswahl ({n} Zeichen).': { one: 'Applies to your selection ({n} character).', other: 'Applies to your selection ({n} characters).' },
   'Gilt für die ganze Seite.': 'Applies to the whole page.',
   'Die KI macht einen Vorschlag – er wird erst übernommen, wenn du es willst. Prüfe den Text, bevor du ihn nutzt.': 'The AI makes a suggestion – it is only applied when you want it. Check the text before you use it.',
@@ -341,7 +329,7 @@ export default {
   'Anfang von {name}.': 'Beginning of {name}.',
   'Schreibe die erste Nachricht an {name}.': 'Write the first message to {name}.',
   'Hier ist noch nichts los. Schreibe die erste Nachricht in {name}.': 'Nothing here yet. Write the first message in {name}.',
-  'Tipp: „/aufgabe …“ legt eine Aufgabe an, „/kontakt …“ teilt einen Kontakt, „/agent …“ fragt den KI-Agenten.': 'Tip: “/aufgabe …” creates a task, “/kontakt …” shares a contact, “/agent …” asks the AI agent.',
+  'Tipp: „/aufgabe …“ legt eine Aufgabe an, „/kontakt …“ teilt einen Kontakt, „/agent …“ fragt den KI-Agenten.': 'Tip: “/task …” creates a task, “/contact …” shares a contact, and “/agent …” asks the AI agent.',
   neue: 'new',
 
   // ChatParts.tsx – messages and composer
@@ -481,15 +469,14 @@ export default {
   Pipeline: 'Pipeline',
   Aufgabe: 'Task',
   Ticket: 'Ticket',
-  'Canvas-Board': 'Canvas board',
+
   Dokument: 'Document',
-  'Wiki-Seite': 'Wiki page',
+
   Kontakte: 'Contacts',
-  Firmen: 'Companies',
+
   Deals: 'Deals',
-  Aufgaben: 'Tasks',
+
   Tickets: 'Tickets',
-  'Canvas-Boards': 'Canvas boards',
-  Dokumente: 'Documents',
-  'Wiki-Seiten': 'Wiki pages',
+
+
 } satisfies Catalog;

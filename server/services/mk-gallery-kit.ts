@@ -86,7 +86,7 @@ export const image = (alt: string, s: Style = {}): Block => newBlock('image', { 
 export function couponBlock(t: Theme, tn: Tone, code: string, note = ''): Block {
   const c = tone(t, tn);
   const border = tn === 'deep' || tn === 'accent' ? c.text : t.accent;
-  const html = `<div style="text-align:center;border:2px dashed ${border};border-radius:10px;padding:16px 12px;"><div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${c.muted};">Dein Code</div><div style="font-size:30px;font-weight:700;letter-spacing:4px;color:${c.text};padding:6px 0;">${code}</div>${note ? `<div style="font-size:13px;color:${c.muted};">${note}</div>` : ''}</div>`;
+  const html = `<div style="text-align:center;border:2px dashed ${border};border-radius:10px;padding:16px 12px;"><div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${c.muted};">Your code</div><div style="font-size:30px;font-weight:700;letter-spacing:4px;color:${c.text};padding:6px 0;">${code}</div>${note ? `<div style="font-size:13px;color:${c.muted};">${note}</div>` : ''}</div>`;
   return newBlock('html', { html }, { paddingY: 12, paddingX: 40 });
 }
 
@@ -236,7 +236,7 @@ export const letter = (t: Theme, text: string, o: { tone?: Tone; padY?: number }
 export const social = (t: Theme, tn: Tone = 'plain'): Section => sec(t, tn, [[newBlock('divider', { color: t.line }, { paddingY: 8 }), newBlock('social', { variant: 'text', items: [{ network: 'website', url: 'https://example.com' }, { network: 'instagram', url: 'https://instagram.com/' }, { network: 'linkedin', url: 'https://linkedin.com/' }] }, { align: 'center', paddingY: 8, fontSize: 14 })]], { padY: 6 });
 
 /** Footer with company, address and unsubscribe link (required for campaigns). */
-export const foot = (t: Theme, text = 'Du erhältst diese E-Mail, weil du dich bei uns angemeldet hast.'): Section =>
+export const foot = (t: Theme, text = "You are receiving this email because you signed up with us."): Section =>
   sec(t, 'plain', [[newBlock('footer', { company: '{{location.name}}', address: '{{location.address}}', text }, { align: 'center', color: t.muted, fontSize: 12, paddingY: 22 })]], { padY: 0 });
 
 /** The design: settings from the theme and the sections in order. */

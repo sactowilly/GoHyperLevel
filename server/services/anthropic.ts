@@ -7,7 +7,7 @@
  * - Sonnet 5.5 / Opus 5.5 run with adaptive thinking (the default) at effort "low" – short chat
  *   replies don't need more – and opt into server-side refusal fallbacks ("default").
  * - Haiku 4.5 takes neither `effort` nor adaptive thinking, so both are left out there.
- * - Errors become German messages; usage is returned (also on refusals) so every call can be logged.
+ * - Errors are described in English; usage is returned (also on refusals) so every call can be logged.
  */
 
 import { DEFAULT_EFFORT, effortFields, isEffortRejection, planEffort, type Effort, type EffortPlan } from './ai-effort.js';
@@ -19,9 +19,9 @@ const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
 /** Models the user can pick (first = default). */
 export const MODELS: { id: string; label: string }[] = [
-  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 – schnell & günstig (empfohlen)' },
-  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 – am stärksten, teurer' },
-  { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5 – am günstigsten, einfacher' },
+  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (recommended for speed and cost)' },
+  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 (most capable, higher cost)' },
+  { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5 (lowest cost for simpler tasks)' },
 ];
 export const DEFAULT_MODEL = MODELS[0].id;
 
@@ -83,7 +83,7 @@ export interface ClaudeResult {
   effort?: EffortPlan;
 }
 
-/** A failed call: German message, HTTP status to answer with, and usage if tokens were billed. */
+/** A failed call with an English message, HTTP status, and any billed usage. */
 export class AiError extends Error {
   constructor(
     message: string,
@@ -136,28 +136,28 @@ export function readUsage(u: any): Usage {
   };
 }
 
-/** HTTP status from Anthropic → German message (and the status we answer with). */
+/** Map an Anthropic HTTP status to the public error message and status. */
 export function apiError(status: number, message: string): AiError {
   const detail = message ? `: ${message.slice(0, 200)}` : '';
   switch (status) {
     case 400:
-      return new AiError(`Anthropic hat die Anfrage abgelehnt${detail}`, 502, 'invalid_request');
+      return new AiError(`Anthropic rejected the request${detail}`, 502, 'invalid_request');
     case 401:
-      return new AiError('Anthropic-API-Schlüssel ist ungültig. Bitte unter Einstellungen → KI-Assistent prüfen.', 502, 'auth');
+      return new AiError('The Anthropic API key is invalid. Check it under Settings → AI assistant.', 502, 'auth');
     case 402:
-      return new AiError('Anthropic-Konto hat ein Zahlungsproblem (Guthaben leer?). Bitte in der Anthropic Console prüfen.', 502, 'billing');
+      return new AiError('There is a billing issue with the Anthropic account. Check the account balance and billing settings in the Anthropic Console.', 502, 'billing');
     case 403:
-      return new AiError('Dieser API-Schlüssel darf das gewählte Modell nicht nutzen.', 502, 'permission');
+      return new AiError('This API key cannot use the selected model.', 502, 'permission');
     case 404:
-      return new AiError('Das gewählte Modell ist für diesen Schlüssel nicht verfügbar.', 502, 'not_found');
+      return new AiError('The selected model is unavailable for this API key.', 502, 'not_found');
     case 413:
-      return new AiError('Die Anfrage an die KI ist zu groß – bitte Wissen kürzen.', 502, 'too_large');
+      return new AiError('The request is too large. Shorten the knowledge supplied to the assistant.', 502, 'too_large');
     case 429:
-      return new AiError('Zu viele Anfragen bei Anthropic – bitte kurz warten und erneut versuchen.', 429, 'rate_limit');
+      return new AiError('Too many requests to Anthropic. Wait briefly and try again.', 429, 'rate_limit');
     case 529:
-      return new AiError('Anthropic ist gerade überlastet – bitte gleich noch einmal versuchen.', 503, 'overloaded');
+      return new AiError('Anthropic is overloaded. Please try again shortly.', 503, 'overloaded');
     default:
-      return status >= 500 ? new AiError('Anthropic hat gerade ein Problem – bitte später erneut versuchen.', 503, 'server') : new AiError(`Fehler von Anthropic (${status})${detail}`, 502, 'api_error');
+      return status >= 500 ? new AiError('Anthropic is temporarily unavailable. Please try again later.', 503, 'server') : new AiError(`Anthropic error (${status})${detail}`, 502, 'api_error');
   }
 }
 
@@ -167,7 +167,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Pause before the single retry on 5xx/529 (tests lower it). */
 export const retry = { ms: 800 };
 
-/** One Messages API call with one retry on overload, German errors and usage on every outcome. */
+/** One Messages API call with one retry on overload, English errors and usage on every outcome. */
 export async function callClaude(req: ClaudeRequest, fetchImpl: FetchLike = (u, i) => fetch(u, i)): Promise<ClaudeResult> {
   const started = Date.now();
   let fallbacks = req.fallbacks ?? true;
@@ -181,7 +181,7 @@ export async function callClaude(req: ClaudeRequest, fetchImpl: FetchLike = (u, 
       r = await fetchImpl(API_URL, { method: 'POST', headers: headersFor(req.apiKey, withFallbacks), body: JSON.stringify(body), signal: AbortSignal.timeout(req.timeoutMs ?? 60_000) });
     } catch (e) {
       const timeout = (e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError';
-      throw new AiError(timeout ? 'Die KI hat nicht rechtzeitig geantwortet – bitte erneut versuchen.' : 'Anthropic ist nicht erreichbar – bitte Internetverbindung des Servers prüfen.', 504, timeout ? 'timeout' : 'network');
+      throw new AiError(timeout ? 'The AI took too long to respond. Please try again.' : 'Could not reach Anthropic. Check the server’s internet connection.', 504, timeout ? 'timeout' : 'network');
     }
     const raw = await r.text();
     let data: any = null;
@@ -207,21 +207,21 @@ export async function callClaude(req: ClaudeRequest, fetchImpl: FetchLike = (u, 
           skipEffort = true;
           continue;
         }
-        throw new AiError(`Anthropic: Das Modell „${req.model}“ nimmt die Denkstufe „${plan.applied}“ nicht an (${msg.slice(0, 160)}). Bitte ein anderes Modell wählen oder die Denkstufe unter Einstellungen → KI-Anbieter → Denkstufe ändern.`, 400, 'effort_rejected', ZERO_USAGE, req.model);
+        throw new AiError(`Anthropic model “${req.model}” rejected the “${plan.applied}” reasoning effort (${msg.slice(0, 160)}). Choose another model or change the reasoning effort under Settings → AI providers.`, 400, 'effort_rejected', ZERO_USAGE, req.model);
       }
       throw apiError(r.status, msg);
     }
-    if (!data || !Array.isArray(data.content)) throw new AiError('Unerwartete Antwort von Anthropic.', 502, 'bad_response');
+    if (!data || !Array.isArray(data.content)) throw new AiError('Unexpected response from Anthropic.', 502, 'bad_response');
     const usage = readUsage(data.usage);
     const model = String(data.model || req.model);
     const stopReason = String(data.stop_reason ?? '');
-    if (stopReason === 'refusal') throw new AiError('Die KI hat diese Anfrage aus Sicherheitsgründen abgelehnt.', 422, 'refusal', usage, model);
+    if (stopReason === 'refusal') throw new AiError('The AI declined the request for safety reasons.', 422, 'refusal', usage, model);
     const text = data.content
       .filter((b: any) => b?.type === 'text' && typeof b.text === 'string')
       .map((b: any) => b.text)
       .join('')
       .trim();
-    if (!text) throw new AiError(stopReason === 'max_tokens' ? 'Die Antwort der KI wurde abgeschnitten – bitte erneut versuchen.' : 'Die KI hat keinen Text geliefert.', 502, 'empty', usage, model);
+    if (!text) throw new AiError(stopReason === 'max_tokens' ? 'The AI response was cut off. Please try again.' : 'The AI returned no text.', 502, 'empty', usage, model);
     return { text, model, stopReason, usage, ms: Date.now() - started, effort: planOf() };
   }
 }
@@ -232,7 +232,7 @@ export async function checkKey(apiKey: string, model: string, fetchImpl: FetchLi
   try {
     r = await fetchImpl(`${MODELS_URL}/${encodeURIComponent(model)}`, { method: 'GET', headers: { 'x-api-key': apiKey, 'anthropic-version': API_VERSION }, signal: AbortSignal.timeout(15_000) });
   } catch {
-    throw new AiError('Anthropic ist nicht erreichbar – bitte Internetverbindung des Servers prüfen.', 504, 'network');
+    throw new AiError('Could not reach Anthropic. Check the server’s internet connection.', 504, 'network');
   }
   const data: any = await r.json().catch(() => null);
   if (!r.ok) throw apiError(r.status, String(data?.error?.message ?? ''));

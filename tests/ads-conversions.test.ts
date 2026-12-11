@@ -119,8 +119,8 @@ describe('normalisation, hashing and payload (pure)', () => {
   it('reads conversion actions and splits a partial-failure answer per row', () => {
     expect(actionName('customers/123-456-7890/conversionActions/55', '')).toBe('customers/1234567890/conversionActions/55');
     expect(actionName('987654', '1234567890')).toBe('customers/1234567890/conversionActions/987654');
-    expect(() => actionName('987654', '')).toThrow(/Conversion-Aktion/);
-    expect(() => cleanConfig({ events: { deal_won: { enabled: true } } })).toThrow(/Conversion-Aktion fehlt/);
+    expect(() => actionName('987654', '')).toThrow(/Conversion action/i);
+    expect(() => cleanConfig({ events: { deal_won: { enabled: true } } })).toThrow(/conversion action is missing/i);
     const resp = {
       partialFailureError: {
         code: 3,
@@ -145,7 +145,7 @@ describe('normalisation, hashing and payload (pure)', () => {
       [true, 'CLICK_CONVERSION_ALREADY_EXISTS', false, true],
       [false, 'EXPIRED_CLICK', false, false],
     ]);
-    expect(r[3].message).toMatch(/Conversion-Fenster/);
+    expect(r[3].message).toMatch(/conversion window/i);
   });
 });
 
@@ -163,7 +163,7 @@ describe('Google Ads offline conversions', () => {
   it('blocks every upload without marketing consent', async () => {
     const c = await contact('ohne@kunde.example', { gclid: 'Cj0noConsent' });
     const opp = await winDeal(c.id);
-    expect(queue(`deal_${opp.id}`)).toMatchObject({ status: 'blocked', error: expect.stringMatching(/Keine Einwilligung/) });
+    expect(queue(`deal_${opp.id}`)).toMatchObject({ status: 'blocked', error: expect.stringMatching(/No marketing consent/) });
     await t.app.tick();
     expect(uploads).toEqual([]);
     // a later retry checks again – still no consent, still nothing sent
@@ -225,7 +225,7 @@ describe('Google Ads offline conversions', () => {
     expect(uploads[0].body.conversions.map((c: any) => c.gclid ?? c.gbraid)).toEqual(['Cj0rowA', 'GBrowB']);
     expect('userIdentifiers' in uploads[0].body.conversions[1]).toBe(false);
     expect(queue(`deal_${oa.id}`)).toMatchObject({ status: 'sent', attempts: 2 });
-    expect(queue(`deal_${ob.id}`)).toMatchObject({ status: 'retry', attempts: 2, click_kind: 'gbraid', error: expect.stringMatching(/^CLICK_NOT_FOUND: Google kennt den Klick/) });
+    expect(queue(`deal_${ob.id}`)).toMatchObject({ status: 'retry', attempts: 2, click_kind: 'gbraid', error: expect.stringMatching(/^CLICK_NOT_FOUND: Google does not recognize the click/) });
     const log = (await t.api.get('/api/ads/conversions/log')).data;
     expect(log.find((l: any) => l.order_id === `deal_${ob.id}`)).toMatchObject({ status: 'retry', contact_name: 'Lea Lead' });
   });
@@ -249,7 +249,7 @@ describe('Google Ads offline conversions', () => {
     answer = () => ({ status: 200, body: { partialFailureError: { message: 'x', details: [{ errors: [{ errorCode: { conversionUploadError: 'CONVERSION_ACTION_NOT_ELIGIBLE_FOR_ENHANCED_CONVERSIONS' }, message: 'not eligible', location: { fieldPathElements: [{ fieldName: 'conversions', index: 0 }] } }] }] }, results: [{}] } });
     const r = await t.api.post('/api/ads/conversions/validate');
     expect(r.status, JSON.stringify(r.data)).toBe(200);
-    expect(r.data).toMatchObject({ ok: false, sample: true, results: [{ ok: false, code: 'CONVERSION_ACTION_NOT_ELIGIBLE_FOR_ENHANCED_CONVERSIONS', message: expect.stringMatching(/erweiterte Conversions/) }] });
+    expect(r.data).toMatchObject({ ok: false, sample: true, results: [{ ok: false, code: 'CONVERSION_ACTION_NOT_ELIGIBLE_FOR_ENHANCED_CONVERSIONS', message: expect.stringMatching(/enhanced conversions for leads/) }] });
     expect(uploads[0].body).toMatchObject({ validateOnly: true, partialFailure: true });
     expect(uploads[0].body.conversions[0].userIdentifiers[0].hashedEmail).toBe(sha('test@example.com'));
     // queued rows are validated as they are, and stay queued
@@ -275,7 +275,7 @@ describe('Google Ads offline conversions', () => {
     expect('gclid' in conv).toBe(false);
     await t.api.put('/api/ads/conversions', { config: { enhanced_leads: false } });
     await t.app.services.adsGoogleConversions.enqueue(loc, 'form_submitted', { orderId: 'form_s2', contactId: c.id });
-    expect(queue('form_s2')).toMatchObject({ status: 'skipped', error: expect.stringMatching(/Keine Google-Klick-ID/) });
+    expect(queue('form_s2')).toMatchObject({ status: 'skipped', error: expect.stringMatching(/No Google click ID/) });
   });
 
   it('keeps sub-accounts apart', async () => {

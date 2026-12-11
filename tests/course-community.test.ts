@@ -41,8 +41,8 @@ describe('discussion rules', () => {
 
   it('cleans member text', () => {
     expect(cleanText('  Hallo\r\n\r\n\r\n\r\nWelt​  ', 'x', { min: 2, max: 50 })).toBe('Hallo\n\nWelt');
-    expect(() => cleanText('a', 'Kommentar', { min: 2, max: 50 })).toThrow(/bitte etwas schreiben/);
-    expect(() => cleanText('x'.repeat(51), 'Kommentar', { max: 50 })).toThrow(/höchstens 50/);
+    expect(() => cleanText('a', 'Kommentar', { min: 2, max: 50 })).toThrow(/please write something/i);
+    expect(() => cleanText('x'.repeat(51), 'Comment', { max: 50 })).toThrow(/at most 50/);
     expect(cleanText('<b>fett</b>', 'x', { max: 50 })).toBe('<b>fett</b>');
   });
 
@@ -100,8 +100,8 @@ describe('lesson discussion', () => {
   it('shows an empty discussion with a form', async () => {
     const h = await html(url(l1), anna);
     expect(h).toContain('id="diskussion"');
-    expect(h).toContain('Fragen &amp; Diskussion');
-    expect(h).toContain('Noch keine Kommentare');
+    expect(h).toContain('Questions &amp; discussion');
+    expect(h).toContain('No comments yet');
     expect(h).toMatch(/<form method="post" action="[^"]*\/comments">/);
   });
 
@@ -113,13 +113,13 @@ describe('lesson discussion', () => {
     expect(h).toContain('Anna M.');
     expect(h).toContain('&lt;b&gt;genau&lt;/b&gt;');
     expect(h).not.toContain('<script>alert(1)</script>');
-    expect(h).not.toContain('Kursleitung</span>');
+    expect(h).not.toContain('Instructor</span>');
     await settle();
     expect(events.find((e) => e.type === 'course.comment_posted')?.data).toMatchObject({ contactId: annaId, courseId: course.id, lessonId: l1.id, staff: false });
     expect(pushes.find((p) => p.kind === 'courses')).toMatchObject({ locationId: loc, url: `/app/courses/${course.id}` });
-    expect(pushes.find((p) => p.kind === 'courses').title).toContain('Diskussions-Kurs');
+    expect(pushes.find((p) => p.kind === 'courses').title).toContain('New comment');
     const acts = (await t.api.get(`/api/contacts/${annaId}`)).data.activities;
-    expect(JSON.stringify(acts)).toContain('Kommentar in');
+    expect(JSON.stringify(acts)).toContain('Comment on');
   });
 
   it('threads replies and mails the person who was answered', async () => {
@@ -134,7 +134,7 @@ describe('lesson discussion', () => {
     await settle();
     await new Promise((r) => setTimeout(r, 60));
     const msgs = (await t.api.get(`/api/contacts/${annaId}/messages`)).data;
-    expect(msgs.find((m: any) => m.subject?.includes('Neue Antwort auf deinen Kommentar'))?.body).toContain(`/portal/${loc}/c/${course.slug}/${l1.id}#diskussion`);
+    expect(msgs.find((m: any) => m.subject?.includes('New reply to your comment'))?.body).toContain(`/portal/${loc}/c/${course.slug}/${l1.id}#diskussion`);
     // answering yourself tells nobody
     const before = (await t.api.get(`/api/contacts/${benId}/messages`)).data.length;
     await comment(ben, 'Und noch ein Nachtrag von mir', parentOfBen.id);
@@ -154,11 +154,11 @@ describe('lesson discussion', () => {
     expect(r.data).toMatchObject({ staff: true, author_name: 'Chef' });
     expect((await t.api.get(`/api/courses/${course.id}/comments?needs_reply=1`)).data).toEqual([]);
     const h = await html(url(l1), anna);
-    expect(h).toContain('<span class="badge">Kursleitung</span>');
+    expect(h).toContain('<span class="badge">Instructor</span>');
     expect(h).toContain('Schau dir bitte Minute 3 im Video an.');
     await settle();
     await new Promise((r) => setTimeout(r, 60));
-    const msgs = (await t.api.get(`/api/contacts/${annaId}/messages`)).data.filter((m: any) => m.subject?.includes('Neue Antwort'));
+    const msgs = (await t.api.get(`/api/contacts/${annaId}/messages`)).data.filter((m: any) => m.subject?.includes('New reply'));
     expect(msgs.length).toBe(2);
     // the team edits its own answer – not a member's comment
     expect((await t.api.patch(`/api/courses/${course.id}/comments/${r.data.id}`, { body: 'Schau dir Minute 4 an.' })).data.body).toBe('Schau dir Minute 4 an.');
@@ -190,7 +190,7 @@ describe('lesson discussion', () => {
     const long = await comment(anna, 'x'.repeat(2001));
     expect(long.headers.get('location')).toContain('kommentar=zulang');
     expect(await html(url(l1), anna)).not.toContain('kommentar=leer');
-    expect(await (await memberGet(t, `${url(l1)}?kommentar=zulang`, anna)).text()).toContain('zu lang');
+    expect(await (await memberGet(t, `${url(l1)}?kommentar=zulang`, anna)).text()).toContain('too long');
     // a lesson that is not open yet, a foreign origin, no login
     const later = t.app.db.get<any>(`SELECT id FROM course_lessons WHERE title = 'Später'`);
     expect((await comment(anna, 'zu früh', '', { id: later.id })).status).toBe(404);
@@ -220,12 +220,12 @@ describe('ratings and reviews', () => {
   it('opens the review form only after the set share of the course', async () => {
     let h = await html(courseUrl(), anna);
     expect(h).toContain('id="bewertungen"');
-    expect(h).toContain('Noch keine Bewertungen.');
-    expect(h).toContain('sobald du 30 % geschafft hast');
+    expect(h).toContain('No reviews yet.');
+    expect(h).toContain('after completing 30%');
     expect((await review(anna, { rating: '5' })).status).toBe(404);
     await done(anna, l1);
     h = await html(courseUrl(), anna);
-    expect(h).toContain('Bewerte diesen Kurs');
+    expect(h).toContain('Review this course');
     expect(h).toContain('name="rating"');
   });
 
@@ -236,7 +236,7 @@ describe('ratings and reviews', () => {
     expect(ok.status).toBe(303);
     expect(ok.headers.get('location')).toContain('bewertung=ok#bewertungen');
     let h = await html(courseUrl(), anna);
-    expect(h).toContain('wartet auf die Freigabe');
+    expect(h).toContain('awaiting team approval');
     expect(await html(courseUrl(), ben)).not.toContain('Sehr gut');
     await settle();
     expect(events.find((e) => e.type === 'course.review_posted')?.data).toMatchObject({ contactId: annaId, rating: 5, status: 'pending' });
@@ -251,10 +251,10 @@ describe('ratings and reviews', () => {
     h = await html(courseUrl(), ben);
     expect(h).toContain('Sehr gut');
     expect(h).toContain('Klar erklärt &lt;i&gt;und&lt;/i&gt; praktisch.');
-    expect(h).toContain('Antwort der Kursleitung');
+    expect(h).toContain('Instructor reply');
     expect(h).toContain('Danke dir, Anna!');
     expect(h).toContain('<b>5</b>');
-    expect(h).toContain('1 Bewertung');
+    expect(h).toContain('1 Rating');
     expect((await t.api.get(`/api/courses/${course.id}/reviews`)).data.summary).toMatchObject({ count: 1, average: 5 });
   });
 
@@ -306,24 +306,25 @@ describe('learning paths', () => {
   };
 
   beforeAll(async () => {
-    a = await mkCourse('Pfad A');
-    b = await mkCourse('Pfad B');
-    c = await mkCourse('Pfad C');
+    a = await mkCourse('Course A');
+    b = await mkCourse('Course B');
+    c = await mkCourse('Course C');
   });
 
   it('builds a path with checks', async () => {
-    expect((await t.api.post('/api/courses/paths', { title: 'Mit fremdem Kurs', items: ['gibtsnicht'] })).status).toBe(400);
+    expect((await t.api.post('/api/courses/paths', { title: 'With an unknown course', items: ['missing'] })).status).toBe(400);
     expect((await t.api.post('/api/courses/paths', { title: '' })).status).toBe(400);
-    expect((await t.api.post('/api/courses/paths', { title: 'Mit Produkt', access: { product_ids: ['gibtsnicht'] } })).status).toBe(400);
-    const r = await t.api.post('/api/courses/paths', { title: 'Komplettausbildung', description: 'A, dann B', items: [a.id, b.id] });
+    expect((await t.api.post('/api/courses/paths', { title: 'With a product', access: { product_ids: ['missing'] } })).status).toBe(400);
+    const r = await t.api.post('/api/courses/paths', { title: 'Complete Course Path', description: 'A, then B', items: [a.id, b.id] });
     expect(r.status).toBe(200);
     path = r.data;
-    expect(path).toMatchObject({ slug: 'komplettausbildung', status: 'draft', sequential: true, unlock_percent: 100, members: 0 });
-    expect(path.items.map((i: any) => i.title)).toEqual(['Pfad A', 'Pfad B']);
-    expect(path.access.tags).toEqual(['pfad:komplettausbildung']);
+    expect(path).toMatchObject({ slug: 'complete-course-path', status: 'draft', sequential: true, unlock_percent: 100, members: 0 });
+    expect(path.items.map((i: any) => i.title)).toEqual(['Course A', 'Course B']);
+    // The tag prefix is a stored compatibility identifier; keep it stable.
+    expect(path.access.tags).toEqual(['pfad:complete-course-path']);
     expect((await t.api.get('/api/courses/paths')).data.map((p: any) => p.id)).toContain(path.id);
     expect((await t.api.get(`/api/courses/paths/${path.id}`)).data.items).toHaveLength(2);
-    expect((await t.api.post('/api/courses/paths', { title: 'Komplettausbildung' })).data.slug).toBe('komplettausbildung-2');
+    expect((await t.api.post('/api/courses/paths', { title: 'Complete Course Path' })).data.slug).toBe('complete-course-path-2');
     await t.api.patch(`/api/courses/paths/${path.id}`, { status: 'published' });
   });
 
@@ -340,18 +341,18 @@ describe('learning paths', () => {
     // A is open, B says why it is closed
     expect(await lessonPage(a, a.lessons[0], cara)).toContain(`<h1>${a.lessons[0].title}</h1>`);
     const locked = await lessonPage(b, b.lessons[0], cara);
-    expect(locked).toContain('Noch nicht freigeschaltet');
-    expect(locked).toContain('Schließe zuerst den Kurs „Pfad A“ ab (0 % von 100 %).');
+    expect(locked).toContain('Not available yet');
+    expect(locked).toContain('Complete the “Course A” course first (0% of 100%).');
     // the start page shows the path
     const home = await html(`/portal/${loc}`, cara);
-    expect(home).toContain('Deine Lernpfade');
-    expect(home).toContain('Komplettausbildung');
-    expect(home).toContain('0 von 2 Kursen abgeschlossen · der Reihe nach');
+    expect(home).toContain('Your learning paths');
+    expect(home).toContain('Complete Course Path');
+    expect(home).toContain('0 of 2 courses complete · in order');
     expect(home).toContain('class="s locked"');
     // finishing A opens B
     await finish(a, cara);
-    expect(await lessonPage(b, b.lessons[0], cara)).not.toContain('Noch nicht freigeschaltet');
-    expect(await html(`/portal/${loc}`, cara)).toContain('1 von 2 Kursen abgeschlossen');
+    expect(await lessonPage(b, b.lessons[0], cara)).not.toContain('Not available yet');
+    expect(await html(`/portal/${loc}`, cara)).toContain('1 of 2 courses complete');
   });
 
   it('knows who stands where and when somebody finished the path', async () => {
@@ -368,24 +369,24 @@ describe('learning paths', () => {
   });
 
   it('applies an unlock share, does not lock people who own a course on their own, and a free order locks nothing', async () => {
-    const free = (await t.api.post('/api/courses/paths', { title: 'Freier Pfad', items: [a.id, c.id], sequential: false })).data;
+    const free = (await t.api.post('/api/courses/paths', { title: 'Nonsequential Path', items: [a.id, c.id], sequential: false })).data;
     await t.api.patch(`/api/courses/paths/${free.id}`, { status: 'published' });
     const dan = (await t.api.post(`/api/courses/paths/${free.id}/members`, { email: 'dan@example.de' })).data.contact_id;
     const danCookie = await memberLogin(t, dan);
-    expect(await lessonPage(c, c.lessons[0], danCookie)).not.toContain('Noch nicht freigeschaltet');
+    expect(await lessonPage(c, c.lessons[0], danCookie)).not.toContain('Not available yet');
     // 50 %: C opens after one of two lessons of A
     const half = (await t.api.post('/api/courses/paths', { title: 'Halbzeit', items: [a.id, c.id], unlock_percent: 50 })).data;
     await t.api.patch(`/api/courses/paths/${half.id}`, { status: 'published' });
     const eva = (await t.api.post(`/api/courses/paths/${half.id}/members`, { email: 'eva@example.de' })).data.contact_id;
     const evaCookie = await memberLogin(t, eva);
-    expect(await lessonPage(c, c.lessons[0], evaCookie)).toContain('Schließe zuerst den Kurs „Pfad A“ ab (0 % von 50 %).');
+    expect(await lessonPage(c, c.lessons[0], evaCookie)).toContain('Complete the “Course A” course first (0% of 50%).');
     await memberPost(t, `/portal/${loc}/c/${a.slug}/${a.lessons[0].id}/complete`, { done: '1' }, evaCookie);
-    expect(await lessonPage(c, c.lessons[0], evaCookie)).not.toContain('Noch nicht freigeschaltet');
+    expect(await lessonPage(c, c.lessons[0], evaCookie)).not.toContain('Not available yet');
     // owns C on its own → never sequenced
     const fay = (await t.api.post(`/api/courses/${c.id}/enrollments`, { email: 'fay@example.de' })).data.contact_id;
     await t.api.post(`/api/courses/paths/${half.id}/members`, { contact_id: fay });
     const fayCookie = await memberLogin(t, fay);
-    expect(await lessonPage(c, c.lessons[0], fayCookie)).not.toContain('Noch nicht freigeschaltet');
+    expect(await lessonPage(c, c.lessons[0], fayCookie)).not.toContain('Not available yet');
     // taking the path away takes the path's courses, not the own one
     expect((await t.api.del(`/api/courses/paths/${half.id}/members/${fay}`)).status).toBe(200);
     expect(t.app.db.get<any>('SELECT status FROM course_enrollments WHERE contact_id = ? AND course_id = ?', fay, c.id).status).toBe('active');
@@ -394,7 +395,7 @@ describe('learning paths', () => {
   });
 
   it('grants by tag, by purchase – published paths only – and takes tag access back', async () => {
-    const tag = 'pfad:komplettausbildung';
+    const tag = 'pfad:complete-course-path';
     const gus = (await t.api.post('/api/contacts', { email: 'gus@example.de', tags: [tag] })).data;
     await t.app.events.flush();
     const rows = () => t.app.db.all<any>('SELECT * FROM course_path_members WHERE contact_id = ?', gus.id);

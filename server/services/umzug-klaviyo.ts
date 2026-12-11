@@ -55,7 +55,7 @@ async function everything(h: VendorHttp, path: string, query: Record<string, unk
 const PROFILE_QUERY = { 'page[size]': PROFILE_PAGE, 'additional-fields[profile]': 'subscriptions', sort: 'created' };
 const MEMBER_QUERY = { 'page[size]': PROFILE_PAGE, 'fields[profile]': 'email' };
 
-const SUPPRESSION: Record<string, string> = { UNSUBSCRIBE: 'hat sich abgemeldet', USER_SUPPRESSED: 'manuell gesperrt', HARD_BOUNCE: 'E-Mail unzustellbar', INVALID_EMAIL: 'E-Mail-Adresse ungültig', SPAM_COMPLAINT: 'Spam-Beschwerde' };
+const SUPPRESSION: Record<string, string> = { UNSUBSCRIBE: 'unsubscribed', USER_SUPPRESSED: 'manually suppressed', HARD_BOUNCE: 'email undeliverable', INVALID_EMAIL: 'Invalid email address', SPAM_COMPLAINT: 'spam complaint' };
 const EXPLICIT = /form|checkout|preference|shopify|popup|pop-up|landing|embed|survey/i;
 
 /** The e-mail and SMS statements of a profile → contact consent (DND, tag) and ledger lines. */
@@ -72,18 +72,18 @@ export function klaviyoConsent(a: Json): { consent: Consent; native?: string; pr
     if (sup.length) {
       const reason = String(sup[0].reason ?? '').toUpperCase();
       consent = /SPAM|COMPLAIN/.test(reason) ? 'complained' : /BOUNCE|INVALID/.test(reason) ? 'bounced' : /UNSUB/.test(reason) ? 'unsubscribed' : 'blocked';
-      proof.push({ basis: 'revoked', at: toIso(sup[0].timestamp), reason: SUPPRESSION[reason] ?? `gesperrt (${reason.toLowerCase() || 'Suppression'})`, method });
+      proof.push({ basis: 'revoked', at: toIso(sup[0].timestamp), reason: SUPPRESSION[reason] ?? `suppressed (${reason.toLowerCase() || 'suppression'})`, method });
     } else if (c === 'UNSUBSCRIBED') {
       consent = 'unsubscribed';
-      proof.push({ basis: 'revoked', at: toIso(em.consent_timestamp ?? em.last_updated), reason: 'hat sich abgemeldet', method });
+      proof.push({ basis: 'revoked', at: toIso(em.consent_timestamp ?? em.last_updated), reason: 'unsubscribed', method });
     } else if (c === 'SUBSCRIBED') {
       if (em.can_receive_email_marketing === false) {
         consent = 'blocked';
-        proof.push({ basis: 'revoked', at: toIso(em.last_updated), reason: 'in Klaviyo nicht mehr erreichbar (can_receive_email_marketing = false)', method });
+        proof.push({ basis: 'revoked', at: toIso(em.last_updated), reason: 'unreachable in Klaviyo (can_receive_email_marketing = false)', method });
       } else {
         consent = 'ok';
         const explicit = em.double_optin === true || EXPLICIT.test(String(em.method ?? ''));
-        proof.push({ basis: explicit ? 'confirmed' : 'legacy', at: toIso(em.consent_timestamp), method: [method, em.double_optin === true ? 'Double-Opt-in bestätigt' : undefined].filter(Boolean).join(', ') || undefined });
+        proof.push({ basis: explicit ? 'confirmed' : 'legacy', at: toIso(em.consent_timestamp), method: [method, em.double_optin === true ? 'Double opt-in confirmed' : undefined].filter(Boolean).join(', ') || undefined });
       }
     } else if (c === 'NEVER_SUBSCRIBED') proof.push({ basis: 'none', method });
   }
@@ -92,7 +92,7 @@ export function klaviyoConsent(a: Json): { consent: Consent; native?: string; pr
     const c = String(sms.consent ?? '').toUpperCase();
     const method = [sms.method, sms.method_detail].filter(Boolean).join(' – ') || undefined;
     if (c === 'SUBSCRIBED') proof.push({ channel: 'sms', basis: sms.double_optin === true || EXPLICIT.test(String(sms.method ?? '')) ? 'confirmed' : 'legacy', at: toIso(sms.consent_timestamp), method });
-    else if (c === 'UNSUBSCRIBED') proof.push({ channel: 'sms', basis: 'revoked', at: toIso(sms.consent_timestamp ?? sms.last_updated), reason: 'hat sich abgemeldet', method });
+    else if (c === 'UNSUBSCRIBED') proof.push({ channel: 'sms', basis: 'revoked', at: toIso(sms.consent_timestamp ?? sms.last_updated), reason: 'unsubscribed', method });
   }
   return { consent, native, proof };
 }
@@ -107,21 +107,21 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   const count = counter(counts);
   if (parts.includes('contacts')) {
     await count('contacts', 'profiles', 'Profile', () => walkCount(pages(h, '/profiles/', { 'page[size]': PROFILE_PAGE, sort: 'created' }, s), COUNT_PAGES));
-    await count('contacts', 'lists', 'Listen (werden zu Tags „Liste: …“)', async () => (await walkCount(pages(h, '/lists/', {}, s))).n);
+    await count('contacts', 'lists', 'Lists (imported as “List: …” tags)', async () => (await walkCount(pages(h, '/lists/', {}, s))).n);
     fields.push(
-      { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
-      { ref: 'phone_number', label: 'Telefon', type: 'phone', std: 'phone', group: 'standard' },
-      { ref: 'first_name', label: 'Vorname', type: 'text', std: 'first_name', group: 'standard' },
-      { ref: 'last_name', label: 'Nachname', type: 'text', std: 'last_name', group: 'standard' },
-      { ref: 'organization', label: 'Firma', type: 'text', std: 'company', group: 'standard' },
-      { ref: 'title', label: 'Position', type: 'text', group: 'custom' },
-      { ref: 'address1', label: 'Straße', type: 'text', std: 'address', group: 'standard' },
-      { ref: 'city', label: 'Ort', type: 'text', std: 'city', group: 'standard' },
-      { ref: 'zip', label: 'PLZ', type: 'text', std: 'postal_code', group: 'standard' },
-      { ref: 'country', label: 'Land', type: 'text', std: 'country', group: 'standard' },
-      { ref: 'region', label: 'Bundesland / Region', type: 'text', group: 'custom' },
-      { ref: 'locale', label: 'Sprache', type: 'text', preset: '', group: 'custom' },
-      { ref: 'external_id', label: 'Externe ID', type: 'text', preset: '', group: 'custom' },
+      { ref: 'email', label: 'Email', type: 'email', std: 'email', group: 'standard' },
+      { ref: 'phone_number', label: "Phone", type: 'phone', std: 'phone', group: 'standard' },
+      { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
+      { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' },
+      { ref: 'organization', label: "Company", type: 'text', std: 'company', group: 'standard' },
+      { ref: 'title', label: "Item", type: 'text', group: 'custom' },
+      { ref: 'address1', label: "Street", type: 'text', std: 'address', group: 'standard' },
+      { ref: 'city', label: 'City', type: 'text', std: 'city', group: 'standard' },
+      { ref: 'zip', label: "Postcode", type: 'text', std: 'postal_code', group: 'standard' },
+      { ref: 'country', label: "Country", type: 'text', std: 'country', group: 'standard' },
+      { ref: 'region', label: 'State/Region', type: 'text', group: 'custom' },
+      { ref: 'locale', label: "Language", type: 'text', preset: '', group: 'custom' },
+      { ref: 'external_id', label: "External ID", type: 'text', preset: '', group: 'custom' },
     );
     // Klaviyo has no schema for profile properties: the first profiles show which ones are in use.
     try {
@@ -139,29 +139,29 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
         if (++walked >= 5 || pg.next === undefined) break;
       }
       for (const [k, e] of [...seen.entries()].slice(0, 100)) fields.push({ ref: `p:${k}`, label: k, type: e.type, sample: e.sample, group: 'custom' });
-      if (seen.size) warnings.push(`Eigene Profil-Eigenschaften: die ersten Profile zeigen ${seen.size} verschiedene – weitere, die erst später vorkommen, kannst du nach dem Probelauf im Bericht nachziehen.`);
+      if (seen.size) warnings.push(`Custom profile properties: the first profiles contain ${seen.size} different properties. You can add more that appear later from the report after the dry run.`);
     } catch (e) {
       if (!(e instanceof UmzugError && e.skippable)) throw e;
-      warnings.push(`Profil-Eigenschaften nicht lesbar: ${e.message}`);
+      warnings.push(`Could not read profile properties: ${e.message}`);
     }
   }
-  if (parts.includes('segments')) await count('segments', 'segments', 'Segmente', async () => (await walkCount(pages(h, '/segments/', {}, s))).n);
-  if (parts.includes('templates')) await count('templates', 'templates', 'E-Mail-Vorlagen', () => walkCount(pages(h, '/templates/', { 'page[size]': 10 }, s)));
+  if (parts.includes('segments')) await count('segments', 'segments', "Segments", async () => (await walkCount(pages(h, '/segments/', {}, s))).n);
+  if (parts.includes('templates')) await count('templates', 'templates', 'Email templates', () => walkCount(pages(h, '/templates/', { 'page[size]': 10 }, s)));
   if (parts.includes('reference')) await count('reference', 'flows', 'Flows', async () => (await walkCount(pages(h, '/flows/', { 'page[size]': 50 }, s))).n);
   return { counts, fields, warnings };
 }
 
-const TRIGGER: Record<string, string> = { metric: 'Ereignis (Metrik)', list: 'Zu Liste hinzugefügt', segment: 'Segment betreten', 'date based': 'Datum', 'price drop': 'Preissenkung', 'low inventory': 'Niedriger Bestand', unconfigured: 'nicht eingerichtet' };
-const ACTION: Record<string, string> = { SEND_EMAIL: 'E-Mail', SEND_SMS: 'SMS', SEND_PUSH: 'Push', TIME_DELAY: 'Warten', CONDITIONAL_SPLIT: 'Verzweigung', TRIGGER_SPLIT: 'Verzweigung', AB_TEST: 'A/B-Test', UPDATE_PROFILE: 'Profil ändern', WEBHOOK: 'Webhook', BACK_IN_STOCK_DELAY: 'Warten', LIST_UPDATE: 'Listen ändern', FLOW_REFERENCE: 'Flow-Verweis', NOTIFICATION: 'Benachrichtigung' };
+const TRIGGER: Record<string, string> = { metric: 'Metric event', list: 'Added to list', segment: 'Entered segment', 'date based': 'Date-based', 'price drop': 'Price drop', 'low inventory': 'Low inventory', unconfigured: 'Not set up' };
+const ACTION: Record<string, string> = { SEND_EMAIL: 'Email', SEND_SMS: 'SMS', SEND_PUSH: 'Push', TIME_DELAY: 'Wait', CONDITIONAL_SPLIT: 'Branch', TRIGGER_SPLIT: 'Branch', AB_TEST: 'A/B test', UPDATE_PROFILE: 'Update profile', WEBHOOK: 'Webhook', BACK_IN_STOCK_DELAY: 'Wait', LIST_UPDATE: 'Update lists', FLOW_REFERENCE: 'Flow reference', NOTIFICATION: 'Notification' };
 
 const steps = (): StepDef[] => [
   {
     id: 'tags',
-    label: 'Listen → Tags',
+    label: 'Lists → tags',
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       const records: RTagRec[] = [];
-      for (const pg of await everything(ctx.http, '/lists/', {}, ctx)) for (const l of pg.items) records.push({ kind: 'tag', name: `Liste: ${l.attributes?.name ?? l.id}` });
+      for (const pg of await everything(ctx.http, '/lists/', {}, ctx)) for (const l of pg.items) records.push({ kind: 'tag', name: `List: ${l.attributes?.name ?? l.id}` });
       yield { records, cursor: undefined };
     },
   },
@@ -185,14 +185,14 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'list_members',
-    label: 'Listen zuordnen',
+    label: 'Assign lists',
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       const lists = (await everything(ctx.http, '/lists/', {}, ctx)).flatMap((pg) => pg.items);
       const cur = (ctx.cursor ?? { li: 0 }) as { li: number; after?: string };
       for (let li = cur.li; li < lists.length; li++) {
         const l = lists[li];
-        const tag = `Liste: ${l.attributes?.name ?? l.id}`;
+        const tag = `List: ${l.attributes?.name ?? l.id}`;
         for await (const pg of pages(ctx.http, `/lists/${l.id}/profiles/`, MEMBER_QUERY, ctx, li === cur.li ? cur.after : undefined)) {
           const records: RMembership[] = pg.items.map((p) => ({ kind: 'membership', contact: `p:${p.id}`, tags: [tag] }));
           yield { records, cursor: pg.next ? { li, after: pg.next } : li + 1 < lists.length ? { li: li + 1 } : undefined };
@@ -202,7 +202,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'segments',
-    label: 'Segmente → Tags und Smart Lists',
+    label: 'Segments → tags and smart lists',
     part: 'segments',
     async *run(ctx): AsyncGenerator<Batch> {
       const segs = (await everything(ctx.http, '/segments/', {}, ctx)).flatMap((pg) => pg.items);
@@ -212,7 +212,7 @@ const steps = (): StepDef[] => [
         const name = String(sg.attributes?.name ?? sg.id);
         const tag = `Segment: ${name}`;
         if (si !== cur.si || !cur.after) {
-          ctx.warn(`Segment „${name}“ ist in Klaviyo eine Regel: übernommen als feste Liste der aktuellen Mitglieder (Tag „${tag}“), nicht als dynamische Regel`);
+          ctx.warn(`Segment “${name}” is a rule in Klaviyo. It was imported as a static list of current members (tag “${tag}”), not as a dynamic rule.`);
           yield { records: [{ kind: 'tag', name: tag } satisfies RTagRec, { kind: 'smart_list', ext: `s:${sg.id}`, name, tag } satisfies RSmartList], cursor: { si, after: undefined } };
         }
         for await (const pg of pages(ctx.http, `/segments/${sg.id}/profiles/`, MEMBER_QUERY, ctx, si === cur.si ? cur.after : undefined)) {
@@ -224,19 +224,19 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'templates',
-    label: 'E-Mail-Vorlagen',
+    label: 'Email templates',
     part: 'templates',
     async *run(ctx): AsyncGenerator<Batch> {
       for await (const pg of pages(ctx.http, '/templates/', { 'page[size]': 10, 'fields[template]': 'name,html,text,editor_type' }, ctx, ctx.cursor ? String(ctx.cursor) : undefined)) {
-        const records: RTemplate[] = pg.items.map((t) => ({ kind: 'template', ext: `t:${t.id}`, name: String(t.attributes?.name ?? `Vorlage ${t.id}`), subject: '', html: String(t.attributes?.html ?? ''), text: t.attributes?.text ? String(t.attributes.text) : undefined }));
-        for (const t of pg.items) if (!t.attributes?.html) ctx.warn(`Vorlage „${String(t.attributes?.name ?? t.id).slice(0, 60)}“ liefert kein HTML (Klaviyo-Editor) – bitte neu aufbauen`);
+        const records: RTemplate[] = pg.items.map((t) => ({ kind: 'template', ext: `t:${t.id}`, name: String(t.attributes?.name ?? `Template ${t.id}`), subject: '', html: String(t.attributes?.html ?? ''), text: t.attributes?.text ? String(t.attributes.text) : undefined }));
+        for (const t of pg.items) if (!t.attributes?.html) ctx.warn(`Template “${String(t.attributes?.name ?? t.id).slice(0, 60)}” has no HTML (Klaviyo editor); rebuild it manually.`);
         yield { records, cursor: pg.next };
       }
     },
   },
   {
     id: 'flows',
-    label: 'Flows → Referenzliste',
+    label: 'Flows → reference list',
     part: 'reference',
     async *run(ctx): AsyncGenerator<Batch> {
       const rows: string[] = [];
@@ -250,19 +250,19 @@ const steps = (): StepDef[] => [
           const acts = ids.map((r) => byId.get(String(r.id))).filter(Boolean) as Json[];
           const kinds = acts.map((x) => ACTION[String(x.attributes?.action_type)] ?? String(x.attributes?.action_type ?? '?'));
           const count = (k: string) => kinds.filter((x) => x === k).length;
-          const status = a.archived ? 'archiviert' : String(a.status ?? '–');
-          rows.push(`| ${cell(a.name) || f.id} | ${cell(status)} | ${cell(TRIGGER[String(a.trigger_type ?? '').toLowerCase()] ?? a.trigger_type ?? '–')} | ${count('E-Mail')} E-Mail${count('E-Mail') === 1 ? '' : 's'}, ${count('SMS')} SMS, ${count('Warten')}× Warten, ${count('Verzweigung')}× Verzweigung | ${cell(kinds.join(' → ')) || '–'} |`);
+          const status = a.archived ? 'archived' : String(a.status ?? '–');
+          rows.push(`| ${cell(a.name) || f.id} | ${cell(status)} | ${cell(TRIGGER[String(a.trigger_type ?? '').toLowerCase()] ?? a.trigger_type ?? '–')} | ${count('Email')} email${count('Email') === 1 ? '' : 's'}, ${count('SMS')} SMS, ${count('Wait')}× waits, ${count('Branch')}× branches | ${cell(kinds.join(' → ')) || '–'} |`);
         }
       }
       const body = [
-        '# Flows aus Klaviyo',
+        '# Flows from Klaviyo',
         '',
-        `Stand: ${new Date().toISOString().slice(0, 10)}. Diese Liste ist eine **Gedächtnisstütze**: die Schritte, Texte und Bedingungen eines Flows liefert die Klaviyo-API nicht in einer Form, aus der sich ein Workflow bauen ließe. Bau jeden aktiven Flow in HyperLevel als Workflow nach (Auslöser, E-Mails, Wartezeiten, Wenn/Sonst) und prüfe vor dem Kündigen, dass nichts fehlt.`,
+        `As of ${new Date().toISOString().slice(0, 10)}. This is a **reference list**: the Klaviyo API does not provide flow steps, text, and conditions in a format that can be used to build a workflow. Recreate each active flow in HyperLevel as a workflow (triggers, emails, delays, and branches), and make sure nothing is missing before closing the old account.`,
         '',
-        ...(rows.length ? ['| Flow | Status | Auslöser | Umfang | Ablauf |', '| --- | --- | --- | --- | --- |', ...rows] : ['_Im Konto gibt es keine Flows._']),
+        ...(rows.length ? ['| Flow | Status | Trigger | Contents | Actions |', '| --- | --- | --- | --- | --- |', ...rows] : ['_There are no flows in this account._']),
       ].join('\n');
-      if (n) ctx.warn(`Flows: ${n} Flow${n === 1 ? '' : 's'} als Referenzliste im Wiki (Bereich „Umzug“) – nachbauen musst du sie selbst.`);
-      yield { records: [{ kind: 'reference', ext: 'flows', title: 'Flows aus Klaviyo', body } satisfies RReference], cursor: undefined };
+      if (n) ctx.warn(`Flows: ${n} ${n === 1 ? 'flow' : 'flows'} were added to the wiki reference list (Switch over section). Rebuild them manually.`);
+      yield { records: [{ kind: 'reference', ext: 'flows', title: 'Flows from Klaviyo', body } satisfies RReference], cursor: undefined };
     },
   },
 ];
@@ -270,31 +270,31 @@ const steps = (): StepDef[] => [
 export const KLAVIYO: SourceDef = {
   key: 'klaviyo',
   label: 'Klaviyo',
-  tagline: 'Profile mit Eigenschaften und Einwilligung (E-Mail und SMS), Listen, Segmente, Vorlagen und die Flow-Liste',
-  credentials: [{ key: 'api_key', label: 'Privater API-Schlüssel', secret: true, placeholder: 'pk_…', hint: 'Klaviyo → Einstellungen → API Keys → „Create Private API Key“ (Lesezugriff reicht)' }],
+  tagline: 'Profiles with properties and email/SMS consent, lists, segments, templates, and a flow reference list',
+  credentials: [{ key: 'api_key', label: 'Private API key', secret: true, placeholder: 'pk_…', hint: 'Klaviyo → Settings → API Keys → “Create Private API Key” (read-only access is enough)' }],
   howto: [
-    'In Klaviyo unten links auf dein Konto → „Settings“ → „API keys“.',
-    'Bei „Private API Keys“ auf „Create Private API Key“, einen Namen vergeben (z. B. „Umzug“) und „Custom Key“ wählen: Lesezugriff (Read) auf Accounts, Profiles, Lists, Segments, Flows und Templates genügt.',
-    'Den Schlüssel (beginnt mit pk_) hier einfügen. Nicht der „Public API Key“ – das sind nur sechs Zeichen. Nach dem Umzug löschst du den Schlüssel in Klaviyo wieder.',
+    'In Klaviyo, click your account in the lower-left corner, then choose “Settings” → “API keys.”',
+    'Under “Private API Keys,” click “Create Private API Key,” enter a name (for example, “Import”), and choose “Custom Key.” Read access to Accounts, Profiles, Lists, Segments, Flows, and Templates is enough.',
+    'Paste the key here; it starts with pk_. Do not use the “Public API Key,” which has only six characters. Delete this key in Klaviyo after the import.',
   ],
   limits: [
-    'Flows – sie kommen als Referenzliste ins Wiki (Auslöser, Umfang, Ablauf), nachbauen musst du sie selbst',
-    'Ereignisse und Metriken (Käufe, Klicks, Öffnungen), Vorhersagen und Kundenwert',
-    'Formulare, Pop-ups, Kampagnen und ihre Statistiken, Berichte',
-    'Produktkatalog und Shop-Anbindungen (Shopify, WooCommerce …) – die verbindest du in HyperLevel neu',
-    'Segmente als Regel: sie werden zur festen Liste der aktuellen Mitglieder',
+    'Flows: these are added to the wiki as a reference list (triggers, contents, and actions); rebuild them manually',
+    'Events and metrics (purchases, clicks, opens), predictions, and customer lifetime value',
+    'Forms, pop-ups, campaigns and their statistics, and reports',
+    'Product catalog and store integrations (Shopify, WooCommerce, etc.); reconnect these in HyperLevel',
+    'Segments are rules and will be imported as static lists of current members',
   ],
   parts: [
-    { key: 'contacts', label: 'Profile, Eigenschaften und Listen', on: true, note: 'Abgemeldete, gesperrte und unzustellbare Profile werden zu „Nicht stören“ plus Tag. Jede Liste wird zum Tag „Liste: …“. Die Einwilligung (E-Mail und SMS) geht mit Datum und Art in den Einwilligungs-Nachweis.' },
-    { key: 'segments', label: 'Segmente → Tags und Smart Lists', on: true, note: 'Eine feste Liste der aktuellen Mitglieder, keine dynamische Regel.' },
-    { key: 'templates', label: 'E-Mail-Vorlagen (HTML)', on: true },
-    { key: 'reference', label: 'Flows → Referenzliste im Wiki', on: true, note: 'Name, Status, Auslöser und Ablauf als Gedächtnisstütze zum Nachbauen.' },
+    { key: 'contacts', label: 'Profiles, properties, and lists', on: true, note: 'Unsubscribed, suppressed, and undeliverable profiles are marked “Do not disturb” and tagged. Each list becomes a “List: …” tag. Email and SMS consent is added to the consent ledger with its date and method.' },
+    { key: 'segments', label: 'Segments → tags and smart lists', on: true, note: 'Segments become static lists of current members, not dynamic rules.' },
+    { key: 'templates', label: 'Email templates (HTML)', on: true },
+    { key: 'reference', label: 'Flows → wiki reference list', on: true, note: 'Names, status, triggers, and actions help you rebuild each flow.' },
   ],
-  exports: [{ key: 'contacts', label: 'Profil-Export (CSV)', accept: ['.csv'], describe: 'Listen & Segmente → Liste oder Segment öffnen → „Export“ (CSV). Ohne API fehlen Einwilligungs-Zeitpunkte, Listenzuordnung und Vorlagen.', part: 'contacts' }],
+  exports: [{ key: 'contacts', label: 'Profile export (CSV)', accept: ['.csv'], describe: 'Lists & Segments → open a list or segment → “Export” (CSV). Without API access, consent dates, list memberships, and templates are not available.', part: 'contacts' }],
   http,
   async connect(creds, deps): Promise<Account> {
     const key = String(creds.api_key ?? '');
-    if (!/^pk_/.test(key)) throw new UmzugError(400, 'Das ist nicht der private Schlüssel – er beginnt mit „pk_“ (der „Public API Key“ aus sechs Zeichen genügt nicht)');
+    if (!/^pk_/.test(key)) throw new UmzugError(400, 'This is not a private API key. It must start with “pk_”; the six-character Public API Key is not sufficient.');
     const h = http(creds, {}, deps);
     let id = '';
     let label = '';
@@ -308,7 +308,7 @@ export const KLAVIYO: SourceDef = {
       if (!(e instanceof UmzugError && (e.status === 403 || e.status === 404))) throw e;
       await h.get('/lists/');
     }
-    return { account: /^[A-Za-z0-9]{3,20}$/.test(id) ? id.toLowerCase() : `key-${createHash('sha256').update(key).digest('hex').slice(0, 10)}`, label: label || 'Klaviyo-Konto', meta: {} };
+    return { account: /^[A-Za-z0-9]{3,20}$/.test(id) ? id.toLowerCase() : `key-${createHash('sha256').update(key).digest('hex').slice(0, 10)}`, label: label || 'Klaviyo account', meta: {} };
   },
   describe: (h, parts) => describe(h, parts),
   steps: (parts) => steps().filter((s) => parts.includes(s.part)),

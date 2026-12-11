@@ -15,9 +15,9 @@ import { hubOf, mayChat, type ChannelRow, type MessageRow } from './teamchat-sto
  * you took part in) unless a person chose otherwise per channel; a muted channel ("none") stays quiet.
  */
 
-const preview = (m: MessageRow, fileCount: number) => {
+export const messagePreview = (m: MessageRow, fileCount: number) => {
   const t = markdownToText(m.body).replace(/\s+/g, ' ').trim();
-  return (t || (fileCount ? '📎 Datei' : '')).slice(0, 160);
+  return (t || (fileCount ? '📎 Attachment' : '')).slice(0, 160);
 };
 
 export function notifyMessage(app: App, ctx: Ctx, ch: ChannelRow, row: MessageRow, mentioned: string[], opts: { fileCount?: number } = {}) {
@@ -31,7 +31,7 @@ export function notifyMessage(app: App, ctx: Ctx, ch: ChannelRow, row: MessageRo
   }
   const direct = ch.kind === 'dm' || ch.kind === 'group';
   const label = direct ? '' : `#${ch.name}`;
-  const text = preview(row, opts.fileCount ?? 0);
+  const text = messagePreview(row, opts.fileCount ?? 0);
   // Every mention also lands in the agents' event feed (modules/agent-events.ts) – an agent behind a key has no push.
   for (const uid of mentions) {
     const u = uid === row.author_id ? undefined : userById(app, uid);
@@ -54,7 +54,7 @@ export function notifyMessage(app: App, ctx: Ctx, ch: ChannelRow, row: MessageRo
     if (!(pref === 'all' || isMention || participants.has(uid))) continue;
     // somebody reading the chat right now sees it there
     if (hub.looking(uid)) continue;
-    const title = direct ? (ch.kind === 'group' ? `${row.author_name} (Gruppe)` : row.author_name) : isMention ? `${row.author_name} hat dich in ${label} erwähnt` : `${row.author_name} in ${label}`;
+    const title = direct ? (ch.kind === 'group' ? `${row.author_name} (group)` : row.author_name) : isMention ? `${row.author_name} mentioned you in ${label}` : `${row.author_name} in ${label}`;
     const g = groups.get(title) ?? { title, users: [] };
     g.users.push(uid);
     groups.set(title, g);

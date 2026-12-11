@@ -39,7 +39,7 @@ export const navUsageModule: Module = {
 
     router.post('/api/nav/usage', 'user', (ctx) => {
       const visits = ctx.body?.visits;
-      if (!visits || typeof visits !== 'object' || Array.isArray(visits)) throw bad('visits als Objekt { Bereich: Anzahl }');
+      if (!visits || typeof visits !== 'object' || Array.isArray(visits)) throw bad("visits as an object { area: count }");
       const today = day();
       let saved = 0;
       for (const [route, raw] of Object.entries(visits).slice(0, 80)) {

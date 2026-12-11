@@ -45,11 +45,11 @@ describe('questions and grading', () => {
   const right = { [id(0)]: qs[0].options[0].id, [id(1)]: [qs[1].options[0].id, qs[1].options[1].id], [id(2)]: 'true', [id(3)]: ' „Der Mond“! ', [id(4)]: 'Weil …' };
 
   it('validates questions', () => {
-    expect(() => cleanQuestions([])).toThrow('Mindestens eine Frage');
-    expect(() => cleanQuestions([{ kind: 'single', text: '' }])).toThrow('Text fehlt');
-    expect(() => cleanQuestions([{ kind: 'single', text: 'x', options: [{ text: 'a', correct: true }] }])).toThrow('zwei Antworten');
-    expect(() => cleanQuestions([{ kind: 'single', text: 'x', options: [{ text: 'a' }, { text: 'b' }] }])).toThrow('richtige Antwort');
-    expect(() => cleanQuestions([{ kind: 'single', text: 'x', options: [{ text: 'a', correct: true }, { text: 'b', correct: true }] }])).toThrow('genau eine');
+    expect(() => cleanQuestions([])).toThrow("At least one question");
+    expect(() => cleanQuestions([{ kind: 'single', text: '' }])).toThrow('text is missing');
+    expect(() => cleanQuestions([{ kind: 'single', text: 'x', options: [{ text: 'a', correct: true }] }])).toThrow('at least two answers');
+    expect(() => cleanQuestions([{ kind: 'single', text: 'x', options: [{ text: 'a' }, { text: 'b' }] }])).toThrow('mark at least one correct answer');
+    expect(() => cleanQuestions([{ kind: 'single', text: 'x', options: [{ text: 'a', correct: true }, { text: 'b', correct: true }] }])).toThrow('mark exactly one correct answer');
     expect(qs[2].options.map((o) => [o.id, o.correct])).toEqual([['true', true], ['false', false]]);
     expect(qs[3]).toMatchObject({ review: 'auto', accepted: ['Mond', 'der Mond'] });
     // a short question without accepted answers can only be reviewed by hand
@@ -82,7 +82,7 @@ describe('questions and grading', () => {
 
 describe('certificate config and PDF', () => {
   it('cleans the template settings', () => {
-    expect(cleanCertConfig({ color: 'rot', accent: '#112233', orientation: 'portrait', number_prefix: 'ab c!', title: '' }, DEFAULT_CERT)).toMatchObject({ color: DEFAULT_CERT.color, accent: '#112233', orientation: 'portrait', number_prefix: 'abc', title: 'Zertifikat' });
+    expect(cleanCertConfig({ color: 'rot', accent: '#112233', orientation: 'portrait', number_prefix: 'ab c!', title: '' }, DEFAULT_CERT)).toMatchObject({ color: DEFAULT_CERT.color, accent: '#112233', orientation: 'portrait', number_prefix: 'abc', title: 'Certificate of completion' });
     expect(fillBody('{{name}} hat {{course}} am {{date}} mit {{score}} bestanden', { course: 'Kurs', name: 'Eva', date: '01.01.2026', score: 90 })).toBe('Eva hat Kurs am 01.01.2026 mit 90 % bestanden');
   });
 
@@ -93,7 +93,7 @@ describe('certificate config and PDF', () => {
     const text = land.toString('latin1');
     expect(text.startsWith('%PDF-1.4')).toBe(true);
     expect(text).toContain('/MediaBox [0 0 842.25 595.5]');
-    expect(text).toContain('ZERTIFIKAT');
+    expect(text).toContain('CERTIFICATE OF COMPLETION');
     expect(text).toContain('Social Media Kickstart');
     expect(text).toContain('ZERT-2026-0001');
     expect(text).toContain('/Subtype /Image');
@@ -156,7 +156,7 @@ describe('a course with a quiz, an assignment and a certificate', () => {
     quiz = r.data;
     expect(quiz).toMatchObject({ title: 'Wissenstest', gate: true, question_count: 4, lesson_title: 'Abschlusstest', course_title: 'Zertifikatskurs', stats: { attempts: 0, pending: 0 } });
     q = quiz.questions;
-    expect((await t.api.post('/api/quizzes', body)).data.error).toContain('schon ein Quiz');
+    expect((await t.api.post('/api/quizzes', body)).data.error).toContain('already has a quiz');
     // the list hides the solutions
     const list = (await t.api.get(`/api/quizzes?course_id=${course.id}`)).data;
     expect(list).toHaveLength(1);
@@ -173,7 +173,7 @@ describe('a course with a quiz, an assignment and a certificate', () => {
     bcookie = login(ben.id);
     const page = await (await get(`${base()}/${lq.id}`, cookie)).text();
     expect(page).toContain('Wissenstest');
-    expect(page).toContain('4 Fragen · bestanden ab 70 %');
+    expect(page).toContain('4 questions · passing score 70%');
     expect(page).toContain('name="q_' + q[0].id + '"');
     expect(page).toContain(`name="q_${q[1].id}_${q[1].options[0].id}"`);
     expect(page).toContain(`name="q_${q[3].id}" maxlength`);
@@ -181,9 +181,9 @@ describe('a course with a quiz, an assignment and a certificate', () => {
     expect(page).not.toContain('"correct"');
     // the lesson of the assignment comes after the quiz: closed until it is passed
     const locked = await (await get(`${base()}/${la.id}`, cookie)).text();
-    expect(locked).toContain('Noch nicht freigeschaltet');
-    expect(locked).toContain('Schließe zuerst „Abschlusstest“ ab');
-    expect(await (await get(base(), cookie)).text()).toContain('gesperrt');
+    expect(locked).toContain('Not available yet');
+    expect(locked).toContain('Complete “Abschlusstest” first');
+    expect(await (await get(base(), cookie)).text()).toContain('Locked');
     // the lesson before it is open, and cannot be used to tick off the quiz by hand
     expect((await post(`${base()}/${lq.id}/complete`, { done: '1' }, cookie)).status).toBe(303);
     expect(t.app.db.get('SELECT 1 FROM course_progress WHERE lesson_id = ? AND completed_at IS NOT NULL', lq.id)).toBeUndefined();
@@ -199,13 +199,13 @@ describe('a course with a quiz, an assignment and a certificate', () => {
     expect(ev('quiz.failed')).toHaveLength(1);
     expect(ev('quiz.failed')[0].data).toMatchObject({ contactId: anna.id, percent: 0, attempt: 1, attempts_left: 1, quiz: { title: 'Wissenstest' } });
     const page = await (await get(`${base()}/${lq.id}`, cookie)).text();
-    expect(page).toContain('Noch nicht bestanden – 0 %');
-    expect(page).toContain('✗ falsch');
-    expect(page).not.toContain('Richtig: 4'); // solutions only after passing
+    expect(page).toContain('Not passed yet — 0%');
+    expect(page).toContain('✗ Incorrect');
+    expect(page).not.toContain('Correct answers: 4'); // solutions only after passing
     expect(page).not.toContain('Paris liegt an der Seine');
-    expect(page).toContain('noch 1');
-    expect(page).toContain('Du kannst es noch einmal versuchen');
-    expect(await (await get(`${base()}/${la.id}`, cookie)).text()).toContain('Noch nicht freigeschaltet');
+    expect(page).toContain('(1 left)');
+    expect(page).toContain('You can try again:');
+    expect(await (await get(`${base()}/${la.id}`, cookie)).text()).toContain('Not available yet');
   });
 
   it('passes on the second attempt: the lesson is done, the next one opens, the solutions show', async () => {
@@ -216,11 +216,11 @@ describe('a course with a quiz, an assignment and a certificate', () => {
     expect(ev('quiz.passed')[0].data).toMatchObject({ contactId: anna.id, percent: 100, attempt: 2, courseId: course.id });
     expect(ev('lesson.completed').some((e) => e.data.lessonId === lq.id)).toBe(true);
     const page = await (await get(`${base()}/${lq.id}`, cookie)).text();
-    expect(page).toContain('Bestanden – 100 %');
-    expect(page).toContain('Dieses Quiz ist abgeschlossen');
-    expect(page).toContain('✓ richtig');
-    expect(page).not.toContain('Antworten abgeben');
-    expect(await (await get(`${base()}/${la.id}`, cookie)).text()).not.toContain('Noch nicht freigeschaltet');
+    expect(page).toContain('Passed — 100%');
+    expect(page).toContain('This quiz is complete');
+    expect(page).toContain('✓ Correct');
+    expect(page).not.toContain('Submit answers');
+    expect(await (await get(`${base()}/${la.id}`, cookie)).text()).not.toContain('Not available yet');
     // done is done: another attempt is refused
     await post(`${base()}/${lq.id}/quiz`, good, cookie);
     expect(t.app.db.all('SELECT 1 FROM quiz_attempts WHERE contact_id = ?', anna.id)).toHaveLength(2);
@@ -236,11 +236,11 @@ describe('a course with a quiz, an assignment and a certificate', () => {
     await post(`${base()}/${lq.id}/quiz`, bad, bcookie);
     const third = await post(`${base()}/${lq.id}/quiz`, bad, bcookie);
     expect(third.status).toBe(400);
-    expect(await third.text()).toContain('Alle Versuche sind verbraucht');
+    expect(await third.text()).toContain('All attempts have been used');
     expect(t.app.db.all('SELECT 1 FROM quiz_attempts WHERE contact_id = ?', ben.id)).toHaveLength(2);
-    expect(await (await get(`${base()}/${lq.id}`, bcookie)).text()).toContain('Alle Versuche sind verbraucht');
+    expect(await (await get(`${base()}/${lq.id}`, bcookie)).text()).toContain('All attempts have been used');
     expect((await t.api.post(`/api/quizzes/${quiz.id}/reset`, { contact_id: ben.id })).data.removed).toBe(2);
-    expect(await (await get(`${base()}/${lq.id}`, bcookie)).text()).toContain('Antworten abgeben');
+    expect(await (await get(`${base()}/${lq.id}`, bcookie)).text()).toContain('Submit answers');
     expect((await t.api.post(`/api/quizzes/${quiz.id}/reset`, { contact_id: 'nope' })).status).toBe(404);
   });
 
@@ -276,7 +276,7 @@ describe('a course with a quiz, an assignment and a certificate', () => {
     await post(`${base()}/${manual.id}/quiz`, { [`q_${a[0].id}`]: 'Die erste ist kleiner …', [`q_${a[1].id}`]: 'false' }, cm);
     await settle();
     expect(ev('quiz.passed').filter((e) => e.data.quizId === mq.id)).toHaveLength(0);
-    expect(await (await get(`${base()}/${manual.id}`, cm)).text()).toContain('prüft die Kursleitung');
+    expect(await (await get(`${base()}/${manual.id}`, cm)).text()).toContain('The instructor will review');
     const queue = (await t.api.get('/api/quizzes/reviews')).data;
     expect(queue.counts.quiz_attempts).toBe(1);
     expect(queue.quiz_attempts[0]).toMatchObject({ quiz_id: mq.id, contact: { name: 'Ben Lernt' } });
@@ -291,8 +291,8 @@ describe('a course with a quiz, an assignment and a certificate', () => {
     expect(t.app.db.get('SELECT 1 FROM course_progress WHERE lesson_id = ? AND completed_at IS NOT NULL', manual.id)).toBeTruthy();
     expect((await t.api.post(`/api/quizzes/attempts/${attemptId}/review`, { answers: {} })).status).toBe(400); // already graded
     const mail = mailsTo('ben@lern.de').at(-1)!;
-    expect(mail.subject).toContain('ausgewertet');
-    expect(mail.body).toContain('bestanden');
+    expect(mail.subject).toContain('has been reviewed');
+    expect(mail.body).toContain('passed');
     expect(mail.body).toContain('Weiter so!');
     expect((await t.api.get('/api/quizzes/reviews')).data.counts.quiz_attempts).toBe(0);
     t.app.db.run(`UPDATE quizzes SET gate = 1 WHERE id = ?`, quiz.id);
@@ -301,12 +301,12 @@ describe('a course with a quiz, an assignment and a certificate', () => {
   it('takes assignments: text and file, review with feedback, revision, pass', async () => {
     const a = (await t.api.post('/api/assignments', { course_id: course.id, lesson_id: la.id, title: 'Praxisaufgabe', instructions: 'Lade dein **Konzept** hoch.', kind: 'both', gate: false })).data;
     expect(a).toMatchObject({ kind: 'both', pass_required: true, lesson_title: 'Praxisaufgabe', stats: { submissions: 0 } });
-    expect((await t.api.post('/api/assignments', { course_id: course.id, lesson_id: la.id })).data.error).toContain('schon eine Aufgabe');
-    expect((await t.api.post('/api/assignments', { course_id: course.id, lesson_id: lq.id })).data.error).toContain('schon ein Quiz');
+    expect((await t.api.post('/api/assignments', { course_id: course.id, lesson_id: la.id })).data.error).toContain('already has an assignment');
+    expect((await t.api.post('/api/assignments', { course_id: course.id, lesson_id: lq.id })).data.error).toContain('already has a quiz');
     expect((await t.api.post('/api/assignments', { course_id: course.id, lesson_id: l4.id, kind: 'pdf' })).status).toBe(400);
     const lesson = await (await get(`${base()}/${la.id}`, cookie)).text();
     expect(lesson).toContain('Praxisaufgabe');
-    expect(lesson).toContain('Aufgabe bearbeiten und abgeben');
+    expect(lesson).toContain('Work on and submit assignment');
     expect(lesson).not.toContain('Als erledigt markieren');
     // the hand-in page loads one script of ours, and allows exactly that
     const pageRes = await get(`${base()}/${la.id}/aufgabe`, cookie);
@@ -329,7 +329,7 @@ describe('a course with a quiz, an assignment and a certificate', () => {
     expect(ok.headers.get('location')).toContain('#aufgabe');
     await settle();
     expect(ev('assignment.submitted')).toHaveLength(1);
-    expect(await (await get(`${base()}/${la.id}`, cookie)).text()).toContain('Abgegeben – wird geprüft');
+    expect(await (await get(`${base()}/${la.id}`, cookie)).text()).toContain('Submitted — under review');
     // while it waits, no second hand-in
     expect((await get(`${base()}/${la.id}/aufgabe`, cookie)).headers.get('location')).toContain('#aufgabe');
     const queue = (await t.api.get('/api/quizzes/reviews')).data;
@@ -352,7 +352,7 @@ describe('a course with a quiz, an assignment and a certificate', () => {
     expect(rev.data.status).toBe('revision');
     expect((await t.api.post(`/api/assignments/submissions/${sid}/review`, { status: 'passed' })).status).toBe(400);
     expect(mailsTo('anna@lern.de').at(-1)!.body).toContain('Bitte die Zahlen belegen.');
-    expect(await (await get(`${base()}/${la.id}`, cookie)).text()).toContain('Bitte überarbeiten');
+    expect(await (await get(`${base()}/${la.id}`, cookie)).text()).toContain('Needs revision');
     await post(`${base()}/${la.id}/aufgabe`, { text: 'Jetzt mit Zahlen.', data: PDFDATA, file_name: 'konzept.pdf' }, cookie);
     const sid2 = (await t.api.get(`/api/assignments/${a.id}/submissions`)).data.find((s: any) => s.attempt_no === 2).id;
     expect((await t.api.get(`/api/assignments/${a.id}/submissions`)).data[0]).toMatchObject({ has_file: true, contact: { name: 'Anna Lernt' } });
@@ -361,7 +361,7 @@ describe('a course with a quiz, an assignment and a certificate', () => {
     await settle();
     expect(ev('assignment.reviewed').map((e) => e.data.status)).toEqual(['revision', 'passed']);
     expect(t.app.db.get('SELECT 1 FROM course_progress WHERE lesson_id = ? AND completed_at IS NOT NULL', la.id)).toBeTruthy();
-    expect(await (await get(`${base()}/${la.id}`, cookie)).text()).toContain('Diese Aufgabe ist abgeschlossen');
+    expect(await (await get(`${base()}/${la.id}`, cookie)).text()).toContain('This assignment is complete');
     expect((await t.api.get(`/api/assignments/${a.id}`)).data.stats).toMatchObject({ submissions: 2, passed: 1, waiting: 0 });
     // she can not hand in again
     expect((await post(`${base()}/${la.id}/aufgabe`, { text: 'noch eins' }, cookie)).status).toBe(303);
@@ -385,7 +385,7 @@ describe('a course with a quiz, an assignment and a certificate', () => {
     expect(certs).toHaveLength(1);
     const c = certs[0];
     expect(c).toMatchObject({ contact_id: anna.id, recipient_name: 'Anna Lernt', course_title: 'Zertifikatskurs', source: 'completion', revoked: false });
-    expect(c.number).toMatch(/^ZERT-\d{4}-0001$/);
+    expect(c.number).toMatch(/^CERT-\d{4}-0001$/);
     expect(c.id).toMatch(/^[A-Za-z0-9]{22}$/);
     expect(ev('certificate.issued')).toHaveLength(1);
     expect(ev('certificate.issued')[0].data).toMatchObject({ contactId: anna.id, course: { title: 'Zertifikatskurs' }, certificate: { number: c.number, url: `http://localhost/zertifikat/${c.id}` }, source: 'completion' });
@@ -395,7 +395,7 @@ describe('a course with a quiz, an assignment and a certificate', () => {
     const page = await get(`/zertifikat/${c.id}`);
     const html = await page.text();
     expect(page.status).toBe(200);
-    expect(html).toContain('Echtes Zertifikat');
+    expect(html).toContain('Verified certificate');
     expect(html).toContain('Anna Lernt');
     expect(html).toContain('Muster Akademie');
     expect(html).toContain(c.number);
@@ -416,15 +416,15 @@ describe('a course with a quiz, an assignment and a certificate', () => {
     expect((await get(`/zertifikat/${'a'.repeat(22)}/pdf`)).status).toBe(404);
 
     // shown in the member area
-    expect(await (await get(`/portal/${loc()}`, cookie)).text()).toContain('Meine Zertifikate');
-    expect(await (await get(`/portal/${loc()}`, bcookie)).text()).not.toContain('Meine Zertifikate');
+    expect(await (await get(`/portal/${loc()}`, cookie)).text()).toContain('My certificates');
+    expect(await (await get(`/portal/${loc()}`, bcookie)).text()).not.toContain('My certificates');
 
     // a second issue returns the same certificate
     const again = await t.api.post('/api/certificates/issue', { course_id: course.id, contact_id: anna.id });
     expect(again.data).toMatchObject({ id: c.id, created: false });
     // revoking turns the page invalid and the PDF off
     expect((await t.api.post(`/api/certificates/${c.id}/revoke`, { reason: 'Betrug' })).data.revoked).toBe(true);
-    expect(await (await get(`/zertifikat/${c.id}`)).text()).toContain('widerrufen');
+    expect(await (await get(`/zertifikat/${c.id}`)).text()).toContain('revoked');
     expect((await get(`/zertifikat/${c.id}/pdf`)).status).toBe(404);
     expect((await t.api.post(`/api/certificates/${c.id}/revoke`)).status).toBe(400);
     // …and a new one can be issued
@@ -460,11 +460,11 @@ describe('a course with a quiz, an assignment and a certificate', () => {
     // the workflow action
     const act = t.app.services.workflowActions.certificate_issue;
     const res = await act({ location_id: loc(), contact_id: eva.id, workflow_id: 'w' }, { course_id: emptyCourse.id }, { event: {} });
-    expect(res.result).toContain('ausgestellt');
+    expect(res.result).toContain('issued');
     expect(res.vars.certificate_url).toMatch(/\/zertifikat\/[A-Za-z0-9]{22}$/);
     expect(res.vars.certificate_pdf_url).toMatch(/\/pdf$/);
-    expect((await act({ location_id: loc(), contact_id: eva.id, workflow_id: 'w' }, { course_id: emptyCourse.id }, { event: {} })).result).toContain('gab es schon');
-    await expect(act({ location_id: loc(), contact_id: eva.id, workflow_id: 'w' }, { course_id: '' }, { event: {} })).rejects.toThrow('Kurs');
+    expect((await act({ location_id: loc(), contact_id: eva.id, workflow_id: 'w' }, { course_id: emptyCourse.id }, { event: {} })).result).toContain('already exists');
+    await expect(act({ location_id: loc(), contact_id: eva.id, workflow_id: 'w' }, { course_id: '' }, { event: {} })).rejects.toThrow('Course is missing');
 
     // the preview is a PDF with sample data and saves nothing
     const before = t.app.db.all('SELECT 1 FROM certificates').length;

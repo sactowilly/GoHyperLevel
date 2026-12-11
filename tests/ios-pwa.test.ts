@@ -91,7 +91,7 @@ describe('device table and head lines', () => {
 describe('manifest and white label', () => {
   it('stock look: standalone window, any orientation, the shipped icons', () => {
     const m = appManifest(pwaBrand({}));
-    expect(m).toMatchObject({ id: '/app', scope: '/app', start_url: '/app', display: 'standalone', orientation: 'any', name: DEFAULT_NAME, short_name: DEFAULT_NAME, lang: 'de' });
+    expect(m).toMatchObject({ id: '/app', scope: '/app', start_url: '/app', display: 'standalone', orientation: 'any', name: DEFAULT_NAME, short_name: DEFAULT_NAME, lang: 'en' });
     expect(m.icons.map((i) => i.src)).toEqual(['/icon-192.png', '/icon-512.png', '/icon-1024.png', '/icon-maskable-512.png', '/icon.svg']);
     expect(m.icons.some((i) => i.purpose === 'maskable')).toBe(true);
     expect(m.shortcuts.every((s) => s.icons[0].src === '/icon-192.png')).toBe(true);

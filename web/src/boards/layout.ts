@@ -70,5 +70,5 @@ export function withCells(spec: Spec, bp: Bp, cells: Placed[]): Spec {
 /** Did anything change between two cell sets? */
 export const sameCells = (a: Placed[], b: Placed[]) => a.length === b.length && a.every((c) => b.some((d) => d.id === c.id && d.x === c.x && d.y === c.y && d.w === c.w && d.h === c.h));
 
-/** "Spalte 3, Zeile 2, 4 Spalten breit" for screen readers. */
-export const describeCell = (c: Cell, bp: Bp) => (bp === 'sm' ? `Platz ${c.y + 1}` : `Spalte ${c.x + 1}, Zeile ${c.y + 1}, ${c.w} Spalten breit, ${c.h} Zeilen hoch`);
+/** "Column 3, row 2, 4 columns wide" for screen readers. */
+export const describeCell = (c: Cell, bp: Bp) => (bp === 'sm' ? `Slot ${c.y + 1}` : `Column ${c.x + 1}, row ${c.y + 1}, ${c.w} columns wide, ${c.h} rows high`);

@@ -45,7 +45,7 @@ const mb = (n: number) => (n >= 1024 * 1024 * 1024 ? `${dec((n / 1024 / 1024 / 1
 export const useMediaInfo = () => useLoad(() => api.get<MediaInfo>('/api/courses/media/info'), []);
 
 // German labels (message ids of the courses catalog), shown through t()
-const LANGS: [string, string][] = [['de', 'Deutsch'], ['en', 'Englisch'], ['fr', 'Französisch'], ['es', 'Spanisch'], ['it', 'Italienisch'], ['tr', 'Türkisch'], ['pl', 'Polnisch'], ['nl', 'Niederländisch'], ['pt', 'Portugiesisch'], ['ru', 'Russisch'], ['uk', 'Ukrainisch'], ['ar', 'Arabisch']];
+const LANGS: [string, string][] = [['de', "German"], ['en', "English"], ['fr', "French"], ['es', "Spanish"], ['it', "Italian"], ['tr', "Turkish"], ['pl', "Polish"], ['nl', "Dutch"], ['pt', "Portuguese"], ['ru', "Russian"], ['uk', "Ukrainian"], ['ar', "Arabic"]];
 
 /** Uploads a file in parts. A running upload with the same name and size is continued where the server stopped. */
 export async function uploadVideo(file: File, open: VideoRow[], onProgress: (share: number) => void): Promise<string> {
@@ -111,9 +111,9 @@ function VideoDetail({ id, info, onClose, onChanged }: { id: string; info: Media
   const det = useLoad(() => api.get<VideoDetailRow>(`/api/courses/videos/${id}`), [id]);
   const player = useRef<HTMLVideoElement>(null);
   const [name, setName] = useState('');
-  const [lang, setLang] = useState('de');
+  const [lang, setLang] = useState('en');
   const [label, setLabel] = useState('');
-  const [aiLang, setAiLang] = useState('de');
+  const [aiLang, setAiLang] = useState('en');
   const [busy, setBusy] = useState(false);
   const v = det.data;
   useEffect(() => {

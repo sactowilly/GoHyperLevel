@@ -44,7 +44,7 @@ export default {
   Aufgabe: 'Task',
   bestätigt: 'confirmed',
   erschienen: 'showed up',
-  'nicht erschienen': 'no-show',
+
   abgesagt: 'cancelled',
   blockiert: 'blocked',
   // moving
@@ -56,14 +56,8 @@ export default {
   'Trotzdem verschieben': 'Move anyway',
   'Termin verschieben': 'Move appointment',
   'Die Zeit ist nicht frei:': 'The time is not free:',
-  'Überschneidet sich mit einem anderen Termin': 'Overlaps another appointment',
-  'Liegt in einer blockierten Zeit': 'Falls in a blocked time',
-  'Zu nah an einem anderen Termin (Puffer)': 'Too close to another appointment (buffer)',
-  'Die Person hat zu der Zeit einen anderen Termin': 'The person has another appointment at that time',
-  'Im verbundenen Kalender belegt (Google/Outlook/iCal)': 'Busy in the connected calendar (Google/Outlook/iCal)',
-  'Außerhalb der Buchungszeiten': 'Outside the bookable hours',
-  'Tages- oder Wochenlimit erreicht': 'Daily or weekly limit reached',
-  'Die Person ist abwesend': 'The person is away',
+
+
   Abbrechen: 'Cancel',
   'Dieser Termin gehört zu einer Serie.': 'This appointment is part of a series.',
   'Nur dieser Termin': 'Only this appointment',
@@ -81,13 +75,8 @@ export default {
   Wochen: 'weeks',
   Monate: 'months',
   Wochentage: 'Weekdays',
-  Mo: 'Mon',
-  Di: 'Tue',
-  Mi: 'Wed',
-  Do: 'Thu',
-  Fr: 'Fri',
-  Sa: 'Sat',
-  So: 'Sun',
+
+
   Endet: 'Ends',
   'Nie (90 Tage im Voraus angelegt)': 'Never (created 90 days ahead)',
   'Nach Anzahl Terminen': 'After a number of appointments',
@@ -152,11 +141,6 @@ export default {
   'Notiz gespeichert': 'Note saved',
   'Notiz speichern': 'Save note',
   Zahlung: 'Payment',
-  Bezahlt: 'Paid',
-  'Ohne Zahlung gebucht': 'Booked without payment',
-  Erstattet: 'Refunded',
-  'Erstattung offen': 'Refund pending',
-  'Zahlung ausstehend': 'Payment pending',
   'Rechnung {number}': 'Invoice {number}',
   Entwurf: 'draft',
   versendet: 'sent',

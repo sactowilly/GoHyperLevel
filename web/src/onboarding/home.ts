@@ -5,9 +5,9 @@
  * not a company of your own and does not count.
  */
 
-const PRACTICE = 'Übungs-Firma (Akademie)';
+const PRACTICE = new Set(['Practice Company (Academy)']);
 
 export function adminHome(locations: readonly { name?: string | null }[]): 'agency' | 'dashboard' {
-  return locations.filter((l) => l.name !== PRACTICE).length === 1 ? 'dashboard' : 'agency';
+  return locations.filter((l) => !PRACTICE.has(l.name ?? '')).length === 1 ? 'dashboard' : 'agency';
 }
 

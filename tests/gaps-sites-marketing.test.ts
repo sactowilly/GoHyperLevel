@@ -38,27 +38,28 @@ const connectPostiz = async () => {
 describe('client approval of social posts', () => {
   it('one magic link for several posts; approve schedules, changes keep the note; expired/unknown links show nothing', async () => {
     const future = new Date(Date.now() + 3 * 864e5).toISOString();
-    const r = await t.api.post('/api/social-approvals', { title: 'Oktober', posts: [{ content: 'Post A <b>', integration_ids: ['int-x'], date: future }, { content: 'Post B', integration_ids: ['int-x'], date: future }] });
+    const r = await t.api.post('/api/social-approvals', { title: 'October', posts: [{ content: 'Post A <b>', integration_ids: ['int-x'], date: future }, { content: 'Post B', integration_ids: ['int-x'], date: future }, { content: 'Post C', integration_ids: ['int-x'], date: future }] });
     expect(r.status).toBe(200);
-    expect(r.data.approvals).toHaveLength(2);
+    expect(r.data.approvals).toHaveLength(3);
     const token = r.data.url.split('/social-review/')[1];
     const page = await t.api.raw(`/social-review/${token}`);
     const html = await page.text();
     expect(html).toContain('Post A &lt;b&gt;');
-    expect(html).toContain('Freigeben');
+    expect(html).toContain('Approve');
+    expect(html).toContain('Note (optional)');
     expect((await t.api.raw('/social-review/falsch')).status).toBe(404);
 
     // Without the planner connected: approved, with the reason kept.
-    const [a, b] = r.data.approvals;
+    const [a, b, c] = r.data.approvals;
     const decide = (aid: string, decision: string, note = '') =>
       t.api.raw(`/social-review/${token}/${aid}`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ decision, note }).toString() });
-    expect(await (await decide(a.id, 'approved')).text()).toContain('freigegeben');
+    expect(await (await decide(a.id, 'approved')).text()).toContain('Thanks – approved.');
     let list = (await t.api.get('/api/social-approvals')).data;
     const ra = list.find((x: any) => x.id === a.id);
     expect(ra.status).toBe('approved');
     expect(ra.error).not.toBe('');
     // A second decision is refused.
-    expect(await (await decide(a.id, 'rejected')).text()).toContain('schon entschieden');
+    expect(await (await decide(a.id, 'rejected')).text()).toContain('already been reviewed');
 
     // With the planner: "Einplanen" hands it over.
     await connectPostiz();
@@ -67,13 +68,17 @@ describe('client approval of social posts', () => {
     expect(posted.at(-1).type).toBe('schedule');
     expect(posted.at(-1).posts[0].value[0].content).toBe('Post A <b>');
 
-    await decide(b.id, 'changes', 'Bitte mit Emoji');
+    const changesPage = await (await decide(b.id, 'changes', 'Please add an emoji')).text();
+    expect(changesPage).toContain('Note: Please add an emoji');
     list = (await t.api.get('/api/social-approvals')).data;
-    expect(list.find((x: any) => x.id === b.id)).toMatchObject({ status: 'changes', note: 'Bitte mit Emoji' });
+    expect(list.find((x: any) => x.id === b.id)).toMatchObject({ status: 'changes', note: 'Please add an emoji' });
     // After changes the client may still approve; then it goes straight to the planner.
     await decide(b.id, 'approved');
     expect((await t.api.get('/api/social-approvals')).data.find((x: any) => x.id === b.id).status).toBe('scheduled');
     expect((await t.api.del(`/api/social-approvals/${b.id}`)).status).toBe(200);
+    await decide(c.id, 'rejected');
+    expect((await t.api.get('/api/social-approvals')).data.find((x: any) => x.id === c.id)).toMatchObject({ status: 'rejected', status_label: 'Rejected' });
+    expect((await t.api.del(`/api/social-approvals/${c.id}`)).status).toBe(200);
     expect((t.app.services.mcpTools as any[]).some((x) => x.name === 'ghl_social_approval_create')).toBe(true);
   });
 });
@@ -154,7 +159,7 @@ describe('own roles', () => {
     expect((await t.api.get('/api/contacts')).status).toBe(200);
     const w = await t.api.post('/api/contacts', { first_name: 'Neu' });
     expect(w.status).toBe(403);
-    expect(w.data.error).toContain('Nur Lesezugriff');
+    expect(w.data.error).toContain('Read-only access');
     expect((await t.api.get('/api/funnels')).status).toBe(403);
     t.api.clearCookie();
     expect((await t.api.post('/api/auth/login', { email: 'chef@example.com', password: 'geheim123' })).status).toBe(200);
@@ -223,7 +228,7 @@ describe('review requests in bulk and reminders', () => {
     expect((await t.api.post('/api/reviews/request', { contact_id: c.id })).status).toBe(200);
     const r = (await t.api.post('/api/reviews/request/bulk', { tag: 'bewerten', channel: 'email' })).data;
     expect(r.sent).toBe(1);
-    expect(r.skipped.map((s: any) => [s.contact_id, s.reason.split(' ')[0]])).toEqual(expect.arrayContaining([[b.id, 'Keine'], [c.id, 'Schon']]));
+    expect(r.skipped.map((s: any) => [s.contact_id, s.reason.split(' ')[0]])).toEqual(expect.arrayContaining([[b.id, 'No'], [c.id, 'Already']]));
     expect((await t.api.post('/api/reviews/request/bulk', {})).status).toBe(400);
     // Reminder after 3 days for the unanswered request of A.
     expect((await t.api.put('/api/reviews/request-settings', { followup_days: 3, skip_days: 90 })).data).toEqual({ followup_days: 3, skip_days: 90 });

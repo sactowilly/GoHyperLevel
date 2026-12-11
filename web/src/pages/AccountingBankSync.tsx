@@ -2,36 +2,35 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, money } from '../api';
 import { Icon } from '../icons';
 import { act, Badge, Check, CodeBox, confirmAsk, Field, Input, Modal, Select, Spinner, Textarea, toast, toastError, useLoad } from '../ui';
-import { germanDate } from './boCommon';
 
 const PEM_HINT = '-----BEGIN PRIVATE KEY-----\n…\n-----END PRIVATE KEY-----'; // oss-check: allow (placeholder, no key)
 
 /**
- * Buchhaltung → Bank: the bank sync through Enable Banking (PSD2, read only). Connect a business account with the bank's
- * own login; booked transactions then arrive by themselves every 8 hours (or on „Jetzt abrufen“) in the list below and are
+ * Accounting → Bank: synchronization through Enable Banking (PSD2, read only). Connect a business account with the bank's
+ * own login; booked transactions then arrive every 8 hours (or when you select “Sync now”) and are
  * matched with open invoices and receipts. The agency registers the Enable Banking application once.
  */
 
 const COUNTRIES: [string, string][] = [
-  ['DE', 'Deutschland'],
-  ['AT', 'Österreich'],
-  ['NL', 'Niederlande'],
-  ['BE', 'Belgien'],
-  ['LU', 'Luxemburg'],
-  ['FR', 'Frankreich'],
-  ['IT', 'Italien'],
-  ['ES', 'Spanien'],
+  ['DE', 'Germany'],
+  ['AT', 'Austria'],
+  ['NL', 'Netherlands'],
+  ['BE', 'Belgium'],
+  ['LU', 'Luxembourg'],
+  ['FR', 'France'],
+  ['IT', 'Italy'],
+  ['ES', 'Spain'],
   ['PT', 'Portugal'],
-  ['IE', 'Irland'],
-  ['PL', 'Polen'],
-  ['DK', 'Dänemark'],
-  ['SE', 'Schweden'],
-  ['NO', 'Norwegen'],
-  ['FI', 'Finnland'],
+  ['IE', 'Ireland'],
+  ['PL', 'Poland'],
+  ['DK', 'Denmark'],
+  ['SE', 'Sweden'],
+  ['NO', 'Norway'],
+  ['FI', 'Finland'],
 ];
 
 const ibanShort = (iban: string) => (iban ? `${iban.slice(0, 4)} ··· ${iban.slice(-4)}` : '');
-const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '–');
+const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' }) : '–');
 
 export function BankSyncPanel({ onSynced }: { onSynced: () => void }) {
   const st = useLoad(() => api.get('/api/accounting/bank/sync'), []);
@@ -47,10 +46,10 @@ export function BankSyncPanel({ onSynced }: { onSynced: () => void }) {
     if (!r) return;
     window.history.replaceState(null, '', window.location.pathname);
     if (r !== 'ok') {
-      toastError(new Error(p.get('msg') || 'Verbinden fehlgeschlagen'));
+      toastError(new Error(p.get('msg') || 'Connection failed'));
       return;
     }
-    toast('Bank verbunden – die Umsätze werden abgerufen');
+    toast('Bank connected. Transactions are being retrieved.');
     const timers = [3000, 9000].map((ms) => window.setTimeout(() => (reload(), onSynced()), ms));
     return () => timers.forEach((x) => window.clearTimeout(x));
   }, []);
@@ -64,14 +63,14 @@ export function BankSyncPanel({ onSynced }: { onSynced: () => void }) {
     const r = await act(() => api.post(`/api/accounting/bank/sync/${c.id}/run`));
     setBusy('');
     if (r) {
-      toast(r.added ? `${r.added} neue Umsätze, ${r.matched} zugeordnet` : 'Keine neuen Umsätze');
+      toast(r.added ? `${r.added} new transactions, ${r.matched} matched` : 'No new transactions');
       onSynced();
     }
     reload();
   };
   const disconnect = async (c: any) => {
-    if (!confirmAsk(`${c.bank} trennen? Die Freigabe bei der Bank wird beendet. Schon abgerufene Umsätze bleiben in der Liste.`)) return;
-    if ((await act(() => api.del(`/api/accounting/bank/sync/${c.id}`), 'Bank getrennt')) !== undefined) reload();
+    if (!confirmAsk(`Disconnect ${c.bank}? The bank authorization will end. Retrieved transactions will remain in the list.`)) return;
+    if ((await act(() => api.del(`/api/accounting/bank/sync/${c.id}`), 'Bank disconnected')) !== undefined) reload();
   };
   const toggle = async (c: any, a: any, enabled: boolean) => {
     if ((await act(() => api.patch(`/api/accounting/bank/sync/${c.id}/accounts/${a.id}`, { enabled }))) !== undefined) reload();
@@ -81,30 +80,30 @@ export function BankSyncPanel({ onSynced }: { onSynced: () => void }) {
     <div className="card" style={{ marginBottom: 14 }} data-tour="acc-bank-sync">
       <div className="row" style={{ alignItems: 'center', gap: 8 }}>
         <h3 style={{ margin: 0 }}>
-          <Icon name="link" /> Bankkonto verbinden
+          <Icon name="link" /> Connect a bank account
         </h3>
         <div style={{ marginLeft: 'auto' }} className="row">
           {s.admin && (
             <button className="btn secondary small" onClick={() => setAgency(true)}>
-              <Icon name="settings" /> Agentur-Zugang
+              <Icon name="settings" /> Agency access
             </button>
           )}
           {s.ready && s.can_manage && (
             <button className="btn small" onClick={() => setConnect({})} data-tour="acc-bank-connect">
-              <Icon name="plus" /> Bank verbinden
+              <Icon name="plus" /> Connect bank
             </button>
           )}
         </div>
       </div>
       {!s.ready ? (
         <p className="muted small" style={{ marginBottom: 0 }}>
-          Umsätze automatisch abrufen statt Dateien hochladen: über <strong>Enable Banking</strong> (lizenzierter PSD2-Dienst, nur lesend, fast alle deutschen Banken und Sparkassen).{' '}
-          {s.admin ? 'Dafür einmal unter „Agentur-Zugang“ die App-ID und den privaten Schlüssel eintragen.' : 'Das richtet die Agentur einmal ein – bitte dort fragen.'}
+          Retrieve transactions automatically instead of uploading files with <strong>Enable Banking</strong> (a licensed, read-only PSD2 service supported by most German banks and savings banks).{' '}
+          {s.admin ? 'Enter the app ID and private key once under “Agency access”.' : 'Your agency administrator can set this up.'}
         </p>
       ) : !conns.length ? (
         <p className="muted small" style={{ marginBottom: 0 }}>
-          Verbinde dein Geschäftskonto mit dem Login deiner Bank: Die gebuchten Umsätze kommen dann alle 8 Stunden von selbst und werden mit offenen Rechnungen und Belegen abgeglichen. Nur lesend – Überweisungen sind darüber nicht möglich. Die Freigabe gilt bis zu 180 Tage.
-          {!s.can_manage && ' Verbinden dürfen Admins und Personen mit dem Recht „Einstellungen“.'}
+          Connect your business account using your bank login. Transactions arrive automatically every 8 hours and are matched with unpaid invoices and receipts. Access is read only; transfers are not possible. Authorization lasts up to 180 days.
+          {!s.can_manage && ' Admins and people with the Settings permission can connect accounts.'}
         </p>
       ) : (
         <div className="table-wrap" style={{ marginTop: 8 }}>
@@ -115,10 +114,10 @@ export function BankSyncPanel({ onSynced }: { onSynced: () => void }) {
                   <td style={{ verticalAlign: 'top', minWidth: 180 }}>
                     <strong>{c.bank}</strong>
                     <div style={{ marginTop: 4 }}>
-                      {c.status === 'expired' ? <Badge tone="red">Freigabe abgelaufen</Badge> : c.renew_soon ? <Badge tone="yellow">Läuft in {c.days_left} Tagen ab</Badge> : <Badge tone="green">Aktiv bis {germanDate(String(c.valid_until).slice(0, 10))}</Badge>}
+                      {c.status === 'expired' ? <Badge tone="red">Authorization expired</Badge> : c.renew_soon ? <Badge tone="yellow">Expires in {c.days_left} days</Badge> : <Badge tone="green">Active until {new Date(String(c.valid_until).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-US')}</Badge>}
                     </div>
                     <div className="muted small" style={{ marginTop: 4 }}>
-                      Zuletzt abgerufen: {when(c.last_sync_at)}
+                      Last retrieved: {when(c.last_sync_at)}
                     </div>
                     {c.last_error && (
                       <div className="small" style={{ color: 'var(--red)', marginTop: 4 }}>
@@ -137,17 +136,17 @@ export function BankSyncPanel({ onSynced }: { onSynced: () => void }) {
                   <td style={{ verticalAlign: 'top', whiteSpace: 'nowrap', textAlign: 'right' }}>
                     {c.status !== 'expired' && (
                       <button className="btn secondary small" disabled={busy === c.id} onClick={() => runSync(c)}>
-                        <Icon name="refresh" /> {busy === c.id ? 'Ruft ab …' : 'Jetzt abrufen'}
+                        <Icon name="refresh" /> {busy === c.id ? 'Syncing …' : 'Sync now'}
                       </button>
                     )}{' '}
                     {s.can_manage && (c.status === 'expired' || c.renew_soon) && (
                       <button className="btn small" onClick={() => setConnect({ bank: c.bank, country: c.country, psu_type: c.psu_type })}>
-                        Neu verbinden
+                        Reconnect
                       </button>
                     )}{' '}
                     {s.can_manage && (
-                      <button className="btn ghost small" onClick={() => disconnect(c)} aria-label={`${c.bank} trennen`}>
-                        Trennen
+                      <button className="btn ghost small" onClick={() => disconnect(c)} aria-label={`Disconnect ${c.bank}`}>
+                        Disconnect
                       </button>
                     )}
                   </td>
@@ -184,28 +183,28 @@ function ConnectDialog({ preset, onClose }: { preset: { bank?: string; country?:
   };
   return (
     <Modal
-      title="Bank verbinden"
+      title="Connect bank"
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" disabled={!chosen || going} onClick={go}>
-            {going ? 'Weiter zur Bank …' : 'Weiter zur Bank'}
+            {going ? 'Continue to bank …' : 'Continue to bank'}
           </button>
         </>
       }
     >
       <div className="row" style={{ gap: 10 }}>
         <div style={{ width: 180 }}>
-          <Field label="Land">
+          <Field label="Country">
             <Select value={country} onChange={(v) => (setCountry(v), setBank(''))} options={COUNTRIES} />
           </Field>
         </div>
         <div style={{ flex: 1 }}>
-          <Field label="Bank suchen">
-            <Input value={q} onChange={setQ} placeholder="z. B. Sparkasse, Volksbank, Commerzbank …" autoFocus />
+          <Field label="Search banks">
+            <Input value={q} onChange={setQ} placeholder="For example, Sparkasse, Volksbank, Commerzbank …" autoFocus />
           </Field>
         </div>
       </div>
@@ -232,17 +231,17 @@ function ConnectDialog({ preset, onClose }: { preset: { bank?: string; country?:
               {b.beta && <Badge>Beta</Badge>}
             </button>
           ))}
-          {!shown.length && <p className="muted small" style={{ padding: 10, margin: 0 }}>Keine Bank gefunden.</p>}
+          {!shown.length && <p className="muted small" style={{ padding: 10, margin: 0 }}>No banks found.</p>}
         </div>
       )}
       <div style={{ marginTop: 10 }}>
-        <Field label="Kontoart">
-          <Select value={psuType} onChange={setPsuType} options={[['business', 'Geschäftskonto'], ['personal', 'Privatkonto']]} />
+        <Field label="Account type">
+          <Select value={psuType} onChange={setPsuType} options={[['business', 'Business account'], ['personal', 'Personal account']]} />
         </Field>
       </div>
       <p className="muted small">
-        Du meldest dich gleich direkt bei deiner Bank an und gibst die Umsätze frei – HyperLevel sieht dein Bank-Passwort nie. Der Zugriff ist nur lesend (Kontostand und gebuchte Umsätze) und endet spätestens nach {chosen?.max_days ? Math.min(180, chosen.max_days) : 180} Tagen.
-        Der erste Abruf beginnt nach dem letzten schon importierten Umsatz dieses Kontos (sonst 90 Tage zurück) – so entstehen keine Doppelten.
+        You will sign in directly with your bank and authorize access to your transactions. HyperLevel never sees your bank password. Access is read only (balances and booked transactions) and ends after {chosen?.max_days ? Math.min(180, chosen.max_days) : 180} days at most.
+        The first sync starts after the last transaction already imported for this account (or goes back 90 days), so transactions are not duplicated.
       </p>
     </Modal>
   );
@@ -257,23 +256,23 @@ function AgencyDialog({ onClose }: { onClose: () => void }) {
     const body: Record<string, unknown> = { app_id: appId ?? c?.app_id ?? '' };
     if (clear) body.private_key = null;
     else if (key.trim()) body.private_key = key.trim();
-    if ((await act(() => api.put('/api/accounting/bank/sync/agency', body), 'Gespeichert')) !== undefined) {
+    if ((await act(() => api.put('/api/accounting/bank/sync/agency', body), "Saved")) !== undefined) {
       setKey('');
       void cur.reload();
     }
   };
   return (
     <Modal
-      title="Enable Banking – Agentur-Zugang"
+      title="Enable Banking – Agency access"
       onClose={onClose}
       wide
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Schließen
+            Close
           </button>
           <button className="btn" onClick={() => save()}>
-            Speichern
+            Save
           </button>
         </>
       }
@@ -283,13 +282,13 @@ function AgencyDialog({ onClose }: { onClose: () => void }) {
       ) : (
         <>
           <p className="small">
-            Einmal pro Installation: Bei{' '}
+            One-time setup: At{' '}
             <a href="https://enablebanking.com/cp/applications" target="_blank" rel="noreferrer">
               enablebanking.com
             </a>{' '}
-            eine Anwendung anlegen (Umgebung <strong>Production</strong>, für eigene Konten kostenlos „restricted“), als Redirect-URL die Adresse unten eintragen. Enable Banking erzeugt dabei einen privaten Schlüssel (.pem) – den hier einfügen, er wird verschlüsselt gespeichert und nie wieder angezeigt.
+            create an application (choose the <strong>Production</strong> environment; “restricted” is free for your own accounts) and enter the redirect URL below. Enable Banking creates a private key (.pem). Paste it here; it is encrypted and will not be shown again.
           </p>
-          <Field label="Redirect-URL (bei Enable Banking eintragen)">
+          <Field label="Redirect URL (enter this in Enable Banking)">
             {(c.redirect_uris as string[]).map((u) => (
               <CodeBox key={u} text={u} />
             ))}
@@ -297,14 +296,14 @@ function AgencyDialog({ onClose }: { onClose: () => void }) {
           <Field label="App-ID (Application ID)">
             <Input value={appId ?? c.app_id} onChange={setAppId} placeholder="1a2b3c4d-…" spellCheck={false} />
           </Field>
-          <Field label="Privater Schlüssel (.pem)" hint={c.key_set ? 'Hinterlegt – nur ausfüllen, um ihn zu ersetzen.' : undefined}>
+          <Field label="Private key (.pem)" hint={c.key_set ? 'Saved. Enter a value only to replace it.' : undefined}>
             <Textarea value={key} onChange={setKey} rows={6} placeholder={c.key_set ? '•••••••• (hinterlegt)' : PEM_HINT} spellCheck={false} autoComplete="off" style={{ fontFamily: 'monospace', fontSize: 12 }} />
           </Field>
           <div className="row" style={{ alignItems: 'center' }}>
-            {c.ready ? <Badge tone="green">Eingerichtet</Badge> : <Badge tone="yellow">Noch nicht eingerichtet</Badge>}
+            {c.ready ? <Badge tone="green">Configured</Badge> : <Badge tone="yellow">Not set up yet</Badge>}
             {c.key_set && (
-              <button className="btn ghost small" onClick={() => confirmAsk('Den privaten Schlüssel entfernen? Danach ruft keine Bankverbindung mehr ab.') && save(true)}>
-                Schlüssel entfernen
+              <button className="btn ghost small" onClick={() => confirmAsk('Remove the private key? Bank connections will stop syncing.') && save(true)}>
+                Remove key
               </button>
             )}
           </div>

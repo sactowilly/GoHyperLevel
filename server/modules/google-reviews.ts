@@ -41,10 +41,10 @@ async function google(app: App, url: string, key: string, init: { method?: strin
       signal: AbortSignal.timeout(15_000),
     });
   } catch (e) {
-    throw new HttpError(502, `Google nicht erreichbar: ${(e as Error).message}`);
+    throw new HttpError(502, `Google not reachable: ${(e as Error).message}`);
   }
   const j: any = await r.json().catch(() => ({}));
-  if (!r.ok) throw new HttpError(502, `Google: ${j?.error?.message || `Fehler ${r.status}`}`);
+  if (!r.ok) throw new HttpError(502, `Google: ${j?.error?.message || `Error ${r.status}`}`);
   return j;
 }
 
@@ -157,10 +157,10 @@ export function storeGoogleReviews(app: App, locationId: string, list: ReviewInp
     );
   }
   for (const r of fresh) {
-    if (r.contact_id) logActivity(app, locationId, r.contact_id, 'google_review.received', `Google-Bewertung: ${stars(r.rating)}${r.text ? ` – ${r.text.slice(0, 80)}` : ''}`);
+    if (r.contact_id) logActivity(app, locationId, r.contact_id, 'google_review.received', `Google review: ${stars(r.rating)}${r.text ? ` – ${r.text.slice(0, 80)}` : ''}`);
     if (r.rating <= LOW_RATING) {
       db.run('UPDATE google_reviews SET notified = 1 WHERE id = ?', r.id);
-      void notifyTeam(app, locationId, `Neue Google-Bewertung: ${r.rating}★ von ${r.author}`, `${r.author} hat ${r.rating} von 5 Sternen gegeben:\n\n${r.text || '(ohne Text)'}\n\nAuf Google antworten: ${r.link}\nAlle Bewertungen: ${app.baseUrl()}/app/reviews`);
+      void notifyTeam(app, locationId, `New Google review: ${r.rating}★ from ${r.author}`, `${r.author} left ${r.rating} out of 5 stars:\n\n${r.text || '(no text)'}\n\nReply on Google: ${r.link}\nAll reviews: ${app.baseUrl()}/app/reviews`);
     }
     app.events.emit(locationId, GOOGLE_REVIEW_TRIGGER, { contactId: r.contact_id ?? undefined, reviewId: r.id, rating: r.rating, author: r.author, text: r.text, link: r.link, low: r.rating <= LOW_RATING, source: 'google' });
   }
@@ -172,7 +172,7 @@ export async function syncGoogleReviews(app: App, locationId: string) {
   const { db } = app;
   const place = db.get('SELECT * FROM google_places WHERE location_id = ?', locationId);
   const business = !!app.services.googleBusinessReady?.(locationId);
-  if (!business && (!place?.api_key || !place.place_id)) throw bad('Google-Bewertungen sind nicht eingerichtet (Google-Konto verbinden oder API-Schlüssel und Place ID)');
+  if (!business && (!place?.api_key || !place.place_id)) throw bad("Google reviews are not set up (connect a Google account or enter an API key and Place ID)");
   let data: { reviews: ReviewInput[]; meta: ReviewMeta };
   try {
     data = business ? await app.services.googleBusinessFetch(locationId) : await fetchPlaces(app, place);
@@ -185,13 +185,13 @@ export async function syncGoogleReviews(app: App, locationId: string) {
 
 /** Places API (New): rating, count and at most 5 reviews. */
 async function fetchPlaces(app: App, place: any): Promise<{ reviews: ReviewInput[]; meta: ReviewMeta }> {
-  const j = await google(app, `${PLACES}/places/${encodeURIComponent(place.place_id)}?languageCode=de`, openSecret(app, place.api_key), { mask: DETAILS_MASK });
+  const j = await google(app, `${PLACES}/places/${encodeURIComponent(place.place_id)}?languageCode=en`, openSecret(app, place.api_key), { mask: DETAILS_MASK });
   const links = placeLinks(place.place_id);
   const reviews: ReviewInput[] = [];
   for (const r of (Array.isArray(j.reviews) ? j.reviews : []).slice(0, 50)) {
     const rating = Math.round(Number(r?.rating));
     if (!(rating >= 1 && rating <= 5)) continue;
-    const author = String(r.authorAttribution?.displayName ?? '').slice(0, 200) || 'Google-Nutzer';
+    const author = String(r.authorAttribution?.displayName ?? '').slice(0, 200) || 'Google user';
     const published = r.publishTime && !Number.isNaN(Date.parse(r.publishTime)) ? new Date(r.publishTime).toISOString() : null;
     const text = String(r.originalText?.text ?? r.text?.text ?? '').slice(0, 5000);
     reviews.push({
@@ -225,9 +225,9 @@ async function fetchPlaces(app: App, place: any): Promise<{ reviews: ReviewInput
 const TOOLS: Tool[] = [
   {
     name: 'ghl_google_reviews',
-    title: 'Google-Bewertungen',
-    description: 'Google-Bewertung eines Projekts: Durchschnitt, Anzahl, Verlauf und die zuletzt gespeicherten Rezensionen (ID, Autor, Sterne, Text, eigene Antwort, Link). Mit verbundenem Unternehmensprofil antwortet ghl_reply_google_review direkt.',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } }, required: ['location_id'], additionalProperties: false },
+    title: "Google reviews",
+    description: 'Google reviews for a project: average rating, count, history, and recently stored reviews (ID, author, stars, text, your reply, and link). With a connected Business Profile, ghl_reply_google_review can reply directly.',
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } }, required: ['location_id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
       const r = await call.api('GET', '/api/google-reviews', { location: a.location_id });
@@ -322,14 +322,14 @@ export const googleReviewsModule: Module = {
       if (b.api_key === null) db.run('UPDATE google_places SET api_key = NULL WHERE location_id = ?', ctx.locationId);
       else if (typeof b.api_key === 'string' && b.api_key.trim() && b.api_key !== MASK) {
         const key = b.api_key.trim();
-        if (!/^[A-Za-z0-9_-]{20,200}$/.test(key)) throw bad('API-Schlüssel ungültig (beginnt meist mit „AIza“)');
+        if (!/^[A-Za-z0-9_-]{20,200}$/.test(key)) throw bad("Invalid API key (usually starts with “AIza”)");
         db.run('UPDATE google_places SET api_key = ? WHERE location_id = ?', sealSecret(app, key), ctx.locationId);
         changedKey = true;
       }
       let changedPlace = false;
       if (b.place_id !== undefined) {
         const pid = str(b.place_id, 'Place ID', { max: 300 }).replace(/^places\//, '');
-        if (pid && !/^[A-Za-z0-9_-]{10,300}$/.test(pid)) throw bad('Place ID ungültig (z. B. ChIJ…)');
+        if (pid && !/^[A-Za-z0-9_-]{10,300}$/.test(pid)) throw bad("Invalid Place ID (e.g. ChIJ…)");
         if (pid !== (cur?.place_id ?? '')) {
           changedPlace = true;
           // A different place: its reviews and history start fresh.
@@ -339,7 +339,7 @@ export const googleReviewsModule: Module = {
             `UPDATE google_places SET place_id = ?, place_name = ?, place_address = ?, maps_url = NULL, rating = NULL, total = NULL, connected_at = ?, last_sync_at = NULL, last_error = NULL WHERE location_id = ?`,
             pid,
             str(b.place_name, 'Name', { max: 300 }),
-            str(b.place_address, 'Adresse', { max: 500 }),
+            str(b.place_address, "Address", { max: 500 }),
             pid ? now() : null,
             ctx.locationId,
           );
@@ -360,12 +360,12 @@ export const googleReviewsModule: Module = {
     });
     /** "Place ID finden": Places Text Search with the stored (or just typed) key. */
     router.post('/api/google-reviews/settings/find-place', 'location', async (ctx) => {
-      const query = str(ctx.body.query, 'Suchbegriff', { required: true, max: 200 });
+      const query = str(ctx.body.query, "Search term", { required: true, max: 200 });
       const typed = typeof ctx.body.api_key === 'string' && ctx.body.api_key !== MASK ? ctx.body.api_key.trim() : '';
       const stored = getPlace(ctx.locationId)?.api_key;
       const key = typed || (stored ? openSecret(app, stored) : '');
-      if (!key) throw bad('Erst den API-Schlüssel eintragen');
-      const j = await google(app, `${PLACES}/places:searchText`, key, { method: 'POST', mask: SEARCH_MASK, body: { textQuery: query, languageCode: 'de', pageSize: 5 } });
+      if (!key) throw bad("Enter the API key first");
+      const j = await google(app, `${PLACES}/places:searchText`, key, { method: 'POST', mask: SEARCH_MASK, body: { textQuery: query, languageCode: 'en', pageSize: 5 } });
       return (Array.isArray(j.places) ? j.places : []).slice(0, 5).map((p: any) => ({
         place_id: String(p.id ?? ''),
         name: String(p.displayName?.text ?? ''),
@@ -385,7 +385,7 @@ export const googleReviewsModule: Module = {
         <strong style="font-size:28px">${String(Number(p.rating).toFixed(1)).replace('.', ',')}</strong>
         <span style="color:#f59e0b;font-size:20px" aria-label="${escapeHtml(String(p.rating))} von 5 Sternen">${stars(p.rating)}</span>
         <span class="muted">${Number(p.total ?? 0)} Bewertungen auf Google</span>
-        <a href="${escapeHtml(links.reviews_url)}" target="_blank" rel="noopener" style="margin-left:auto">Alle auf Google ansehen</a></div>`;
+        <a href="${escapeHtml(links.reviews_url)}" target="_blank" rel="noopener" style="margin-left:auto">View all on Google</a></div>`;
       const cards = db
         .all(`SELECT * FROM google_reviews WHERE location_id = ? AND rating >= 4 AND text != '' ORDER BY COALESCE(published_at, first_seen_at) DESC LIMIT 6`, locationId)
         .map(

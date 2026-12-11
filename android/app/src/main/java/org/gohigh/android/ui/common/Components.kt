@@ -105,7 +105,7 @@ fun SettingRow(
     }
 }
 
-/** Dropdown to pick a project (sub-account), optionally with "Alle Projekte". */
+/** Dropdown to pick a project (sub-account), optionally with "All projects". */
 @Composable
 fun LocationPicker(
     locations: List<LocationInfo>,
@@ -116,9 +116,9 @@ fun LocationPicker(
 ) {
     var open by remember { mutableStateOf(false) }
     val label = when {
-        selected == ALL_LOCATIONS -> "Alle Projekte"
-        selected == null -> "Projekt wählen"
-        else -> locations.firstOrNull { it.id == selected }?.name ?: "Projekt wählen"
+        selected == ALL_LOCATIONS -> "All projects"
+        selected == null -> "Select project"
+        else -> locations.firstOrNull { it.id == selected }?.name ?: "Select project"
     }
     Box(modifier = modifier) {
         Surface(
@@ -135,7 +135,7 @@ fun LocationPicker(
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            if (allowAll) DropdownMenuItem(text = { Text("Alle Projekte") }, onClick = { open = false; onSelect(ALL_LOCATIONS) })
+            if (allowAll) DropdownMenuItem(text = { Text("All projects") }, onClick = { open = false; onSelect(ALL_LOCATIONS) })
             locations.forEach { l ->
                 DropdownMenuItem(text = { Text(l.name) }, onClick = { open = false; onSelect(l.id) })
             }

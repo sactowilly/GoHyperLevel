@@ -13,19 +13,19 @@ import { newSection } from './site-layout.js';
 export const FIELD_TYPES = ['text', 'longtext', 'number', 'image', 'url', 'email', 'phone', 'date', 'bool', 'select', 'tags', 'product', 'rating'] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 export const FIELD_LABEL: Record<FieldType, string> = {
-  text: 'Text (eine Zeile)',
-  longtext: 'Langer Text (Markdown)',
-  number: 'Zahl',
-  image: 'Bild',
+  text: "Text (one line)",
+  longtext: "Long text (Markdown)",
+  number: "Number",
+  image: "Image",
   url: 'Link',
   email: 'E-Mail',
-  phone: 'Telefon',
-  date: 'Datum',
-  bool: 'Ja/Nein',
-  select: 'Auswahl',
-  tags: 'Schlagwörter',
-  product: 'Produkt (Kauf-Button)',
-  rating: 'Bewertung (1–5 Sterne)',
+  phone: "Phone",
+  date: "Date",
+  bool: "Yes/No",
+  select: 'choice',
+  tags: "Tags",
+  product: "Product (buy button)",
+  rating: "Rating (1–5 stars)",
 };
 
 export interface Field {
@@ -65,25 +65,25 @@ export const MAX_FIELDS = 30;
 const str = (v: unknown, max: number) => String(v ?? '').replace(/\r/g, '').trim().slice(0, max);
 
 export function cleanFields(input: unknown): Field[] {
-  if (!Array.isArray(input)) throw bad('Felder fehlen');
+  if (!Array.isArray(input)) throw bad("Fields are missing");
   const seen = new Set<string>();
   const out: Field[] = [];
   for (const f of input.slice(0, MAX_FIELDS)) {
     const key = str(f?.key, 30).toLowerCase();
-    if (!KEY.test(key) || RESERVED_KEYS.includes(key)) throw bad(`Feld-Schlüssel „${key || '…'}“: Kleinbuchstaben, Ziffern und _, mit einem Buchstaben beginnen (nicht ${RESERVED_KEYS.slice(0, 4).join(', ')} …)`);
-    if (seen.has(key)) throw bad(`Feld „${key}“ kommt doppelt vor`);
+    if (!KEY.test(key) || RESERVED_KEYS.includes(key)) throw bad(`Field key “${key || '…'}”: lower-case letters, digits and _, starting with a letter (not ${RESERVED_KEYS.slice(0, 4).join(', ')} …)`);
+    if (seen.has(key)) throw bad(`Field “${key}” appears twice`);
     seen.add(key);
     const type = (FIELD_TYPES as readonly string[]).includes(f?.type) ? (f.type as FieldType) : 'text';
     const field: Field = { key, label: str(f?.label, 60) || key, type };
     if (f?.required) field.required = true;
     if (type === 'select') {
       field.options = [...new Set((Array.isArray(f?.options) ? f.options : String(f?.options ?? '').split('\n')).map((o: unknown) => str(o, 60)).filter(Boolean))].slice(0, 40) as string[];
-      if (!field.options.length) throw bad(`Feld „${field.label}“ (Auswahl) braucht mindestens eine Option`);
+      if (!field.options.length) throw bad(`Field “${field.label}” (choice) needs at least one option`);
     }
     if (f?.filterable && ['select', 'tags', 'bool', 'text'].includes(type)) field.filterable = true;
     out.push(field);
   }
-  if (!out.length) throw bad('Mindestens ein Feld');
+  if (!out.length) throw bad("At least one field");
   return out;
 }
 
@@ -109,7 +109,7 @@ export function cleanSettings(input: any, fields: Field[], cur?: Partial<Collect
     indexable: i.indexable !== false,
     seo_title: str(i.seo_title, 200),
     seo_description: str(i.seo_description, 400),
-    button_text: str(i.button_text, 40) || 'Mehr erfahren',
+    button_text: str(i.button_text, 40) || "Learn more",
   };
 }
 
@@ -122,7 +122,7 @@ const MAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
 export function cleanValue(f: Field, raw: unknown, products?: (id: string) => boolean): unknown {
   const empty = raw === undefined || raw === null || raw === '' || (Array.isArray(raw) && !raw.length);
   if (empty) {
-    if (f.required && f.type !== 'bool') throw bad(`Bitte „${f.label}“ ausfüllen`);
+    if (f.required && f.type !== 'bool') throw bad(`Please fill in “${f.label}”`);
     return f.type === 'bool' ? false : f.type === 'tags' ? [] : f.type === 'number' || f.type === 'rating' ? null : '';
   }
   switch (f.type) {
@@ -132,47 +132,47 @@ export function cleanValue(f: Field, raw: unknown, products?: (id: string) => bo
       return String(raw).replace(/\r/g, '').slice(0, 20_000);
     case 'number': {
       const n = Number(String(raw).replace(',', '.'));
-      if (!Number.isFinite(n)) throw bad(`„${f.label}“ muss eine Zahl sein`);
+      if (!Number.isFinite(n)) throw bad(`“${f.label}” must be a number`);
       return n;
     }
     case 'rating': {
       const n = Math.round(Number(raw));
-      if (!Number.isFinite(n) || n < 0 || n > 5) throw bad(`„${f.label}“: 1 bis 5 Sterne`);
+      if (!Number.isFinite(n) || n < 0 || n > 5) throw bad(`“${f.label}”: 1 to 5 stars`);
       return n || null;
     }
     case 'image':
     case 'url': {
       const s = str(raw, 1000);
-      if (!URLISH.test(s)) throw bad(`„${f.label}“: bitte eine Adresse mit https:// (oder ein Bild aus der Mediathek)`);
+      if (!URLISH.test(s)) throw bad(`“${f.label}”: please give an address with https:// (or an image from the media library)`);
       return s;
     }
     case 'email': {
       const s = str(raw, 200);
-      if (!MAIL.test(s)) throw bad(`„${f.label}“: keine gültige E-Mail-Adresse`);
+      if (!MAIL.test(s)) throw bad(`“${f.label}”: not a valid email address`);
       return s;
     }
     case 'phone': {
       const s = str(raw, 40);
-      if (!/^[+\d\s()/.-]{3,40}$/.test(s)) throw bad(`„${f.label}“: keine gültige Telefonnummer`);
+      if (!/^[+\d\s()/.-]{3,40}$/.test(s)) throw bad(`“${f.label}”: not a valid phone number`);
       return s;
     }
     case 'date': {
       const s = str(raw, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s))) throw bad(`„${f.label}“: Datum als JJJJ-MM-TT`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s))) throw bad(`“${f.label}”: date as YYYY-MM-DD`);
       return s;
     }
     case 'bool':
       return raw === true || raw === 'true' || raw === 1 || raw === '1' || raw === 'ja';
     case 'select': {
       const s = str(raw, 60);
-      if (!f.options?.includes(s)) throw bad(`„${f.label}“: bitte eine der Optionen wählen`);
+      if (!f.options?.includes(s)) throw bad(`“${f.label}”: please choose one of the options`);
       return s;
     }
     case 'tags':
       return [...new Set((Array.isArray(raw) ? raw : String(raw).split(',')).map((t) => str(t, 40)).filter(Boolean))].slice(0, 20);
     case 'product': {
       const s = str(raw, 60);
-      if (products && !products(s)) throw bad(`„${f.label}“: Produkt nicht gefunden`);
+      if (products && !products(s)) throw bad(`“${f.label}”: product not found`);
       return s;
     }
   }
@@ -189,9 +189,9 @@ export function cleanData(fields: Field[], data: unknown, products?: (id: string
   return out;
 }
 
-const DE_DATE = (iso: string) => {
+const EN_DATE = (iso: string) => {
   const [y, m, d] = iso.split('-');
-  return `${d}.${m}.${y}`;
+  return `${m}/${d}/${y}`;
 };
 
 /** A value as text for a placeholder or a card. */
@@ -199,11 +199,11 @@ export function display(f: Field | undefined, v: unknown): string {
   if (v === undefined || v === null || v === '') return '';
   switch (f?.type) {
     case 'date':
-      return /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? DE_DATE(String(v)) : String(v);
+      return /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? EN_DATE(String(v)) : String(v);
     case 'bool':
-      return v ? 'Ja' : 'Nein';
+      return v ? "Yes" : "No";
     case 'number':
-      return new Intl.NumberFormat('de-DE', { maximumFractionDigits: 6 }).format(Number(v));
+      return new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 }).format(Number(v));
     case 'tags':
       return Array.isArray(v) ? v.join(', ') : String(v);
     case 'rating':
@@ -330,68 +330,68 @@ export const PRESETS: Preset[] = [
   {
     key: 'team',
     name: 'Team',
-    singular: 'Teammitglied',
-    description: 'Ansprechpartner mit Foto, Rolle und Kurzvorstellung – für „Über uns“.',
+    singular: 'Team member',
+    description: 'Team contacts with a photo, role, and short bio for an About page.',
     slug: 'team',
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true },
-      { key: 'role', label: 'Rolle', type: 'text' },
-      { key: 'department', label: 'Bereich', type: 'select', options: ['Geschäftsführung', 'Beratung', 'Service'], filterable: true },
-      { key: 'photo', label: 'Foto', type: 'image' },
-      { key: 'bio', label: 'Kurzvorstellung', type: 'longtext' },
-      { key: 'email', label: 'E-Mail', type: 'email' },
-      { key: 'phone', label: 'Telefon', type: 'phone' },
+      { key: 'role', label: "Role", type: 'text' },
+      { key: 'department', label: 'Department', type: 'select', options: ['Leadership', 'Consulting', 'Service'], filterable: true },
+      { key: 'photo', label: 'Photo', type: 'image' },
+      { key: 'bio', label: 'Short bio', type: 'longtext' },
+      { key: 'email', label: 'Email', type: 'email' },
+      { key: 'phone', label: "Phone", type: 'phone' },
     ],
-    settings: { meta_fields: ['role'], columns: 3, button_text: 'Mehr über mich' },
-    detail: () => detailLayout('{{name}}', '{{photo}}', [{ id: 'r', type: 'text', text: '**{{role}}**' } as Block, { id: 'b', type: 'text', text: '{{bio}}' } as Block, { id: 'm', type: 'button', text: 'E-Mail schreiben', url: 'mailto:{{email}}' } as Block]),
+    settings: { meta_fields: ['role'], columns: 3, button_text: 'More about me' },
+    detail: () => detailLayout('{{name}}', '{{photo}}', [{ id: 'r', type: 'text', text: '**{{role}}**' } as Block, { id: 'b', type: 'text', text: '{{bio}}' } as Block, { id: 'm', type: 'button', text: 'Email me', url: 'mailto:{{email}}' } as Block]),
     samples: [
-      { name: 'Anna Beispiel', role: 'Geschäftsführerin', department: 'Geschäftsführung', bio: 'Gründerin und Ansprechpartnerin für alle Fragen rund um Ihr Projekt. Hier steht eine kurze, persönliche Vorstellung.', email: 'anna@beispiel.de' },
-      { name: 'Ben Muster', role: 'Berater', department: 'Beratung', bio: 'Begleitet Kundinnen und Kunden von der ersten Idee bis zum Ergebnis.', email: 'ben@beispiel.de' },
-      { name: 'Clara Probe', role: 'Kundenservice', department: 'Service', bio: 'Sorgt dafür, dass jede Anfrage schnell beantwortet wird.', email: 'clara@beispiel.de' },
+      { name: 'Anna Example', role: 'Founder', department: 'Leadership', bio: 'Your main contact for questions about your project. Add a short, personal introduction here.', email: 'anna@example.com' },
+      { name: 'Ben Sample', role: 'Consultant', department: 'Consulting', bio: 'Helps customers move from the first idea to a finished result.', email: 'ben@example.com' },
+      { name: 'Clara Taylor', role: 'Customer support', department: 'Service', bio: 'Makes sure every inquiry receives a prompt response.', email: 'clara@example.com' },
     ],
   },
   {
     key: 'projects',
-    name: 'Projekte & Referenzen',
-    singular: 'Projekt',
-    description: 'Referenzen mit Bild, Kategorie und Beschreibung – filterbar nach Kategorie.',
+    name: 'Projects & case studies',
+    singular: "Project",
+    description: 'Case studies with an image, category, and description, filterable by category.',
     slug: 'projekte',
     fields: [
-      { key: 'title', label: 'Titel', type: 'text', required: true },
-      { key: 'category', label: 'Kategorie', type: 'select', options: ['Neubau', 'Sanierung', 'Umbau'], filterable: true },
-      { key: 'image', label: 'Titelbild', type: 'image' },
-      { key: 'summary', label: 'Kurzbeschreibung', type: 'text' },
-      { key: 'description', label: 'Beschreibung', type: 'longtext' },
-      { key: 'date', label: 'Fertigstellung', type: 'date' },
-      { key: 'client', label: 'Kunde', type: 'text' },
+      { key: 'title', label: "Title", type: 'text', required: true },
+      { key: 'category', label: 'Category', type: 'select', options: ['New build', 'Renovation', 'Remodel'], filterable: true },
+      { key: 'image', label: 'Cover image', type: 'image' },
+      { key: 'summary', label: 'Summary', type: 'text' },
+      { key: 'description', label: "Description", type: 'longtext' },
+      { key: 'date', label: 'Completion date', type: 'date' },
+      { key: 'client', label: "Customer", type: 'text' },
     ],
-    settings: { text_field: 'summary', meta_fields: ['category', 'date'], columns: 3, sort_field: 'date', sort_dir: 'desc', button_text: 'Zum Projekt' },
+    settings: { text_field: 'summary', meta_fields: ['category', 'date'], columns: 3, sort_field: 'date', sort_dir: 'desc', button_text: 'View project' },
     detail: () =>
       detailLayout('{{title}}', '{{image}}', [{ id: 's', type: 'text', text: '**{{category}}** · {{date}} · {{client}}' } as Block, { id: 'd', type: 'text', text: '{{description}}' } as Block], [
-        newSection([12], [[{ id: 'cta', type: 'cta', heading: 'Ihr Projekt ist das nächste?', text: 'Wir beraten Sie gern – unverbindlich und persönlich.', button_text: 'Anfrage senden', button_url: 'page:kontakt' } as Block]], { pad_y: 40, id: 'sec_cta' }),
+        newSection([12], [[{ id: 'cta', type: 'cta', heading: 'Could this be your next project?', text: 'We would be glad to discuss your project, with no obligation.', button_text: 'Send an inquiry', button_url: 'page:kontakt' } as Block]], { pad_y: 40, id: 'sec_cta' }),
       ]),
     samples: [
-      { title: 'Einfamilienhaus in Stadtnähe', category: 'Neubau', summary: 'Energieeffizientes Haus mit offener Küche und Garten.', description: 'Hier beschreiben Sie das Projekt: Aufgabe, Lösung, Ergebnis.\n\n- Bauzeit: 9 Monate\n- Besonderheit: Holzbauweise', date: '2026-06-15', client: 'Familie Beispiel' },
-      { title: 'Altbau mit neuem Gesicht', category: 'Sanierung', summary: 'Denkmalgerechte Sanierung einer Gründerzeitvilla.', description: 'Beschreibung des Projekts.', date: '2026-03-01', client: 'Muster GmbH' },
-      { title: 'Dachgeschoss-Ausbau', category: 'Umbau', summary: 'Aus dem Speicher wurde eine helle Wohnung.', description: 'Beschreibung des Projekts.', date: '2025-11-20', client: 'Herr Probe' },
+      { title: 'Energy-efficient family home', category: 'New build', summary: 'A bright home with an open kitchen and garden.', description: 'Describe the project: challenge, solution, and result.\n\n- Construction time: 9 months\n- Feature: timber frame', date: '2026-06-15', client: 'The Example family' },
+      { title: 'Historic villa renovation', category: 'Renovation', summary: 'A careful renovation of a historic villa.', description: 'Project description.', date: '2026-03-01', client: 'Sample Homes Ltd.' },
+      { title: 'Attic conversion', category: 'Remodel', summary: 'A bright new apartment created from an attic.', description: 'Project description.', date: '2025-11-20', client: 'Taylor Sample' },
     ],
   },
   {
     key: 'products',
-    name: 'Produkte',
-    singular: 'Produkt',
-    description: 'Angebote mit Bild, Preis und Kauf-Button (verknüpft mit deinen Produkten und Stripe).',
+    name: "Products",
+    singular: "Product",
+    description: 'Offers with an image, price, and purchase button connected to your products and Stripe.',
     slug: 'angebote',
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true },
-      { key: 'category', label: 'Kategorie', type: 'select', options: ['Beratung', 'Kurs', 'Paket'], filterable: true },
-      { key: 'image', label: 'Bild', type: 'image' },
-      { key: 'summary', label: 'Kurzbeschreibung', type: 'text' },
-      { key: 'description', label: 'Beschreibung', type: 'longtext' },
-      { key: 'product', label: 'Produkt für den Kauf-Button', type: 'product' },
-      { key: 'badge', label: 'Aufkleber (z. B. „Neu“)', type: 'text' },
+      { key: 'category', label: "Category", type: 'select', options: ['Consulting', "Course", "Package"], filterable: true },
+      { key: 'image', label: "Image", type: 'image' },
+      { key: 'summary', label: 'Summary', type: 'text' },
+      { key: 'description', label: "Description", type: 'longtext' },
+      { key: 'product', label: 'Product for purchase button', type: 'product' },
+      { key: 'badge', label: 'Badge (for example “New”)', type: 'text' },
     ],
-    settings: { text_field: 'summary', meta_fields: ['category', 'badge'], columns: 3, button_text: 'Ansehen' },
+    settings: { text_field: 'summary', meta_fields: ['category', 'badge'], columns: 3, button_text: 'View offer' },
     detail: () =>
       detailLayout('{{name}}', '{{image}}', [
         { id: 's', type: 'text', text: '**{{category}}** {{badge}}' } as Block,
@@ -399,68 +399,68 @@ export const PRESETS: Preset[] = [
         { id: 'p', type: 'product', product_id: '{{product.id}}' } as Block,
       ]),
     samples: [
-      { name: 'Erstberatung', category: 'Beratung', summary: '60 Minuten Klarheit zu Ihrem Vorhaben.', description: 'Beschreiben Sie, was enthalten ist und für wen das Angebot passt.', badge: 'Beliebt' },
-      { name: 'Online-Kurs', category: 'Kurs', summary: 'Schritt für Schritt zum Ergebnis – in Ihrem Tempo.', description: 'Inhalte, Dauer, Voraussetzungen.' },
-      { name: 'Komplett-Paket', category: 'Paket', summary: 'Alles aus einer Hand, zum Festpreis.', description: 'Leistungsumfang und Ablauf.', badge: 'Neu' },
+      { name: 'Introductory consultation', category: 'Consulting', summary: 'Get clarity on your project in a 60-minute call.', description: 'Describe what is included and who this offer is for.', badge: 'Popular' },
+      { name: 'Online course', category: 'Course', summary: 'Move step by step toward your goal, at your own pace.', description: 'Topics, duration, and prerequisites.' },
+      { name: 'Complete package', category: 'Package', summary: 'Everything you need at one fixed price.', description: 'Scope of work and process.', badge: 'New' },
     ],
   },
   {
     key: 'testimonials',
-    name: 'Kundenstimmen',
-    singular: 'Kundenstimme',
-    description: 'Zitate mit Name, Foto und Sternen – für Startseite und Angebotsseiten.',
+    name: "Testimonials",
+    singular: "Testimonial",
+    description: 'Customer quotes with a name, photo, and rating for home and offer pages.',
     slug: 'kundenstimmen',
     fields: [
       { key: 'author', label: 'Name', type: 'text', required: true },
-      { key: 'role', label: 'Funktion / Ort', type: 'text' },
-      { key: 'quote', label: 'Zitat', type: 'longtext', required: true },
-      { key: 'rating', label: 'Sterne', type: 'rating' },
-      { key: 'photo', label: 'Foto', type: 'image' },
+      { key: 'role', label: 'Role / location', type: 'text' },
+      { key: 'quote', label: "Quote", type: 'longtext', required: true },
+      { key: 'rating', label: 'Rating', type: 'rating' },
+      { key: 'photo', label: 'Photo', type: 'image' },
     ],
     settings: { title_field: 'author', text_field: 'quote', meta_fields: ['role', 'rating'], columns: 3, detail_pages: false, layout: 'grid' },
     detail: () => [],
     samples: [
-      { author: 'Sabine K.', role: 'Geschäftsführerin', quote: 'Schnell, freundlich und genau das, was wir gebraucht haben. Wir würden jederzeit wieder zusammenarbeiten.', rating: 5 },
-      { author: 'Markus T.', role: 'Selbstständig', quote: 'Der Prozess war klar strukturiert, die Ergebnisse haben uns überzeugt.', rating: 5 },
-      { author: 'Julia R.', role: 'Kundin seit 2023', quote: 'Endlich jemand, der zuhört und mitdenkt. Sehr empfehlenswert.', rating: 4 },
+      { author: 'S. Morgan', role: 'Founder', quote: 'Fast, thoughtful service and exactly what we needed. We would happily work together again.', rating: 5 },
+      { author: 'M. Turner', role: 'Independent consultant', quote: 'The process was clear and well organized, and the results exceeded our expectations.', rating: 5 },
+      { author: 'J. Reed', role: 'Customer since 2023', quote: 'At last, a team that listens and thinks ahead. Highly recommended.', rating: 4 },
     ],
   },
   {
     key: 'faq',
-    name: 'Häufige Fragen',
-    singular: 'Frage',
-    description: 'Fragen und Antworten, gruppiert nach Thema – eine zentrale Pflege für mehrere Seiten.',
+    name: "Frequently asked questions",
+    singular: "Question",
+    description: 'Questions and answers grouped by topic, managed in one place for multiple pages.',
     slug: 'fragen',
     fields: [
-      { key: 'question', label: 'Frage', type: 'text', required: true },
-      { key: 'answer', label: 'Antwort', type: 'longtext', required: true },
-      { key: 'topic', label: 'Thema', type: 'select', options: ['Allgemein', 'Preise', 'Ablauf'], filterable: true },
+      { key: 'question', label: "Question", type: 'text', required: true },
+      { key: 'answer', label: 'Answer', type: 'longtext', required: true },
+      { key: 'topic', label: 'Topic', type: 'select', options: ['General', 'Pricing', 'Process'], filterable: true },
     ],
     settings: { title_field: 'question', text_field: 'answer', meta_fields: ['topic'], layout: 'list', columns: 1, per_page: 24, detail_pages: false },
     detail: () => [],
     samples: [
-      { question: 'Wie läuft die Zusammenarbeit ab?', answer: 'Wir starten mit einem kostenlosen Erstgespräch und erstellen danach ein Angebot.', topic: 'Ablauf' },
-      { question: 'Was kostet das?', answer: 'Das hängt vom Umfang ab. Im Erstgespräch nennen wir Ihnen einen Preisrahmen.', topic: 'Preise' },
+      { question: 'How does the project work?', answer: 'We start with an introductory call and then prepare a proposal.', topic: 'Process' },
+      { question: 'How much does it cost?', answer: 'It depends on the scope. We will discuss a price range during the introductory call.', topic: 'Pricing' },
     ],
   },
   {
     key: 'jobs',
-    name: 'Stellenangebote',
-    singular: 'Stelle',
-    description: 'Offene Stellen mit Ort, Art und Beschreibung – jede mit eigener Seite.',
+    name: 'Open positions',
+    singular: 'Position',
+    description: 'Job openings with a location, type, and description, each with its own page.',
     slug: 'karriere',
     fields: [
-      { key: 'title', label: 'Stellenbezeichnung', type: 'text', required: true },
-      { key: 'location', label: 'Ort', type: 'text' },
-      { key: 'type', label: 'Art', type: 'select', options: ['Vollzeit', 'Teilzeit', 'Ausbildung', 'Minijob'], filterable: true },
-      { key: 'description', label: 'Beschreibung', type: 'longtext' },
-      { key: 'apply_email', label: 'Bewerbung an', type: 'email' },
+      { key: 'title', label: 'Job title', type: 'text', required: true },
+      { key: 'location', label: 'Location', type: 'text' },
+      { key: 'type', label: 'Type', type: 'select', options: ['Full-time', 'Part-time', 'Internship', 'Contract'], filterable: true },
+      { key: 'description', label: "Description", type: 'longtext' },
+      { key: 'apply_email', label: 'Apply by email', type: 'email' },
     ],
-    settings: { text_field: 'description', meta_fields: ['location', 'type'], layout: 'list', columns: 1, button_text: 'Zur Stelle' },
+    settings: { text_field: 'description', meta_fields: ['location', 'type'], layout: 'list', columns: 1, button_text: 'View position' },
     detail: () => [
-      newSection([12], [[h('{{title}}'), { id: 'm', type: 'text', text: '**{{type}}** · {{location}}' } as Block, { id: 'd', type: 'text', text: '{{description}}' } as Block, { id: 'b', type: 'button', text: 'Jetzt bewerben', url: 'mailto:{{apply_email}}' } as Block]], { pad_y: 56, width: 'narrow', id: 'sec_job' }),
+      newSection([12], [[h('{{title}}'), { id: 'm', type: 'text', text: '**{{type}}** · {{location}}' } as Block, { id: 'd', type: 'text', text: '{{description}}' } as Block, { id: 'b', type: 'button', text: 'Apply now', url: 'mailto:{{apply_email}}' } as Block]], { pad_y: 56, width: 'narrow', id: 'sec_job' }),
     ],
-    samples: [{ title: 'Kundenberater (m/w/d)', location: 'Berlin', type: 'Vollzeit', description: 'Das erwartet Sie:\n\n- Beratung von Kundinnen und Kunden\n- Eigenverantwortliches Arbeiten', apply_email: 'jobs@beispiel.de' }],
+    samples: [{ title: 'Customer success specialist', location: 'Berlin', type: 'Full-time', description: 'What you will do:\n\n- Support and advise customers\n- Own your work and projects', apply_email: 'jobs@example.com' }],
   },
 ];
 

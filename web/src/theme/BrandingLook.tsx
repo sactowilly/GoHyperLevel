@@ -44,11 +44,11 @@ import { tr } from '../i18n';
 
 type LogoKey = 'logo_url' | 'logo_dark_url' | 'mark_url' | 'mark_dark_url' | 'favicon_url';
 const SLOTS: { key: LogoKey; title: string; hint: string; on: 'light' | 'dark'; accept: string }[] = [
-  { key: 'logo_url', title: 'Logo', hint: 'Breites Logo für die Seitenleiste (PNG, SVG, WebP).', on: 'light', accept: 'image/png,image/svg+xml,image/webp,image/jpeg' },
-  { key: 'logo_dark_url', title: 'Logo für dunkle Seitenleisten', hint: 'Zum Beispiel die weiße Version. Fehlt es, gilt das Logo oben.', on: 'dark', accept: 'image/png,image/svg+xml,image/webp,image/jpeg' },
-  { key: 'mark_url', title: 'Zeichen (quadratisch)', hint: 'Für die schmale Seitenleiste mit nur Symbolen – am besten 128 × 128.', on: 'light', accept: 'image/png,image/svg+xml,image/webp,image/jpeg' },
-  { key: 'mark_dark_url', title: 'Zeichen für dunkle Seitenleisten', hint: 'Fehlt es, gilt das Zeichen oben.', on: 'dark', accept: 'image/png,image/svg+xml,image/webp,image/jpeg' },
-  { key: 'favicon_url', title: 'Favicon', hint: 'Symbol im Browser-Tab (PNG, SVG, WebP). Ohne Favicon dient das Zeichen.', on: 'light', accept: 'image/png,image/svg+xml,image/webp' },
+  { key: 'logo_url', title: 'Logo', hint: 'Wide logo for the sidebar (PNG, SVG, WebP).', on: 'light', accept: 'image/png,image/svg+xml,image/webp,image/jpeg' },
+  { key: 'logo_dark_url', title: 'Logo for dark sidebars', hint: 'For example, a white version. Uses the logo above if empty.', on: 'dark', accept: 'image/png,image/svg+xml,image/webp,image/jpeg' },
+  { key: 'mark_url', title: 'Square mark', hint: 'For the narrow, icons-only sidebar — 128 × 128 recommended.', on: 'light', accept: 'image/png,image/svg+xml,image/webp,image/jpeg' },
+  { key: 'mark_dark_url', title: 'Mark for dark sidebars', hint: 'Uses the mark above if empty.', on: 'dark', accept: 'image/png,image/svg+xml,image/webp,image/jpeg' },
+  { key: 'favicon_url', title: 'Favicon', hint: 'Browser tab icon (PNG, SVG, WebP). Uses the mark if empty.', on: 'light', accept: 'image/png,image/svg+xml,image/webp' },
 ];
 
 const readAsDataUrl = (file: File) =>
@@ -75,30 +75,30 @@ export function LogoSet({ v, fb, set, client }: { v: Branding; fb: Partial<Brand
           return (
             <div key={s.key} className="ap-logo-slot">
               <h3>{s.title}</h3>
-              <div className={`ap-logo-stage ${s.on}`}>{shown ? <img src={shown} alt="" /> : <span className="small" style={{ opacity: 0.6 }}>kein Bild</span>}</div>
-              <input type="file" accept={s.accept} aria-label={`${s.title} hochladen`} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], s.key)} />
-              <Input value={own} onChange={(x) => set({ [s.key]: x })} placeholder="oder Adresse https://…" aria-label={`${s.title}: Adresse`} />
+              <div className={`ap-logo-stage ${s.on}`}>{shown ? <img src={shown} alt="" /> : <span className="small" style={{ opacity: 0.6 }}>No image</span>}</div>
+              <input type="file" accept={s.accept} aria-label={`Upload ${s.title}`} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], s.key)} />
+              <Input value={own} onChange={(x) => set({ [s.key]: x })} placeholder="or URL https://…" aria-label={`${s.title}: URL`} />
               <div className="muted small">
                 {s.hint}
-                {client && !own && fb[s.key] ? ' (Agentur-Bild)' : ''}
+                {client && !own && fb[s.key] ? ' (agency image)' : ''}
               </div>
               {own && (
                 <button className="btn small secondary" onClick={() => set({ [s.key]: '' })}>
-                  {client ? 'Agentur-Bild verwenden' : 'Entfernen'}
+                  {client ? 'Use agency image' : "Remove"}
                 </button>
               )}
             </div>
           );
         })}
       </div>
-      <Field label="Name neben dem Logo" hint="Wird die App-Bezeichnung neben dem Logo angezeigt?">
+      <Field label="Name next to logo" hint="Show the app name next to the logo?">
         <Select
           value={v.show_name ?? ''}
           onChange={(x) => set({ show_name: x })}
           options={[
-            ...(client ? [['', 'Wie die Agentur'] as [string, string]] : []),
-            [client ? 'yes' : '', 'Anzeigen'],
-            ['no', 'Nicht anzeigen (nur das Logo)'],
+            ...(client ? [['', 'Use agency setting'] as [string, string]] : []),
+            [client ? 'yes' : '', "Ads"],
+            ['no', 'Do not show (logo only)'],
           ]}
         />
       </Field>
@@ -115,7 +115,7 @@ export function LogoPreview({ shown }: { shown: Branding }) {
   const icon = <img src={PRODUCT_ICON} alt="" style={{ width: 24, height: 24, flex: 'none' }} />;
   return (
     <div className="row" style={{ alignItems: 'flex-start', gap: 12 }} data-tour="branding-live">
-      <div className="ap-live" style={{ flex: '1 1 180px', gridTemplateColumns: '120px 1fr' }} aria-label="Vorschau der Seitenleiste">
+      <div className="ap-live" style={{ flex: '1 1 180px', gridTemplateColumns: '120px 1fr' }} aria-label="Sidebar preview">
         <div className="ap-live-side" style={{ alignItems: 'flex-start' }}>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontWeight: 700, fontSize: 13, minWidth: 0 }}>
             {wide ? <img src={wide} alt="" style={{ height: 22, width: 'auto', maxWidth: 84, flex: 'none' }} /> : mark ? <img src={mark} alt="" style={{ width: 24, height: 24, flex: 'none' }} /> : icon}
@@ -128,11 +128,11 @@ export function LogoPreview({ shown }: { shown: Branding }) {
         <div className="ap-live-main">
           <b>Dashboard</b>
           <button className="btn small" type="button">
-            Aktion
+            Action
           </button>
         </div>
       </div>
-      <div className="ap-live" style={{ flex: '0 0 96px', gridTemplateColumns: '48px 1fr', height: 150 }} aria-label="Vorschau der schmalen Seitenleiste">
+      <div className="ap-live" style={{ flex: '0 0 96px', gridTemplateColumns: '48px 1fr', height: 150 }} aria-label="Narrow sidebar preview">
         <div className="ap-live-side">{mark || wide ? <img src={mark || wide} alt="" style={{ width: 28, height: 28, flex: 'none', objectFit: mark ? 'contain' : 'cover', objectPosition: 'left' }} /> : icon}<i style={{ width: 22 }} /><i style={{ width: 22 }} /><i style={{ width: 22 }} /></div>
         <div className="ap-live-main" />
       </div>
@@ -157,16 +157,16 @@ export function BrandingLook({ locationId }: { locationId?: string }) {
   const client = !!locationId;
   const inherited = look.data.agency?.defaults ?? {};
   const setD = <K extends keyof Prefs>(k: K, v: Prefs[K] | undefined) => setDraft((d) => (d ? { ...d, defaults: { ...d.defaults, [k]: v } } : d));
-  const unset = client ? 'wie Agentur' : 'nicht vorgegeben';
+  const unset = client ? 'use agency setting' : 'not set';
   const sel = <K extends 'theme' | 'mode' | 'dept' | 'dept_palette' | 'sidebar' | 'icons' | 'density' | 'font' | (typeof STYLE_KEYS)[number]>(k: K, options: [string, string][]) => (
     <Select value={(draft.defaults[k] as string) ?? ''} onChange={(x) => setD(k, (x || undefined) as Prefs[K] | undefined)} options={[['', `– ${unset}${client && inherited[k] ? `: ${options.find((o) => o[0] === inherited[k])?.[1] ?? ''}` : ''} –`], ...options]} />
   );
   const lockState = (k: LockKey): string => (draft.locks[k] === undefined ? '' : draft.locks[k] ? 'lock' : 'free');
   const lockControl = (k: LockKey) =>
     client ? (
-      <Select value={lockState(k)} onChange={(x) => setDraft((d) => d && { ...d, locks: { ...d.locks, [k]: x === '' ? undefined : x === 'lock' } })} options={[['', 'Wie Agentur'], ['free', 'Nutzer dürfen ändern'], ['lock', 'Festgelegt']]} />
+      <Select value={lockState(k)} onChange={(x) => setDraft((d) => d && { ...d, locks: { ...d.locks, [k]: x === '' ? undefined : x === 'lock' } })} options={[['', 'Use agency setting'], ['free', 'Users can change'], ['lock', 'Locked']]} />
     ) : (
-      <Check checked={!draft.locks[k]} onChange={(v) => setDraft((d) => d && { ...d, locks: { ...d.locks, [k]: !v } })} label={`Nutzer dürfen ${LOCK_LABELS[k].replace('Sichtbare Bereiche', 'die sichtbaren Bereiche')} ändern`} />
+      <Check checked={!draft.locks[k]} onChange={(v) => setDraft((d) => d && { ...d, locks: { ...d.locks, [k]: !v } })} label={`Allow users to change ${LOCK_LABELS[k]}`} />
     );
   const row = (k: LockKey, content: ReactNode) => (
     <div className="card" style={{ marginBottom: 10 }} key={k} data-tour={`look-${k}`}>
@@ -182,30 +182,30 @@ export function BrandingLook({ locationId }: { locationId?: string }) {
   const save = async () => {
     const defaults = Object.fromEntries(PREF_KEYS.filter((k) => k !== 'asked').map((k) => [k, draft.defaults[k] === undefined ? null : draft.defaults[k]]));
     const locks = Object.fromEntries(LOCK_KEYS.map((k) => [k, draft.locks[k] === undefined ? (client ? null : false) : draft.locks[k]]));
-    const r = await act(() => api.patch(url, { defaults, locks }), 'Darstellung gespeichert');
+    const r = await act(() => api.patch(url, { defaults, locks }), 'Appearance saved');
     if (r) look.setData(r);
   };
   return (
     <div className="card" data-tour="branding-look" style={{ marginTop: 14 }}>
-      <h2>{client ? 'Darstellung für diesen Kunden' : 'Standard-Darstellung der Logins'}</h2>
+      <h2>{client ? 'Appearance for this customer' : 'Default appearance for logins'}</h2>
       <p className="muted small">
-        Was neue Nutzer sehen, bis sie selbst etwas wählen. Mit „festgelegt“ können Kunden-Logins diese Gruppe nicht ändern; Agentur-Admins sind nie gesperrt. {client ? 'Leere Felder gelten wie bei der Agentur.' : ''}
+        What new users see until they choose their own settings. When locked, customer logins cannot change this group; agency admins are never locked out. {client ? 'Empty fields use the agency setting.' : ''}
       </p>
       {row(
         'theme',
         <div className="grid2">
           <Field label="Theme">{sel('theme', THEME_LIST.map((t) => [t.id, t.name]))}</Field>
-          <Field label="Hell / Dunkel">{sel('mode', MODES.map((m) => [m, m === 'light' ? 'Hell' : m === 'dark' ? 'Dunkel' : 'Wie das System']))}</Field>
+          <Field label="Light / dark">{sel('mode', MODES.map((m) => [m, m === 'light' ? "Light" : m === 'dark' ? "Dark" : 'System setting']))}</Field>
         </div>,
       )}
       {row(
         'accent',
-        <Field label="Akzentfarbe" hint={accent ? undefined : `Ohne Vorgabe gilt ${client ? 'die Farbe der Agentur' : 'die Markenfarbe oben (Standard-Theme) bzw. die des gewählten Themes'}.`}>
+        <Field label="Accent color" hint={accent ? undefined : `If unset, uses ${client ? 'the agency color' : 'the brand color above (default theme) or the selected theme color'}.`}>
           <div className="actions">
-            <input type="color" value={isHex(accent) ? accent : themeById(draft.defaults.theme ?? inherited.theme ?? 'gohigh').light.accent} onChange={(e) => setD('accent', e.target.value)} aria-label="Standard-Akzentfarbe" style={{ width: 54 }} />
+            <input type="color" value={isHex(accent) ? accent : themeById(draft.defaults.theme ?? inherited.theme ?? 'gohigh').light.accent} onChange={(e) => setD('accent', e.target.value)} aria-label="Default accent color" style={{ width: 54 }} />
             {accent && (
               <button className="btn small secondary" onClick={() => setD('accent', undefined)}>
-                Keine Vorgabe
+                Clear setting
               </button>
             )}
           </div>
@@ -214,52 +214,52 @@ export function BrandingLook({ locationId }: { locationId?: string }) {
       {row(
         'dept',
         <div className="grid3">
-          <Field label="Intensität">{sel('dept', DEPT_LEVELS.map((l) => [l, { off: 'Aus', subtle: 'Dezent', clear: 'Klar', vibrant: 'Vibrant' }[l]!]))}</Field>
-          <Field label="Palette">{sel('dept_palette', DEPT_PALETTES.map((p) => [p, { harmonic: 'Harmonisch', rainbow: 'Regenbogen', muted: 'Gedeckt' }[p]!]))}</Field>
-          <Field label="In Bereichsfarbe tönen">
-            <Select value={draft.defaults.dept_tint === undefined ? '' : draft.defaults.dept_tint ? '1' : '0'} onChange={(x) => setD('dept_tint', x === '' ? undefined : x === '1')} options={[['', `– ${unset} –`], ['1', 'Ja'], ['0', 'Nein']]} />
+          <Field label="Intensity">{sel('dept', DEPT_LEVELS.map((l) => [l, { off: "Off", subtle: "Subtle", clear: 'Clear', vibrant: 'Vibrant' }[l]!]))}</Field>
+          <Field label="Palette">{sel('dept_palette', DEPT_PALETTES.map((p) => [p, { harmonic: 'Harmonious', rainbow: 'Rainbow', muted: 'Muted' }[p]!]))}</Field>
+          <Field label="Tint with section color">
+            <Select value={draft.defaults.dept_tint === undefined ? '' : draft.defaults.dept_tint ? '1' : '0'} onChange={(x) => setD('dept_tint', x === '' ? undefined : x === '1')} options={[['', `– ${unset} –`], ['1', "Yes"], ['0', "No"]]} />
           </Field>
         </div>,
       )}
-      {row('sidebar', <Field label="Seitenleiste">{sel('sidebar', SIDEBAR_MODES.map((m) => [m, m === 'full' ? 'Voll' : 'Nur Symbole']))}</Field>)}
-      {row('icons', <Field label="Icon-Pack">{sel('icons', ICON_PACKS.map((p) => [p, { line: 'Linien', fine: 'Fein', bold: 'Kräftig', square: 'Eckig', duotone: 'Duotone', solid: 'Gefüllt' }[p]!]))}</Field>)}
+      {row('sidebar', <Field label="Sidebar">{sel('sidebar', SIDEBAR_MODES.map((m) => [m, m === 'full' ? 'Full' : 'Icons only']))}</Field>)}
+      {row('icons', <Field label="Icon set">{sel('icons', ICON_PACKS.map((p) => [p, { line: 'Line', fine: 'Fine', bold: "Strong", square: "Square", duotone: 'Duotone', solid: 'Filled' }[p]!]))}</Field>)}
       {row(
         'density',
         <div className="grid2">
-          <Field label="Dichte">{sel('density', DENSITIES.map((d) => [d, { compact: 'Kompakt', normal: 'Normal', comfortable: 'Komfortabel' }[d]!]))}</Field>
-          <Field label="Schriftgröße">{sel('font', FONT_SIZES.map((f) => [f, { small: 'Klein', normal: 'Normal', large: 'Groß', xlarge: 'Sehr groß' }[f]!]))}</Field>
+          <Field label="Density">{sel('density', DENSITIES.map((d) => [d, { compact: 'Compact', normal: 'Normal', comfortable: 'Comfortable' }[d]!]))}</Field>
+          <Field label="Font size">{sel('font', FONT_SIZES.map((f) => [f, { small: "Small", normal: 'Normal', large: "Large", xlarge: 'Very large' }[f]!]))}</Field>
         </div>,
       )}
       {row(
         'style',
         <>
-          <Field label="Voreinstellung" hint="Füllt alle Felder darunter; danach einzeln anpassen.">
+          <Field label="Preset" hint="Fills the fields below; adjust them individually afterward.">
             <Select
               value={LOOK_PRESETS.find((pr) => STYLE_KEYS.every((k) => draft.defaults[k] === pr.style[k]))?.id ?? ''}
               onChange={(x) => {
                 const pr = LOOK_PRESETS.find((y) => y.id === x);
                 setDraft((d) => d && { ...d, defaults: { ...d.defaults, ...Object.fromEntries(STYLE_KEYS.map((k) => [k, pr ? pr.style[k] : undefined])) } });
               }}
-              options={[['', `– ${unset} / eigene Mischung –`], ...LOOK_PRESETS.map((pr) => [pr.id, pr.name] as [string, string])]}
+              options={[['', `– ${unset} / custom combination –`], ...LOOK_PRESETS.map((pr) => [pr.id, pr.name] as [string, string])]}
             />
           </Field>
           <div className="grid3">
-            <Field label="Fensterstil">{sel('surface', SURFACES.map((v) => [v, SURFACE_LABEL[v][0]]))}</Field>
-            <Field label="Ecken">{sel('radius', RADII.map((v) => [v, RADIUS_LABEL[v]]))}</Field>
-            <Field label="Schatten">{sel('shadow', SHADOWS.map((v) => [v, SHADOW_LABEL[v]]))}</Field>
-            <Field label="Rahmen">{sel('border', BORDERS.map((v) => [v, BORDER_LABEL[v]]))}</Field>
-            <Field label="Schriftart">{sel('typeface', TYPEFACES.map((v) => [v, TYPEFACE_LABEL[v]]))}</Field>
-            <Field label="Seitenleiste">{sel('side_style', SIDE_STYLES.map((v) => [v, SIDE_STYLE_LABEL[v][0]]))}</Field>
-            <Field label="Kopfzeile">{sel('header', HEADER_STYLES.map((v) => [v, HEADER_LABEL[v][0]]))}</Field>
-            <Field label="Hintergrund">{sel('backdrop', BACKDROPS.map((v) => [v, BACKDROP_LABEL[v]]))}</Field>
+            <Field label="Window style">{sel('surface', SURFACES.map((v) => [v, SURFACE_LABEL[v][0]]))}</Field>
+            <Field label="Corners">{sel('radius', RADII.map((v) => [v, RADIUS_LABEL[v]]))}</Field>
+            <Field label="Shadow">{sel('shadow', SHADOWS.map((v) => [v, SHADOW_LABEL[v]]))}</Field>
+            <Field label="Border">{sel('border', BORDERS.map((v) => [v, BORDER_LABEL[v]]))}</Field>
+            <Field label="Typeface">{sel('typeface', TYPEFACES.map((v) => [v, TYPEFACE_LABEL[v]]))}</Field>
+            <Field label="Sidebar">{sel('side_style', SIDE_STYLES.map((v) => [v, SIDE_STYLE_LABEL[v][0]]))}</Field>
+          <Field label="Header">{sel('header', HEADER_STYLES.map((v) => [v, HEADER_LABEL[v][0]]))}</Field>
+            <Field label="Background">{sel('backdrop', BACKDROPS.map((v) => [v, BACKDROP_LABEL[v]]))}</Field>
           </div>
-          <Field label="Eigenes Hintergrundbild" hint="Gilt, wenn als Hintergrund „Eigenes Bild“ gewählt ist. Es wird so abgeschwächt, dass Schrift lesbar bleibt.">
+          <Field label="Custom background image" hint="Used when “Custom image” is selected as the background. It is dimmed to keep text readable.">
             <div className="actions">
               {draft.defaults.backdrop_image && <span className="lk-thumb" style={{ backgroundImage: `url("${draft.defaults.backdrop_image}")` }} aria-hidden="true" />}
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
-                aria-label="Hintergrundbild hochladen"
+                aria-label="Upload background image"
                 style={{ width: 'auto' }}
                 onChange={async (e) => {
                   const f = e.target.files?.[0];
@@ -270,7 +270,7 @@ export function BrandingLook({ locationId }: { locationId?: string }) {
               />
               {draft.defaults.backdrop_image && (
                 <button className="btn small secondary" onClick={() => setD('backdrop_image', undefined)}>
-                  Bild entfernen
+                  Remove image
                 </button>
               )}
             </div>
@@ -280,8 +280,8 @@ export function BrandingLook({ locationId }: { locationId?: string }) {
       {row(
         'modules',
         <>
-          <p className="muted small">Ausgeblendete Bereiche verschwinden aus Menü, Suche, Strg K und Dashboard der Logins. Das ist nur eine Ansicht – die Berechtigungen (Einstellungen → Team) bleiben unverändert.</p>
-          <Field label="Starter-Profil">
+          <p className="muted small">Hidden sections disappear from the menu, search, Ctrl+K, and customer login dashboards. This changes only the view; permissions (Settings → Team) remain unchanged.</p>
+          <Field label="Starter profile">
             <Select
               value={draft.defaults.profile ?? ''}
               onChange={(x) => setDraft((d) => d && { ...d, defaults: { ...d.defaults, profile: x || undefined, hidden: x ? hiddenForProfile(x) : undefined } })}
@@ -289,7 +289,7 @@ export function BrandingLook({ locationId }: { locationId?: string }) {
             />
           </Field>
           <details>
-            <summary>Einzeln wählen ({hidden.size} ausgeblendet)</summary>
+            <summary>Choose individually ({hidden.size} hidden)</summary>
             {MODULE_SECTIONS.map((s) => (
               <div key={s.id} className="ap-mod-sec">
                 <h3>{s.label}</h3>
@@ -315,7 +315,7 @@ export function BrandingLook({ locationId }: { locationId?: string }) {
       )}
       <p>
         <button className="btn" onClick={save} data-tour="branding-look-save">
-          Darstellung speichern
+          Save appearance
         </button>
       </p>
     </div>

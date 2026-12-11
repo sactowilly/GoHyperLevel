@@ -61,7 +61,11 @@ describe('Telegram: pure helpers', () => {
     expect(parseUpdate({ ...base, message: { ...base.message, text: '/start <script>' } })?.start).toBe('');
     const photo = parseUpdate({ ...base, message: { ...base.message, photo: [{ file_id: 'small_aaaaaaaaaa' }, { file_id: 'big_bbbbbbbbbbbb', file_size: 9 }], caption: 'Wand' } });
     expect(photo).toMatchObject({ body: 'Wand', media: { kind: 'image', file_id: 'big_bbbbbbbbbbbb' } });
-    expect(parseUpdate({ ...base, message: { ...base.message, voice: { file_id: 'voice_cccccccccc', mime_type: 'audio/ogg' } } })).toMatchObject({ body: '🎤 Sprachnachricht', media: { kind: 'audio', voice: true } });
+    expect(parseUpdate({ ...base, message: { ...base.message, photo: [{ file_id: 'big_bbbbbbbbbbbb', file_size: 9 }] } })?.body).toBe('📷 Photo');
+    expect(parseUpdate({ ...base, message: { ...base.message, voice: { file_id: 'voice_cccccccccc', mime_type: 'audio/ogg' } } })).toMatchObject({ body: '🎤 Voice message', media: { kind: 'audio', voice: true } });
+    expect(parseUpdate({ ...base, message: { ...base.message, video_note: { file_id: 'video_eeeeeeeeeeee' } } })?.body).toBe('🎬 Video message');
+    expect(parseUpdate({ ...base, message: { ...base.message, document: { file_id: 'doc_dddddddddddd', mime_type: 'application/pdf' } } })).toMatchObject({ body: '📄 file', media: { kind: 'document', filename: 'file' } });
+    expect(parseUpdate({ ...base, message: { ...base.message, location: { latitude: 37, longitude: -122 } } })?.body).toBe('📍 Location');
     expect(parseUpdate({ ...base, message: { ...base.message, document: { file_id: 'doc_dddddddddddd', file_name: 'Angebot.pdf', mime_type: 'application/pdf' } } })).toMatchObject({ body: '📄 Angebot.pdf', media: { kind: 'document', filename: 'Angebot.pdf' } });
     expect(parseUpdate({ ...base, message: { ...base.message, contact: { user_id: 42, phone_number: '491701234567', first_name: 'Ann' } } })?.phone).toBe('+491701234567');
     expect(parseUpdate({ ...base, message: { ...base.message, contact: { user_id: 99, phone_number: '491701234567' } } })?.phone).toBeUndefined();
@@ -75,8 +79,8 @@ describe('Telegram: pure helpers', () => {
     expect(sendMethodFor('https://x.de/a.JPG?x=1').method).toBe('sendPhoto');
     expect(sendMethodFor('https://x.de/doc.pdf').method).toBe('sendDocument');
     expect(sendMethodFor('https://x.de/v.ogg').method).toBe('sendVoice');
-    expect(tgErrorText(403, 'Forbidden: bot was blocked by the user')).toBe('Kontakt hat den Bot blockiert');
-    expect(tgErrorText(429, 'Too Many Requests', 7)).toContain('7 Sekunden');
+    expect(tgErrorText(403, 'Forbidden: bot was blocked by the user')).toBe('Contact has blocked the bot.');
+    expect(tgErrorText(429, 'Too Many Requests', 7)).toContain('7 seconds');
   });
 });
 
@@ -86,7 +90,7 @@ describe('Telegram: settings, webhook, inbox, workflows', () => {
     expect(r.status).toBe(400);
     r = await t.api.put('/api/settings/channels/telegram', { bot_token: '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawX' });
     expect(r.status).toBe(400);
-    expect(r.data.error).toContain('Bot-Token ungültig');
+    expect(r.data.error).toContain('Bot token is invalid');
     r = await t.api.put('/api/settings/channels/telegram', { bot_token: TOKEN, welcome: 'Hallo {{contact.first_name}}, schön dass du da bist!', start_tags: 'telegram-lead, neu' });
     expect(r.status).toBe(200);
     expect(r.data).toMatchObject({ configured: true, token_set: true, bot: { username: 'malerei_bot' }, link: 'https://t.me/malerei_bot', start_tags: ['telegram-lead', 'neu'] });
@@ -170,7 +174,7 @@ describe('Telegram: settings, webhook, inbox, workflows', () => {
     expect(r.status).toBe(400);
     blocked = true;
     r = await t.api.post('/api/messages', { contact_id: c.id, channel: 'telegram', body: 'Noch da?' });
-    expect(r.data).toMatchObject({ status: 'failed', error: 'Kontakt hat den Bot blockiert' });
+    expect(r.data).toMatchObject({ status: 'failed', error: 'Contact has blocked the bot.' });
     blocked = false;
     // a contact who never started the bot
     const other = (await t.api.post('/api/contacts', { first_name: 'Ohne', email: 'ohne@example.com' })).data;

@@ -71,12 +71,12 @@ export function generateKeyPair(): { public_key: string; private_key: string } {
 
 export function signBundle<T extends SignableBundle>(bundle: T, privateKeyPem: string, keyId: string): T & { signature: BundleSignature } {
   const key = createPrivateKey(privateKeyPem);
-  if (key.asymmetricKeyType !== 'ed25519') throw new Error('Der Schlüssel ist kein Ed25519-Schlüssel.');
+  if (key.asymmetricKeyType !== 'ed25519') throw new Error("The key is not an Ed25519 key.");
   const sig = edSign(null, signedBytes(bundle), key).toString('base64');
   return { ...bundle, signature: { alg: 'ed25519', key_id: keyId, sig } };
 }
 
-const UNSIGNED: SignatureCheck = { state: 'unsigned', key_id: '', label: '', gohigh: false, warning: 'Ungeprüft: Dieses Paket ist nicht signiert – es stammt nicht nachweislich von HyperLevel. Prüfe, woher es kommt, und lies die angefragten Berechtigungen genau.' };
+const UNSIGNED: SignatureCheck = { state: 'unsigned', key_id: '', label: '', gohigh: false, warning: 'Unverified: This package is not signed and is not verified as coming from HyperLevel. Check its source and review the requested permissions carefully.' };
 
 /** Checks the signature of a (parsed) bundle against the keys this installation trusts. Never throws. */
 export function checkSignature(bundle: SignableBundle, trusted: PublicKey[]): SignatureCheck {
@@ -84,7 +84,7 @@ export function checkSignature(bundle: SignableBundle, trusted: PublicKey[]): Si
   if (!s || typeof s !== 'object') return UNSIGNED;
   const key_id = String(s.key_id ?? '').slice(0, 80);
   const bad = (warning: string): SignatureCheck => ({ state: 'invalid', key_id, label: '', gohigh: false, warning });
-  if (s.alg !== 'ed25519' || typeof s.sig !== 'string' || !key_id) return bad('Die Signatur im Paket ist unvollständig – das Paket wird nicht installiert.');
+  if (s.alg !== 'ed25519' || typeof s.sig !== 'string' || !key_id) return bad("The signature in the package is incomplete; the package will not be installed.");
   const sig = Buffer.from(s.sig, 'base64');
   // Only the key the bundle names is tried: a signature never "borrows" another trusted key's authority.
   const known = trusted.filter((k) => k.id === key_id);
@@ -100,6 +100,6 @@ export function checkSignature(bundle: SignableBundle, trusted: PublicKey[]): Si
     if (ok) return { state: 'signed', key_id: k.id, label: k.label, gohigh: !!k.gohigh, warning: '' };
   }
   // A signature by a key we do not know cannot be checked – "ungeprüft", not "gefälscht".
-  if (!known.length) return { state: 'untrusted', key_id, label: '', gohigh: false, warning: `Ungeprüft: Das Paket ist mit dem Schlüssel „${key_id}“ signiert, dem diese Installation nicht vertraut. Es stammt nicht nachweislich von HyperLevel.` };
-  return bad('Die Signatur stimmt nicht mit dem Inhalt überein – das Paket wurde nach dem Signieren verändert oder ist gefälscht. Es wird nicht installiert.');
+  if (!known.length) return { state: 'untrusted', key_id, label: '', gohigh: false, warning: `Unverified: This package is signed with key "${key_id}", which this installation does not trust. It is not verified as coming from HyperLevel.` };
+  return bad("The signature does not match the content; the package was changed after signing or is forged. It will not be installed.");
 }

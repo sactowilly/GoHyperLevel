@@ -1,7 +1,7 @@
 {
   "name": "searchOpportunities",
-  "label": "Opportunities suchen",
-  "description": "Findet Deals per Kontakt, E-Mail, Status oder Name (max. 10).",
+  "label": "Search opportunities",
+  "description": "Finds up to 10 deals by contact, email, status, or name.",
   "type": "search",
   "typeId": 9,
   "connection": "gohigh",
@@ -24,12 +24,12 @@
     {
       "name": "contact_id",
       "type": "text",
-      "label": "Kontakt-ID"
+      "label": "Contact ID"
     },
     {
       "name": "email",
       "type": "email",
-      "label": "E-Mail des Kontakts"
+      "label": "Contact email"
     },
     {
       "name": "status",
@@ -37,19 +37,19 @@
       "label": "Status",
       "options": [
         {
-          "label": "Offen",
+          "label": "Open",
           "value": "open"
         },
         {
-          "label": "Gewonnen",
+          "label": "Won",
           "value": "won"
         },
         {
-          "label": "Verloren",
+          "label": "Lost",
           "value": "lost"
         },
         {
-          "label": "Aufgegeben",
+          "label": "Abandoned",
           "value": "abandoned"
         }
       ]
@@ -57,7 +57,7 @@
     {
       "name": "q",
       "type": "text",
-      "label": "Name enthält"
+      "label": "Name contains"
     }
   ],
   "interface": [
@@ -99,7 +99,7 @@
     {
       "name": "value",
       "type": "number",
-      "label": "Wert (€)"
+      "label": "Value (€)"
     }
   ],
   "samples": {

@@ -91,7 +91,7 @@ export function ticks(min: number, max: number, count = 4, integer = false): num
 export const SLOTS = 8;
 export const color = (i: number) => (i < 0 ? 'var(--viz-other)' : `var(--viz-${(i % SLOTS) + 1})`);
 /** The label of the rest of the series/slices (a message id of the core catalog). */
-export const OTHER = 'Andere';
+export const OTHER = "Other";
 
 // --- series ---------------------------------------------------------------------------------------
 

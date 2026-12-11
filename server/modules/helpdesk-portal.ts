@@ -7,7 +7,7 @@ import { addCustomerMessage, createTicket, getTicketRow, loadHelpdeskSettings, s
 import type { Member, Portal } from './portal.js';
 
 /**
- * "Meine Anfragen" in the member portal (/portal/<id>/tickets): members see their tickets with
+ * The member ticket area (/portal/<id>/tickets): members see their tickets with
  * status, open new ones, read the team's answers and reply. Internal notes, assignments and SLA
  * details never show here. Plugs into the portal through app.services.portalKit and its hooks.
  */
@@ -52,7 +52,7 @@ const HEAD_CSS = `<style>
 @media (max-width:560px){.hd-link span{display:none}.msg{max-width:100%}.hd-row{padding:12px 14px}}
 </style>`;
 
-const KIND_LABEL: Record<string, string> = { new: 'Neu', open: 'In Bearbeitung', waiting: 'Wartet auf dich', resolved: 'Gelöst', closed: 'Geschlossen' };
+const KIND_LABEL: Record<string, string> = { new: 'New', open: 'In progress', waiting: 'Waiting for you', resolved: 'Resolved', closed: 'Closed' };
 
 export const helpdeskPortalModule: Module = {
   name: 'helpdesk-portal',
@@ -60,7 +60,7 @@ export const helpdeskPortalModule: Module = {
     const { db, router } = app;
     const kit = (): Kit => {
       const k = app.services.portalKit;
-      if (!k) throw new HttpError(501, 'Mitgliederbereich nicht verfügbar');
+      if (!k) throw new HttpError(501, "Members' area not available");
       return k;
     };
     const enabled = (loc: string) => loadHelpdeskSettings(app, loc).portal.enabled;
@@ -81,7 +81,7 @@ export const helpdeskPortalModule: Module = {
     // --- portal hooks ----------------------------------------------------------------------------
     app.services.portalHeader = [
       ...(app.services.portalHeader ?? []),
-      (p: Portal) => (enabled(p.locationId) ? `<a class="hd-link" href="${base(p)}" aria-label="Meine Anfragen">${ICON_INBOX}<span>Meine Anfragen</span></a>` : ''),
+      (p: Portal) => (enabled(p.locationId) ? `<a class="hd-link" href="${base(p)}" aria-label="My requests">${ICON_INBOX}<span>My requests</span></a>` : ''),
     ];
     app.services.portalDashboard = [
       ...(app.services.portalDashboard ?? []),
@@ -90,7 +90,7 @@ export const helpdeskPortalModule: Module = {
         if (!enabled(p.locationId) || !db.get('SELECT 1 FROM tickets WHERE location_id = ? AND contact_id = ? LIMIT 1', p.locationId, m.contact.id)) return '';
         const open = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM tickets WHERE location_id = ? AND contact_id = ? AND status_kind IN ('new','open','waiting') AND merged_into IS NULL`, p.locationId, m.contact.id)!.n;
         const waiting = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM tickets WHERE location_id = ? AND contact_id = ? AND status_kind = 'waiting' AND merged_into IS NULL`, p.locationId, m.contact.id)!.n;
-        return `<section class="hd-dash"><h2>${ICON_INBOX} Meine Anfragen</h2><div class="hd-card"><div>${open ? `<strong>${open} offene ${open === 1 ? 'Anfrage' : 'Anfragen'}</strong>${waiting ? `<div class="muted small">${waiting} ${waiting === 1 ? 'wartet' : 'warten'} auf deine Antwort</div>` : ''}` : '<strong>Alle Anfragen erledigt</strong><div class="muted small">Neue Frage oder ein Problem? Schreib uns jederzeit.</div>'}</div><a class="btn" href="${base(p)}">${open ? 'Anfragen ansehen' : 'Anfrage stellen'}</a></div></section>`;
+        return `<section class="hd-dash"><h2>${ICON_INBOX} My requests</h2><div class="hd-card"><div>${open ? `<strong>${open} open ${open === 1 ? 'request' : 'requests'}</strong>${waiting ? `<div class="muted small">${waiting} ${waiting === 1 ? 'is' : 'are'} waiting for your reply</div>` : ''}` : '<strong>All requests complete</strong><div class="muted small">Have a question or problem? Write to us anytime.</div>'}</div><a class="btn" href="${base(p)}">${open ? 'View requests' : 'Create a request'}</a></div></section>`;
       },
     ];
     app.services.portalMemberCheck = [
@@ -111,7 +111,7 @@ export const helpdeskPortalModule: Module = {
       const m = k.memberOf(ctx, p);
       if (!m) return ctx.method === 'GET' ? k.loginPage(p, { status: 401, next: ctx.path }) : redirect(p.base, 303);
       if (!enabled(p.locationId)) return k.notFoundPage(p, m);
-      if (ctx.method !== 'GET' && (!k.sameOrigin(ctx) || !safeEqual(ctx.body?.csrf, csrf(m)))) return frame(p, m, 'Hinweis', `<div class="panel empty"><h1>Bitte neu laden</h1><p class="muted">Die Seite war zu lange offen. Bitte neu laden und noch einmal senden.</p><a class="btn" href="${base(p)}">Zu meinen Anfragen</a></div>`, 403);
+      if (ctx.method !== 'GET' && (!k.sameOrigin(ctx) || !safeEqual(ctx.body?.csrf, csrf(m)))) return frame(p, m, 'Note', `<div class="panel empty"><h1>Please reload</h1><p class="muted">This page has been open too long. Reload it and submit again.</p><a class="btn" href="${base(p)}">Go to my requests</a></div>`, 403);
       return fn(p, m);
     };
     const ticketOf = (p: Portal, m: Member, n: string) => {
@@ -123,24 +123,24 @@ export const helpdeskPortalModule: Module = {
 
     const newForm = (p: Portal, m: Member, err = '', v: { subject?: string; body?: string; category?: string } = {}) => {
       const cats = loadHelpdeskSettings(app, p.locationId).categories;
-      return `<section class="panel hd-form"><h2>Neue Anfrage</h2><form method="post" action="${base(p)}">${tokenInput(m)}
-<label for="s">Betreff</label><input id="s" name="subject" maxlength="200" required value="${escapeHtml(v.subject ?? '')}" placeholder="Worum geht es?">
-${cats.length ? `<label for="k">Thema</label><select id="k" name="category"><option value="">Bitte wählen…</option>${cats.map((c) => `<option${v.category === c ? ' selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select>` : ''}
-<label for="b">Nachricht</label><textarea id="b" name="body" maxlength="20000" required placeholder="Beschreib dein Anliegen so genau wie möglich.">${escapeHtml(v.body ?? '')}</textarea>
-${err ? `<p class="err" style="color:#dc2626">${escapeHtml(err)}</p>` : ''}<button class="btn wide">Anfrage senden</button></form></section>`;
+      return `<section class="panel hd-form"><h2>New request</h2><form method="post" action="${base(p)}">${tokenInput(m)}
+<label for="s">Subject</label><input id="s" name="subject" maxlength="200" required value="${escapeHtml(v.subject ?? '')}" placeholder="What is this about?">
+${cats.length ? `<label for="k">Topic</label><select id="k" name="category"><option value="">Choose…</option>${cats.map((c) => `<option${v.category === c ? ' selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select>` : ''}
+<label for="b">Message</label><textarea id="b" name="body" maxlength="20000" required placeholder="Describe your request in as much detail as possible.">${escapeHtml(v.body ?? '')}</textarea>
+${err ? `<p class="err" style="color:#dc2626">${escapeHtml(err)}</p>` : ''}<button class="btn wide">Submit request</button></form></section>`;
     };
 
     const listPage = (p: Portal, m: Member, err = '', v = {}) => {
       const list = mine(p, m);
       const rows = list
-        .map((t) => `<a class="hd-row" href="${base(p)}/${t.number}"><div class="t"><strong>${escapeHtml(t.subject)}</strong><div class="m">#${t.number} · aktualisiert ${when(p, t.updated_at)}</div></div>${pill(t.status_kind, statusLabel(t))}</a>`)
+        .map((t) => `<a class="hd-row" href="${base(p)}/${t.number}"><div class="t"><strong>${escapeHtml(t.subject)}</strong><div class="m">#${t.number} · updated ${when(p, t.updated_at)}</div></div>${pill(t.status_kind, statusLabel(t))}</a>`)
         .join('');
       return frame(
         p,
         m,
-        'Meine Anfragen',
-        `<div class="crumb"><a href="${p.base}">Start</a></div><h1>Meine Anfragen</h1><p class="muted" style="margin:0 0 20px">Hier siehst du alle deine Anfragen und unsere Antworten.</p>
-<div class="hd-grid"><section class="panel hd-list">${rows || '<div class="empty"><h2>Noch keine Anfragen</h2><p class="muted">Sobald du uns schreibst, siehst du hier den Stand.</p></div>'}</section>${newForm(p, m, err, v)}</div>`,
+        'My requests',
+        `<div class="crumb"><a href="${p.base}">Home</a></div><h1>My requests</h1><p class="muted" style="margin:0 0 20px">Here you can see all your requests and our replies.</p>
+<div class="hd-grid"><section class="panel hd-list">${rows || '<div class="empty"><h2>No requests yet</h2><p class="muted">Your requests will appear here after you contact us.</p></div>'}</section>${newForm(p, m, err, v)}</div>`,
       );
     };
 
@@ -152,26 +152,26 @@ ${err ? `<p class="err" style="color:#dc2626">${escapeHtml(err)}</p>` : ''}<butt
       const items = events
         .map((e) => {
           const data = JSON.parse(e.data || '{}');
-          if (e.type === 'created') return `<div class="msg me"><div class="who"><span>Du</span><span>${when(p, e.created_at)}</span></div>${escapeHtml(e.body || t.subject)}</div>`;
-          if (e.type === 'customer_reply') return data.origin ? '' : `<div class="msg me"><div class="who"><span>Du</span><span>${when(p, e.created_at)}</span></div>${escapeHtml(e.body)}</div>`;
+          if (e.type === 'created') return `<div class="msg me"><div class="who"><span>You</span><span>${when(p, e.created_at)}</span></div>${escapeHtml(e.body || t.subject)}</div>`;
+          if (e.type === 'customer_reply') return data.origin ? '' : `<div class="msg me"><div class="who"><span>You</span><span>${when(p, e.created_at)}</span></div>${escapeHtml(e.body)}</div>`;
           if (e.type === 'reply' || e.type === 'auto_reply') return data.status === 'failed' ? '' : `<div class="msg"><div class="who"><span>${e.user_name ? `${escapeHtml(e.user_name)} · ${team}` : team}</span><span>${when(p, e.created_at)}</span></div>${escapeHtml(e.body.replace(/<[^>]+>/g, ''))}</div>`;
           if (e.type === 'status') return `<div class="sys">Status: ${escapeHtml(String(e.body).split('→').pop()?.trim() ?? '')} · ${when(p, e.created_at)}</div>`;
           return '';
         })
         .join('');
       const done = t.status_kind === 'resolved' || t.status_kind === 'closed';
-      const csat = done && t.csat_score == null && app.services.csatLink ? `<p class="muted small">Wie zufrieden warst du? <a href="${escapeHtml(app.services.csatLink(t.id))}">Kurz bewerten</a></p>` : '';
+      const csat = done && t.csat_score == null && app.services.csatLink ? `<p class="muted small">How satisfied were you? <a href="${escapeHtml(app.services.csatLink(t.id))}">Rate your experience</a></p>` : '';
       const reply =
         t.status_kind === 'closed'
-          ? `<div class="panel"><p class="muted" style="margin:0">Diese Anfrage ist geschlossen. Hast du ein neues Anliegen? <a href="${base(p)}">Neue Anfrage stellen</a></p>${csat}</div>`
-          : `<section class="panel hd-form"><h2>${done ? 'Noch etwas offen?' : 'Antworten'}</h2>${done ? '<p class="muted small" style="margin:0">Diese Anfrage ist gelöst. Wenn du antwortest, öffnen wir sie wieder.</p>' : ''}${csat}
-<form method="post" action="${base(p)}/${t.number}/reply">${tokenInput(m)}<label for="r">Deine Nachricht</label><textarea id="r" name="body" maxlength="20000" required></textarea><button class="btn">Senden</button></form></section>`;
+          ? `<div class="panel"><p class="muted" style="margin:0">This request is closed. Do you have a new issue? <a href="${base(p)}">Create a new request</a></p>${csat}</div>`
+          : `<section class="panel hd-form"><h2>${done ? 'Anything else?' : 'Reply'}</h2>${done ? '<p class="muted small" style="margin:0">This request is resolved. Replying will reopen it.</p>' : ''}${csat}
+<form method="post" action="${base(p)}/${t.number}/reply">${tokenInput(m)}<label for="r">Your message</label><textarea id="r" name="body" maxlength="20000" required></textarea><button class="btn">Send</button></form></section>`;
       return frame(
         p,
         m,
-        `Anfrage #${t.number}`,
-        `${notice ? `<div class="notice">${escapeHtml(notice)}</div>` : ''}<div class="crumb"><a href="${p.base}">Start</a> / <a href="${base(p)}">Meine Anfragen</a></div>
-<div class="hd-head"><div><h1>${escapeHtml(t.subject)}</h1><div class="muted small">Anfrage #${t.number} · erstellt ${when(p, t.created_at)}</div></div>${pill(t.status_kind, statusLabel(out))}</div>
+        `Request #${t.number}`,
+        `${notice ? `<div class="notice">${escapeHtml(notice)}</div>` : ''}<div class="crumb"><a href="${p.base}">Home</a> / <a href="${base(p)}">My requests</a></div>
+<div class="hd-head"><div><h1>${escapeHtml(t.subject)}</h1><div class="muted small">Request #${t.number} · created ${when(p, t.created_at)}</div></div>${pill(t.status_kind, statusLabel(out))}</div>
 <div class="thread">${items}</div>${reply}`,
       );
     };
@@ -184,7 +184,7 @@ ${err ? `<p class="err" style="color:#dc2626">${escapeHtml(err)}</p>` : ''}<butt
         const body = String(ctx.body?.body ?? '').trim().slice(0, 20_000);
         const cats = loadHelpdeskSettings(app, p.locationId).categories;
         const category = cats.includes(String(ctx.body?.category ?? '')) ? String(ctx.body.category) : '';
-        if (!subject || !body) return listPage(p, m, 'Bitte Betreff und Nachricht ausfüllen.', { subject, body, category });
+        if (!subject || !body) return listPage(p, m, 'Please enter a subject and message.', { subject, body, category });
         const t = createTicket(app, p.locationId, { subject, description: body, contact_id: m.contact.id, category, source: 'Portal', channel: m.contact.email ? 'email' : '' }, { via: 'portal' });
         await sendAutoReply(app, p.locationId, t.id).catch(() => null);
         return redirect(`${base(p)}/${t.number}?neu=1`, 303);
@@ -194,7 +194,7 @@ ${err ? `<p class="err" style="color:#dc2626">${escapeHtml(err)}</p>` : ''}<butt
       withMember(ctx, (p, m) => {
         const t = ticketOf(p, m, ctx.params.n);
         if (!t) return kit().notFoundPage(p, m);
-        return detailPage(p, m, t, ctx.query.get('neu') === '1' ? 'Danke! Deine Anfrage ist bei uns angekommen.' : ctx.query.get('ok') === '1' ? 'Deine Nachricht wurde gesendet.' : '');
+        return detailPage(p, m, t, ctx.query.get('neu') === '1' ? 'Thank you! We received your request.' : ctx.query.get('ok') === '1' ? 'Your message was sent.' : '');
       }),
     );
     router.post('/portal/:p/tickets/:n/reply', 'public', (ctx) =>
@@ -204,7 +204,7 @@ ${err ? `<p class="err" style="color:#dc2626">${escapeHtml(err)}</p>` : ''}<butt
         const body = String(ctx.body?.body ?? '').trim().slice(0, 20_000);
         if (!body) return detailPage(p, m, t);
         const next = addCustomerMessage(app, t, { body, via: 'portal', channel: 'portal' });
-        if (next.owner_id) void Promise.resolve(app.services.pushNotify?.({ userIds: [next.owner_id], kind: 'messages', title: `Antwort zu Ticket #${next.number}`, body: body.slice(0, 140), url: `/app/tickets/${next.id}`, tag: `ticket-${next.id}` })).catch(() => {});
+        if (next.owner_id) void Promise.resolve(app.services.pushNotify?.({ userIds: [next.owner_id], kind: 'messages', title: `Reply to ticket #${next.number}`, body: body.slice(0, 140), url: `/app/tickets/${next.id}`, tag: `ticket-${next.id}` })).catch(() => {});
         return redirect(`${base(p)}/${t.number}?ok=1`, 303);
       }),
     );

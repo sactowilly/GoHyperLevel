@@ -26,16 +26,16 @@ val ApiJson: Json = Json {
     encodeDefaults = true
 }
 
-/** Failure of an API call, always with a short German message for the UI. */
+/** Failure of an API call with a short message for the UI. */
 sealed class ApiException(message: String, cause: Throwable? = null) : IOException(message, cause) {
-    /** 401 – token unknown or revoked. The app shows "Neu anmelden". */
-    class Unauthorized(message: String = "Bitte neu anmelden") : ApiException(message)
+    /** 401 – token unknown or revoked. The app prompts the user to sign in again. */
+    class Unauthorized(message: String = "Please sign in again") : ApiException(message)
 
     class Http(val code: Int, message: String) : ApiException(message)
 
-    class Network(cause: Throwable) : ApiException("Keine Verbindung zum Server", cause)
+    class Network(cause: Throwable) : ApiException("Could not connect to the server", cause)
 
-    class Parse(cause: Throwable) : ApiException("Unerwartete Antwort vom Server", cause)
+    class Parse(cause: Throwable) : ApiException("Unexpected server response", cause)
 
     class NotConfigured(message: String) : ApiException(message)
 }
@@ -162,7 +162,7 @@ class GoHighApi(
         send("POST", "api/mobile/notes", body = encode(NoteRequest.serializer(), request), resp = JsonElement.serializer())
     }
 
-    /** Twilio click-to-call; 400 with a German text when telephony isn't set up. */
+    /** Twilio click-to-call; 400 with an English message when telephony isn't set up. */
     suspend fun clickToCall(contactId: String): CallStartResponse =
         send("POST", "api/mobile/calls", body = encode(CallRequest.serializer(), CallRequest(contactId)), resp = CallStartResponse.serializer())
 
@@ -174,7 +174,7 @@ class GoHighApi(
         send("POST", "api/mobile/appointments", listOf(id, "status"), encode(StatusRequest.serializer(), StatusRequest(status)), JsonElement.serializer())
     }
 
-    // ---------------- Fehler & Wünsche ----------------
+    // ---------------- Bug reports and feature requests ----------------
 
     suspend fun bugReports(): List<BugReport> = get("api/mobile/bug-reports", resp = ListSerializer(BugReport.serializer()))
 
@@ -223,7 +223,7 @@ class GoHighApi(
         cookie: String? = null,
         query: Map<String, String?> = emptyMap(),
     ): T = withContext(Dispatchers.IO) {
-        val base = base() ?: throw ApiException.NotConfigured("Server-Adresse ungültig")
+        val base = base() ?: throw ApiException.NotConfigured("Invalid server address")
         val url = base.newBuilder().apply {
             addPathSegments(path)
             segments.forEach { addPathSegment(it) }
@@ -235,7 +235,7 @@ class GoHighApi(
             .method(method, body ?: if (method == "GET" || method == "DELETE") null else EMPTY_JSON)
         when (auth) {
             Auth.BEARER -> {
-                val t = token() ?: throw ApiException.Unauthorized("Nicht angemeldet")
+                val t = token() ?: throw ApiException.Unauthorized("Signed out")
                 builder.header("Authorization", "Bearer $t")
                 if (appVersion.isNotBlank()) builder.header("x-app-version", appVersion)
             }
@@ -248,7 +248,7 @@ class GoHighApi(
         val response = try {
             http.newCall(builder.build()).execute()
         } catch (e: IOException) {
-            runCatching { onFailure(method, url.encodedPath, 0, "Keine Verbindung zum Server") }
+            runCatching { onFailure(method, url.encodedPath, 0, "Could not connect to the server") }
             throw ApiException.Network(e)
         }
         response.use { r ->
@@ -283,12 +283,12 @@ class GoHighApi(
     }
 
     private fun defaultMessage(code: Int): String = when (code) {
-        401 -> "Bitte neu anmelden"
-        403 -> "Keine Berechtigung"
-        404 -> "Nicht gefunden"
-        429 -> "Zu viele Anfragen – bitte kurz warten"
-        in 500..599 -> "Serverfehler ($code)"
-        else -> "Fehler ($code)"
+        401 -> "Please sign in again"
+        403 -> "Permission denied"
+        404 -> "Not found"
+        429 -> "Too many requests. Please wait a moment."
+        in 500..599 -> "Server error ($code)"
+        else -> "Error ($code)"
     }
 
     companion object {

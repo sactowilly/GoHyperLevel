@@ -52,10 +52,10 @@ describe('dataset names and the opt-in defaults', () => {
     expect(cleanBaseUrl('https://cognee.example.com/')).toBe('https://cognee.example.com');
     expect(cleanBaseUrl('http://cognee:8000')).toBe('http://cognee:8000');
     expect(cleanBaseUrl('http://192.168.1.20:8000/prefix/')).toBe('http://192.168.1.20:8000/prefix');
-    expect(() => cleanBaseUrl('')).toThrow(/fehlt/);
+    expect(() => cleanBaseUrl('')).toThrow(/missing/i);
     expect(() => cleanBaseUrl('ftp://x.example.com')).toThrow();
     expect(() => cleanBaseUrl('http://cognee.example.com')).toThrow(/https/);
-    expect(() => cleanBaseUrl('https://user:pw@cognee.example.com')).toThrow(/Zugangsdaten/);
+    expect(() => cleanBaseUrl('https://user:pw@cognee.example.com')).toThrow(/credentials/);
     expect(() => cleanBaseUrl('https://cognee.example.com/?x=1')).toThrow();
   });
 });
@@ -63,7 +63,7 @@ describe('dataset names and the opt-in defaults', () => {
 describe('PII redaction', () => {
   it('replaces e-mail addresses, phone numbers and IBANs and counts them', () => {
     const r = redact('Max schreibt an max.mustermann@example.com, Tel. +49 170 1234567 oder 0170/1234567, Konto DE89 3704 0044 0532 0130 00.');
-    expect(r.text).toBe('Max schreibt an [E-Mail], Tel. [Telefon] oder [Telefon], Konto [IBAN].');
+    expect(r.text).toBe('Max schreibt an [email], Tel. [phone] oder [phone], Konto [IBAN].');
     expect(r.counts).toEqual({ email: 1, phone: 2, iban: 1 });
   });
 
@@ -91,17 +91,17 @@ describe('PII redaction', () => {
 describe('what is sent', () => {
   it('starts with a header line, so a text can never be read as a path or address, and names the record', () => {
     const t = documentText('wiki', 'page', 'abc123', { title: 'x', body: '/etc/passwd\nhttps://evil.example/' });
-    expect(t.startsWith('HyperLevel · Wiki & Dokumente · page:abc123\n\n')).toBe(true);
+    expect(t.startsWith('HyperLevel · Wiki & documents · page:abc123\n\n')).toBe(true);
     expect(t).not.toMatch(/^(\/|file:|https?:)/);
   });
 
   it('cuts a passage to a short single paragraph without the header and the descriptive lead', () => {
-    expect(snippetOf('HyperLevel · Wiki & Dokumente · page:1\n\nErste Zeile\n\nzweite   Zeile', 100)).toBe('Erste Zeile zweite Zeile');
-    expect(snippetOf('HyperLevel · Wiki & Dokumente · page:1\n\nWiki-Seite: Preise\nBereich: Team\n\nDas Paket kostet 49 Euro.', 100)).toBe('Das Paket kostet 49 Euro.');
+    expect(snippetOf('HyperLevel · Wiki & documents · page:1\n\nErste Zeile\n\nzweite   Zeile', 100)).toBe('Erste Zeile zweite Zeile');
+    expect(snippetOf('HyperLevel · Wiki & documents · page:1\n\nWiki page: Prices\nSpace: Team\n\nDas Paket kostet 49 Euro.', 100)).toBe('Das Paket kostet 49 Euro.');
     // Nothing but label lines (a contact): kept.
-    expect(snippetOf('HyperLevel · Kontakte · contact:1\n\nKontakt: Erika\nFirma: Muster GmbH', 100)).toBe('Kontakt: Erika Firma: Muster GmbH');
+    expect(snippetOf('HyperLevel · Contacts · contact:1\n\nContact: Erika\nCompany: Muster GmbH', 100)).toBe('Contact: Erika Company: Muster GmbH');
     // documents synced before the rename still carry the old header
-    expect(snippetOf('GoHigh · Wiki & Dokumente · page:1\n\nAlter Kopf', 100)).toBe('Alter Kopf');
+    expect(snippetOf('GoHigh · Wiki & documents · page:1\n\nAlter Kopf', 100)).toBe('Alter Kopf');
     expect(snippetOf('x'.repeat(50), 10)).toHaveLength(10);
   });
 
@@ -148,14 +148,14 @@ describe('Cognee client', () => {
 
   it('says so when the login is wrong', async () => {
     const c = make({ secret: 'wrong' });
-    await expect(c.me()).rejects.toThrow('E-Mail oder Passwort bei Cognee stimmen nicht.');
+    await expect(c.me()).rejects.toThrow('The Cognee email or password is incorrect.');
   });
 
   it('works with an API key (X-Api-Key, no login) and refuses a wrong one', async () => {
     const c = make({ mode: 'api_key', email: '', secret: 'key-gohigh' });
     expect((await c.me()).email).toBe('gohigh@example.com');
     expect(fake.logins()).toBe(0);
-    await expect(make({ mode: 'api_key', email: '', secret: 'nope' }).me()).rejects.toThrow(/Zugangsdaten/);
+    await expect(make({ mode: 'api_key', email: '', secret: 'nope' }).me()).rejects.toThrow(/credentials/i);
   });
 
   it('retries 503 and network errors, waits out a 429 Retry-After, and gives up with a retryable error', async () => {
@@ -177,7 +177,7 @@ describe('Cognee client', () => {
     fake.setOffline(true);
     const off = (await make().health().catch((x) => x)) as CogneeError;
     expect(off.retryable).toBe(true);
-    expect(off.message).toMatch(/nicht erreichbar/);
+    expect(off.message).toMatch(/not reachable/i);
   });
 
   it('reads health and tells an open server from one that asks for a login', async () => {
@@ -219,12 +219,12 @@ describe('Cognee client', () => {
     await b.add(dsB, 'HyperLevel · Wiki\n\ngeheim B', 'wiki:page:b1');
     fake.reset();
     for (const call of [() => a.add(dsB, 'x', 'r'), () => a.cognify(dsB), () => a.status(dsB), () => a.deleteData(dsB, 'f47ac10b-58cc-4372-a567-0e02b2c3d479'), () => a.deleteDataset(dsB), () => a.count(dsB), () => a.search([dsB], 'geheim', 'CHUNKS', 5)]) {
-      await expect(call()).rejects.toThrow(/gehört nicht zu diesem Sub-Account/);
+      await expect(call()).rejects.toThrow(/does not belong to this sub-account/i);
     }
     // Forged objects: a made-up name, a wrong type, an id that is no UUID.
     const forged = { ...dsB, locationId: 'locAAAAAA1' };
-    await expect(a.deleteDataset(forged)).rejects.toThrow(/gehört nicht/);
-    await expect(a.deleteDataset({ ...ownedDataset('locAAAAAA1', 'wiki', dsB.id), type: 'notes' })).rejects.toThrow(/gehört nicht/);
+    await expect(a.deleteDataset(forged)).rejects.toThrow(/does not belong/i);
+    await expect(a.deleteDataset({ ...ownedDataset('locAAAAAA1', 'wiki', dsB.id), type: 'notes' })).rejects.toThrow(/does not belong/i);
     expect(() => ownedDataset('locAAAAAA1', 'wiki', 'not-a-uuid')).toThrow();
     expect(fake.calls).toEqual([]);
     expect(fake.items('gh_locBBBBBB2_wiki')).toHaveLength(1);
@@ -282,6 +282,6 @@ describe('Cognee client over real HTTP (safeFetch)', () => {
   it('refuses an internal address unless the agency allowed the internal network', async () => {
     const c = new CogneeClient({ baseUrl: url, allowPrivate: false, mode: 'password', email: 'gohigh@example.com', secret: 'pw-gohigh', minGapMs: 0, retries: 0 });
     const e = (await c.health().catch((x) => x)) as CogneeError;
-    expect(e.message).toMatch(/Internes Netz erlauben/);
+    expect(e.message).toMatch(/Allow internal network/);
   });
 });

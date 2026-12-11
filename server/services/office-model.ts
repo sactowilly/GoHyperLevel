@@ -21,9 +21,9 @@ export interface KindInfo {
 }
 
 export const KINDS: Record<OfficeKind, KindInfo> = {
-  docx: { label: 'Dokumente', one: 'Dokument', mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', ext: 'docx', saveExts: ['docx'] },
-  xlsx: { label: 'Tabellen', one: 'Tabelle', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ext: 'xlsx', saveExts: ['xlsx'], saveShift: true },
-  pptx: { label: 'Präsentationen', one: 'Präsentation', mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', ext: 'pptx', saveExts: ['pptx', 'deckcraft'] },
+  docx: { label: "Documents", one: "Document", mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', ext: 'docx', saveExts: ['docx'] },
+  xlsx: { label: "Spreadsheets", one: 'Tabelle', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ext: 'xlsx', saveExts: ['xlsx'], saveShift: true },
+  pptx: { label: "Presentations", one: "Presentation", mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', ext: 'pptx', saveExts: ['pptx', 'deckcraft'] },
   pdf: { label: 'PDF', one: 'PDF', mime: 'application/pdf', ext: 'pdf', saveExts: ['pdf'] },
 };
 
@@ -52,7 +52,7 @@ export const LIMITS = {
   listMax: 200,
 };
 
-const DEFAULT_NAMES: Record<OfficeKind, string> = { docx: 'Neues Dokument', xlsx: 'Neue Tabelle', pptx: 'Neue Präsentation', pdf: 'Neues PDF' };
+const DEFAULT_NAMES: Record<OfficeKind, string> = { docx: "New document", xlsx: "New spreadsheet", pptx: "New presentation", pdf: "New PDF" };
 
 /** A file name as people give it: trimmed, no path or control characters, and ending in the kind's extension. */
 export function cleanName(raw: unknown, kind: OfficeKind): string {
@@ -85,39 +85,39 @@ export interface OfficeCommand {
 const COMMAND_ID = /^[A-Za-z][A-Za-z0-9_.-]{0,79}$/;
 
 function checkParams(v: unknown, at: string, depth = 0): void {
-  if (depth > 8) throw new Error(`${at}: Parameter zu tief verschachtelt`);
+  if (depth > 8) throw new Error(`${at}: parameters nested too deeply`);
   if (Array.isArray(v)) {
-    if (v.length > 10_000) throw new Error(`${at}: zu viele Werte`);
+    if (v.length > 10_000) throw new Error(`${at}: too many values`);
     v.forEach((x, i) => checkParams(x, `${at}[${i}]`, depth + 1));
     return;
   }
   if (v && typeof v === 'object') {
     for (const [k, x] of Object.entries(v)) {
-      if (PATH_KEYS.has(k.toLowerCase()) || PATH_KEY_RE.test(k)) throw new Error(`${at}: Parameter „${k}“ ist nicht erlaubt (Dateien und Adressen setzt der Server)`);
+      if (PATH_KEYS.has(k.toLowerCase()) || PATH_KEY_RE.test(k)) throw new Error(`${at}: parameter “${k}” is not allowed (the server sets files and addresses)`);
       checkParams(x, `${at}.${k}`, depth + 1);
     }
     return;
   }
-  if (typeof v === 'string' && v.length > 200_000) throw new Error(`${at}: Text zu lang`);
+  if (typeof v === 'string' && v.length > 200_000) throw new Error(`${at}: text too long`);
 }
 
 /**
  * Commands for an engine, checked: known shape, no file/folder/URL parameters, no command that opens, saves or exports by
- * itself (the server hands the engine a temporary copy and stores the result as a new version). Throws a German message.
+ * itself (the server hands the engine a temporary copy and stores the result as a new version). Throws an English message.
  */
 export function cleanCommands(raw: unknown, kind: OfficeKind): OfficeCommand[] {
   if (raw === undefined || raw === null) return [];
-  if (!Array.isArray(raw)) throw new Error('commands muss eine Liste sein');
-  if (raw.length > LIMITS.commands) throw new Error(`Höchstens ${LIMITS.commands} Befehle auf einmal`);
+  if (!Array.isArray(raw)) throw new Error("commands must be a list");
+  if (raw.length > LIMITS.commands) throw new Error(`At most ${LIMITS.commands} commands at once`);
   return raw.map((c, i) => {
-    const at = `Befehl ${i + 1}`;
+    const at = `Command ${i + 1}`;
     const obj = typeof c === 'string' ? { command: c } : c;
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error(`${at}: erwartet {command, params}`);
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error(`${at}: {command, params} expected`);
     const id = String((obj as any).command ?? (obj as any).tool ?? '').trim();
-    if (!COMMAND_ID.test(id)) throw new Error(`${at}: ungültiger Befehlsname`);
-    if (kind === 'pdf' ? !PDF_TOOLS.test(id) : BLOCKED_PREFIX.test(id)) throw new Error(`${at}: „${id}“ ist hier nicht erlaubt – Öffnen, Speichern und Export übernimmt HyperLevel`);
+    if (!COMMAND_ID.test(id)) throw new Error(`${at}: invalid command name`);
+    if (kind === 'pdf' ? !PDF_TOOLS.test(id) : BLOCKED_PREFIX.test(id)) throw new Error(`${at}: “${id}” is not allowed here; HyperLevel takes care of opening, saving and exporting`);
     const params = (obj as any).params ?? (obj as any).args ?? {};
-    if (!params || typeof params !== 'object' || Array.isArray(params)) throw new Error(`${at}: params muss ein Objekt sein`);
+    if (!params || typeof params !== 'object' || Array.isArray(params)) throw new Error(`${at}: params must be an object`);
     checkParams(params, at);
     return { command: id, params: params as Record<string, unknown> };
   });
@@ -126,20 +126,20 @@ export function cleanCommands(raw: unknown, kind: OfficeKind): OfficeCommand[] {
 /** Range writes for spreadsheets: `{range: "A1:C2", values: [[…]], sheet?}` → engine commands. */
 export function writesToCommands(raw: unknown): OfficeCommand[] {
   if (raw === undefined || raw === null) return [];
-  if (!Array.isArray(raw)) throw new Error('writes muss eine Liste sein');
-  if (raw.length > LIMITS.commands) throw new Error(`Höchstens ${LIMITS.commands} Bereiche auf einmal`);
+  if (!Array.isArray(raw)) throw new Error("writes must be a list");
+  if (raw.length > LIMITS.commands) throw new Error(`At most ${LIMITS.commands} ranges at once`);
   const out: OfficeCommand[] = [];
   raw.forEach((w, i) => {
-    const at = `Bereich ${i + 1}`;
-    if (!w || typeof w !== 'object' || Array.isArray(w)) throw new Error(`${at}: erwartet {range, values}`);
+    const at = `Range ${i + 1}`;
+    if (!w || typeof w !== 'object' || Array.isArray(w)) throw new Error(`${at}: {range, values} expected`);
     const range = String((w as any).range ?? '').trim().toUpperCase();
-    if (!/^\$?[A-Z]{1,3}\$?\d{1,7}(:\$?[A-Z]{1,3}\$?\d{1,7})?$/.test(range)) throw new Error(`${at}: ungültiger Zellbereich (z. B. A1 oder A1:C3)`);
+    if (!/^\$?[A-Z]{1,3}\$?\d{1,7}(:\$?[A-Z]{1,3}\$?\d{1,7})?$/.test(range)) throw new Error(`${at}: invalid cell range (e.g. A1 or A1:C3)`);
     const values = (w as any).values;
-    if (!Array.isArray(values) || !values.every((r) => Array.isArray(r))) throw new Error(`${at}: values muss eine Liste von Zeilen sein`);
-    for (const row of values) for (const v of row) if (v !== null && !['string', 'number', 'boolean'].includes(typeof v)) throw new Error(`${at}: Zellwerte müssen Text, Zahl, Wahrheitswert oder leer sein`);
+    if (!Array.isArray(values) || !values.every((r) => Array.isArray(r))) throw new Error(`${at}: values must be a list of rows`);
+    for (const row of values) for (const v of row) if (v !== null && !['string', 'number', 'boolean'].includes(typeof v)) throw new Error(`${at}: cell values must be text, a number, a true/false value or empty`);
     const sheet = (w as any).sheet;
     if (sheet !== undefined && sheet !== null && sheet !== '') {
-      if (typeof sheet !== 'string' || sheet.length > 100) throw new Error(`${at}: ungültiger Blattname`);
+      if (typeof sheet !== 'string' || sheet.length > 100) throw new Error(`${at}: invalid sheet name`);
       out.push({ command: 'sheet.activate', params: { sheet } });
     }
     checkParams(values, at);
@@ -165,10 +165,10 @@ export const lockAllows = (l: LockRow | undefined | null, userId: string | null 
   return !a || (!!userId && a.user_id === userId);
 };
 
-export const lockMessage = (l: LockRow) => `${l.user_name || 'Jemand'} bearbeitet die Datei gerade – sie ist bis ${new Date(l.expires_at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })} Uhr gesperrt. Schreibgeschützt öffnen oder später erneut versuchen.`;
+export const lockMessage = (l: LockRow) => `${l.user_name || "Someone"} is editing this file; it is locked until ${new Date(l.expires_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })}. Open it read-only or try again later.`;
 
 /** How a version's author shows in the history. */
 export function authorLabel(v: { author_name: string; author_kind: string }): string {
-  if (v.author_kind === 'agent' && !v.author_name.endsWith('(KI-App)') && !v.author_name.startsWith('KI-Agent')) return `KI-Agent (im Auftrag von ${v.author_name})`;
-  return v.author_name || 'Unbekannt';
+  if (v.author_kind === 'agent' && !v.author_name.endsWith('(KI-App)') && !v.author_name.startsWith("AI agent")) return `AI agent (on behalf of ${v.author_name})`;
+  return v.author_name || "Unknown";
 }

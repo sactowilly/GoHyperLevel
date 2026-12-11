@@ -423,7 +423,7 @@ interface Sheet {
 }
 
 // German labels (message ids of the pm catalog), shown through t()
-const STATUS_BADGE: Record<string, [string, 'gray' | 'blue' | 'green' | 'red']> = { open: ['Offen', 'gray'], submitted: ['Abgegeben', 'blue'], approved: ['Freigegeben', 'green'], rejected: ['Abgelehnt', 'red'] };
+const STATUS_BADGE: Record<string, [string, 'gray' | 'blue' | 'green' | 'red']> = { open: ["Open", 'gray'], submitted: ["Submitted", 'blue'], approved: ["Approved", 'green'], rejected: ['Abgelehnt', 'red'] };
 
 function WeekTab({ meta }: { meta: Meta }) {
   const t = useT('pm');
@@ -657,10 +657,10 @@ interface Report {
 
 // German labels (message ids of the pm catalog), shown through t()
 const GROUPS: [string, string][] = [
-  ['project', 'Projekt'],
+  ['project', "Project"],
   ['user', 'Person'],
-  ['client', 'Kunde'],
-  ['task', 'Aufgabe'],
+  ['client', "Customer"],
+  ['task', "Task"],
   ['day', 'Tag'],
   ['week', 'Woche'],
 ];

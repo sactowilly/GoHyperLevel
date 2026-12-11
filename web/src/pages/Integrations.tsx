@@ -25,11 +25,11 @@ interface Item {
 }
 
 const STATUS: Record<Status, [string, 'green' | 'yellow' | 'gray' | 'blue']> = {
-  ok: ['Eingerichtet', 'green'],
-  partial: ['Unvollständig', 'yellow'],
-  missing: ['Nicht eingerichtet', 'gray'],
-  info: ['Bereit', 'blue'],
-  unavailable: ['Nicht verfügbar', 'gray'],
+  ok: ['Connected', 'green'],
+  partial: ['Incomplete', 'yellow'],
+  missing: ['Not configured', 'gray'],
+  info: ["Ready", 'blue'],
+  unavailable: ["Not available", 'gray'],
 };
 
 const iconOf = (name: string): IconName => (name in ICONS ? (name as IconName) : 'channels');
@@ -45,7 +45,7 @@ function Guide({ item, agency, onClose }: { item: Item; agency: boolean; onClose
       footer={
         target ? (
           <button className="btn" onClick={() => (onClose(), navigate(target))}>
-            Zur Einrichtung
+            Set up
           </button>
         ) : undefined
       }
@@ -54,11 +54,11 @@ function Guide({ item, agency, onClose }: { item: Item; agency: boolean; onClose
       <p>
         <Badge tone={STATUS[item.status][1]}>{STATUS[item.status][0]}</Badge> <span className="muted small">{item.detail}</span>
       </p>
-      <h3 className="integ-h">Zugangsdaten</h3>
+      <h3 className="integ-h">Credentials</h3>
       <p className="muted">{item.credentials} <SignupLink id={item.key} /></p>
       {item.guide?.length ? (
         <>
-          <h3 className="integ-h">So geht’s</h3>
+            <h3 className="integ-h">Setup steps</h3>
           <ol className="integ-steps">
             {item.guide.map((g, i) => (
               <li key={i}>{g.replace(/<deine-domain>/g, location.host)}</li>
@@ -68,21 +68,21 @@ function Guide({ item, agency, onClose }: { item: Item; agency: boolean; onClose
       ) : null}
       {isApi && (
         <>
-          <h3 className="integ-h">Adressen</h3>
+          <h3 className="integ-h">Addresses</h3>
           <div className="integ-codes">
             <CodeBox text={origin} />
             {item.key === 'mcp' || item.key === 'norman' ? <CodeBox text={`${origin}/mcp`} /> : <CodeBox text={`${origin}/api/openapi.json`} />}
           </div>
           <p className="small">
             <a href="/api/docs.html" target="_blank" rel="noopener">
-              API-Referenz öffnen <Icon name="external" size={13} />
+              Open API reference <Icon name="external" size={13} />
             </a>
           </p>
         </>
       )}
       {item.docs && (
         <p className="muted small">
-          Ausführlich im Repo: <code>{item.docs}</code>
+          Full documentation in the repository: <code>{item.docs}</code>
         </p>
       )}
     </Modal>
@@ -115,24 +115,24 @@ export function IntegrationsCatalog({ agency, after }: { agency: boolean; after?
     <div className="integ">
       <div className="integ-summary" data-tour="integ-summary">
         <span>
-          <b>{n('ok')}</b> eingerichtet
+          <b>{n('ok')}</b> connected
         </span>
         <span>
-          <b>{n('partial')}</b> unvollständig
+          <b>{n('partial')}</b> incomplete
         </span>
         <span>
-          <b>{n('missing')}</b> offen
+          <b>{n('missing')}</b> not configured
         </span>
         <span>
           <b>{n('info')}</b> sofort nutzbar
         </span>
-        {agency && <span className="muted">Status je Sub-Account zusammengefasst ({data.data.locations} {data.data.locations === 1 ? 'Sub-Account' : 'Sub-Accounts'})</span>}
+        {agency && <span className="muted">Status je Sub-Account zusammengefasst ({data.data.locations} {data.data.locations === 1 ? "Sub-account" : "Sub-accounts"})</span>}
       </div>
       <div className="integ-toolbar" data-tour="integ-toolbar">
-        <input type="search" placeholder="Suchen: Stripe, WhatsApp, Zapier …" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Integrationen durchsuchen" />
+        <input type="search" placeholder="Search: Stripe, WhatsApp, Zapier…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search integrations" />
         <div className="chips">
           <button className={`chip${cat === '' ? ' on' : ''}`} onClick={() => setCat('')}>
-            Alle
+            All
           </button>
           {cats.map((c) => (
             <button key={c} className={`chip${cat === c ? ' on' : ''}`} onClick={() => setCat(cat === c ? '' : c)}>
@@ -162,11 +162,11 @@ export function IntegrationsCatalog({ agency, after }: { agency: boolean; after?
               <div className="integ-actions">
                 {canSetup(i) && (
                   <button className="btn small" onClick={() => navigate(setupTarget(i, agency)!)}>
-                    {i.status === 'ok' ? 'Verwalten' : 'Einrichten'}
+                    {i.status === 'ok' ? "Manage" : "Set up"}
                   </button>
                 )}
                 <button className="btn small secondary" onClick={() => setOpen(i)}>
-                  {i.guide?.length ? 'Anleitung' : 'Details'}
+                  {i.guide?.length ? "Guide" : 'Details'}
                 </button>
                 <SignupLink id={i.key} />
               </div>
@@ -174,7 +174,7 @@ export function IntegrationsCatalog({ agency, after }: { agency: boolean; after?
           ))}
         </SortableGrid>
       ) : (
-        <Empty>Keine Integration passt zur Suche.</Empty>
+        <Empty>No integrations match your search.</Empty>
       )}
       {after?.(q)}
       {open && <Guide item={open} agency={agency} onClose={() => setOpen(null)} />}
@@ -190,8 +190,8 @@ export function AgencyIntegrationsHub({ children }: { children: ReactNode }) {
     <>
       <Tabs
         tabs={[
-          ['catalog', 'Katalog'],
-          ['setup', 'Einrichtung'],
+          ['catalog', 'Catalog'],
+          ['setup', 'Setup'],
         ]}
         value={sub}
         onChange={(v) => navigate(v === 'setup' ? 'agency/integrations/setup' : 'agency/integrations')}
@@ -205,7 +205,7 @@ export function AgencyIntegrationsHub({ children }: { children: ReactNode }) {
 export function AppsPage() {
   return (
     <>
-      <PageHead title="Apps & Integrationen" sub="Was in diesem Sub-Account verbunden ist – und wie du Zapier, Make, n8n, Webhooks oder den HubSpot-Umzug einrichtest." />
+      <PageHead title="Apps & Integrations" sub="See what is connected to this sub-account and set up Zapier, Make, n8n, webhooks, or a HubSpot import." />
       <IntegrationsCatalog agency={false} />
     </>
   );

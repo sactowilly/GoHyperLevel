@@ -36,7 +36,7 @@ describe('workspace (pure)', () => {
     const chunk = 'x'.repeat(500 * 1024);
     expect(() => {
       for (let i = 0; i < Math.ceil(QUOTA_BYTES / chunk.length) + 1; i++) a.write(`f${i}.txt`, chunk);
-    }).toThrow(/Speicher/);
+    }).toThrow(/storage/i);
     expect(a.usage().bytes).toBeLessThanOrEqual(QUOTA_BYTES);
   });
 });
@@ -62,11 +62,12 @@ describe('projects, agent loop and preview', () => {
   });
 
   it('runs a turn with the stub model: tools, file activity, usage, snapshot, rebuilt preview', async () => {
-    const r = await t.api.post(`/api/ai-studio/projects/${pid}/turns`, { prompt: 'Landingpage Bäckerei Sonne' });
+    const r = await t.api.post(`/api/ai-studio/projects/${pid}/turns`, { prompt: 'Dawn Bakery landing page' });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data.tools.map((x: any) => x.name)).toEqual(['list_files', 'write_file', 'run_build']);
     expect(r.data.files).toEqual([{ action: 'write', path: 'index.html', bytes: expect.any(Number) }]);
-    expect(r.data.reply).toContain('Bäckerei Sonne');
+    expect(r.data.reply).toContain('Dawn Bakery');
+    expect(r.data.reply).toContain('Done:');
     expect(r.data.input_tokens).toBe(4800);
     expect(r.data.cost_usd).toBeGreaterThan(0);
     expect(r.data.version).toBe(2);
@@ -75,14 +76,14 @@ describe('projects, agent loop and preview', () => {
     const page = await t.api.raw(d.preview_url);
     expect(page.status).toBe(200);
     expect(page.headers.get('content-security-policy')).toMatch(/^sandbox allow-scripts allow-forms; default-src 'none'/);
-    expect(await page.text()).toContain('Bäckerei Sonne');
+    expect(await page.text()).toContain('Dawn Bakery');
     expect(t.app.db.get(`SELECT COUNT(*) AS n FROM ai_calls WHERE purpose = 'ai_studio' AND location_id = ?`, A)!.n).toBe(4);
   });
 
   it('restores a version (as a new snapshot) and exports a ZIP', async () => {
     const r = await t.api.post(`/api/ai-studio/projects/${pid}/versions/1/restore`);
     expect(r.data).toMatchObject({ ok: true, version: 3 });
-    expect((await t.api.get(`/api/ai-studio/projects/${pid}/file?path=index.html`)).data.content).not.toContain('Bäckerei');
+    expect((await t.api.get(`/api/ai-studio/projects/${pid}/file?path=index.html`)).data.content).not.toContain('Dawn Bakery');
     const zip = await t.api.get(`/api/ai-studio/projects/${pid}/export`);
     expect(zip.status).toBe(200);
     expect(zip.headers.get('content-type')).toBe('application/zip');
@@ -97,7 +98,7 @@ describe('projects, agent loop and preview', () => {
     await t.api.put('/api/ai/settings', { monthly_limit_usd: 0.000001 });
     const r = await t.api.post(`/api/ai-studio/projects/${pid}/turns`, { prompt: 'Noch was' });
     expect(r.status).toBe(402);
-    expect(r.data.error).toMatch(/Monatslimit/);
+    expect(r.data.error).toMatch(/Monthly limit/);
     await t.api.put('/api/ai/settings', { monthly_limit_usd: 20 });
   });
 
@@ -119,7 +120,7 @@ describe.runIf(!!buildEngine())('sandboxed React build', () => {
     await t.api.put(`/api/ai-studio/projects/${p.id}/file`, { path: 'src/App.jsx', content: "import x from '../../../../../../etc/passwd';\nimport y from 'lodash';\nexport default () => x + y;\n" });
     const b = (await t.api.post(`/api/ai-studio/projects/${p.id}/build`)).data;
     expect(b.ok).toBe(false);
-    expect(b.errors.join('\n')).toMatch(/nicht gefunden|nicht verfügbar/);
+    expect(b.errors.join('\n')).toMatch(/not found|not available/);
   }, 60_000);
 });
 
@@ -143,7 +144,7 @@ describe('production toolchain (npm prune --omit=dev keeps it)', () => {
     ws.write('src/App.jsx', "import x from '../../../../../../etc/passwd';\nimport y from 'lodash';\nexport default () => x + y;\n");
     const bad = await buildProject(ws, 'react', 60_000, 'wasm');
     expect(bad.ok).toBe(false);
-    expect(bad.errors.join('\n')).toMatch(/nicht gefunden|nicht verfügbar/);
+    expect(bad.errors.join('\n')).toMatch(/not found|not available/);
   }, 60_000);
 });
 

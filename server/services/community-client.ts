@@ -14,20 +14,20 @@ document.querySelectorAll('[data-video-pick]').forEach(function(lab){
   function busy(on){form.querySelectorAll('button.btn').forEach(function(b){b.disabled=on})}
   input.addEventListener('change',function(){
     var f=input.files&&input.files[0];input.value='';if(!f)return;
-    busy(true);say('Upload startet …');hid.value='';
+    busy(true);say('Starting upload…');hid.value='';
     fetch(base,{method:'POST',headers:{'content-type':'application/json','x-community-csrf':token},body:JSON.stringify({name:f.name,size:f.size})})
-    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Upload nicht möglich');return j})})
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Unable to upload.');return j})})
     .then(function(j){
       var size=f.size,chunk=j.chunk_size,id=j.id;
       function next(off){
         if(off>=size)return Promise.resolve();
         return fetch(base+'/'+id+'?offset='+off,{method:'PUT',headers:{'x-community-csrf':token,'content-type':'application/octet-stream'},body:f.slice(off,Math.min(off+chunk,size))})
-        .then(function(r){return r.json().then(function(x){if(!r.ok)throw new Error(x.error||'Upload abgebrochen');return x})})
-        .then(function(x){say('Lädt hoch … '+Math.round(x.received/size*100)+' %');return x.complete?x:next(x.received)});
+        .then(function(r){return r.json().then(function(x){if(!r.ok)throw new Error(x.error||'Upload canceled.');return x})})
+        .then(function(x){say('Uploading… '+Math.round(x.received/size*100)+' %');return x.complete?x:next(x.received)});
       }
-      return next(0).then(function(){hid.value=id;if(link)link.value='';say('✓ '+f.name+' ist hochgeladen und wird mit dem Beitrag veröffentlicht.');busy(false)});
+      return next(0).then(function(){hid.value=id;if(link)link.value='';say('✓ '+f.name+' is uploaded and will be published with the post.');busy(false)});
     })
-    .catch(function(e){say(e&&e.message?e.message:'Upload fehlgeschlagen');busy(false)});
+    .catch(function(e){say(e&&e.message?e.message:'Upload failed');busy(false)});
   });
 });
 `;

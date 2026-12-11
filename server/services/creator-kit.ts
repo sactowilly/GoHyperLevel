@@ -17,13 +17,13 @@ export const money = (cents: number, currency = 'EUR') => centsToMoney(cents, St
 
 export const clip = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
 
-/** Formats an ISO timestamp as a German date in the sub-account's zone. */
+/** Formats an ISO timestamp as an English date in the sub-account's time zone. */
 export function deDate(iso: string | number | Date | null | undefined, tz = 'Europe/Berlin'): string {
   if (iso === null || iso === undefined || iso === '') return '';
   const d = iso instanceof Date ? iso : new Date(typeof iso === 'number' ? iso : iso);
   if (Number.isNaN(d.getTime())) return '';
   try {
-    return new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: tz }).format(d);
+    return new Intl.DateTimeFormat('en-US', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: tz }).format(d);
   } catch {
     return d.toISOString().slice(0, 10);
   }
@@ -75,7 +75,7 @@ export const stripeKeyOf = (app: App, locationId: string): string => app.service
 /** A Stripe call with the sub-account's own key; failures become readable 502s. */
 export async function stripeCall<T = any>(app: App, locationId: string, method: 'GET' | 'POST' | 'DELETE', path: string, params?: Record<string, any>, opts: { idempotencyKey?: string } = {}): Promise<T> {
   const key = stripeKeyOf(app, locationId);
-  if (!key) throw new HttpError(409, 'Stripe ist für diesen Sub-Account nicht verbunden (Einstellungen → Stripe)');
+  if (!key) throw new HttpError(409, "Stripe is not connected for this sub-account (Settings → Stripe)");
   try {
     return await stripeRequest<T>(key, method, path, params, opts);
   } catch (e) {

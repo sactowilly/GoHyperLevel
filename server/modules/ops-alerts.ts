@@ -57,7 +57,7 @@ export const opsAlertsModule: Module = {
     /** Request totals once a minute, to know how many requests the error window saw. */
     const totals: { at: number; total: number }[] = [];
 
-    Object.assign(PUSH_KINDS, { ops: { label: 'Betrieb: Störungen, Backups und Missbrauch (nur Admins)', perm: '' } });
+    Object.assign(PUSH_KINDS, { ops: { label: 'Operations: incidents, backups, and abuse (admins only)', perm: '' } });
 
     // The scheduler's heartbeat: this job runs once per round.
     app.onTick(() => {
@@ -91,8 +91,8 @@ export const opsAlertsModule: Module = {
     /** Sends one alert on every configured channel; never throws. Returns what each channel did. */
     async function send(a: Alert): Promise<Record<string, string>> {
       const result: Record<string, string> = {};
-      const subject = `${a.resolved ? '[Behoben]' : a.severity === 'critical' ? '[Alarm]' : '[Hinweis]'} ${brand()}: ${a.title}`;
-      const text = `${a.body}\n\nInstanz: ${app.config.baseUrl}\nZeit: ${new Date().toISOString()}\nStatus: ${app.config.baseUrl}/app/agency/system`;
+      const subject = `${a.resolved ? '[Resolved]' : a.severity === 'critical' ? '[Alert]' : '[Notice]'} ${brand()}: ${a.title}`;
+      const text = `${a.body}\n\nInstance: ${app.config.baseUrl}\nTime: ${new Date().toISOString()}\nStatus: ${app.config.baseUrl}/app/agency/system`;
       const to = recipients();
       const loc = sender();
       if (to.length && loc) {
@@ -104,17 +104,17 @@ export const opsAlertsModule: Module = {
             // A sub-account without a mail provider only writes the mail to the log.
             if (res?.status === 'logged' && !app.services.alertMailer) logged = true;
           }
-          result.email = logged ? `${to.length} (nur protokolliert – im Absender-Sub-Account ist kein E-Mail-Versand eingerichtet)` : `${to.length}`;
+          result.email = logged ? `${to.length} (logged only – email sending is not configured for the sender sub-account)` : `${to.length}`;
         } catch (e) {
-          result.email = `Fehler: ${(e as Error).message.slice(0, 120)}`;
+          result.email = `Error: ${(e as Error).message.slice(0, 120)}`;
         }
-      } else result.email = to.length ? 'kein Absender' : 'keine Empfänger';
+      } else result.email = to.length ? 'No sender configured' : 'No recipients';
       if (process.env.PGHL_ALERT_PUSH !== '0' && app.services.pushNotify) {
         try {
           const r = await app.services.pushNotify({ userIds: admins().map((u) => u.id), kind: 'ops', title: subject.slice(0, 120), body: a.body, url: '/app/agency/system', tag: `ops-${a.key}`, urgency: a.severity === 'critical' && !a.resolved ? 'high' : 'normal' });
           result.push = `${r?.sent ?? 0}`;
         } catch (e) {
-          result.push = `Fehler: ${(e as Error).message.slice(0, 120)}`;
+          result.push = `Error: ${(e as Error).message.slice(0, 120)}`;
         }
       }
       const hook = String(process.env.PGHL_ALERT_WEBHOOK ?? '').trim();
@@ -124,7 +124,7 @@ export const opsAlertsModule: Module = {
           const res = await (app.services.alertFetch ?? fetch)(req.url, { ...req.init, signal: AbortSignal.timeout(10_000) });
           result.webhook = res.ok ? 'ok' : `HTTP ${res.status}`;
         } catch (e) {
-          result.webhook = `Fehler: ${(e as Error).message.slice(0, 120)}`;
+          result.webhook = `Error: ${(e as Error).message.slice(0, 120)}`;
         }
       }
       return result;
@@ -135,9 +135,9 @@ export const opsAlertsModule: Module = {
       let dbCheck: HealthReport['checks']['db'];
       try {
         db.get('SELECT 1 AS x');
-        dbCheck = { status: 'ok', detail: 'Antwortet' };
+        dbCheck = { status: 'ok', detail: 'Responding' };
       } catch (e) {
-        dbCheck = { status: 'fail', detail: `Datenbank antwortet nicht: ${(e as Error).message.slice(0, 120)}` };
+        dbCheck = { status: 'fail', detail: `Database is unavailable: ${(e as Error).message.slice(0, 120)}` };
       }
       const free = (app.services.opsDiskFree as ((dir: string) => ReturnType<typeof diskFree>) | undefined)?.(app.config.dataDir) ?? diskFree(app.config.dataDir);
       const backupAge = app.services.offsiteBackup?.age?.() ?? { source: process.env.PGHL_BACKUPS === '0' ? 'none' : 'local', maxMinutes: 26 * 60 };
@@ -159,10 +159,10 @@ export const opsAlertsModule: Module = {
         db.run('UPDATE ops_alerts SET sent = ? WHERE id = ?', sentText(await send({ key, ...a })), row.id);
       } else if (failing && open && Date.now() - Date.parse(open.last_sent_at ?? open.first_at) > REMIND_MS) {
         db.run('UPDATE ops_alerts SET last_sent_at = ?, body = ? WHERE id = ?', now(), a.body, open.id);
-        db.run('UPDATE ops_alerts SET sent = ? WHERE id = ?', sentText(await send({ key, ...a, title: `${a.title} (weiterhin)` })), open.id);
+        db.run('UPDATE ops_alerts SET sent = ? WHERE id = ?', sentText(await send({ key, ...a, title: `${a.title} (still active)` })), open.id);
       } else if (!failing && open) {
         db.run(`UPDATE ops_alerts SET status = 'resolved', resolved_at = ? WHERE id = ?`, now(), open.id);
-        await send({ key, severity: 'info', title: `${open.title} – behoben`, body: `Seit ${open.first_at.slice(0, 16).replace('T', ' ')} UTC, jetzt wieder in Ordnung.`, resolved: true });
+        await send({ key, severity: 'info', title: `${open.title} – resolved`, body: `Since ${open.first_at.slice(0, 16).replace('T', ' ')} UTC; now back to normal.`, resolved: true });
       }
     }
 
@@ -175,11 +175,11 @@ export const opsAlertsModule: Module = {
       const reqs = Math.max(0, total - before.total);
       const errs = errors.count(at);
       const c = r.checks;
-      await condition('db_down', c.db.status === 'fail', { severity: 'critical', title: 'Datenbank antwortet nicht', body: c.db.detail });
-      await condition('disk_low', c.disk.status === 'fail', { severity: 'critical', title: 'Speicherplatz fast voll', body: c.disk.detail });
-      await condition('backup_stale', c.backup.status === 'fail', { severity: 'critical', title: 'Backup zu alt', body: c.backup.detail });
-      await condition('tick_stalled', c.tick.status === 'fail', { severity: 'critical', title: 'Hintergrund-Aufgaben hängen', body: c.tick.detail });
-      await condition('error_spike', isSpike(errs, reqs), { severity: 'warning', title: 'Viele Serverfehler', body: `${errs} unerwartete Fehler in den letzten 5 Minuten (${reqs} Anfragen). Details: Agentur → Fehler & Wünsche und das Server-Log.` });
+      await condition('db_down', c.db.status === 'fail', { severity: 'critical', title: 'Database is unavailable', body: c.db.detail });
+      await condition('disk_low', c.disk.status === 'fail', { severity: 'critical', title: 'Disk space is critically low', body: c.disk.detail });
+      await condition('backup_stale', c.backup.status === 'fail', { severity: 'critical', title: 'Backup is overdue', body: c.backup.detail });
+      await condition('tick_stalled', c.tick.status === 'fail', { severity: 'critical', title: 'Background jobs may be stalled', body: c.tick.detail });
+      await condition('error_spike', isSpike(errs, reqs), { severity: 'warning', title: 'Server error spike', body: `${errs} unexpected server errors in the last 5 minutes (${reqs} requests). Details: Agency → Feedback & Requests and the server log.` });
       for (const fn of (app.services.opsEveryMinute ?? []) as ((r: HealthReport) => void | Promise<void>)[]) {
         try {
           await fn(r);
@@ -241,7 +241,7 @@ export const opsAlertsModule: Module = {
       try {
         hookHost = hook ? new URL(hook).host : '';
       } catch {
-        hookHost = 'ungültige Adresse';
+        hookHost = 'Invalid address';
       }
       const adminIds = admins().map((a) => a.id);
       const pushDevices = adminIds.length ? Number(db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM push_subscriptions WHERE user_id IN (${adminIds.map(() => '?').join(',')})`, ...adminIds)?.n ?? 0) : 0;
@@ -253,6 +253,6 @@ export const opsAlertsModule: Module = {
         recent: db.all<AlertRow>(`SELECT * FROM ops_alerts ORDER BY first_at DESC LIMIT 30`),
       };
     });
-    router.post('/api/admin/ops/test-alert', 'admin', async () => ({ sent: await send({ key: 'test', severity: 'info', title: 'Test-Alarm', body: 'So sehen Alarme dieser Instanz aus. Alles in Ordnung.' }) }));
+    router.post('/api/admin/ops/test-alert', 'admin', async () => ({ sent: await send({ key: 'test', severity: 'info', title: 'Test alert', body: 'This is what alerts from this instance look like. Everything is working.' }) }));
   },
 };

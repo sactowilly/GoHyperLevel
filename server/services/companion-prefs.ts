@@ -16,7 +16,7 @@ import { VOICE_RE } from './voice-settings.js';
  * name in keeps it, an empty name follows the defaults. Order: the person's name → a custom agent's name → the sub-account's
  * default → the agency's default → this.
  */
-export const DEFAULT_NAMES = { de: 'Assistent', en: 'Assistant' } as const;
+export const DEFAULT_NAMES = { de: "Assistant", en: 'Assistant' } as const;
 export const DEFAULT_NAME: string = DEFAULT_NAMES.de;
 export const defaultName = (lang?: string | null): string => (lang === 'en' ? DEFAULT_NAMES.en : DEFAULT_NAMES.de);
 /** How the assistant talks: neutral (default), casual ("du", relaxed) or formal ("Sie"). */
@@ -269,17 +269,17 @@ export function cleanPrefs(body: unknown, cur: CompanionPrefs): CompanionPrefs {
   if (b.agent_id !== undefined) {
     if (b.agent_id === null || b.agent_id === '') out.agent_id = null;
     else if (typeof b.agent_id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(b.agent_id)) out.agent_id = b.agent_id;
-    else throw new Error('Unbekannter Agent');
+    else throw new Error("Unknown agent");
   }
   if (b.name !== undefined) out.name = cleanName(b.name, 40);
   if (b.avatar !== undefined) out.avatar = cleanAvatar(b.avatar);
   if (b.tone !== undefined) {
-    if (!TONES.includes(b.tone)) throw new Error('Ton: neutral, locker oder förmlich');
+    if (!TONES.includes(b.tone)) throw new Error("Tone: neutral, casual or formal");
     out.tone = b.tone;
   }
   if (b.wake_phrase !== undefined) {
     const p = cleanName(b.wake_phrase, 60);
-    if (p && p.replace(/[^\p{L}]/gu, '').length < 4) throw new Error('Das Weckwort ist zu kurz – mindestens vier Buchstaben, z. B. „Hey Max“.');
+    if (p && p.replace(/[^\p{L}]/gu, '').length < 4) throw new Error("The wake word is too short; at least four letters, e.g. “Hey Max”.");
     out.wake_phrase = p;
   }
   for (const k of ['shortcut', 'voice_reply'] as const) if (b[k] !== undefined) out[k] = b[k] === true;
@@ -287,78 +287,78 @@ export function cleanPrefs(body: unknown, cur: CompanionPrefs): CompanionPrefs {
   if (b.browser_voice !== undefined) out.browser_voice = cleanName(b.browser_voice, 120);
   if (b.tts_provider !== undefined) {
     const v = b.tts_provider === null || b.tts_provider === '' ? DEFAULT_TTS_PROVIDER : String(b.tts_provider);
-    if (!ttsProviderOk(v)) throw new Error('Unbekannter Anbieter für die Stimme');
+    if (!ttsProviderOk(v)) throw new Error("Unknown voice provider");
     if (v !== out.tts_provider && b.tts_connection_id === undefined) out.tts_connection_id = '';
     out.tts_provider = v;
   }
   if (b.tts_connection_id !== undefined) {
     const v = b.tts_connection_id === null ? '' : String(b.tts_connection_id);
-    if (v && !CONN_RE.test(v)) throw new Error('Unbekannte Verbindung');
+    if (v && !CONN_RE.test(v)) throw new Error("Unknown connection");
     out.tts_connection_id = v;
   }
   if (b.tts_voice !== undefined) {
     const v = String(b.tts_voice ?? '').trim();
-    if (v && !VOICE_RE.test(v)) throw new Error('Stimme: ungültige Zeichen');
+    if (v && !VOICE_RE.test(v)) throw new Error("Voice: invalid characters");
     out.tts_voice = v;
   }
   if (out.tts_provider === BROWSER_TTS || out.tts_provider === ACCOUNT_TTS) out.tts_connection_id = '';
   if (b.tz !== undefined) {
     const tz = String(b.tz ?? '');
-    if (tz && (tz.length > 64 || !isValidTz(tz))) throw new Error('Unbekannte Zeitzone');
+    if (tz && (tz.length > 64 || !isValidTz(tz))) throw new Error("Unknown time zone");
     out.tz = tz;
   }
   const c = obj(b.checkin);
   if (b.checkin !== undefined) {
     if (c.mode !== undefined) {
-      if (!CHECKIN_MODES.includes(c.mode)) throw new Error('Check-ins: aus, im Abstand oder zu festen Uhrzeiten');
+      if (!CHECKIN_MODES.includes(c.mode)) throw new Error("Check-ins: off, at intervals or at fixed times");
       out.checkin.mode = c.mode;
     }
     if (c.minutes !== undefined) {
       const m = Number(c.minutes);
-      if (!Number.isInteger(m) || m < 5 || m > 1440) throw new Error('Abstand der Check-ins: 5 bis 1440 Minuten');
+      if (!Number.isInteger(m) || m < 5 || m > 1440) throw new Error("Check-in interval: 5 to 1440 minutes");
       out.checkin.minutes = m;
     }
     if (c.times !== undefined) {
-      if (!Array.isArray(c.times) || c.times.some((x: unknown) => !HM.test(String(x).trim()))) throw new Error('Uhrzeiten bitte als HH:MM, z. B. 08:30');
+      if (!Array.isArray(c.times) || c.times.some((x: unknown) => !HM.test(String(x).trim()))) throw new Error("Times please as HH:MM, e.g. 08:30");
       const times = cleanTimes(c.times);
-      if (!times.length) throw new Error('Mindestens eine Uhrzeit');
-      if (c.times.length > MAX_DAILY_TIMES) throw new Error(`Höchstens ${MAX_DAILY_TIMES} Uhrzeiten am Tag`);
+      if (!times.length) throw new Error("At least one time");
+      if (c.times.length > MAX_DAILY_TIMES) throw new Error(`At most ${MAX_DAILY_TIMES} times a day`);
       out.checkin.times = times;
     }
     for (const k of ['quiet_from', 'quiet_to'] as const) {
       if (c[k] === undefined) continue;
-      if (!HM.test(String(c[k]))) throw new Error('Ruhezeit bitte als HH:MM');
+      if (!HM.test(String(c[k]))) throw new Error("Quiet time please as HH:MM");
       out.checkin[k] = String(c[k]);
     }
     for (const k of ['weekdays_only', 'only_changed', 'speak'] as const) if (c[k] !== undefined) out.checkin[k] = c[k] === true;
   }
   if (b.conversation_window !== undefined) {
     const n = Number(b.conversation_window);
-    if (!windowOk(n)) throw new Error('Gesprächsmodus: 0 bis 30 Sekunden');
+    if (!windowOk(n)) throw new Error("Conversation mode: 0 to 30 seconds");
     out.conversation_window = n;
   }
   if (b.barge_in !== undefined) out.barge_in = b.barge_in === true;
   if (b.voice_engine !== undefined) {
-    if (!VOICE_ENGINES.includes(b.voice_engine)) throw new Error('Unbekannte Sprach-Engine');
+    if (!VOICE_ENGINES.includes(b.voice_engine)) throw new Error("Unknown voice engine");
     out.voice_engine = b.voice_engine;
   }
   if (b.live_connection_id !== undefined) {
     const v = b.live_connection_id === null ? '' : String(b.live_connection_id);
-    if (v && !CONN_RE.test(v)) throw new Error('Unbekannte Verbindung');
+    if (v && !CONN_RE.test(v)) throw new Error("Unknown connection");
     out.live_connection_id = v;
   }
   if (b.initiative !== undefined) {
-    if (!INITIATIVE_LEVELS.includes(b.initiative)) throw new Error('Eigeninitiative: zurückhaltend, ausgewogen oder sehr proaktiv');
+    if (!INITIATIVE_LEVELS.includes(b.initiative)) throw new Error("Initiative: reserved, balanced or very proactive");
     out.initiative = b.initiative;
   }
   if (b.role !== undefined) {
-    if (!ROLES.includes(b.role)) throw new Error('Rolle: Business Developer oder Assistent');
+    if (!ROLES.includes(b.role)) throw new Error("Role: business developer or assistant");
     out.role = b.role;
   }
   if (b.growth !== undefined) {
     const g = obj(b.growth);
     if (g.time !== undefined) {
-      if (!HM.test(String(g.time))) throw new Error('Uhrzeit des Wachstums-Briefings bitte als HH:MM, z. B. 08:00');
+      if (!HM.test(String(g.time))) throw new Error("Time of the growth briefing please as HH:MM, e.g. 08:00");
       out.growth.time = String(g.time);
     }
     for (const k of ['daily', 'weekly'] as const) if (g[k] !== undefined) out.growth[k] = g[k] === true;
@@ -368,14 +368,14 @@ export function cleanPrefs(body: unknown, cur: CompanionPrefs): CompanionPrefs {
     if (e.on !== undefined) out.events.on = e.on === true;
     if (e.unanswered_minutes !== undefined) {
       const m = Number(e.unanswered_minutes);
-      if (!Number.isInteger(m) || m < 5 || m > 1440) throw new Error('Unbeantwortet nach 5 bis 1440 Minuten');
+      if (!Number.isInteger(m) || m < 5 || m > 1440) throw new Error("Unanswered after 5 to 1440 minutes");
       out.events.unanswered_minutes = m;
     }
     if (e.triggers !== undefined) {
       for (const [k, raw] of Object.entries(obj(e.triggers))) {
-        if (!TRIGGER_IDS.includes(k)) throw new Error('Unbekannter Auslöser');
+        if (!TRIGGER_IDS.includes(k)) throw new Error("Unknown trigger");
         const o = obj(raw);
-        if (o.priority !== undefined && o.priority !== 'interrupt' && o.priority !== 'digest') throw new Error('Priorität: sofort oder gesammelt');
+        if (o.priority !== undefined && o.priority !== 'interrupt' && o.priority !== 'digest') throw new Error("Priority: immediately or batched");
       }
       const merged = { ...out.events.triggers };
       for (const [k, v] of Object.entries(cleanTriggerMap(e.triggers))) merged[k] = { ...merged[k], ...v };

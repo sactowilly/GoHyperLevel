@@ -96,7 +96,7 @@ export const mailboxPushModule: Module = {
           endpoint_url: gmailUrl(),
           ready: !!c.gmail_topic,
         },
-        graph: { ready: graphReady(), notification_url: `${app.baseUrl()}/hooks/mailbox/graph`, lifecycle_url: `${app.baseUrl()}/hooks/mailbox/graph/lifecycle`, reason: graphReady() ? '' : 'HyperLevel braucht eine öffentliche https-Adresse (PGHL_BASE_URL), damit Microsoft Benachrichtigungen schicken kann.' },
+          graph: { ready: graphReady(), notification_url: `${app.baseUrl()}/hooks/mailbox/graph`, lifecycle_url: `${app.baseUrl()}/hooks/mailbox/graph/lifecycle`, reason: graphReady() ? '' : 'HyperLevel needs a public HTTPS address (PGHL_BASE_URL) so Microsoft can send notifications.' },
         active: {
           gmail: Number(db.get(`SELECT COUNT(*) AS n FROM mailboxes WHERE json_extract(push, '$.kind') = 'gmail_watch' AND json_extract(push, '$.id') IS NOT NULL`)?.n ?? 0),
           graph: Number(db.get(`SELECT COUNT(*) AS n FROM mailboxes WHERE json_extract(push, '$.kind') = 'graph_subscription' AND json_extract(push, '$.id') IS NOT NULL`)?.n ?? 0),
@@ -108,18 +108,18 @@ export const mailboxPushModule: Module = {
       const b = ctx.body ?? {};
       const s = read();
       if (b.gmail_topic !== undefined) {
-        const t = str(b.gmail_topic, 'Pub/Sub-Thema', { max: 300 });
-        if (t && !TOPIC.test(t)) throw bad('Pub/Sub-Thema ungültig (projects/<projekt>/topics/<name>)');
+        const t = str(b.gmail_topic, "Pub/Sub topic", { max: 300 });
+        if (t && !TOPIC.test(t)) throw bad("Invalid Pub/Sub topic (projects/<project>/topics/<name>)");
         s.gmail_topic = t;
       }
       if (b.audience !== undefined) {
-        const a = str(b.audience, 'Zielgruppe (audience)', { max: 300 });
-        if (a && !/^[\x21-\x7e]+$/.test(a)) throw bad('Zielgruppe ungültig');
+        const a = str(b.audience, 'Audience', { max: 300 });
+        if (a && !/^[\x21-\x7e]+$/.test(a)) throw bad("Invalid audience");
         s.audience = a;
       }
       if (b.service_account !== undefined) {
-        const e = str(b.service_account, 'Dienstkonto', { max: 200 }).toLowerCase();
-        if (e && !EMAIL.test(e)) throw bad('Dienstkonto ist keine E-Mail-Adresse (…@<projekt>.iam.gserviceaccount.com)');
+        const e = str(b.service_account, "Service account", { max: 200 }).toLowerCase();
+        if (e && !EMAIL.test(e)) throw bad("The service account is not an email address (…@<project>.iam.gserviceaccount.com)");
         s.service_account = e;
       }
       if (b.rotate_secret) s.secret = sealSecret(app, token(24));
@@ -145,7 +145,7 @@ export const mailboxPushModule: Module = {
     /** Starts push for one mailbox. Failure is recorded on the mailbox ("nur Abruf alle 3 Minuten"), never thrown. */
     async function register(mailboxId: string): Promise<{ ok: boolean; error?: string }> {
       const mb = getMailbox(app, mailboxId);
-      if (!mb || !mb.enabled || !canRead(mb.access)) return { ok: false, error: 'Postfach nicht bereit' };
+      if (!mb || !mb.enabled || !canRead(mb.access)) return { ok: false, error: "Inbox not ready" };
       const fail = (error: string) => {
         savePush(mailboxId, { kind: mb.provider === 'google' ? 'gmail_watch' : 'graph_subscription', error, tried_at: new Date().toISOString() });
         return { ok: false, error };
@@ -153,12 +153,12 @@ export const mailboxPushModule: Module = {
       try {
         if (mb.provider === 'google') {
           const c = config();
-          if (!c.gmail_topic) return fail('Kein Pub/Sub-Thema eingetragen (Agentur → Integrationen)');
+          if (!c.gmail_topic) return fail('No Pub/Sub topic configured (Agency → Integrations).');
           const r = await gmailWatch(fetcher(), tokenFn(mb), c.gmail_topic, mb.folders);
           savePush(mailboxId, { kind: 'gmail_watch', id: 'watch', expires_at: r.expiresAt, registered_at: new Date().toISOString() });
           return { ok: true };
         }
-        if (!graphReady()) return fail('Push braucht eine öffentliche https-Adresse');
+        if (!graphReady()) return fail('Push notifications require a public HTTPS address.');
         if (mb.push?.id && mb.push.kind === 'graph_subscription') await graphUnsubscribe(fetcher(), tokenFn(mb), String(mb.push.id)).catch(() => undefined);
         const clientState = token(24);
         const r = await graphSubscribe(fetcher(), tokenFn(mb), { shared: mb.shared_address, notificationUrl: `${app.baseUrl()}/hooks/mailbox/graph`, lifecycleUrl: `${app.baseUrl()}/hooks/mailbox/graph/lifecycle`, clientState });
@@ -206,13 +206,13 @@ export const mailboxPushModule: Module = {
 
     router.post('/api/mailboxes/:id/push', 'location', async (ctx) => {
       const mb = getMailbox(app, ctx.params.id);
-      if (!mb || !mailboxManageable(ctx, mb)) throw notFound('Postfach nicht gefunden');
+      if (!mb || !mailboxManageable(ctx, mb)) throw notFound("Inbox not found");
       if (ctx.body?.enable === false) {
         await stop(mb.id);
         return { ok: true, push: { active: false } };
       }
       const r = await register(mb.id);
-      if (!r.ok) throw new HttpError(409, r.error ?? 'Push konnte nicht eingerichtet werden');
+      if (!r.ok) throw new HttpError(409, r.error ?? 'Could not set up push notifications.');
       const next = getMailbox(app, mb.id)!;
       return { ok: true, push: { active: true, kind: next.push.kind, expires_at: next.push.expires_at } };
     });
@@ -240,7 +240,7 @@ export const mailboxPushModule: Module = {
       // Fallback: a long random secret in the push URL (compared in constant time).
       const key = ctx.query.get('key');
       if (!authed && key && c.secret && safeEqual(key, c.secret)) authed = true;
-      if (!authed) throw new HttpError(401, 'Nicht berechtigt');
+      if (!authed) throw new HttpError(401, "Not authorised");
       const notice = parsePubSub(ctx.body);
       // Acknowledged either way: Pub/Sub would redeliver a message we cannot use forever.
       if (!notice) return { ok: true, ignored: true };
@@ -279,7 +279,7 @@ export const mailboxPushModule: Module = {
           void register(full.id);
         } else kickSync(app, full.id); // a change, or "missed" (notifications were lost): read now
       }
-      if (notices.length && !accepted && rejected) throw new HttpError(401, 'clientState stimmt nicht');
+      if (notices.length && !accepted && rejected) throw new HttpError(401, "clientState does not match");
       return { __raw: true, status: 202, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ok: true, accepted }) };
     };
     router.post('/hooks/mailbox/graph', 'public', graphHook);

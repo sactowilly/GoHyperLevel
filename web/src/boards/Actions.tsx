@@ -13,7 +13,7 @@ const KIND_ICON: Record<ActionView['kind'], IconName> = { workflow: 'workflows',
 
 export function ActionButtons({ actions, onDone }: { actions: ActionView[]; onDone?: () => void }) {
   const [open, setOpen] = useState<ActionView | null>(null);
-  if (!actions.length) return <p className="bd-hint">Noch keine Knöpfe. Öffne die Einstellungen und füge welche hinzu.</p>;
+  if (!actions.length) return <p className="bd-hint">No buttons yet. Open settings to add some.</p>;
   const click = (a: ActionView) => {
     if (!a.enabled) return;
     if (a.kind === 'page' && a.href) navigate(a.href);
@@ -48,28 +48,28 @@ function TaskDialog({ title, onClose, onDone }: { title: string; onClose: () => 
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button
             className="btn"
             disabled={!text.trim()}
             onClick={async () => {
-              const r = await act(() => api.post('/api/tasks', { title: text.trim(), due_at: due || null }), 'Aufgabe angelegt');
+              const r = await act(() => api.post('/api/tasks', { title: text.trim(), due_at: due || null }), "Task created");
               if (r) {
                 onDone?.();
                 onClose();
               }
             }}
           >
-            Anlegen
+            Create
           </button>
         </>
       }
     >
-      <Field label="Was ist zu tun?">
+      <Field label="What needs to be done?">
         <Input value={text} onChange={setText} maxLength={300} autoFocus />
       </Field>
-      <Field label="Fällig am (optional)">
+      <Field label="Due on (optional)">
         <Input type="date" value={due} onChange={setDue} />
       </Field>
     </Modal>
@@ -86,36 +86,36 @@ function ContactDialog({ title, onClose, onDone }: { title: string; onClose: () 
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button
             className="btn"
             disabled={!ok}
             onClick={async () => {
-              const r = await act(() => api.post('/api/contacts', f), 'Kontakt gespeichert');
+              const r = await act(() => api.post('/api/contacts', f), "Contact saved");
               if (r) {
                 onDone?.();
                 onClose();
               }
             }}
           >
-            Anlegen
+            Create
           </button>
         </>
       }
     >
       <div className="grid2">
-        <Field label="Vorname">
+        <Field label="First name">
           <Input value={f.first_name} onChange={(v) => setF({ ...f, first_name: v })} autoFocus />
         </Field>
-        <Field label="Nachname">
+        <Field label="Last name">
           <Input value={f.last_name} onChange={(v) => setF({ ...f, last_name: v })} />
         </Field>
       </div>
       <Field label="E-Mail">
         <Input type="email" value={f.email} onChange={(v) => setF({ ...f, email: v })} />
       </Field>
-      <Field label="Telefon">
+      <Field label="Phone">
         <Input value={f.phone} onChange={(v) => setF({ ...f, phone: v })} />
       </Field>
     </Modal>
@@ -138,7 +138,7 @@ function WorkflowDialog({ action, onClose, onDone }: { action: ActionView; onClo
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button
             className="btn"
@@ -146,19 +146,19 @@ function WorkflowDialog({ action, onClose, onDone }: { action: ActionView; onClo
             onClick={async () => {
               const r = await act(() => api.post(`/api/workflows/${action.target}/enroll`, { contact_ids: picked.map((c) => c.id) }));
               if (r) {
-                toast(r.enrolled ? `Automation für ${r.enrolled} ${r.enrolled === 1 ? 'Kontakt' : 'Kontakte'} gestartet` : 'Niemand wurde aufgenommen (läuft die Automation für diesen Kontakt schon?)');
+                toast(r.enrolled ? `Started automation for ${r.enrolled} ${r.enrolled === 1 ? 'contact' : 'contacts'}` : 'No contacts were enrolled. Is this automation already running for this contact?');
                 onDone?.();
                 onClose();
               }
             }}
           >
-            Starten
+            Start
           </button>
         </>
       }
     >
-      <Field label="Für welche Kontakte?" hint="Suche nach Name, E-Mail oder Telefon.">
-        <Input value={q} onChange={setQ} placeholder="Name oder E-Mail" autoFocus />
+      <Field label="Which contacts?" hint="Search by name, email, or phone number.">
+        <Input value={q} onChange={setQ} placeholder="Name or email" autoFocus />
       </Field>
       {found.length > 0 && (
         <ul className="bd-found">
@@ -178,7 +178,7 @@ function WorkflowDialog({ action, onClose, onDone }: { action: ActionView; onClo
           {picked.map((c) => (
             <span key={c.id} className="chip on">
               {contactName(c)}
-              <button type="button" className="chip-x" aria-label={`${contactName(c)} entfernen`} onClick={() => setPicked(picked.filter((p) => p.id !== c.id))}>
+              <button type="button" className="chip-x" aria-label={`Remove ${contactName(c)}`} onClick={() => setPicked(picked.filter((p) => p.id !== c.id))}>
                 ×
               </button>
             </span>

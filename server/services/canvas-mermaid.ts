@@ -43,13 +43,13 @@ export function parseMermaid(src: string): MermaidResult {
   const text = String(src ?? '').replace(/^\s*```(?:mermaid)?\s*\n?/i, '').replace(/```\s*$/, '');
   const lines = text.split(/\r?\n/);
   const firstIdx = lines.findIndex((l) => l.trim() && !l.trim().startsWith('%%'));
-  if (firstIdx < 0) throw new MermaidError('Mermaid: leerer Text');
+  if (firstIdx < 0) throw new MermaidError('Mermaid: empty text');
   const head = lines[firstIdx].trim();
   const rest = lines.slice(firstIdx + 1);
   if (/^(flowchart|graph)\b/i.test(head)) return { kind: 'flowchart', graph: parseFlowchart(head, rest) };
   if (/^mindmap\b/i.test(head)) return { kind: 'mindmap', graph: parseMindmap(rest) };
   if (/^sequenceDiagram\b/i.test(head)) return parseSequence(rest);
-  throw new MermaidError(`Mermaid: „${head.slice(0, 40)}“ wird nicht unterstützt – nur flowchart/graph, mindmap und sequenceDiagram`);
+  throw new MermaidError(`Mermaid: “${head.slice(0, 40)}” is not supported. Use flowchart/graph, mindmap, or sequenceDiagram.`);
 }
 
 // --- flowchart -----------------------------------------------------------------------------------
@@ -196,7 +196,7 @@ function parseFlowchart(head: string, lines: string[]): GraphSpec {
       }
     }
   }
-  if (!order.length) throw new MermaidError('Mermaid: keine Knoten gefunden');
+  if (!order.length) throw new MermaidError('Mermaid: no nodes found');
   return { nodes: order.map((id) => nodes.get(id)!), edges, groups, layout: 'flow', direction: dir, style: 'flowchart' };
 }
 
@@ -224,7 +224,7 @@ function parseMindmap(lines: string[]): GraphSpec {
     stack.push({ indent, id });
     if (nodes.length >= 300) break;
   }
-  if (!nodes.length) throw new MermaidError('Mermaid: Mindmap ohne Einträge');
+  if (!nodes.length) throw new MermaidError('Mermaid: mind map has no entries');
   return { nodes, edges, layout: 'mindmap', style: 'mindmap' };
 }
 
@@ -276,7 +276,7 @@ function parseSequence(lines: string[]): MermaidResult {
     }
     if (items.length > 400) break;
   }
-  if (!participants.length) throw new MermaidError('Mermaid: Sequenzdiagramm ohne Teilnehmer');
+  if (!participants.length) throw new MermaidError('Mermaid: sequence diagram has no participants');
   return { kind: 'sequence', participants: participants.slice(0, 20), items };
 }
 

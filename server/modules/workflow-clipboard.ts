@@ -34,7 +34,7 @@ export const workflowClipboardModule: Module = {
   register(app) {
     const kit = (): ImportKit => {
       const k = app.services.workflowImportKit as ImportKit | undefined;
-      if (!k) throw bad('Kopieren und Einfügen braucht das Workflow-Import-Modul');
+      if (!k) throw bad("Copy and paste needs the workflow import module");
       return k;
     };
     const workflowOf = (loc: string, id: string) => {
@@ -43,9 +43,9 @@ export const workflowClipboardModule: Module = {
       return w;
     };
     const checked = (input: unknown): Step[] => {
-      if (!Array.isArray(input) || !input.length) throw bad('Keine Schritte zum Kopieren');
+      if (!Array.isArray(input) || !input.length) throw bad("No steps to copy");
       const steps = cleanSteps(input);
-      if (walk(steps).length > MAX_STEPS) throw bad(`Höchstens ${MAX_STEPS} Schritte auf einmal`);
+      if (walk(steps).length > MAX_STEPS) throw bad(`At most ${MAX_STEPS} steps at once`);
       return steps;
     };
 
@@ -62,11 +62,11 @@ export const workflowClipboardModule: Module = {
         try {
           data = JSON.parse(data);
         } catch {
-          throw bad('Das ist kein gültiges JSON');
+          throw bad("This is not valid JSON");
         }
       }
-      if (!data || typeof data !== 'object' || data.format !== STEPS_FORMAT) throw bad(`Das sind keine kopierten Workflow-Schritte (Format „${STEPS_FORMAT}“)`);
-      if (Number(data.version) > 1) throw bad('Diese Schritte stammen aus einer neueren HyperLevel-Version');
+      if (!data || typeof data !== 'object' || data.format !== STEPS_FORMAT) throw bad(`These are not copied workflow steps (format “${STEPS_FORMAT}”)`);
+      if (Number(data.version) > 1) throw bad("These steps come from a newer HyperLevel version");
       const steps = kit().reId(checked(data.steps), new Map());
       // Jumps to a step outside the pasted ones only stay when that step is in the workflow being edited.
       const fresh = new Set(walk(steps).map((f) => f.step.id));
@@ -77,7 +77,7 @@ export const workflowClipboardModule: Module = {
           const v = f.step[k];
           if (typeof v === 'string' && v && !fresh.has(v) && !existing.has(v)) {
             f.step[k] = '';
-            warnings.push(`Schritt ${i + 1} (${f.step.type}): Sprungziel liegt außerhalb der eingefügten Schritte – bitte neu wählen`);
+            warnings.push(`Step ${i + 1} (${f.step.type}): the jump target is outside the pasted steps; select a new target`);
           }
         }
       });

@@ -8,15 +8,15 @@ import { INSTALL_HINTS, hintFor } from './install';
 import './card.css';
 
 /**
- * Einstellungen → Darstellung → Raum-Modus: the switch (Automatisch / An / Aus), what this device is, and the way to the rest of the XR
- * features (Arbeitsfläche, Boards and Canvas in XR) and to installing the app on a headset. Never locked by an agency: it describes the
+ * Settings → Appearance → Spatial mode: the switch (Automatic / On / Off), what this device is, and the way to the rest of the XR
+ * features (Workspace, boards, and canvas in XR) and to installing the app on a headset. Never locked by an agency: it describes the
  * device a person wears, not the brand.
  */
 
 const LABEL: Record<SpatialMode, [string, string]> = {
-  auto: ['Automatisch', 'An, sobald ein XR-Gerät erkannt wird (Apple Vision Pro, Meta Quest, Android XR).'],
-  on: ['An', 'Immer: große Ziele, mehr Abstand, größere Schrift, Glasflächen – auch auf einer Display-Brille.'],
-  off: ['Aus', 'Normale Darstellung, auch auf einem XR-Gerät.'],
+  auto: ["Automatic", 'Turns on when an XR device is detected (Apple Vision Pro, Meta Quest, Android XR).'],
+  on: ["On", 'Always use larger targets, wider spacing, larger text, and translucent panels—even on display glasses.'],
+  off: ["Off", 'Use the standard layout, even on an XR device.'],
 };
 
 export function SpatialCard({ p }: { p: Prefs }) {
@@ -34,12 +34,12 @@ export function SpatialCard({ p }: { p: Prefs }) {
   return (
     <div className="card ap-section" data-tour="appearance-spatial">
       <h2>
-        Raum-Modus <span className="badge blue">{on ? 'aktiv' : 'aus'}</span>
+        Spatial mode <span className="badge blue">{on ? 'on' : 'off'}</span>
       </h2>
       <p className="muted small" style={{ marginTop: -4 }}>
-        Für Brillen und Headsets: bedienbar mit Blick und Pinch oder mit Controllern. Ziele von mindestens 60 px, mehr Abstand, größere Schrift, ein sanftes Leuchten beim Anschauen, nichts ist nur beim Darüberfahren erreichbar – und Glasflächen, deren Text lesbar bleibt (Kontrast AA).
+        For glasses and headsets: use gaze and pinch or controllers. Targets are at least 60 px with wider spacing, larger text, a subtle glow when looked at, and no hover-only controls. Translucent panels keep text readable at AA contrast.
       </p>
-      <div className="ap-seg" role="radiogroup" aria-label="Raum-Modus">
+      <div className="ap-seg" role="radiogroup" aria-label="Spatial mode">
         {SPATIAL_MODES.map((m) => (
           <button key={m} role="radio" aria-checked={p.spatial === m} className={p.spatial === m ? 'on' : ''} onClick={() => void update({ spatial: m })} data-tour={`spatial-${m}`}>
             {LABEL[m][0]}
@@ -49,24 +49,24 @@ export function SpatialCard({ p }: { p: Prefs }) {
       <p className="muted small">{LABEL[p.spatial][1]}</p>
       <ul className="sp-facts small">
         <li>
-          <Icon name="glasses" size={14} /> Dieses Gerät: {device ? <b>{device.label}</b> : 'kein XR-Gerät erkannt'}
-          {device && p.spatial === 'auto' ? ' – der Raum-Modus ist deshalb an.' : ''}
+          <Icon name="glasses" size={14} /> This device: {device ? <b>{device.label}</b> : 'no XR device detected'}
+          {device && p.spatial === 'auto' ? ' — spatial mode is on automatically.' : ''}
         </li>
         <li>
-          <Icon name="sparkles" size={14} /> WebXR-Sitzung:{' '}
-          {support === null ? 'wird geprüft …' : support.vr || support.ar ? <b>{[support.vr && 'VR', support.ar && 'AR'].filter(Boolean).join(' und ')} möglich</b> : 'nicht verfügbar – Boards und Canvas zeigen die 3D-Vorschau im Browser' + (hasWebGL2() ? '' : ' (dieser Browser kann auch kein WebGL2)')}
+          <Icon name="sparkles" size={14} /> WebXR session:{' '}
+          {support === null ? 'checking…' : support.vr || support.ar ? <b>{[support.vr && 'VR', support.ar && 'AR'].filter(Boolean).join(' and ')} supported</b> : 'not available — boards and canvas show the 3D preview in the browser' + (hasWebGL2() ? '' : ' (WebGL2 is also unavailable in this browser)')}
         </li>
       </ul>
       <div className="actions" style={{ marginTop: 10 }}>
         <button type="button" className="btn secondary" onClick={() => navigate('workspace')} data-tour="appearance-workspace">
-          <Icon name="workspace" size={16} /> Arbeitsfläche öffnen
+          <Icon name="workspace" size={16} /> Open workspace
         </button>
         <button type="button" className="btn secondary" onClick={() => navigate('boards')}>
-          <Icon name="boards" size={16} /> Boards: „In XR öffnen“
+          <Icon name="boards" size={16} /> Boards: “Open in XR”
         </button>
       </div>
       <details className="sp-install" style={{ marginTop: 14 }} open={!!mine}>
-        <summary>App auf dem Headset installieren</summary>
+        <summary>Install the app on a headset</summary>
         {(mine ? [mine, ...INSTALL_HINTS.filter((h) => h.id !== mine.id)] : INSTALL_HINTS).map((h) => (
           <div key={h.id} className={`sp-install-item${h === mine ? ' mine' : ''}`}>
             <b>{h.title}</b>

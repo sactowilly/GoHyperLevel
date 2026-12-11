@@ -71,8 +71,8 @@ export interface Buyer {
 export function cleanBuyer(b: Record<string, any>): Buyer {
   const name = String(b.name ?? '').trim().slice(0, 200);
   const email = normalizeEmail(b.email);
-  if (!name) throw bad('Bitte deinen Namen angeben');
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) throw bad('Bitte eine gültige E-Mail-Adresse angeben');
+  if (!name) throw bad("Please give your name");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) throw bad("Please enter a valid email address");
   return { name, email };
 }
 
@@ -106,7 +106,7 @@ export const ticketUrl = (app: App, tok: string) => `${app.baseUrl()}/book/event
  * sold out or over its per-order limit. Free orders are valid at once; paid ones are held until the payment arrives.
  */
 export function placeOrder(app: App, ev: TicketEventRow, body: Record<string, any>, buyer: Buyer): OrderRow {
-  if (!ev.active) throw new HttpError(409, 'Für dieses Event gibt es keine Tickets mehr');
+  if (!ev.active) throw new HttpError(409, "There are no more tickets for this event");
   const picks = cleanPicks(body);
   return app.db.tx(() => {
     const at = new Date();
@@ -114,14 +114,14 @@ export function placeOrder(app: App, ev: TicketEventRow, body: Record<string, an
     let total = 0;
     for (const p of picks) {
       const t = types.get(p.type_id);
-      if (!t) throw bad('Unbekannte Ticketart');
+      if (!t) throw bad("Unknown ticket type");
       if (t.state !== 'on_sale') throw new HttpError(409, `„${t.name}“: ${t.state_label}`);
-      if (t.left !== null && p.qty > t.left) throw new HttpError(409, `„${t.name}“: nur noch ${t.left} verfügbar`);
-      if (p.qty > t.max_pick) throw new HttpError(409, `„${t.name}“: höchstens ${t.max_pick} je Bestellung`);
+      if (t.left !== null && p.qty > t.left) throw new HttpError(409, `“${t.name}”: only ${t.left} left`);
+      if (p.qty > t.max_pick) throw new HttpError(409, `“${t.name}”: at most ${t.max_pick} per order`);
       total += p.qty * t.price_cents;
     }
-    if (total > 0 && total < MIN_CENTS) throw bad('Der Betrag ist zu klein für eine Online-Zahlung');
-    if (total > 0 && !(app.services.payRegistry?.ready(ev.location_id)?.length > 0)) throw new HttpError(409, 'Die Online-Zahlung ist für dieses Event noch nicht eingerichtet (Einstellungen → Stripe & Zahlungen)');
+    if (total > 0 && total < MIN_CENTS) throw bad("The amount is too small for an online payment");
+    if (total > 0 && !(app.services.payRegistry?.ready(ev.location_id)?.length > 0)) throw new HttpError(409, "Online payment is not set up for this event yet (Settings → Stripe & payments)");
     const [first, ...rest] = buyer.name.split(/\s+/);
     const contact = upsertContact(app, ev.location_id, { first_name: first, last_name: rest.join(' '), email: buyer.email }, { source: `Event-Tickets: ${ev.name}`, publicInput: true }).contact;
     const t0 = now();
@@ -221,7 +221,7 @@ export async function settleOrder(app: App, s: PaySession, received: number) {
   if (!ev) return;
   const money = (c: number) => centsToMoney(c, o.currency);
   if (received + s.gift_cents < o.total_cents) {
-    void notifyTeam(app, o.location_id, `Tickets „${ev.name}“: Betrag passt nicht`, `Für die Bestellung von ${o.name} <${o.email}> kamen ${money(received + s.gift_cents)} statt ${money(o.total_cents)} an. Bitte prüfen.`).catch(() => undefined);
+    void notifyTeam(app, o.location_id, `Tickets “${ev.name}”: payment amount mismatch`, `Payment for ${o.name} <${o.email}> was ${money(received + s.gift_cents)} instead of ${money(o.total_cents)}. Please review.`).catch(() => undefined);
     return;
   }
   const ok = app.db.tx(() => {
@@ -240,11 +240,11 @@ export async function settleOrder(app: App, s: PaySession, received: number) {
   });
   if (!ok) {
     app.db.run(`UPDATE tix_orders SET status = 'refunded', pay_session_id = ?, updated_at = ? WHERE id = ?`, s.id, now(), o.id);
-    let how = 'automatisch erstattet';
+  let how = 'refunded automatically';
     await Promise.resolve(app.services.payRegistry?.refundAll(s.id)).catch((e: Error) => {
-      how = `NICHT automatisch erstattet (${e.message}) – bitte von Hand erstatten`;
+      how = `NOT refunded automatically (${e.message}); please issue a manual refund`;
     });
-    void notifyTeam(app, o.location_id, `Tickets „${ev.name}“: Zahlung nach Ablauf`, `${o.name} <${o.email}> hat nach Ablauf der Reservierung bezahlt (${money(o.total_cents)}), die Tickets waren inzwischen vergeben. Der Betrag wurde ${how}.`).catch(() => undefined);
+    void notifyTeam(app, o.location_id, `Tickets “${ev.name}”: payment received after reservation expired`, `${o.name} <${o.email}> paid ${money(o.total_cents)} after the reservation expired, but the tickets had already been taken. The amount was ${how}.`).catch(() => undefined);
     return;
   }
   const via = app.services.payRegistry?.label(s.provider) ?? s.provider;
@@ -255,7 +255,7 @@ export async function settleOrder(app: App, s: PaySession, received: number) {
     app.db.run('UPDATE tix_orders SET invoice_id = ? WHERE id = ?', inv, o.id);
   } catch (e) {
     console.error('[tickets] invoice', (e as Error).message);
-    void notifyTeam(app, o.location_id, `Tickets „${ev.name}“: Rechnung nicht erstellt`, `Die Bestellung von ${o.name} ist bezahlt, die Rechnung konnte nicht erstellt werden: ${(e as Error).message}`).catch(() => undefined);
+    void notifyTeam(app, o.location_id, `Tickets “${ev.name}”: invoice could not be created`, `The order from ${o.name} is paid, but its invoice could not be created: ${(e as Error).message}`).catch(() => undefined);
   }
   afterConfirmed(app, ev, { ...o, status: 'paid' });
 }
@@ -266,19 +266,19 @@ function paidInvoice(app: App, ev: TicketEventRow, o: OrderRow, via: string): st
   const tz = app.location(o.location_id)?.timezone || 'Europe/Berlin';
   const when = formatInTz(ev.starts_at, tz);
   const items = linesOf(app, o).flatMap((l) => itemsForGross({ name: `Ticket ${l.name} – ${ev.name}`, description: `${l.qty} × ${centsToMoney(l.unit, o.currency)} · Event am ${when}` }, l.qty * l.unit, rate));
-  return createInvoice(app, o.location_id, { kind: 'invoice', contact_id: o.contact_id, title: `Tickets: ${ev.name}`, items, currency: o.currency, notes: `Online bezahlt über ${via}. Deine Tickets: ${orderUrl(app, o)}` }).id;
+  return createInvoice(app, o.location_id, { kind: 'invoice', contact_id: o.contact_id, title: `Tickets: ${ev.name}`, items, currency: o.currency, notes: `Paid online via ${via}. Your tickets: ${orderUrl(app, o)}` }).id;
 }
 
 /** Confirmation: activity on the contact and an e-mail with the link to the tickets (each with its own QR code). */
 export function afterConfirmed(app: App, ev: TicketEventRow, o: OrderRow) {
   const tickets = ticketsOfOrder(app, o.id);
   const tz = app.location(o.location_id)?.timezone || 'Europe/Berlin';
-  if (o.contact_id) logActivity(app, o.location_id, o.contact_id, 'tickets.ordered', `${tickets.length} Ticket(s) für „${ev.name}“${o.total_cents ? ` (${centsToMoney(o.total_cents, o.currency)})` : ''}`);
+  if (o.contact_id) logActivity(app, o.location_id, o.contact_id, 'tickets.ordered', `${tickets.length} ticket${tickets.length === 1 ? '' : 's'} for “${ev.name}”${o.total_cents ? ` (${centsToMoney(o.total_cents, o.currency)})` : ''}`);
   app.events.emit(o.location_id, 'tickets.ordered', { contactId: o.contact_id ?? undefined, eventId: ev.id, orderId: o.id, count: tickets.length, amount_cents: o.total_cents, currency: o.currency });
   if (!o.contact_id) return;
   const list = tickets.map((t) => `- ${t.type_name}: ${ticketUrl(app, t.token)} (Code ${t.code})`).join('\n');
-  const body = `Hallo ${o.name.split(/\s+/)[0]},\n\ndeine Tickets für „${ev.name}“ am ${formatInTz(ev.starts_at, tz)} Uhr${ev.venue ? ` (${ev.venue})` : ''}:\n\n${list}\n\nAlle Tickets mit QR-Code: ${orderUrl(app, o)}\nZeig beim Einlass den QR-Code oder den Code.\n\nViele Grüße\n${app.location(o.location_id)?.name ?? ''}`;
-  void sendToContact(app, o.location_id, { contactId: o.contact_id, channel: 'email', subject: `Deine Tickets: ${ev.name}`, body, source: 'Event-Tickets', purpose: 'transactional', ignoreDnd: true }).catch((e) => console.error('[tickets] mail', (e as Error).message));
+  const body = `Hello ${o.name.split(/\s+/)[0]},\n\nYour tickets for “${ev.name}” on ${formatInTz(ev.starts_at, tz)}${ev.venue ? ` (${ev.venue})` : ''}:\n\n${list}\n\nAll tickets with QR codes: ${orderUrl(app, o)}\nShow the QR code or ticket code at the entrance.\n\nBest regards,\n${app.location(o.location_id)?.name ?? ''}`;
+  void sendToContact(app, o.location_id, { contactId: o.contact_id, channel: 'email', subject: `Your tickets: ${ev.name}`, body, source: 'Event-Tickets', purpose: 'transactional', ignoreDnd: true }).catch((e) => console.error('[tickets] mail', (e as Error).message));
 }
 
 /** Code (10 characters), full token or ticket link → the ticket of this sub-account. */
@@ -303,10 +303,10 @@ export const ticketById = (app: App, ticketId: string) =>
 /** Checks a ticket in once (a second scan answers "already" with the time). Unpaid or cancelled tickets are refused. */
 export function checkIn(app: App, locationId: string, code: string, userId: string | null) {
   const t = findTicket(app, locationId, code);
-  if (!t) throw notFound('Kein Ticket mit diesem Code');
+  if (!t) throw notFound("No ticket with this code");
   const out = { kind: 'event_ticket', ticket_id: t.id, code: t.code, name: t.holder, email: t.email, event: t.event_name, event_id: t.event_id, type: t.type_name, type_id: t.type_id, start_at: t.starts_at };
-  if (t.status === 'held') throw new HttpError(409, `Nicht bezahlt: ${t.holder} – ${t.type_name}`);
-  if (t.status !== 'valid') throw new HttpError(409, `Storniert: ${t.holder} – ${t.type_name}`);
+  if (t.status === 'held') throw new HttpError(409, `Not paid: ${t.holder}, ${t.type_name}`);
+  if (t.status !== 'valid') throw new HttpError(409, `Cancelled: ${t.holder}, ${t.type_name}`);
   if (t.checked_in_at) return { ...out, status: 'already', checked_in_at: t.checked_in_at };
   const at = now();
   if (!app.db.run('UPDATE tix_tickets SET checked_in_at = ?, checked_in_by = ? WHERE id = ? AND checked_in_at IS NULL', at, userId, t.id).changes) {

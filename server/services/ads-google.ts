@@ -28,14 +28,14 @@ const errorText = (j: any, status: number) => {
   const first = details.flatMap((d) => (Array.isArray(d?.errors) ? d.errors : []))[0];
   const code = first?.errorCode ? Object.values(first.errorCode)[0] : '';
   const known: Record<string, string> = {
-    DEVELOPER_TOKEN_NOT_APPROVED: 'Der Developer-Token ist nur für Testkonten freigegeben – Basic-Zugang bei Google beantragen',
-    DEVELOPER_TOKEN_PROHIBITED: 'Der Developer-Token ist für dieses Konto nicht erlaubt',
-    USER_PERMISSION_DENIED: 'Kein Zugriff auf dieses Google-Ads-Konto (Verwaltungskonto-ID prüfen)',
-    CUSTOMER_NOT_ENABLED: 'Das Google-Ads-Konto ist nicht aktiv',
-    OAUTH_TOKEN_INVALID: 'Der Google-Zugang ist abgelaufen – bitte neu verbinden',
-    OAUTH_TOKEN_REVOKED: 'Der Google-Zugang wurde entzogen – bitte neu verbinden',
-    AUTHENTICATION_ERROR: 'Google lehnt die Anmeldung ab – bitte neu verbinden',
-    RESOURCE_EXHAUSTED: 'Google drosselt gerade die Anfragen – bitte später noch einmal',
+    DEVELOPER_TOKEN_NOT_APPROVED: 'Your developer token is approved for test accounts only. Apply to Google for Basic access.',
+    DEVELOPER_TOKEN_PROHIBITED: 'Your developer token is not allowed for this account.',
+    USER_PERMISSION_DENIED: 'No access to this Google Ads account (check the manager account ID).',
+    CUSTOMER_NOT_ENABLED: 'The Google Ads account is inactive.',
+    OAUTH_TOKEN_INVALID: 'Your Google access has expired. Reconnect the account.',
+    OAUTH_TOKEN_REVOKED: 'Google access was revoked. Reconnect the account.',
+    AUTHENTICATION_ERROR: 'Google rejected the sign-in. Reconnect the account.',
+    RESOURCE_EXHAUSTED: 'Google is rate limiting requests. Try again later.',
   };
   const hint = known[String(code)] ?? '';
   return `Google Ads: ${hint || first?.message || e?.message || `HTTP ${status}`}${first?.location?.fieldPathElements?.length && !hint ? ` (${first.location.fieldPathElements.map((x: any) => x.fieldName).join('.')})` : ''}`.slice(0, 500);
@@ -74,14 +74,14 @@ export function googleApi(f: typeof fetch, auth: GoogleAuth): GoogleApi {
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
       } catch (e) {
-        throw new AdsError(`Google Ads nicht erreichbar: ${(e as Error).message}`);
+        throw new AdsError(`Google Ads is unreachable: ${(e as Error).message}`);
       }
       const t = await r.text();
       let j: any = {};
       try {
         j = t ? JSON.parse(t) : {};
       } catch {
-        throw new AdsError(`Google Ads: Antwort ist kein JSON (HTTP ${r.status})`);
+        throw new AdsError(`Google Ads response is not JSON (HTTP ${r.status})`);
       }
       if (!r.ok || (Array.isArray(j) ? j.some((x) => x?.error) : j?.error)) throw new AdsError(errorText(j, r.status));
       return j;
@@ -257,7 +257,7 @@ export function parseMutate(r: any): GooglePublished {
       else if (k === 'assetGroupResult') out.asset_group = name;
     }
   }
-  if (!out.campaign) throw new AdsError('Google Ads hat keine Kampagne angelegt');
+  if (!out.campaign) throw new AdsError('Google Ads did not create a campaign');
   return { budget: out.budget ?? '', campaign: out.campaign, ad_group: out.ad_group, ad_group_ad: out.ad_group_ad, asset_group: out.asset_group, campaign_id: out.campaign.split('/').pop()! };
 }
 
@@ -291,11 +291,11 @@ export interface GoogleBudgetTarget {
 export async function budgetTarget(api: GoogleApi, campaignId: string): Promise<GoogleBudgetTarget> {
   const rows = await api.query(`SELECT campaign.id, campaign.campaign_budget, campaign_budget.amount_micros, campaign_budget.explicitly_shared FROM campaign WHERE campaign.id = ${Number(campaignId)}`);
   const r = rows[0];
-  if (!r) throw new AdsError('Kampagne nicht gefunden');
+  if (!r) throw new AdsError("Campaign not found");
   const resource = String(r.campaign?.campaignBudget ?? r.campaign?.campaign_budget ?? '');
   const b = r.campaignBudget ?? r.campaign_budget ?? {};
-  if (!resource) throw new AdsError('Für diese Kampagne ist bei Google kein Budget gesetzt');
-  if (b.explicitlyShared ?? b.explicitly_shared) throw new AdsError('Das Budget wird von mehreren Kampagnen geteilt – bitte direkt in Google Ads ändern');
+  if (!resource) throw new AdsError('No budget is set for this campaign in Google Ads');
+  if (b.explicitlyShared ?? b.explicitly_shared) throw new AdsError('This budget is shared by multiple campaigns. Update it directly in Google Ads.');
   return { resource, amount: Number(b.amountMicros ?? b.amount_micros ?? 0), shared: false };
 }
 
@@ -368,7 +368,7 @@ export async function discoverCustomers(api: GoogleApi, loginCustomerId?: string
 }
 
 export async function suggestLocations(api: GoogleApi, q: string, country?: string) {
-  const r = await api.call<any>('POST', 'geoTargetConstants:suggest', { locale: 'de', ...(country ? { countryCode: country.toUpperCase() } : {}), locationNames: { names: [q] } }, { customer: false });
+  const r = await api.call<any>('POST', 'geoTargetConstants:suggest', { locale: 'en', ...(country ? { countryCode: country.toUpperCase() } : {}), locationNames: { names: [q] } }, { customer: false });
   return (Array.isArray(r?.geoTargetConstantSuggestions) ? r.geoTargetConstantSuggestions : [])
     .map((s: any) => s.geoTargetConstant ?? {})
     .filter((g: any) => g.id)
@@ -387,7 +387,7 @@ export async function uploadCustomerMatch(api: GoogleApi, o: { name: string; des
     operations: [{ create: { name: o.name.slice(0, 120), description: o.description.slice(0, 200), membershipLifeSpan: 540, crmBasedUserList: { uploadKeyType: 'CONTACT_INFO', dataSourceType: 'FIRST_PARTY' } } }],
   });
   const userList = String(created?.results?.[0]?.resourceName ?? '');
-  if (!userList) throw new AdsError('Google hat die Kundenliste nicht angelegt');
+  if (!userList) throw new AdsError('Google did not create the customer list');
   const r = await appendCustomerMatch(api, userList, o.members);
   return { userList, ...r };
 }
@@ -399,7 +399,7 @@ export async function appendCustomerMatch(api: GoogleApi, userList: string, memb
     job: { type: 'CUSTOMER_MATCH_USER_LIST', customerMatchUserListMetadata: { userList, consent: { adUserData: 'GRANTED', adPersonalization: 'GRANTED' } } },
   });
   const jobName = String(job?.resourceName ?? '');
-  if (!jobName) throw new AdsError('Google hat den Upload nicht gestartet');
+  if (!jobName) throw new AdsError('Google did not start the upload');
   let sent = 0;
   for (const batch of chunks(members, 2000)) {
     await api.call('POST', `${jobName}:addOperations`, { operations: batch.map((userIdentifiers) => ({ create: { userIdentifiers } })), enablePartialFailure: true });

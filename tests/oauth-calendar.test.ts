@@ -20,13 +20,13 @@ describe('OAuth helpers', () => {
     const payload = { n: 'nonce1', p: 'google' as const, k: 'calendar' as const, u: 'user1', s: 'sessionhash', e: Date.now() + 60_000 };
     const st = signState('secret', payload);
     expect(verifyState('secret', st, { sessionHash: 'sessionhash' })).toMatchObject({ n: 'nonce1', u: 'user1' });
-    expect(() => verifyState('other-secret', st, { sessionHash: 'sessionhash' })).toThrow(/state passt nicht/);
+    expect(() => verifyState('other-secret', st, { sessionHash: 'sessionhash' })).toThrow(/state does not match/i);
     const [data, mac] = st.split('.');
     const forged = Buffer.from(JSON.stringify({ ...payload, u: 'admin' })).toString('base64url');
-    expect(() => verifyState('secret', `${forged}.${mac}`, { sessionHash: 'sessionhash' })).toThrow(/state passt nicht/);
-    expect(() => verifyState('secret', `${data}.${mac}`, { sessionHash: 'another-session' })).toThrow(/anderen Sitzung/);
-    expect(() => verifyState('secret', st, { sessionHash: 'sessionhash', now: Date.now() + 120_000 })).toThrow(/zu lange/);
-    expect(() => verifyState('secret', '', { sessionHash: 'x' })).toThrow(/state fehlt/);
+    expect(() => verifyState('secret', `${forged}.${mac}`, { sessionHash: 'sessionhash' })).toThrow(/state does not match/i);
+    expect(() => verifyState('secret', `${data}.${mac}`, { sessionHash: 'another-session' })).toThrow(/another session/i);
+    expect(() => verifyState('secret', st, { sessionHash: 'sessionhash', now: Date.now() + 120_000 })).toThrow(/too long/i);
+    expect(() => verifyState('secret', '', { sessionHash: 'x' })).toThrow(/state missing/i);
   });
 
   it('builds authorize URLs with minimal scopes and checks granted scopes', () => {
@@ -167,7 +167,7 @@ describe('connecting Google Calendar (PKCE + state)', () => {
   it('refuses a tampered or foreign state', async () => {
     const bad = await t.api.get(`/oauth/google/callback?code=${flow.code}&state=${flow.state.slice(0, -2)}xx`);
     expect(bad.status).toBe(400);
-    expect(bad.data).toContain('state passt nicht');
+    expect(bad.data).toContain('state does not match');
     // Same state from another browser session (not signed in there).
     const r = await t.api.raw(`/oauth/google/callback?code=${flow.code}&state=${flow.state}`);
     expect(r.status).toBe(401);
@@ -199,7 +199,7 @@ describe('connecting Google Calendar (PKCE + state)', () => {
     const r = await t.api.post('/api/oauth/start', { provider: 'google' });
     const f = fake.authorize(r.data.url);
     const back = await t.api.get(`/oauth/google/callback?error=access_denied&state=${encodeURIComponent(f.state)}`);
-    expect(back.headers.get('location')).toBe('/app/settings/account?oauth=error&msg=Zugriff+wurde+nicht+erlaubt');
+    expect(back.headers.get('location')).toBe('/app/settings/account?oauth=error&msg=Access+was+not+granted.');
   });
 });
 
@@ -321,14 +321,14 @@ describe('two-way sync with Google Calendar', () => {
     expect(r.result.conflicts).toBeGreaterThanOrEqual(1);
     expect(fake.g.events.get(ext).start.dateTime).toBe(at('13:00'));
     expect(t.app.db.get('SELECT start_at FROM appointments WHERE id = ?', a.id)!.start_at).toBe(at('13:00'));
-    expect(r.connection.log.some((l: any) => /Konflikt.*hier zuletzt geändert/.test(l.message))).toBe(true);
+    expect(r.connection.log.some((l: any) => /Conflict.*this calendar changed last/i.test(l.message))).toBe(true);
     // Google changed "later" than the change here → Google wins.
     fake.googleMove(ext, at('15:30'), at('16:00'), 60_000);
     await t.api.patch(`/api/appointments/${a.id}`, { start: at('09:30') });
     r = await sync(c.id);
     expect(t.app.db.get('SELECT start_at FROM appointments WHERE id = ?', a.id)!.start_at).toBe(at('15:30'));
     expect(fake.g.events.get(ext).start.dateTime).toBe(at('15:30'));
-    expect(r.connection.log.some((l: any) => /Konflikt.*in Google zuletzt geändert/.test(l.message))).toBe(true);
+    expect(r.connection.log.some((l: any) => /Conflict.*Google changed last/i.test(l.message))).toBe(true);
   });
 
   it('starts over when the sync token expired', async () => {
@@ -377,7 +377,7 @@ describe('two-way sync with Google Calendar', () => {
     await sync(c.id);
     const cur = await conn();
     expect(cur).toMatchObject({ status: 'error', needs_reconnect: true });
-    expect(cur.last_error).toContain('neu verbinden');
+    expect(cur.last_error).toContain('reconnect');
     fake.g.failRefresh = false;
   });
 });

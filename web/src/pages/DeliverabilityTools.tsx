@@ -99,7 +99,7 @@ export function HygieneBox() {
 }
 
 // the labels come from the server (verdict_label); these are for reading the code
-const VERDICT: Record<string, ['green' | 'yellow' | 'red', string]> = { ok: ['green', 'in Ordnung'], risky: ['yellow', 'riskant'], invalid: ['red', 'ungültig'] };
+const VERDICT: Record<string, ['green' | 'yellow' | 'red', string]> = { ok: ['green', 'OK'], risky: ['yellow', 'Risky'], invalid: ['red', 'Invalid'] };
 
 export function AddressCheck() {
   const t = useT('campaigns');

@@ -1,8 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { fieldValue } from '../server/services/umzug-core.js';
 import { startTestApp } from './helpers.js';
 import { FakeKajabi, FakeKeap, FakeKit, FakePipedrive, FakeTeachable, KEAP_KEY, KIT_KEY, KJ_ID, KJ_PASS, PD_KEY, TE_KEY } from './umzug-fakes.js';
 
 let t: Awaited<ReturnType<typeof startTestApp>>;
+
+describe('import normalization', () => {
+  it('stores boolean custom-field values in English', () => {
+    expect(fieldValue(true, 'checkbox')).toBe('Yes');
+    expect(fieldValue(false, 'checkbox')).toBe('No');
+  });
+});
+
 const loc = () => t.api.location;
 const q = <T = any>(sql: string, ...p: any[]) => t.app.db.all<T>(sql, loc(), ...p);
 const one = <T = any>(sql: string, ...p: any[]) => t.app.db.get<T>(sql, loc(), ...p);
@@ -42,16 +51,16 @@ describe('Kit (ConvertKit)', () => {
     expect(job.status).toBe('done');
     expect(email('anna@example.com')).toMatchObject({ first_name: 'Anna', last_name: 'Alt', company: 'Muster GmbH', dnd: 0 });
     expect(JSON.parse(email('anna@example.com').tags)).toEqual(expect.arrayContaining(['Käufer', 'Webinar']));
-    expect(JSON.parse(email('ben@example.com').tags).sort()).toEqual(['Kit (ConvertKit): abgemeldet', 'Webinar']);
+    expect(JSON.parse(email('ben@example.com').tags).sort()).toEqual(['Kit (ConvertKit): unsubscribed', 'Webinar']);
     expect(email('ben@example.com').dnd).toBe(1);
-    expect(JSON.parse(email('cleo@example.com').tags)).toContain('Kit (ConvertKit): unzustellbar');
-    expect(JSON.parse(email('dora@example.com').tags)).toContain('Kit (ConvertKit): Spam-Beschwerde');
+    expect(JSON.parse(email('cleo@example.com').tags)).toContain('Kit (ConvertKit): undeliverable');
+    expect(JSON.parse(email('dora@example.com').tags)).toContain('Kit (ConvertKit): spam complaint');
     const forms = q('SELECT name FROM forms WHERE location_id = ? ORDER BY name');
-    expect(forms.map((f) => f.name)).toEqual(['Landing: Webinar (aus Kit (ConvertKit), bitte prüfen)', 'Newsletter-Anmeldung (aus Kit (ConvertKit), bitte prüfen)']);
+    expect(forms.map((f) => f.name)).toEqual(['Landing: Webinar (from Kit (ConvertKit), review required)', 'Newsletter-Anmeldung (from Kit (ConvertKit), review required)']);
     const wf = one('SELECT * FROM workflows WHERE location_id = ?');
     expect(wf.status).toBe('draft');
-    expect(wf.name).toBe('Sequenz: Willkommen (aus Kit (ConvertKit), bitte prüfen)');
-    expect(JSON.parse(wf.steps).some((s: any) => /stellt die API nicht bereit|nicht geliefert/.test(s.body ?? ''))).toBe(true);
+    expect(wf.name).toBe('Sequence: Willkommen (from Kit (ConvertKit), review required)');
+    expect(JSON.parse(wf.steps).some((s: any) => /API does not provide|is not available through the API/.test(s.body ?? ''))).toBe(true);
     const tpl = one('SELECT * FROM templates WHERE location_id = ?');
     expect(tpl.subject).toBe('Neuigkeiten');
     expect(tpl.body).toContain('{{contact.first_name|}}');
@@ -88,7 +97,7 @@ describe('Kajabi', () => {
     expect(courses).toEqual([{ title: 'Mein Kurs', status: 'draft', description: 'Alles drin' }]);
     // the podcast is not a course; the purchase that was deactivated gives no access
     expect(q('SELECT COUNT(*) n FROM course_enrollments WHERE location_id = ?')[0].n).toBe(1);
-    expect(job.warnings.join('\n')).toContain('Lektionen');
+    expect(job.warnings.join('\n')).toContain('lessons');
     expect(job.warnings.join('\n')).toContain('Podcast');
   });
   it('asks for a token once per connection and reuses it for every call', () => {
@@ -128,7 +137,7 @@ describe('Teachable', () => {
     expect(lessons.find((l) => l.title === 'Material').body).toContain('[Checkliste](https://files.example.com/check.pdf)');
     expect(lessons.find((l) => l.title === 'Material').body).toContain('Quiz');
     expect(lessons.find((l) => l.title === 'Entwurf').published).toBe(0);
-    expect(lessons.find((l) => l.title === 'Blende').body).toContain('Link bitte ergänzen');
+    expect(lessons.find((l) => l.title === 'Blende').body).toContain('add its link');
     // plans
     expect(q('SELECT name, price_cents, recurring FROM products WHERE location_id = ? ORDER BY name')).toEqual([
       { name: 'Einmalzahlung', price_cents: 19900, recurring: null },
@@ -140,7 +149,7 @@ describe('Teachable', () => {
     const ben = one('SELECT e.id FROM course_enrollments e JOIN contacts c ON c.id = e.contact_id WHERE e.location_id = ? AND c.email = ?', 'ben@example.com');
     expect(t.app.db.get<any>('SELECT COUNT(*) n FROM course_progress WHERE enrollment_id = ?', anna.id)!.n).toBe(4);
     expect(t.app.db.get<any>('SELECT COUNT(*) n FROM course_progress WHERE enrollment_id = ?', ben.id)!.n).toBe(2);
-    expect(job.warnings.join('\n')).toContain('Näherung');
+    expect(job.warnings.join('\n')).toContain('approximation');
     // imported access starts no events and sends no welcome mail
     expect(q(`SELECT COUNT(*) n FROM messages WHERE location_id = ?`)[0].n).toBe(0);
   });
@@ -259,7 +268,7 @@ describe('rate limits and errors', () => {
     fake.fail.set('/v4/tags/12/subscribers', 502);
     const job = await run({ source: 'kit', parts: ['contacts'] });
     expect(job.status).toBe('failed');
-    expect(job.error).toContain('Kit antwortet mit Fehler 502');
+    expect(job.error).toContain('Kit returned error 502');
     expect(q('SELECT COUNT(*) n FROM contacts WHERE location_id = ?')[0].n).toBe(4);
     fake.fail.clear();
     const r = await t.api.post(`/api/umzug/jobs/${job.id}/resume`, {});
@@ -279,7 +288,7 @@ describe('rate limits and errors', () => {
     fake.fail.set('/v4/subscribers', 401);
     const job = await run({ source: 'kit', parts: ['contacts'], mapping: { email_address: 'email', first_name: 'first_name' } });
     expect(job.status).toBe('failed');
-    expect(job.error).toContain('Zugangsdaten ungültig');
+    expect(job.error).toContain('credentials are invalid or expired');
     // … and a new job is refused up front while the key is wrong
     const again = await t.api.post('/api/umzug/jobs', { source: 'kit', parts: ['contacts'] });
     expect(again.status).toBe(400);

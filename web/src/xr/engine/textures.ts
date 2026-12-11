@@ -93,21 +93,21 @@ export function wrapText(ctx: Ctx, text: string, maxW: number, maxLines: number)
   return lines.map((l) => ellipsize(ctx, l, maxW));
 }
 
-const nf = (max: number) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: max });
+const nf = (max: number) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: max });
 
-/** Numbers the way the app shows them (de-DE): 7.180 € · 12,5 % · 3 Tage. */
+/** Format currency, percentages and counts using the English locale. */
 export function formatValue(v: string | number | null | undefined, format?: NumberFormat): string {
   if (v === null || v === undefined || (typeof v === 'number' && Number.isNaN(v))) return '–';
   if (typeof v === 'string') return v;
   switch (format) {
     case 'money':
-      return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 }).format(v);
+      return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 }).format(v);
     case 'percent':
       return `${nf(1).format(v)} %`;
     case 'days':
-      return `${nf(1).format(v)} Tage`;
+      return `${nf(1).format(v)} days`;
     case 'minutes':
-      return `${nf(1).format(v)} Min.`;
+      return `${nf(1).format(v)} min`;
     default:
       return nf(Number.isInteger(v) ? 0 : 2).format(v);
   }
@@ -200,7 +200,7 @@ export function viewKind(view: View | undefined, loading: boolean): string {
 export function drawView(ctx: Ctx, r: Rect, view: View | undefined, loading: boolean, t: XrTheme) {
   const pad = 18;
   const inner: Rect = { x: r.x + pad, y: r.y + pad - 4, w: r.w - pad * 2, h: r.h - pad * 2 + 4 };
-  if (!view) return loading ? skeleton(ctx, inner, t) : quiet(ctx, inner, t, 'Keine Daten.');
+  if (!view) return loading ? skeleton(ctx, inner, t) : quiet(ctx, inner, t, 'No data.');
   switch (view.kind) {
     case 'number':
       return bigNumber(ctx, inner, t, view);
@@ -221,15 +221,15 @@ export function drawView(ctx: Ctx, r: Rect, view: View | undefined, loading: boo
     case 'message':
       return quiet(ctx, inner, t, view.text, toneColor(t, view.tone));
     case 'locked':
-      return quiet(ctx, inner, t, `Gesperrt – ${view.reason}`, t.muted);
+      return quiet(ctx, inner, t, `Locked — ${view.reason}`, t.muted);
     case 'embed':
-      return quiet(ctx, inner, t, 'Eingebettete Seite: in XR nicht darstellbar. Im Browser öffnen.');
+      return quiet(ctx, inner, t, 'Embedded pages are not available in XR. Open this in a browser.');
     case 'frame':
-      return quiet(ctx, inner, t, 'Plugin-Ansicht: in XR nicht darstellbar. Im Browser öffnen.');
+      return quiet(ctx, inner, t, 'Plugin views are not available in XR. Open this in a browser.');
     case 'actions':
-      return quiet(ctx, inner, t, 'Schnellaktionen gibt es im Browser. In XR sprichst du mit dem Board.');
+      return quiet(ctx, inner, t, 'Quick actions are available in the browser. In XR, speak to the board.');
     default:
-      return quiet(ctx, inner, t, 'Dieses Widget lässt sich hier nicht darstellen.');
+      return quiet(ctx, inner, t, 'This widget cannot be displayed here.');
   }
 }
 
@@ -275,7 +275,7 @@ function bigNumber(ctx: Ctx, r: Rect, t: XrTheme, v: Extract<View, { kind: 'numb
   if (v.delta !== null && v.delta !== undefined) {
     ctx.font = font(18, 700);
     ctx.fillStyle = v.delta > 0 ? t.green : v.delta < 0 ? t.red : t.muted;
-    ctx.fillText(`${v.delta > 0 ? '▲' : v.delta < 0 ? '▼' : '='} ${nf(1).format(Math.abs(v.delta))} % zur Vorperiode`, r.x, y);
+    ctx.fillText(`${v.delta > 0 ? '▲' : v.delta < 0 ? '▼' : '='} ${nf(1).format(Math.abs(v.delta))}% vs. previous period`, r.x, y);
     y += 26;
   }
   if (v.hint) {
@@ -331,7 +331,7 @@ function badge(ctx: Ctx, t: XrTheme, text: string, tone: Tone | undefined, xRigh
 }
 
 function list(ctx: Ctx, r: Rect, t: XrTheme, rows: ListRow[], total?: number, empty?: string) {
-  if (!rows.length) return quiet(ctx, r, t, empty ?? 'Nichts zu zeigen.');
+  if (!rows.length) return quiet(ctx, r, t, empty ?? 'Nothing to show.');
   const rowH = 52;
   const fit = Math.max(1, Math.floor((r.h - (total && total > rows.length ? 24 : 0)) / rowH));
   const shown = rows.slice(0, fit);
@@ -380,12 +380,12 @@ function list(ctx: Ctx, r: Rect, t: XrTheme, rows: ListRow[], total?: number, em
     ctx.font = font(15, 600);
     ctx.fillStyle = t.brandText;
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText(`+ ${more.toLocaleString('de-DE')} weitere im Browser`, r.x, r.y + r.h - 4);
+    ctx.fillText(`+ ${more.toLocaleString('en-US')} more in browser`, r.x, r.y + r.h - 4);
   }
 }
 
 function table(ctx: Ctx, r: Rect, t: XrTheme, v: Extract<View, { kind: 'table' }>) {
-  if (!v.rows.length) return quiet(ctx, r, t, v.empty ?? 'Nichts zu zeigen.');
+  if (!v.rows.length) return quiet(ctx, r, t, v.empty ?? 'Nothing to show.');
   const cols = v.columns.slice(0, 6);
   const cw = r.w / cols.length;
   ctx.font = font(14, 700);
@@ -412,7 +412,7 @@ function table(ctx: Ctx, r: Rect, t: XrTheme, v: Extract<View, { kind: 'table' }
 }
 
 function kanban(ctx: Ctx, r: Rect, t: XrTheme, v: Extract<View, { kind: 'kanban' }>) {
-  if (!v.columns.length) return quiet(ctx, r, t, v.empty ?? 'Keine Phasen.');
+  if (!v.columns.length) return quiet(ctx, r, t, v.empty ?? 'No stages.');
   const cols = v.columns.slice(0, 5);
   const gap = 10;
   const cw = (r.w - gap * (cols.length - 1)) / cols.length;
@@ -444,7 +444,7 @@ function kanban(ctx: Ctx, r: Rect, t: XrTheme, v: Extract<View, { kind: 'kanban'
 }
 
 function agenda(ctx: Ctx, r: Rect, t: XrTheme, v: Extract<View, { kind: 'agenda' }>) {
-  if (!v.days.length) return quiet(ctx, r, t, v.empty ?? 'Keine Termine.');
+  if (!v.days.length) return quiet(ctx, r, t, v.empty ?? "No appointments.");
   let y = r.y;
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
@@ -470,7 +470,7 @@ function agenda(ctx: Ctx, r: Rect, t: XrTheme, v: Extract<View, { kind: 'agenda'
 
 function notes(ctx: Ctx, r: Rect, t: XrTheme, text: string) {
   const lines = plainLines(text);
-  if (!lines.length) return quiet(ctx, r, t, 'Die Notiz ist noch leer.');
+  if (!lines.length) return quiet(ctx, r, t, 'This note is empty.');
   let y = r.y + 20;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
@@ -523,7 +523,7 @@ function report(ctx: Ctx, r: Rect, t: XrTheme, viz: string, result: any) {
     if (viz === 'kpi') return bigNumber(ctx, r, t, { kind: 'number', value: typeof v === 'number' ? v : null, label: result?.measures?.[0]?.label, format: (result?.measures?.[0]?.format ?? 'number') as NumberFormat });
   }
   const { points, format, measure } = reportPoints(result);
-  if (!points.length) return quiet(ctx, r, t, 'Keine Daten im Zeitraum.');
+  if (!points.length) return quiet(ctx, r, t, "No data in this period.");
   const top = r.y + 24;
   const bottom = r.y + r.h - 34;
   const left = r.x + 6;
@@ -533,7 +533,7 @@ function report(ctx: Ctx, r: Rect, t: XrTheme, viz: string, result: any) {
   ctx.textBaseline = 'alphabetic';
   ctx.font = font(14, 500);
   ctx.fillStyle = t.muted;
-  ctx.fillText(ellipsize(ctx, `${measure} · höchster Wert ${formatValue(max, format)}`, r.w), r.x, r.y + 14);
+  ctx.fillText(ellipsize(ctx, `${measure} · highest value ${formatValue(max, format)}`, r.w), r.x, r.y + 14);
   ctx.fillStyle = t.line;
   ctx.fillRect(left, bottom, w, 2);
   const step = w / points.length;
@@ -598,7 +598,7 @@ export interface HudState {
   /** What was understood, what happened, an error. */
   message?: string;
   messageTone?: 'normal' | 'error' | 'good';
-  /** A proposal that waits for "Übernehmen". */
+  /** A proposal waiting for the user to apply it. */
   proposal?: { summary: string; risk: string } | null;
   /** The buttons this panel shows (the board: mic + reset + exit; the canvas: refresh + exit). */
   buttons: HudButton[];
@@ -606,7 +606,7 @@ export interface HudState {
   hover?: HudButton | null;
 }
 
-const BUTTON_LABEL: Record<HudButton, string> = { mic: 'Sprechen', apply: 'Übernehmen', reject: 'Verwerfen', reset: 'Neu anordnen', exit: 'Beenden', refresh: 'Aktualisieren', theme: 'Hell / Dunkel' };
+const BUTTON_LABEL: Record<HudButton, string> = { mic: 'Speak', apply: "Apply", reject: "Discard", reset: 'Rearrange', exit: "Exit", refresh: 'Refresh', theme: 'Light / Dark' };
 
 /** Draws the control panel and returns where its buttons are (texture pixels), for pointing at them. */
 export function drawHud(ctx: Ctx, W: number, H: number, s: HudState, t: XrTheme): HudRegion[] {
@@ -635,7 +635,7 @@ export function drawHud(ctx: Ctx, W: number, H: number, s: HudState, t: XrTheme)
     ctx.textAlign = 'left';
   }
   // message / proposal
-  const msg = s.proposal ? `Vorschlag: ${s.proposal.summary}` : s.message;
+  const msg = s.proposal ? `Suggestion: ${s.proposal.summary}` : s.message;
   if (msg) {
     ctx.font = font(17, 500);
     ctx.fillStyle = s.messageTone === 'error' ? t.red : s.messageTone === 'good' ? t.green : t.text;
@@ -643,7 +643,7 @@ export function drawHud(ctx: Ctx, W: number, H: number, s: HudState, t: XrTheme)
   } else {
     ctx.font = font(16, 400);
     ctx.fillStyle = t.muted;
-    const hint = s.readOnly ? 'Nur Ansicht: du darfst dieses Board nicht ändern.' : s.mic === 'off' && s.buttons.includes('mic') ? 'Sprachsteuerung: erst unter Einstellungen → Stimme einrichten.' : s.buttons.includes('mic') ? 'Halte „Sprechen“ und sag z. B. „Zeig mir die offenen Angebote“.' : 'Panel greifen und ziehen: verschieben.';
+    const hint = s.readOnly ? 'View only: you cannot edit this board.' : s.mic === 'off' && s.buttons.includes('mic') ? 'Set up voice control under Settings → Voice first.' : s.buttons.includes('mic') ? 'Hold “Speak” and say, for example, “Show me open quotes.”' : 'Grab and drag a panel to move it.';
     wrapText(ctx, hint, w - 40, 2).forEach((l, i) => ctx.fillText(l, 20, 66 + i * 23));
   }
   // buttons
@@ -675,7 +675,7 @@ export function drawHud(ctx: Ctx, W: number, H: number, s: HudState, t: XrTheme)
     ctx.fillStyle = recording || primary ? '#ffffff' : t.text;
     ctx.font = font(18, 700);
     ctx.textAlign = 'center';
-    const label = id === 'mic' ? (s.mic === 'recording' ? 'Ich höre zu …' : s.mic === 'working' ? 'Ich schreibe mit …' : '🎤 Sprechen') : BUTTON_LABEL[id];
+    const label = id === 'mic' ? (s.mic === 'recording' ? "Listening …" : s.mic === 'working' ? "Transcribing …" : '🎤 Speak') : BUTTON_LABEL[id];
     ctx.fillText(ellipsize(ctx, label, bw - 14), x + bw / 2, y + bh / 2 + 6);
     regions.push({ id, x: x * DESIGN_SCALE, y: y * DESIGN_SCALE, w: bw * DESIGN_SCALE, h: bh * DESIGN_SCALE });
     x += bw + gap;
@@ -707,7 +707,7 @@ export function drawImagePlane(ctx: Ctx, W: number, H: number, img: CanvasImageS
     ctx.font = `600 ${Math.round(H / 18)}px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(message ?? 'Canvas wird geladen …', W / 2, H / 2);
+    ctx.fillText(message ?? 'Loading canvas…', W / 2, H / 2);
   }
   ctx.restore();
 }

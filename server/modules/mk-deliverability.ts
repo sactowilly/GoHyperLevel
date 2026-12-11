@@ -22,10 +22,10 @@ import type { Tool } from './mcp.js';
 const TOOLS: Tool[] = [
   {
     name: 'ghl_deliverability_report',
-    title: 'Zustellbarkeit & Reputation',
+    title: 'Deliverability & reputation',
     description:
-      'Bounce-, Beschwerde- und Abmelderaten der Kampagnen-Mails eines Projekts (gesamt, je Kampagne, je Empfänger-Domain, je Woche) mit Schwellen und Warnungen, dazu der Stand des Aufwärmplans (Tageslimit) und die Adressprüfung (ungültig/riskant).',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, days: { type: 'number', description: 'Zeitraum in Tagen (7–365, Standard 90)' } }, additionalProperties: false },
+      'Campaign email bounce, complaint, and unsubscribe rates for a project (overall, by campaign, recipient domain, and week), with thresholds and alerts. Also returns the sending warm-up plan status (daily limit) and email address validation (invalid or risky).',
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, days: { type: 'number', description: 'Zeitraum in Tagen (7–365, Standard 90)' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
       const q = a.days ? `?days=${encodeURIComponent(String(a.days))}` : '';
@@ -100,10 +100,10 @@ export const mkDeliverabilityModule: Module = {
     });
     router.post('/api/deliverability/warmup', 'location', (ctx) => {
       const plan = ctx.body?.plan === undefined ? 'standard' : ctx.body.plan;
-      if (!isWarmupPlan(plan)) throw bad('Unbekannter Plan');
+      if (!isWarmupPlan(plan)) throw bad("Unknown plan");
       const domainIn = str(ctx.body?.domain, 'Domain', { max: 253 });
       const domain = domainIn ? cleanDomain(domainIn) : '';
-      if (domainIn && !domain) throw bad('Die Domain ist ungültig (z. B. „firma.de“)');
+      if (domainIn && !domain) throw bad("Invalid domain (e.g. “company.co.uk”)");
       db.run(
         `INSERT INTO mk_warmup (location_id, plan, domain, started_at, paused, updated_at) VALUES (?, ?, ?, ?, 0, ?)
          ON CONFLICT(location_id) DO UPDATE SET plan = excluded.plan, domain = excluded.domain, started_at = excluded.started_at, paused = 0, updated_at = excluded.updated_at`,
@@ -117,9 +117,9 @@ export const mkDeliverabilityModule: Module = {
     });
     router.put('/api/deliverability/warmup', 'location', (ctx) => {
       const w = warmupRow(ctx.locationId);
-      if (!w) throw notFound('Es läuft kein Aufwärmplan');
+      if (!w) throw notFound("No warm-up plan is running");
       if (ctx.body?.plan !== undefined) {
-        if (!isWarmupPlan(ctx.body.plan)) throw bad('Unbekannter Plan');
+        if (!isWarmupPlan(ctx.body.plan)) throw bad("Unknown plan");
         db.run('UPDATE mk_warmup SET plan = ?, updated_at = ? WHERE location_id = ?', ctx.body.plan, now(), ctx.locationId);
       }
       if (ctx.body?.paused !== undefined) db.run('UPDATE mk_warmup SET paused = ?, updated_at = ? WHERE location_id = ?', ctx.body.paused ? 1 : 0, now(), ctx.locationId);
@@ -171,7 +171,7 @@ export const mkDeliverabilityModule: Module = {
     // --- address checks ------------------------------------------------------------------------------------------
     router.post('/api/email-validation/check', 'location', async (ctx) => {
       const list = Array.isArray(ctx.body?.emails) ? ctx.body.emails.slice(0, 200) : typeof ctx.body?.email === 'string' ? [ctx.body.email] : [];
-      if (!list.length) throw bad('Keine Adressen angegeben');
+      if (!list.length) throw bad("No addresses given");
       const results = await validateMany(list, ctx.body?.mx === false ? null : resolver());
       return { results: results.map((r) => ({ ...r, verdict_label: VERDICT_LABEL[r.verdict] })) };
     });
@@ -199,7 +199,7 @@ export const mkDeliverabilityModule: Module = {
     /** Tags the contacts whose address failed (or looks risky) so they can be fixed or cleaned up from the contact list. */
     router.post('/api/email-validation/tag', 'location', (ctx) => {
       const verdicts = ctx.body?.verdict === 'risky' ? ['invalid', 'risky'] : ['invalid'];
-      const tag = str(ctx.body?.tag, 'Tag', { max: 80 }) || 'E-Mail prüfen';
+      const tag = str(ctx.body?.tag, 'Tag', { max: 80 }) || 'Check email';
       const rows = db.all<{ contact_id: string }>(`SELECT k.contact_id FROM mk_email_checks k JOIN contacts c ON c.id = k.contact_id AND c.email = k.email WHERE k.location_id = ? AND c.location_id = ? AND k.verdict IN (${verdicts.map(() => '?').join(',')})`, ctx.locationId, ctx.locationId, ...verdicts);
       for (const r of rows) addTags(app, ctx.locationId, r.contact_id, [tag]);
       return { tagged: rows.length, tag };

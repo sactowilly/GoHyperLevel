@@ -1,9 +1,9 @@
 /**
- * Der Ersteinstieg als Daten (pure – shared by web/src/onboarding/FirstRun.tsx, FirstSteps.tsx and tests/first-run.test.ts):
+ * First-run flow data (pure – shared by FirstRun.tsx, FirstSteps.tsx and tests/first-run.test.ts):
  * the three steps of the welcome wizard (1. what do you do → goals, 2. where does your data come from, 3. your first
- * success) and the "Erste Schritte" card on the dashboard, which ticks a step off from real data – never from a click.
+ * success) and the "First steps" card on the dashboard, which ticks a step off from real data – never from a click.
  *
- * The German labels are the message ids of the web app's `onboarding` catalog (web/src/i18n/en/onboarding.ts).
+ * German source labels are message IDs in the web app's `onboarding` catalog (web/src/i18n/en/onboarding.ts).
  */
 
 export type DataChoice = 'import' | 'umzug' | 'practice' | 'empty';
@@ -19,17 +19,17 @@ export interface Choice<K extends string> {
 }
 
 export const DATA_CHOICES: Choice<DataChoice>[] = [
-  { id: 'import', icon: 'csv', label: 'Kontakte importieren', text: 'Eine CSV-Datei aus Excel, Google Sheets oder deinem alten Programm hochladen.', to: 'contacts?import=1' },
-  { id: 'umzug', icon: 'umzug', label: 'Umzug aus einem anderen Tool', text: 'Kontakte, Deals und Termine aus GoHighLevel, HubSpot, Pipedrive & Co. übernehmen.', to: 'umzug' },
-  { id: 'practice', icon: 'academy', label: 'Erst mal üben', text: 'Eine Übungs-Firma mit erfundenen Kontakten, Terminen und Deals – nichts wird verschickt.', to: 'dashboard' },
-  { id: 'empty', icon: 'rocket', label: 'Leer starten', text: 'Ich lege selbst los – Daten kann ich jederzeit später holen.', to: 'dashboard' },
+  { id: 'import', icon: 'csv', label: "Import contacts", text: "Upload a CSV file from Excel, Google Sheets or your old tool.", to: 'contacts?import=1' },
+  { id: 'umzug', icon: 'umzug', label: "Move from another tool", text: "Bring over contacts, deals and appointments from GoHighLevel, HubSpot, Pipedrive & co.", to: 'umzug' },
+  { id: 'practice', icon: 'academy', label: "Practise first", text: "A practice company with made-up contacts, appointments and deals – nothing is sent.", to: 'dashboard' },
+  { id: 'empty', icon: 'rocket', label: 'Start with a blank account', text: "I’ll get going myself – I can bring in data any time later.", to: 'dashboard' },
 ];
 
 export const SUCCESS_CHOICES: Choice<SuccessChoice>[] = [
-  { id: 'booking', icon: 'calendars', label: 'Buchungsseite live schalten', text: 'Kunden buchen selbst einen Termin bei dir – ein Link für Website, E-Mail und Social Media.', to: 'calendars?new=1' },
-  { id: 'form', icon: 'forms', label: 'Kontaktformular veröffentlichen', text: 'Aus einer fertigen Vorlage – jede Anfrage landet als Kontakt in deinem CRM.', to: 'forms?gallery=1' },
-  { id: 'site', icon: 'funnels', label: 'Landingpage bauen', text: 'Eine Seite für dein Angebot – mit Vorlage oder von der KI entworfen.', to: 'funnels?new=1' },
-  { id: 'course', icon: 'courses', label: 'Ersten Kurs anlegen', text: 'Lektionen hochladen, Zugang verkaufen oder verschenken.', to: 'courses?new=1' },
+  { id: 'booking', icon: 'calendars', label: "Put a booking page live", text: "Customers book an appointment with you themselves – one link for your website, email and social media.", to: 'calendars?new=1' },
+  { id: 'form', icon: 'forms', label: "Publish a contact form", text: "From a ready-made template – every enquiry lands in your CRM as a contact.", to: 'forms?gallery=1' },
+  { id: 'site', icon: 'funnels', label: "Build a landing page", text: "A page for your offer – from a template or drafted by AI.", to: 'funnels?new=1' },
+  { id: 'course', icon: 'courses', label: "Create your first course", text: "Upload lessons, sell access or give it away.", to: 'courses?new=1' },
 ];
 
 /** The first success that fits the chosen goals best (the wizard preselects it). */
@@ -47,12 +47,12 @@ export function successChoices(goals: readonly string[]): Choice<SuccessChoice>[
 }
 
 /**
- * The goals saved when someone skips the wizard (Überspringen, ✕, Esc): in step 1 the whole menu ("Alles") – nobody gets
+ * The goals saved when someone skips the wizard (Skip, ✕, Esc): in step 1 the whole menu ("All") – nobody gets
  * a trimmed menu they did not choose; in a later step the goals picked so far (none picked: the whole menu as well).
  */
 export const skipGoals = (step: number, goals: readonly string[]): string[] => (step === 1 || !goals.length ? ['all'] : [...goals]);
 
-/** The practice sub-account is created by the agency admin (POST /api/academy/sandbox), the move needs the settings area – others never see those choices. */
+/** The practice sub-account is created by the agency admin (POST /api/academy/sandbox); moving data requires the settings area. */
 export const dataChoices = (o: { admin: boolean; settings: boolean }): Choice<DataChoice>[] =>
   DATA_CHOICES.filter((c) => (c.id !== 'practice' || o.admin) && (c.id !== 'umzug' || o.settings));
 
@@ -92,18 +92,18 @@ export interface FirstStep {
 const COUNT: Record<SuccessChoice, keyof FirstRunFacts> = { booking: 'calendars', form: 'forms', site: 'funnels', course: 'courses' };
 const more = (n: unknown) => typeof n === 'number' && n > 0;
 
-/** The three steps of the "Erste Schritte" card, in order, each ticked off from the facts. */
+/** The three steps of the "First steps" card, in order, each ticked off from the facts. */
 export function firstSteps(plan: FirstRunPlan, f: FirstRunFacts): FirstStep[] {
   const success = SUCCESS_CHOICES.find((c) => c.id === plan.success) ?? SUCCESS_CHOICES[1];
   const successStep: FirstStep = { key: 'success', label: success.label, text: success.text, to: success.to, done: more(f[COUNT[success.id]]) };
-  const tour: FirstStep = { key: 'tour', label: 'Tour in 10 Minuten', text: 'Menü, Suche, Hilfe und die wichtigsten Bereiche – direkt in der echten Oberfläche.', to: 'academy', done: !!f.tour };
+  const tour: FirstStep = { key: 'tour', label: "10-minute tour", text: "Menu, search, help and the most important areas – right in the real interface.", to: 'academy', done: !!f.tour };
   if (plan.data === 'practice') {
-    // the practice company is opened from the academy page (its card "Übungs-Firma"); done once it exists
+    // the practice company is opened from the academy page; done once it exists
     const p = DATA_CHOICES.find((c) => c.id === 'practice')!;
     return [{ key: 'data', label: p.label, text: p.text, to: 'academy', done: !!f.practice }, successStep, tour];
   }
   if (plan.data === 'empty') {
-    // "Leer starten": the first success comes first; bringing data in stays on the list as the last step
+    // Starting empty puts the first success first and leaves data import as the last step.
     const imp = DATA_CHOICES[0];
     return [successStep, tour, { key: 'data', label: imp.label, text: imp.text, to: imp.to, done: more(f.contacts) }];
   }

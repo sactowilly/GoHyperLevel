@@ -42,7 +42,7 @@ beforeAll(async () => {
   for (const loc of [A]) expect((await admin('PUT', '/api/ai/settings', { model: 'claude-opus-5-5' }, { 'x-location-id': loc })).status).toBe(200);
   t.app.services.aiReady = () => null;
   t.app.services.aiRun = async (input: any) => {
-    const body = input.purpose === 'werkstatt_plan' ? plan() : input.purpose === 'werkstatt_spec' ? { title: 'Geburtstags-Erinnerungen im Kern', spec_markdown: '## Ziel\nGeburtstage gehören zu den Kontakten.' } : input.purpose === 'werkstatt_review' ? { verdict: 'pass', summary: 'ok', checks: allOk } : pluginAnswer('geburtstags-erinnerungen');
+    const body = input.purpose === 'werkstatt_plan' ? plan() : input.purpose === 'werkstatt_spec' ? { title: 'Birthday reminders in core', spec_markdown: '## Goal\nBirthdays belong to contacts.' } : input.purpose === 'werkstatt_review' ? { verdict: 'pass', summary: 'ok', checks: allOk } : pluginAnswer('geburtstags-erinnerungen');
     return { text: JSON.stringify(body), model: 'claude-opus-5-5', stopReason: 'end_turn', usage, ms: 5 };
   };
   t.app.services.githubFetch = (async (url: string, init: any = {}) => {
@@ -88,8 +88,8 @@ describe('MCP tools and the agent', () => {
     const memberUser = { id: 'm', email: '', name: 'M', role: 'member', locations: [A], permissions: null };
     const texts = (u: any, automatic = false) => extras.map((f) => f({ user: u, locationId: A, automatic })).filter(Boolean).join('\n');
     expect(texts(adminUser)).toContain('ghl_build_from_wish');
-    expect(texts(adminUser)).toContain('als Karte im Chat');
-    expect(texts(adminUser)).toContain('Bestätige den Plan nie selbst');
+    expect(texts(adminUser)).toContain('The user sees and approves the plan in a chat card');
+    expect(texts(adminUser)).toContain('Never approve the plan yourself');
     expect(texts(adminUser)).toContain('ghl_plugin_admin'); // lifecycle help for admins
     expect(texts(adminUser, true)).toBe('');
     expect(texts(memberUser)).toContain('ghl_build_from_wish'); // policy "everyone"
@@ -102,8 +102,8 @@ describe('MCP tools and the agent', () => {
     const rev = (await admin('POST', `/api/marktplatz/${wish.id}/security-review`, {})).data;
     expect((await admin('POST', `/api/marktplatz/${wish.id}/publish`, { review_id: rev.id, approve: true, accept_warnings: true })).status).toBe(200);
     const installed = await rpc('ghl_list_plugins', { location_id: A });
-    expect(installed.data.plugins.map((p: any) => p.name)).toContain('Kontakt-Notizen-Zusammenfassung');
-    const shop = await rpc('ghl_list_plugins', { location_id: A, scope: 'marktplatz', query: 'notizen' });
+    expect(installed.data.plugins.map((p: any) => p.name)).toContain('Contact notes summary');
+    const shop = await rpc('ghl_list_plugins', { location_id: A, scope: 'marktplatz', query: 'notes' });
     expect(shop.data.plugins[0]).toMatchObject({ id: wish.id, risk: 'medium' });
     const loc2 = (await admin('POST', '/api/locations', { name: 'Zweitfirma' })).data.id;
     const ask = await rpc('ghl_install_plugin', { location_id: loc2, plugin_id: wish.id });
@@ -120,7 +120,7 @@ describe('MCP tools and the agent', () => {
     const w = (await member('POST', '/api/feedback/wishes', { title: 'Rückrufe verwalten', what: 'Ich möchte Rückrufe meiner Kunden verwalten.' })).data.wish;
     const p1 = await rpc('ghl_build_from_wish', { location_id: A, wish_id: w.id });
     expect(p1.isError).toBe(false);
-    expect(p1.data).toMatchObject({ status: 'planned', stage: 'Einrichtung', estimated_cost_usd: 0 });
+    expect(p1.data).toMatchObject({ status: 'planned', stage: 'Setup', estimated_cost_usd: 0 });
     expect(p1.data.permissions.length).toBeGreaterThan(0);
     // without the consent flags nothing is built
     const noAccept = await rpc('ghl_build_from_wish', { location_id: A, build_id: p1.data.build_id, confirm: true });
@@ -130,7 +130,7 @@ describe('MCP tools and the agent', () => {
     expect(go.data.status).toBe('building'); // an admin key: no approval needed
     await wait();
     const st = await rpc('ghl_plugin_status', { location_id: A, build_id: p1.data.build_id });
-    expect(st.data).toMatchObject({ status: 'Fertig', stage: 'Einrichtung' });
+    expect(st.data).toMatchObject({ status: 'Done', stage: 'Setup' });
     expect(st.data.created.join()).toContain('workflow');
     expect((await rpc('ghl_plugin_status', { location_id: A })).data.builds.length).toBeGreaterThan(0);
     // the same flow for a member waits for the approval of an admin
@@ -144,8 +144,8 @@ describe('MCP tools and the agent', () => {
   it('a stage 2 plan through the tool shows the permissions the plugin asks for and an estimate', async () => {
     plan = () => stage2Plan('deal-ampel');
     const p = await rpc('ghl_build_from_wish', { location_id: A, text: 'Ich will sehen, welche Deals stocken.' });
-    expect(p.data).toMatchObject({ status: 'planned', stage: 'Mini-App' });
-    expect(p.data.permissions).toEqual(['opportunities:read (Deals lesen)']);
+    expect(p.data).toMatchObject({ status: 'planned', stage: 'Mini app' });
+    expect(p.data.permissions).toEqual(['opportunities:read (Read deals)']);
     expect(p.data.estimated_cost_usd).toBeGreaterThan(0);
     plan = () => stage1Plan(` ${++seq}`);
   });
@@ -162,9 +162,9 @@ describe('stage 3 „Kernfeature“: spec, GitHub issue for a coding agent, trac
   it('without a GitHub token the specification is kept and the error is explained', async () => {
     const r = await admin('POST', `/api/werkstatt/plugins/${pid}/core-proposal`, {});
     expect(r.status, JSON.stringify(r.data)).toBe(200);
-    expect(r.data).toMatchObject({ status: 'spec', title: 'Geburtstags-Erinnerungen im Kern' });
-    expect(r.data.issue_error).toContain('GitHub-Token');
-    expect(r.data.spec).toContain('Ziel');
+    expect(r.data).toMatchObject({ status: 'spec', title: 'Birthday reminders in core' });
+    expect(r.data.issue_error).toContain('GitHub token');
+    expect(r.data.spec).toContain('Goal');
     expect(r.data.flag).toBe(`core.${(await admin('GET', `/api/plugins/${pid}`)).data.slug}`);
     // the flag exists, switched off, for the staged rollout of the core feature
     expect((t.app.services.flags as any).get(r.data.flag)).toMatchObject({ stage: 'off' });
@@ -183,11 +183,11 @@ describe('stage 3 „Kernfeature“: spec, GitHub issue for a coding agent, trac
     expect(r.data).toMatchObject({ status: 'issue_open', issue_number: 42, issue_url: 'https://github.com/acme/gohigh/issues/42', repo: 'acme/gohigh', agent: 'codex', issue_error: '' });
     const issue = ghCalls.find((c) => c.method === 'POST')!;
     expect(issue.url).toBe('https://api.github.com/repos/acme/gohigh/issues');
-    expect(issue.body.title).toBe('[Kernfeature] Geburtstags-Erinnerungen im Kern');
-    expect(issue.body.body).toContain('Geburtstage gehören zu den Kontakten.');
-    expect(issue.body.body).toContain('Geburtstags-Erinnerungen');
+    expect(issue.body.title).toBe('[Core feature] Birthday reminders in core');
+    expect(issue.body.body).toContain('Birthdays belong to contacts.');
+    expect(issue.body.body).toContain('Birthday reminders');
     expect(issue.body.body).toContain('core.');
-    expect(issue.body.body).toMatch(/\n\n@codex Setze die oben beschriebene Spezifikation/);
+    expect(issue.body.body).toMatch(/\n\n@codex Implement the specification above/);
     expect(issue.body.labels).toEqual(['kernfeature', 'plugin']);
     expect((await admin('GET', `/api/plugins/${pid}`)).data.core_status).toBe('proposed');
     // tracking: the issue is open, then a pull request mentions it, then it merges
@@ -217,7 +217,7 @@ describe('stage 3 „Kernfeature“: spec, GitHub issue for a coding agent, trac
     timeline = [];
     const prop = await admin('POST', `/api/werkstatt/plugins/${id}/core-proposal`, { agent: 'claude', repo: 'https://github.com/acme/gohigh.git', core_action: 'retire' });
     expect(prop.data).toMatchObject({ status: 'issue_open', agent: 'claude' });
-    expect(ghCalls.find((c) => c.method === 'POST')!.body.body).toContain('@claude Setze');
+    expect(ghCalls.find((c) => c.method === 'POST')!.body.body).toContain('@claude Implement');
     await admin('POST', `/api/plugins/${id}/call`, { op: 'storage.set', args: { key: 'a', value: 1 } });
     (t.app.services.werkstattCore as any).ship(prop.data.id, '0.0.31', 'retire');
     expect(t.app.db.all('SELECT 1 FROM plugin_installs WHERE plugin_id = ?', id)).toHaveLength(0);

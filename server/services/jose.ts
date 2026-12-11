@@ -22,16 +22,16 @@ export interface Jwt {
 
 export function decodeJwt(token: string): Jwt {
   const parts = String(token ?? '').split('.');
-  if (parts.length !== 3 || parts.some((p) => !/^[A-Za-z0-9_-]*$/.test(p))) throw new JoseError('Token hat kein JWT-Format');
+  if (parts.length !== 3 || parts.some((p) => !/^[A-Za-z0-9_-]*$/.test(p))) throw new JoseError('Token is not in JWT format');
   let header: any;
   let payload: any;
   try {
     header = JSON.parse(b64url.dec(parts[0]).toString('utf8'));
     payload = JSON.parse(b64url.dec(parts[1]).toString('utf8'));
   } catch {
-    throw new JoseError('Token unlesbar');
+    throw new JoseError('Token could not be read');
   }
-  if (!header || typeof header !== 'object' || Array.isArray(header) || !payload || typeof payload !== 'object' || Array.isArray(payload)) throw new JoseError('Token unlesbar');
+  if (!header || typeof header !== 'object' || Array.isArray(header) || !payload || typeof payload !== 'object' || Array.isArray(payload)) throw new JoseError('Token could not be read');
   return { header, payload, signingInput: `${parts[0]}.${parts[1]}`, signature: b64url.dec(parts[2]) };
 }
 
@@ -60,14 +60,14 @@ function publicKeyOf(jwk: Record<string, any>): KeyObject {
     const { kty, crv, x, y, n, e } = jwk;
     return createPublicKey({ key: { kty, crv, x, y, n, e } as JsonWebKey, format: 'jwk' });
   } catch {
-    throw new JoseError('Schlüssel des Anbieters unlesbar');
+    throw new JoseError('Provider key could not be read');
   }
 }
 
 /** Verifies the JWS signature of `jwt` with `jwk`. False when key and algorithm don't fit together. */
 export function verifyJws(jwt: Jwt, jwk: Record<string, any>): boolean {
   const alg = ALGS[jwt.header.alg];
-  if (!alg) throw new JoseError(`Signaturverfahren „${String(jwt.header.alg).slice(0, 20)}“ nicht erlaubt`);
+  if (!alg) throw new JoseError(`Signature algorithm "${String(jwt.header.alg).slice(0, 20)}" is not allowed`);
   if (!jwk || jwk.kty !== alg.kty) return false;
   if (jwk.alg && jwk.alg !== jwt.header.alg) return false;
   if (jwk.use && jwk.use !== 'sig') return false;
@@ -75,7 +75,7 @@ export function verifyJws(jwt: Jwt, jwk: Record<string, any>): boolean {
   const key = publicKeyOf(jwk);
   const data = Buffer.from(jwt.signingInput);
   if (alg.kty === 'RSA') {
-    if ((key.asymmetricKeyDetails?.modulusLength ?? 0) < 2048) throw new JoseError('RSA-Schlüssel des Anbieters ist zu kurz');
+    if ((key.asymmetricKeyDetails?.modulusLength ?? 0) < 2048) throw new JoseError('Provider RSA key is too short');
     if (alg.pss) return cryptoVerify(alg.hash, data, { key, padding: constants.RSA_PKCS1_PSS_PADDING, saltLength: constants.RSA_PSS_SALTLEN_DIGEST }, jwt.signature);
     return cryptoVerify(alg.hash, data, key, jwt.signature);
   }
@@ -106,7 +106,7 @@ export class JwksCache {
   private async load(uri: string) {
     const doc = await this.fetchJson(uri);
     const keys = Array.isArray(doc?.keys) ? doc.keys.filter((k: any) => k && typeof k === 'object' && typeof k.kty === 'string').slice(0, 100) : [];
-    if (!keys.length) throw new JoseError('Der Anbieter liefert keine Signaturschlüssel (JWKS)');
+    if (!keys.length) throw new JoseError('Provider returned no signing keys (JWKS)');
     const entry = { keys, at: this.now() };
     this.entries.set(uri, entry);
     return entry;
@@ -127,7 +127,7 @@ export class JwksCache {
       entry = await this.load(uri);
       key = JwksCache.pick(entry.keys, header);
     }
-    if (!key) throw new JoseError('Signaturschlüssel des Anbieters nicht gefunden (kid unbekannt)');
+    if (!key) throw new JoseError('Provider signing key not found (unknown kid)');
     return key;
   }
 
@@ -151,34 +151,34 @@ export interface IdTokenExpectations {
   maxAgeSec?: number;
 }
 
-/** The claim checks of OIDC Core 3.1.3.7 (signature is checked separately). Throws in German. */
+/** The claim checks of OIDC Core 3.1.3.7 (signature is checked separately). */
 export function checkIdTokenClaims(c: Record<string, any>, expect: IdTokenExpectations): void {
   const now = Math.floor((expect.now ?? Date.now()) / 1000);
   const leeway = expect.leewaySec ?? 60;
   const iss = typeof c.iss === 'string' ? c.iss : '';
   const issOk = typeof expect.issuer === 'function' ? !!iss && expect.issuer(iss, c) : iss === expect.issuer;
-  if (!issOk) throw new JoseError('ID-Token stammt nicht vom erwarteten Anbieter (iss)');
+  if (!issOk) throw new JoseError('ID token was not issued by the expected provider (iss)');
   const aud = Array.isArray(c.aud) ? c.aud : [c.aud];
-  if (!aud.includes(expect.audience)) throw new JoseError('ID-Token ist nicht für diese App ausgestellt (aud)');
-  if (aud.length > 1 && c.azp !== expect.audience) throw new JoseError('ID-Token ist nicht für diese App ausgestellt (azp)');
-  if (c.azp !== undefined && c.azp !== expect.audience) throw new JoseError('ID-Token ist nicht für diese App ausgestellt (azp)');
-  if (typeof c.exp !== 'number' || c.exp <= now - leeway) throw new JoseError('ID-Token ist abgelaufen');
-  if (c.nbf !== undefined && (typeof c.nbf !== 'number' || c.nbf > now + leeway)) throw new JoseError('ID-Token ist noch nicht gültig');
+  if (!aud.includes(expect.audience)) throw new JoseError('ID token was not issued for this app (aud)');
+  if (aud.length > 1 && c.azp !== expect.audience) throw new JoseError('ID token was not issued for this app (azp)');
+  if (c.azp !== undefined && c.azp !== expect.audience) throw new JoseError('ID token was not issued for this app (azp)');
+  if (typeof c.exp !== 'number' || c.exp <= now - leeway) throw new JoseError('ID token has expired');
+  if (c.nbf !== undefined && (typeof c.nbf !== 'number' || c.nbf > now + leeway)) throw new JoseError('ID token is not valid yet');
   if (c.iat !== undefined) {
-    if (typeof c.iat !== 'number' || c.iat > now + leeway) throw new JoseError('ID-Token hat ein Ausstellungsdatum in der Zukunft');
-    if (c.iat < now - (expect.maxAgeSec ?? 600) - leeway) throw new JoseError('ID-Token ist zu alt');
+    if (typeof c.iat !== 'number' || c.iat > now + leeway) throw new JoseError('ID token has an issue date in the future');
+    if (c.iat < now - (expect.maxAgeSec ?? 600) - leeway) throw new JoseError('ID token is too old');
   }
-  if (typeof c.sub !== 'string' || !c.sub || c.sub.length > 255) throw new JoseError('ID-Token ohne Nutzer-Kennung (sub)');
-  if (expect.nonce !== undefined && c.nonce !== expect.nonce) throw new JoseError('ID-Token passt nicht zu dieser Anmeldung (nonce)');
+  if (typeof c.sub !== 'string' || !c.sub || c.sub.length > 255) throw new JoseError('ID token has no user identifier (sub)');
+  if (expect.nonce !== undefined && c.nonce !== expect.nonce) throw new JoseError('ID token does not match this login (nonce)');
 }
 
 /** Signature (key from the provider's JWKS) + claims. Returns the claims. */
 export async function verifyIdToken(token: string, jwks: JwksCache, jwksUri: string, expect: IdTokenExpectations): Promise<Record<string, any>> {
   const jwt = decodeJwt(token);
-  if (!SUPPORTED_ALGS.includes(jwt.header.alg)) throw new JoseError(`Signaturverfahren „${String(jwt.header.alg).slice(0, 20)}“ nicht erlaubt`);
-  if (jwt.header.crit !== undefined) throw new JoseError('ID-Token mit unbekannten Pflicht-Erweiterungen (crit)');
+  if (!SUPPORTED_ALGS.includes(jwt.header.alg)) throw new JoseError(`Signature algorithm "${String(jwt.header.alg).slice(0, 20)}" is not allowed`);
+  if (jwt.header.crit !== undefined) throw new JoseError('ID token has unsupported critical extensions (crit)');
   const jwk = await jwks.keyFor(jwksUri, jwt.header);
-  if (!verifyJws(jwt, jwk)) throw new JoseError('Signatur des ID-Tokens ist ungültig');
+  if (!verifyJws(jwt, jwk)) throw new JoseError('ID token signature is invalid');
   checkIdTokenClaims(jwt.payload, expect);
   return jwt.payload;
 }

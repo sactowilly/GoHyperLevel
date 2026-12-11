@@ -5,7 +5,7 @@ import { newApp, readRun, runWorkflow, type T } from './wfx-helpers.js';
 /**
  * Sweeps over the whole library, driven by the catalogue (so a new step or trigger is covered the day it is added):
  *  - every trigger starts a workflow when its event arrives, with the sample data of its catalogue entry
- *  - every action, run for real with its own sample settings, ends in a result or a readable German error –
+ *  - every action, run for real with its own sample settings, ends in a result or a readable English error –
  *    never in a crash, a stack trace or a call to a service nobody mocked.
  * The targeted tests of the other wfx-*.test.ts files check what each step does; this file checks that none is left out.
  */
@@ -84,7 +84,7 @@ describe('every trigger starts its workflow', () => {
 });
 
 describe('every action runs with its sample settings', () => {
-  it('ends in a result or a readable German error, never in a crash or an unmocked call', async () => {
+  it('ends in a result or a readable English error, never in a crash or an unmocked call', async () => {
     const cat = (await t.api.get('/api/workflow-catalog')).data;
     const actions = cat.actions as { type: string; sample?: Record<string, unknown> }[];
     expect(actions.length).toBeGreaterThanOrEqual(100);

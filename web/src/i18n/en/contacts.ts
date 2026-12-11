@@ -10,7 +10,7 @@ export default {
   PLZ: 'Postcode',
   Ort: 'City',
   Land: 'Country',
-  Geburtstag: 'Birthday',
+
   // deal and appointment states
   offen: 'open',
   gewonnen: 'won',
@@ -19,7 +19,7 @@ export default {
   bestätigt: 'confirmed',
   abgesagt: 'cancelled',
   erschienen: 'showed',
-  'nicht erschienen': 'no-show',
+
   blockiert: 'blocked',
   // new contact, import
   'Kontakt gespeichert': 'Contact saved',
@@ -112,7 +112,7 @@ export default {
   'Aufgaben ({n})': 'Tasks ({n})',
   Einwilligung: 'Consent',
   'Noch keine Nachrichten.': 'No messages yet.',
-  'Notiz…': 'Note…',
+
   Automation: 'Automation',
   'Neue Aufgabe': 'New task',
   'Fällig am': 'Due on',
@@ -124,37 +124,31 @@ export default {
   'Firmen & Verknüpfungen': 'Companies & associations',
   // filters and badges of the list (company, lead score, health, attribution)
   'Firma: –': 'Company: –',
-  'Firma (Name/Domain)': 'Company (name/domain)',
-  'Firma: Branche': 'Company: industry',
-  'Firma: Phase': 'Company: stage',
-  'Firma: Größe': 'Company: size',
-  'Firma: Ort': 'Company: city',
-  'Firma: Land': 'Company: country',
+
+
   alle: 'all',
   Wert: 'Value',
-  Abonnent: 'Subscriber',
+
   Lead: 'Lead',
   MQL: 'MQL',
   SQL: 'SQL',
   Opportunity: 'Opportunity',
-  Kunde: 'Customer',
-  Fürsprecher: 'Evangelist',
-  Sonstiges: 'Other',
+
+
   'Score: ab {label} ({min})': 'Score: from {label} ({min})',
   'Score: mit Punkten': 'Score: with points',
   'Score: alle': 'Score: all',
-  Gut: 'Good',
+
   Mittel: 'Fair',
-  Kritisch: 'Critical',
+
   'Health-Score {score}/100 · {label}': 'Health score {score}/100 · {label}',
   'Health: alle': 'Health: all',
   'Health: gut': 'Health: good',
   'Health: mittel': 'Health: fair',
   'Health: kritisch': 'Health: critical',
   'Alle Quellen': 'All sources',
-  '(direkt)': '(direct)',
-  '(keins)': '(none)',
-  '(unbekannt)': '(unknown)',
+
+
   '(ohne Herkunft)': '(no source)',
   'Alle Kampagnen': 'All campaigns',
   'Erster oder letzter': 'First or last',
@@ -173,14 +167,8 @@ export default {
   'Signale ausblenden': 'Hide signals',
   'Wie entsteht der Wert?': 'How is this score calculated?',
   'keine Daten': 'no data',
-  'Offene Tickets': 'Open tickets',
-  'Überfällige Tickets (SLA)': 'Overdue tickets (SLA)',
-  'Letzte Zufriedenheit (CSAT)': 'Latest satisfaction (CSAT)',
-  'Letzter NPS': 'Latest NPS',
-  'Tage seit letzter Aktivität': 'Days since last activity',
-  'Überfällige Rechnungen': 'Overdue invoices',
-  'Deal-Status': 'Deal status',
-  'E-Mail-Engagement (Öffnungen/Klicks)': 'Email engagement (opens/clicks)',
+
+
   '({n} offen)': '({n} open)',
   'Keine Tickets.': 'No tickets.',
   Umfragen: 'Surveys',
@@ -189,7 +177,7 @@ export default {
   'Affiliate {ref}': 'Affiliate {ref}',
   Herkunft: 'Source',
   'Verlauf ({n})': 'History ({n})',
-  Besuch: 'Visit',
+
   Formular: 'Form',
   Termin: 'Booking',
   Kauf: 'Purchase',

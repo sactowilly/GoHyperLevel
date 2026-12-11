@@ -10,7 +10,7 @@ import { ublXml } from './einvoice-ubl.js';
 import { validateEInvoice, type ValidationResult } from './einvoice-validate.js';
 import { docOf, type Actor, type Inv } from './invoice-flow.js';
 import { invoicePdf } from './invoice-pdf.js';
-import { creditClosed, deYmd, docTitle, isDraftNumber, openCents } from './invoice-model.js';
+import { creditClosed, docTitle, isDraftNumber, openCents } from './invoice-model.js';
 
 /**
  * Turns an invoice into files: the PDF, the XRechnung (CII or UBL) and their archive copies. The content always comes from
@@ -35,16 +35,16 @@ export function logoOf(app: App, loc: string): Buffer | null {
 const safe = (s: string) => s.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
 
 export function pdfFilename(doc: Pick<DocSnapshot, 'kind' | 'inv_type' | 'credit_type' | 'number'>): string {
-  return `${safe(docTitle(doc).replace('/', ''))}-${safe(doc.number || 'Entwurf')}.pdf`;
+  return `${safe(docTitle(doc).replace('/', ''))}-${safe(doc.number || 'Draft')}.pdf`;
 }
 
-export const einvoiceFilename = (doc: Pick<DocSnapshot, 'number' | 'kind'>, syntax: 'cii' | 'ubl') => `${doc.kind === 'credit_note' ? 'Gutschrift' : 'Rechnung'}-${safe(doc.number)}-xrechnung-${syntax}.xml`;
+export const einvoiceFilename = (doc: Pick<DocSnapshot, 'number' | 'kind'>, syntax: 'cii' | 'ubl') => `${doc.kind === 'credit_note' ? "Credit note" : "Invoice"}-${safe(doc.number)}-xrechnung-${syntax}.xml`;
 
 /** What the live status adds to the printed page (not part of the frozen document). */
 export function statusStamp(app: App, inv: Inv): { text: string; color: string } | null {
-  if (inv.status === 'paid' && inv.kind === 'invoice') return { text: `Bezahlt${inv.paid_at ? ` am ${deYmd(String(inv.paid_at).slice(0, 10))}` : ''}`, color: '#15803d' };
-  if (creditClosed(inv)) return { text: 'Gutgeschrieben', color: '#475569' };
-  if (inv.status === 'void' && inv.finalised_at) return { text: 'Storniert', color: '#b91c1c' };
+  if (inv.status === 'paid' && inv.kind === 'invoice') return { text: `Paid${inv.paid_at ? ` on ${String(inv.paid_at).slice(0, 10)}` : ''}`, color: '#15803d' };
+  if (creditClosed(inv)) return { text: 'Credited', color: '#475569' };
+  if (inv.status === 'void' && inv.finalised_at) return { text: "Cancelled", color: '#b91c1c' };
   void app;
   return null;
 }
@@ -78,14 +78,14 @@ export interface EInvoiceOut {
 
 /** The e-invoice of a finalised invoice or credit note. Refuses (409/422) when it is no final document or when XRechnung would reject it. */
 export function einvoiceOf(app: App, inv: Inv, syntax: 'cii' | 'ubl' = 'cii'): EInvoiceOut {
-  if (inv.kind === 'estimate') throw new HttpError(409, 'Für Angebote gibt es keine E-Rechnung');
-  if (!inv.finalised_at) throw new HttpError(409, 'Die E-Rechnung gibt es erst, wenn die Rechnung festgeschrieben ist – vorher kann sich noch etwas ändern');
+  if (inv.kind === 'estimate') throw new HttpError(409, "There is no e-invoice for quotes");
+  if (!inv.finalised_at) throw new HttpError(409, "The e-invoice is only available once the invoice is finalised; until then something can still change");
   const doc = docOf(app, inv);
   const { einvoice, problems } = buildEInvoice(doc);
-  if (problems.length) throw new HttpError(422, `Für die XRechnung fehlt noch etwas: ${problems.map((p) => p.message).join(' · ')}`, { problems: problems.map((p) => p.message) });
+  if (problems.length) throw new HttpError(422, `Something is still missing for the XRechnung: ${problems.map((p) => p.message).join(' · ')}`, { problems: problems.map((p) => p.message) });
   const xml = syntax === 'ubl' ? ublXml(einvoice) : ciiXml(einvoice);
   const validation = validateEInvoice(xml);
-  if (!validation.valid) throw new HttpError(422, `Die XRechnung besteht die Prüfung nicht: ${validation.errors.map((e) => `${e.rule}: ${e.message}`).join(' · ')}`, { errors: validation.errors });
+  if (!validation.valid) throw new HttpError(422, `The XRechnung does not pass the check: ${validation.errors.map((e) => `${e.rule}: ${e.message}`).join(' · ')}`, { errors: validation.errors });
   return { xml, syntax, filename: einvoiceFilename(doc, syntax), validation, doc };
 }
 
@@ -103,7 +103,7 @@ export interface EInvoiceReport {
 
 /** What XRechnung would say about this invoice right now – without writing a file or refusing. */
 export function einvoiceReport(app: App, inv: Inv, syntax: 'cii' | 'ubl' = 'cii'): EInvoiceReport {
-  if (inv.kind === 'estimate') return { final: false, syntax, ready: false, problems: ['Für Angebote gibt es keine E-Rechnung'], errors: [], warnings: [] };
+  if (inv.kind === 'estimate') return { final: false, syntax, ready: false, problems: ["There is no e-invoice for quotes"], errors: [], warnings: [] };
   const doc = docOf(app, inv);
   const { einvoice, problems } = buildEInvoice(doc);
   const xml = syntax === 'ubl' ? ublXml(einvoice) : ciiXml(einvoice);

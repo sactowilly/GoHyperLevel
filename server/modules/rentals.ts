@@ -14,14 +14,14 @@ import { DEFAULT_SETTINGS, type CalendarRow } from './calendars.js';
 import type { Tool } from './mcp.js';
 
 /**
- * Vermietung (HighLevel "Rentals", docs/booking.md#rentals): bookable items with a quantity (3 e-bikes, 2 holiday flats) booked by
+ * Rentals (docs/booking.md#rentals): bookable items with a quantity (3 e-bikes, 2 holiday flats) booked by
  * date range – per day or per night (check-in / check-out, same-day turnover), with minimum and maximum length, a price per
  * day/night and an optional deposit (Kaution) paid through the payment registry. Each item is a booking calendar of its own
  * (`settings.rental`), so a booking is an appointment from check-in to check-out: the calendar view shows it across the days, and
  * the confirmation e-mail, reminders, workflows and the contact's timeline are the calendar's. Rules in services/rentals-*.ts.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account or project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 const q = (params: Record<string, unknown>) => {
   const s = new URLSearchParams();
@@ -29,21 +29,21 @@ const q = (params: Record<string, unknown>) => {
   return s.toString() ? `?${s}` : '';
 };
 const NOTE =
-  'Daten sind JJJJ-MM-TT. unit=night (Übernachtung): from = Anreise, to = Abreise – Abreise und nächste Anreise am selben Tag gehen. unit=day (Tagesmiete): from = erster Tag, to = letzter Tag (einschließlich). Statt to geht days (Anzahl Tage/Nächte). Beträge in Cent.';
+  'Dates use YYYY-MM-DD. unit=night: from is arrival and to is departure; one guest may check out on the same day another checks in. unit=day: from is the first day and to is the inclusive last day. Use days instead of to to set the number of days or nights. Amounts are in cents.';
 
 export const RENTAL_TOOLS: Tool[] = [
   {
     name: 'ghl_rental_availability',
-    title: 'Vermietung: Angebote und freie Zeiträume',
-    description: `Die Mietangebote eines Sub-Accounts (z. B. E-Bikes, Ferienwohnungen) mit Anzahl, Preis pro Tag/Nacht, Kaution, Mindest-/Höchstdauer und Buchungslink. Mit rental_id und from: die freien Stück je Tag (days, Standard 14) und – mit to oder days – das Angebot für genau diesen Zeitraum (ok, free, Preis, problem). ${NOTE}`,
+    title: 'Rentals: inventory and availability',
+    description: `Lists a sub-account's rental items (such as e-bikes or vacation homes), quantity, daily or nightly price, deposit, minimum and maximum duration, and booking link. With rental_id and from, returns available units per day (days defaults to 14); with to or days, returns a quote for that date range (ok, free, price, problem). ${NOTE}`,
     inputSchema: obj(
       {
         ...LOC,
-        rental_id: { type: 'string', description: 'Nur dieses Angebot – mit freien Tagen' },
-        from: { type: 'string', description: 'Erster Tag / Anreise, JJJJ-MM-TT' },
-        to: { type: 'string', description: 'Abreise (Nacht) bzw. letzter Tag (Tag) – für ein Preisangebot' },
-        days: { type: 'integer', minimum: 1, maximum: 62, description: 'Anzahl Tage/Nächte des Zeitraums (statt to)' },
-        qty: { type: 'integer', minimum: 1, description: 'Wie viele Stück (Standard 1)' },
+        rental_id: { type: 'string', description: 'Check this rental item only' },
+        from: { type: 'string', description: 'First day or arrival date, YYYY-MM-DD' },
+        to: { type: 'string', description: 'Departure date for a night rental, or inclusive last day for a day rental' },
+        days: { type: 'integer', minimum: 1, maximum: 62, description: 'Number of days or nights (instead of to)' },
+        qty: { type: 'integer', minimum: 1, description: 'Number of units (default 1)' },
       },
       ['location_id'],
     ),
@@ -58,23 +58,23 @@ export const RENTAL_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_rental_book',
-    title: 'Vermietung buchen',
-    description: `Bucht ein Mietangebot für einen Zeitraum für einen Kontakt (contact_id, oder E-Mail und Vorname – der Kontakt wird angelegt oder zusammengeführt). Prüfe vorher mit ghl_rental_availability, ob genug frei ist. Der Kontakt bekommt die Bestätigung per E-Mail – frage vorher, ob das gewollt ist. Kostenpflichtige Angebote: Es entsteht eine Zahlungsseite (status payment_required, checkout_url an den Kontakt geben); die Buchung gilt erst nach der Zahlung, bis dahin ist der Zeitraum reserviert. payment=waive bucht ohne Online-Zahlung – nur auf ausdrücklichen Wunsch. ${NOTE}`,
+    title: 'Book a rental',
+    description: `Books a rental for a contact and date range (use contact_id, or provide an email and first name to create or match the contact). Check availability first with ghl_rental_availability. The contact receives a confirmation email; ask before sending it. Paid rentals create a checkout page (status payment_required); share checkout_url with the contact. The booking is confirmed after payment, and the dates remain reserved until then. payment=waive books without online payment; use only when explicitly requested. ${NOTE}`,
     inputSchema: obj(
       {
         ...LOC,
-        rental_id: { type: 'string', description: 'Mietangebot (aus ghl_rental_availability)' },
+        rental_id: { type: 'string', description: 'Rental item (from ghl_rental_availability)' },
         from: { type: 'string' },
         to: { type: 'string' },
         days: { type: 'integer', minimum: 1 },
         qty: { type: 'integer', minimum: 1 },
-        contact_id: { type: 'string', description: 'Vorhandener Kontakt (statt E-Mail/Name)' },
+        contact_id: { type: 'string', description: 'Existing contact (instead of email and name)' },
         email: { type: 'string' },
         first_name: { type: 'string' },
         last_name: { type: 'string' },
         phone: { type: 'string' },
         notes: { type: 'string' },
-        payment: { type: 'string', enum: ['require', 'waive'], description: 'require (Standard): Zahlungsseite bei Preis > 0; waive: ohne Zahlung buchen' },
+        payment: { type: 'string', enum: ['require', 'waive'], description: 'require (default): checkout when price > 0; waive: book without payment' },
       },
       ['location_id', 'rental_id', 'from'],
     ),
@@ -83,14 +83,14 @@ export const RENTAL_TOOLS: Tool[] = [
     run: async (call, a) => {
       const { location_id, rental_id, ...body } = a;
       const r = await call.api('POST', `/api/rentals/${encodeURIComponent(rental_id)}/book`, { location: location_id, body });
-      if (r.status === 'payment_required') return { ...r, hint: 'Den Link an den Kontakt geben – die Buchung gilt nach der Zahlung. Bis dahin ist der Zeitraum reserviert.', link: '/app/calendars' };
+      if (r.status === 'payment_required') return { ...r, hint: 'Share the link with the contact. The booking is confirmed after payment; the dates are reserved until then.', link: '/app/calendars' };
       return { status: r.status, booking: r.booking, appointment_id: r.appointment?.id, manage_url: r.manage_url, link: '/app/calendars' };
     },
   },
   {
     name: 'ghl_rental_save',
-    title: 'Mietangebot anlegen oder ändern',
-    description: `Legt ein Mietangebot an (ohne rental_id) oder ändert es: Name, Beschreibung, Anzahl (quantity), unit (day = pro Tag, night = pro Nacht), price_cents pro Tag/Nacht, deposit_cents (Kaution je Stück, optional), min_units/max_units (Mindest-/Höchstdauer), checkin_time/checkout_time (HH:MM), active. Jedes Angebot hat einen eigenen Buchungslink.`,
+    title: 'Create or update a rental',
+    description: `Creates a rental (omit rental_id) or updates its name, description, quantity, unit (day or night), price_cents per day or night, optional deposit_cents per unit, min_units/max_units duration, checkin_time/checkout_time (HH:MM), and active state. Each rental has its own booking link.`,
     inputSchema: obj(
       {
         ...LOC,
@@ -130,11 +130,11 @@ function throttled(ip: string, max = 15, windowMs = 10 * 60_000): boolean {
 
 /** Confirmation and reminder texts of a new item (editable in the calendar's settings). */
 const RENTAL_SETTINGS = {
-  confirmation_subject: 'Buchung bestätigt: {{calendar.name}}',
+  confirmation_subject: 'Booking confirmed: {{calendar.name}}',
   confirmation_body:
-    'Hallo {{contact.first_name|du}},\n\ndeine Buchung „{{calendar.name}}“ ist bestätigt:\n{{appointment.rental_text}}\nAbholung / Anreise: {{appointment.start_text}}\n{{appointment.rental_price}}\n{{calendar.meeting_location}}\n\nBuchung ansehen oder absagen: {{appointment.manage_url}}\n\nBis bald!\n{{location.name}}',
-  reminder_subject: 'Erinnerung: {{calendar.name}} ab {{appointment.start_text}}',
-  reminder_body: 'Hallo {{contact.first_name|du}},\n\nkurze Erinnerung an deine Buchung „{{calendar.name}}“:\n{{appointment.rental_text}}\nAbholung / Anreise: {{appointment.start_text}}\n{{calendar.meeting_location}}\n\nBuchung ansehen oder absagen: {{appointment.manage_url}}',
+    'Hello {{contact.first_name|}},\n\nYour booking for “{{calendar.name}}” is confirmed:\n{{appointment.rental_text}}\nPickup / arrival: {{appointment.start_text}}\n{{appointment.rental_price}}\n{{calendar.meeting_location}}\n\nView or cancel your booking: {{appointment.manage_url}}\n\nSee you soon,\n{{location.name}}',
+  reminder_subject: 'Reminder: {{calendar.name}} from {{appointment.start_text}}',
+  reminder_body: 'Hello {{contact.first_name|}},\n\nThis is a reminder about your booking for “{{calendar.name}}”:\n{{appointment.rental_text}}\nPickup / arrival: {{appointment.start_text}}\n{{calendar.meeting_location}}\n\nView or cancel your booking: {{appointment.manage_url}}',
 };
 
 export const rentalsModule: Module = {
@@ -177,7 +177,7 @@ export const rentalsModule: Module = {
     const loaded = (ctx: Ctx) => {
       const r = load(ctx.locationId, ctx.params.id);
       const cal = r && calOfRental(app, r);
-      if (!r || !cal) throw notFound('Mietangebot nicht gefunden');
+      if (!r || !cal) throw notFound("Rental offer not found");
       return { r, cal };
     };
     const out = (r: RentalRow, cal: CalendarRow) => {
@@ -221,33 +221,33 @@ export const rentalsModule: Module = {
       const p: Partial<RentalRow> = {};
       const int = (v: unknown, label: string, lo: number, hi: number) => {
         const n = Number(v);
-        if (!Number.isInteger(n) || n < lo || n > hi) throw bad(`${label}: ganze Zahl von ${lo} bis ${hi}`);
+        if (!Number.isInteger(n) || n < lo || n > hi) throw bad(`${label}: a whole number from ${lo} to ${hi}`);
         return n;
       };
-      if (b.quantity !== undefined) p.quantity = int(b.quantity, 'Anzahl', 1, MAX_QUANTITY);
+      if (b.quantity !== undefined) p.quantity = int(b.quantity, 'Quantity', 1, MAX_QUANTITY);
       if (b.unit !== undefined) {
-        if (!UNITS.includes(b.unit)) throw bad('Abrechnung: day (pro Tag) oder night (pro Nacht)');
+        if (!UNITS.includes(b.unit)) throw bad("Billing: day (per day) or night (per night)");
         p.unit = b.unit as Unit;
       }
-      if (b.price_cents !== undefined) p.price_cents = int(b.price_cents, 'Preis', 0, 100_000_000);
-      if (b.deposit_cents !== undefined) p.deposit_cents = int(b.deposit_cents ?? 0, 'Kaution', 0, 100_000_000);
-      if (b.min_units !== undefined) p.min_units = int(b.min_units, 'Mindestdauer', 1, MAX_UNITS);
-      if (b.max_units !== undefined) p.max_units = int(b.max_units ?? 0, 'Höchstdauer', 0, MAX_UNITS);
-      if (b.hold_minutes !== undefined) p.hold_minutes = int(b.hold_minutes, 'Reservierung bis zur Zahlung (Minuten)', 10, 1440);
+      if (b.price_cents !== undefined) p.price_cents = int(b.price_cents, "Price", 0, 100_000_000);
+      if (b.deposit_cents !== undefined) p.deposit_cents = int(b.deposit_cents ?? 0, "Deposit", 0, 100_000_000);
+      if (b.min_units !== undefined) p.min_units = int(b.min_units, "Minimum duration", 1, MAX_UNITS);
+      if (b.max_units !== undefined) p.max_units = int(b.max_units ?? 0, "Maximum duration", 0, MAX_UNITS);
+      if (b.hold_minutes !== undefined) p.hold_minutes = int(b.hold_minutes, "Reservation until payment (minutes)", 10, 1440);
       for (const k of ['checkin_time', 'checkout_time'] as const) {
         if (b[k] === undefined) continue;
         const v = String(b[k] ?? '').trim();
-        if (v && !HM.test(v)) throw bad(`${k === 'checkin_time' ? 'Abholung/Anreise' : 'Rückgabe/Abreise'}: Uhrzeit als HH:MM`);
+        if (v && !HM.test(v)) throw bad(`${k === 'checkin_time' ? 'Pickup/arrival' : 'Return/departure'}: use HH:MM`);
         p[k] = v;
       }
       if (b.currency !== undefined) {
         const c = String(b.currency).toUpperCase();
-        if (!/^[A-Z]{3}$/.test(c)) throw bad('Ungültige Währung');
+        if (!/^[A-Z]{3}$/.test(c)) throw bad("Invalid currency");
         p.currency = c;
       }
       const min = p.min_units ?? prev?.min_units ?? 1;
       const max = p.max_units ?? prev?.max_units ?? 0;
-      if (max && max < min) throw bad('Die Höchstdauer ist kürzer als die Mindestdauer');
+      if (max && max < min) throw bad("The maximum duration is shorter than the minimum duration");
       return p;
     }
 
@@ -265,7 +265,7 @@ export const rentalsModule: Module = {
       const b = ctx.body ?? {};
       const name = str(b.name, 'Name', { required: true, max: 120 });
       const tz = b.timezone || app.location(ctx.locationId)!.timezone;
-      if (!isValidTz(tz)) throw bad('Unbekannte Zeitzone');
+      if (!isValidTz(tz)) throw bad("Unknown time zone");
       const fields = cleanRental({ unit: 'day', quantity: 1, price_cents: 0, ...b });
       const t = now();
       const cal = {
@@ -273,7 +273,7 @@ export const rentalsModule: Module = {
         location_id: ctx.locationId,
         name,
         slug: uniqueSlug(b.slug || name),
-        description: str(b.description, 'Beschreibung', { max: 5000 }),
+        description: str(b.description, "Description", { max: 5000 }),
         duration: 1440,
         interval: 1440,
         buffer: 0,
@@ -300,7 +300,7 @@ export const rentalsModule: Module = {
       const fields = cleanRental(b, r);
       const calPatch: Record<string, unknown> = {};
       if (b.name !== undefined) calPatch.name = str(b.name, 'Name', { required: true, max: 120 });
-      if (b.description !== undefined) calPatch.description = str(b.description, 'Beschreibung', { max: 5000 });
+      if (b.description !== undefined) calPatch.description = str(b.description, "Description", { max: 5000 });
       if (b.slug !== undefined && b.slug !== cal.slug) calPatch.slug = uniqueSlug(String(b.slug), cal.id);
       if (b.active !== undefined) calPatch.active = b.active ? 1 : 0;
       if (b.max_days !== undefined) calPatch.max_days = Math.min(Math.max(1, num(b.max_days, 365)), 730);
@@ -316,7 +316,7 @@ export const rentalsModule: Module = {
       const { r, cal } = loaded(ctx);
       const upcoming = out(r, cal).upcoming;
       // Deleting the item deletes its calendar and appointments: not while bookings are ahead, unless asked for explicitly.
-      if (upcoming && ctx.query.get('force') !== '1') throw new HttpError(409, `Es gibt noch ${upcoming} anstehende Buchung(en) – erst absagen oder „Trotzdem löschen“`);
+      if (upcoming && ctx.query.get('force') !== '1') throw new HttpError(409, `There are still ${upcoming} upcoming booking(s); cancel them first or choose “Delete anyway”`);
       db.run('DELETE FROM calendars WHERE id = ? AND location_id = ?', cal.id, ctx.locationId);
       return { ok: true };
     });
@@ -347,7 +347,7 @@ export const rentalsModule: Module = {
     router.post('/api/rentals/:id/book', 'location', (ctx) => {
       const { r, cal } = loaded(ctx);
       const b = ctx.body ?? {};
-      const res = bookRental(app, r, cal, b, { staff: true, payment: b.payment === 'waive' ? 'waive' : 'require', source: ctx.via === 'mcp' ? 'KI-Agent' : 'manuell' });
+      const res = bookRental(app, r, cal, b, { staff: true, payment: b.payment === 'waive' ? 'waive' : 'require', source: ctx.via === 'mcp' ? "AI agent" : 'manuell' });
       return res;
     });
 
@@ -356,7 +356,7 @@ export const rentalsModule: Module = {
       const row = db.get<any>('SELECT c.id FROM calendars c JOIN rentals r ON r.calendar_id = c.id WHERE c.slug = ? AND c.active = 1', slug);
       const r = row && rentalOfCalendar(app, row.id);
       const cal = r && calOfRental(app, r);
-      if (!r || !cal) throw notFound('Dieses Angebot gibt es nicht (mehr)');
+      if (!r || !cal) throw notFound("This offer no longer exists");
       return { r, cal };
     };
     router.get('/api/public/rentals/:slug', 'public', (ctx) => {
@@ -377,8 +377,8 @@ export const rentalsModule: Module = {
     router.post('/api/public/rentals/:slug/book', 'public', (ctx) => {
       const { r, cal } = publicOf(ctx.params.slug);
       const b = ctx.body ?? {};
-      if (String(b.website ?? '').trim()) throw bad('Das hat nicht geklappt – bitte noch einmal versuchen');
-      if (throttled(ctx.ip)) throw new HttpError(429, 'Zu viele Buchungsversuche – bitte in ein paar Minuten noch einmal');
+      if (String(b.website ?? '').trim()) throw bad("That did not work; please try again");
+      if (throttled(ctx.ip)) throw new HttpError(429, "Too many booking attempts; please try again in a few minutes");
       const res = bookRental(app, r, cal, { from: b.from, to: b.to, days: b.days, qty: b.qty, first_name: b.first_name, last_name: b.last_name, email: b.email, phone: b.phone, notes: b.notes, consent: b.consent === true });
       if (res.status === 'confirmed') app.services.attribution?.capture(ctx, cal.location_id, res.appointment.contact_id, 'booking', { attr: b._attr, page: b._page, params: b });
       return res.status === 'confirmed' ? { status: res.status, booking: res.booking, manage_url: res.manage_url, ics_url: res.ics_url } : { status: res.status, booking: res.booking, checkout_url: res.checkout_url, expires_at: res.expires_at, due_cents: res.due_cents, currency: res.currency };
@@ -388,14 +388,14 @@ export const rentalsModule: Module = {
         const { r, cal } = publicOf(ctx.params.slug);
         return html(rentalBookingPage(app, cal, r, ctx.query.get('embed') === '1'));
       } catch {
-        return html(messagePage('Nicht gefunden', 'Dieses Angebot gibt es nicht (mehr).'), 404);
+        return html(messagePage('Not found', 'This rental is no longer available.'), 404);
       }
     });
     router.get('/book/rent/paid/:token', 'public', (ctx) => {
       const b = db.get<BookingRow>('SELECT * FROM rental_bookings WHERE token = ?', ctx.params.token);
       const r = b && db.get<RentalRow>('SELECT * FROM rentals WHERE id = ?', b.rental_id);
       const cal = r && calOfRental(app, r);
-      if (!b || !r || !cal) return html(messagePage('Nicht gefunden', 'Diese Buchung gibt es nicht.'), 404);
+      if (!b || !r || !cal) return html(messagePage('Not found', 'This booking could not be found.'), 404);
       const res = html(rentalPaidPage(app, cal, r, b, ctx.query.get('cancelled') === '1'));
       res.headers['cache-control'] = 'no-store';
       return res;
@@ -418,13 +418,13 @@ export const rentalsModule: Module = {
       const r = rentalOfCalendar(app, a.calendar_id);
       if (!r) return prevCancel?.(a, ctx);
       if (a.status === 'cancelled') return { ok: true };
-      if (Date.parse(a.start_at) <= Date.now()) throw new HttpError(409, 'Die Mietzeit hat schon begonnen – bitte direkt melden');
+      if (Date.parse(a.start_at) <= Date.now()) throw new HttpError(409, "The rental period has already started; please get in touch directly");
       db.run(`UPDATE appointments SET status = 'cancelled' WHERE id = ?`, a.id);
       const b = bookingOfAppointment(app, a.id);
-      if (a.contact_id) logActivity(app, a.location_id, a.contact_id, 'appointment.status_changed', 'Buchung vom Kontakt abgesagt');
+      if (a.contact_id) logActivity(app, a.location_id, a.contact_id, 'appointment.status_changed', 'Booking cancelled by contact');
       app.events.emit(a.location_id, 'appointment.status_changed', { contactId: a.contact_id, appointment: { ...a, status: 'cancelled' }, status: 'cancelled', calendarId: a.calendar_id });
-      const paid = b?.paid_at ? `\nBezahlt: ${centsToMoney(b.total_cents, b.currency)} – bitte die Erstattung veranlassen.` : '';
-      void notifyTeam(app, a.location_id, `Buchung abgesagt: ${a.title}`, `${a.title} wurde vom Kontakt abgesagt.${b ? `\n${rangeText(r.unit, { from: b.from_date, to: b.to_date, units: b.units })}` : ''}${paid}`);
+      const paid = b?.paid_at ? `\nPaid: ${centsToMoney(b.total_cents, b.currency)} – please issue a refund.` : '';
+      void notifyTeam(app, a.location_id, `Booking cancelled: ${a.title}`, `${a.title} was cancelled by the contact.${b ? `\n${rangeText(r.unit, { from: b.from_date, to: b.to_date, units: b.units })}` : ''}${paid}`);
       return { ok: true };
     };
     /** {{appointment.rental_text}}, {{appointment.rental_qty}}, {{appointment.rental_price}} in the calendar's texts. */
@@ -435,8 +435,8 @@ export const rentalsModule: Module = {
       const r = b && db.get<RentalRow>('SELECT unit FROM rentals WHERE id = ?', b.rental_id);
       if (!b || !r) return base;
       const range = rangeText(r.unit, { from: b.from_date, to: b.to_date, units: b.units });
-      const price = b.total_cents ? `Betrag: ${centsToMoney(b.total_cents, b.currency)}${b.deposit_cents ? ` (davon Kaution ${centsToMoney(b.deposit_cents, b.currency)})` : ''}${b.paid_at ? ' – bezahlt' : ''}` : '';
-      return { ...base, rental_text: `${range}${b.qty > 1 ? ` · ${b.qty} Stück` : ''}`, rental_qty: b.qty, rental_price: price, rental_from: b.from_date, rental_to: b.to_date };
+      const price = b.total_cents ? `Amount: ${centsToMoney(b.total_cents, b.currency)}${b.deposit_cents ? ` (including ${centsToMoney(b.deposit_cents, b.currency)} deposit)` : ''}${b.paid_at ? ' – paid' : ''}` : '';
+      return { ...base, rental_text: `${range}${b.qty > 1 ? ` · ${b.qty} units` : ''}`, rental_qty: b.qty, rental_price: price, rental_from: b.from_date, rental_to: b.to_date };
     };
 
     // --- payment, holds, privacy ------------------------------------------------------------------------------------------------

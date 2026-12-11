@@ -56,7 +56,7 @@ const model = fakeModel();
 const chat = (body: Record<string, unknown>) =>
   t.api.raw(`/api/public/chat/${t.api.location}/messages`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
 const chatLog = async (visitor: string) => (await (await t.api.raw(`/api/public/chat/${t.api.location}/messages?visitor=${visitor}`)).json()).messages as any[];
-/** The first free time listed for the calendar in the prompt's <freie_termine> block. */
+/** The first free time listed for the calendar in the prompt's <available_times> block. */
 function firstFree(prompt: string) {
   const m = prompt.match(/calendar_id: (\w+),[^\n]*\n(\d{4}-\d{2}-\d{2}) \([^)]+\): (\d\d:\d\d)/);
   if (!m) throw new Error('keine freien Termine im Prompt');
@@ -140,7 +140,7 @@ describe('website chat bot (KI-Assistent)', () => {
     await t.app.events.flush();
     expect(calls).toHaveLength(1);
     expect(JSON.stringify(calls[0].body)).not.toContain('"booking"');
-    expect(calls[0].prompt).not.toContain('<freie_termine>');
+    expect(calls[0].prompt).not.toContain('<available_times>');
     expect((await chatLog(v.visitor)).at(-1).body).toContain('Buchungsseite');
     expect(t.app.db.get(`SELECT COUNT(*) n FROM appointments WHERE source = 'KI-Assistent'`)?.n).toBe(0);
   });
@@ -149,9 +149,9 @@ describe('website chat bot (KI-Assistent)', () => {
     await t.api.put('/api/ai-booking/settings', { chat_bot: true, calendars: [calId] });
     const day = berlinDay(2);
     respond = (prompt) => {
-      if (!prompt.includes('<werkzeug_ergebnis>')) return answer('Ich schaue nach.', { booking: { action: 'check_slots', calendar_id: calId, date: day, time: '' } });
-      expect(prompt).toContain(`Freie Zeiten in Kalender „Erstbefund“`);
-      return answer('Gebucht!', {
+      if (!prompt.includes('<tool_result>')) return answer('I am checking.', { booking: { action: 'check_slots', calendar_id: calId, date: day, time: '' } });
+      expect(prompt).toContain('Available times in Calendar “Erstbefund”');
+      return answer('Booked!', {
         lead: { first_name: 'Berta', last_name: 'Bucher', email: 'berta@example.com', phone: '' },
         booking: { action: 'book', calendar_id: calId, date: day, time: '15:00' },
       });
@@ -159,7 +159,7 @@ describe('website chat bot (KI-Assistent)', () => {
     const v = await chat({ body: `Habt ihr am ${day} um 15 Uhr Zeit? Ich bin Berta Bucher, berta@example.com` });
     await t.app.events.flush();
     expect(calls).toHaveLength(2);
-    expect(calls[0].prompt).toContain('<freie_termine>');
+    expect(calls[0].prompt).toContain('<available_times>');
     expect(calls[0].body.output_config?.format?.schema?.properties?.booking ?? calls[0].body.output_format?.schema?.properties?.booking ?? JSON.stringify(calls[0].body)).toBeTruthy();
     const appt = t.app.db.get<any>(`SELECT * FROM appointments WHERE source = 'KI-Assistent'`);
     expect(appt).toBeTruthy();
@@ -167,10 +167,10 @@ describe('website chat bot (KI-Assistent)', () => {
     const contact = t.app.db.get<any>('SELECT * FROM contacts WHERE id = ?', appt.contact_id);
     expect(contact).toMatchObject({ first_name: 'Berta', last_name: 'Bucher', email: 'berta@example.com' });
     const reply = (await chatLog(v.visitor)).at(-1);
-    expect(reply.body).toContain('Gebucht!');
-    expect(reply.body).toContain('Termin gebucht: Erstbefund am');
-    expect(reply.body).toContain(`Verschieben: http://localhost/book/move/${appt.manage_token}`);
-    expect(reply.body).toContain(`Absagen: http://localhost/book/manage/${appt.manage_token}`);
+    expect(reply.body).toContain('Booked!');
+    expect(reply.body).toContain('Appointment booked: Erstbefund on');
+    expect(reply.body).toContain(`Reschedule: http://localhost/book/move/${appt.manage_token}`);
+    expect(reply.body).toContain(`Cancel: http://localhost/book/manage/${appt.manage_token}`);
   });
 
   it('asks for name and e-mail first, and offers free times when the wish is taken', async () => {
@@ -178,8 +178,8 @@ describe('website chat bot (KI-Assistent)', () => {
     respond = (prompt) => {
       n++;
       if (n === 1) return answer('Moment.', { booking: { action: 'book', calendar_id: calId, date: berlinDay(3), time: '10:00' } });
-      expect(prompt).toContain('Vorname und E-Mail-Adresse');
-      return answer('Wie heißt du und wie lautet deine E-Mail?', { booking: none });
+      expect(prompt).toContain("visitor's name and email address");
+      return answer('What is your name and email address?', { booking: none });
     };
     await chat({ body: 'Bitte Termin übermorgen 10 Uhr' });
     await t.app.events.flush();
@@ -203,21 +203,21 @@ describe('website chat bot (KI-Assistent)', () => {
     expect(taken.status).toBe(200);
     let seen = '';
     respond = (prompt) => {
-      if (prompt.includes('<werkzeug_ergebnis>')) return ((seen = prompt), answer('Die Zeit ist leider weg – wie wäre es mit einer anderen?', { booking: none }));
-      return answer('Ich buche.', { booking: { action: 'book', calendar_id: calId, date: free.date, time: free.time } });
+      if (prompt.includes('<tool_result>')) return ((seen = prompt), answer('That time is no longer available. Would another time work?', { booking: none }));
+      return answer('I will book that.', { booking: { action: 'book', calendar_id: calId, date: free.date, time: free.time } });
     };
     await chat({ body: 'Dann bitte die erste Zeit', name: 'Paula Platz', email: 'paula@example.com' });
     await t.app.events.flush();
-    expect(seen).toMatch(/Buchung nicht möglich: Diese Zeit ist leider nicht \(mehr\) frei\.|Buchung nicht möglich/);
+    expect(seen).toMatch(/Booking unavailable: This time is no longer available\.|Booking unavailable/);
   });
 
   it('never books more than the daily limit per contact', async () => {
     const day = berlinDay(4);
     let i = 0;
     respond = (prompt) =>
-      prompt.includes('<werkzeug_ergebnis>')
-        ? answer('Mehr geht heute nicht.', { booking: none })
-        : answer('Gebucht', { lead: { first_name: 'Lia', last_name: 'Limit', email: 'lia@example.com', phone: '' }, booking: { action: 'book', calendar_id: calId, date: day, time: `1${i++}:00` } });
+      prompt.includes('<tool_result>')
+        ? answer('No more appointments can be booked today.', { booking: none })
+        : answer('Booked', { lead: { first_name: 'Lia', last_name: 'Limit', email: 'lia@example.com', phone: '' }, booking: { action: 'book', calendar_id: calId, date: day, time: `1${i++}:00` } });
     const v = await chat({ body: 'Termin bitte', name: 'Lia Limit', email: 'lia@example.com' });
     await t.app.events.flush();
     await chat({ body: 'Noch einer', visitor: v.visitor });
@@ -226,7 +226,7 @@ describe('website chat bot (KI-Assistent)', () => {
     await t.app.events.flush();
     const lia = t.app.db.get<any>(`SELECT id FROM contacts WHERE email = 'lia@example.com'`);
     expect(t.app.db.get<any>(`SELECT COUNT(*) n FROM appointments WHERE contact_id = ? AND source = 'KI-Assistent'`, lia.id).n).toBe(2);
-    expect(calls.some((c) => c.prompt.includes('schon 2 Termine von der KI gebucht'))).toBe(true);
+    expect(calls.some((c) => c.prompt.includes('AI has already booked 2 appointments for this contact today'))).toBe(true);
   });
 });
 
@@ -271,8 +271,8 @@ describe('agent auto-reply at the level "Termin buchen" (every inbox channel)', 
     const msgs = t.app.db.all<any>('SELECT * FROM messages WHERE contact_id = ? ORDER BY created_at', erik.id);
     const conf = msgs.find((m) => m.source === 'KI-Terminbestätigung');
     expect(conf).toMatchObject({ channel: 'email', direction: 'out' });
-    expect(conf.body).toContain(`Verschieben: http://localhost/book/move/${appt.manage_token}`);
-    expect(conf.body).toContain(`Absagen: http://localhost/book/manage/${appt.manage_token}`);
+    expect(conf.body).toContain(`Reschedule: http://localhost/book/move/${appt.manage_token}`);
+    expect(conf.body).toContain(`Cancel: http://localhost/book/manage/${appt.manage_token}`);
     // "Termin buchen" is no full autonomy: the reply itself is only a draft.
     expect(msgs.find((m) => m.source === 'KI-Agent')).toMatchObject({ status: 'draft' });
     await t.api.patch(`/api/agents/${agent.id}`, { responder: { enabled: false, channels: [] } });
@@ -289,7 +289,7 @@ describe('agent auto-reply at the level "Termin buchen" (every inbox channel)', 
     await t.api.patch(`/api/agents/${agent.id}`, { responder: { enabled: false, channels: [] } });
   });
 
-  it('MCP: the booking tool books only on released calendars and answers in German', async () => {
+  it('MCP: the booking tool books only on released calendars and answers in English', async () => {
     const key = (await t.api.post('/api/api-keys', { name: 'Claude' })).data.key;
     const rpc = async (name: string, args: Record<string, unknown>) =>
       (await (
@@ -301,7 +301,7 @@ describe('agent auto-reply at the level "Termin buchen" (every inbox channel)', 
       ).json()) as any;
     const c = (await t.api.post('/api/contacts', { first_name: 'Mia', last_name: 'Mcp', email: 'mia@example.com' })).data;
     const paid = await rpc('ghl_book_appointment', { location_id: t.api.location, calendar_id: paidCal, contact_id: c.id, date: berlinDay(6), time: '10:00' });
-    expect(JSON.stringify(paid)).toContain('Kalender unbekannt');
+    expect(JSON.stringify(paid)).toContain('Unknown calendar');
     const ok = await rpc('ghl_book_appointment', { location_id: t.api.location, calendar_id: calId, contact_id: c.id, date: berlinDay(6), time: '10:00' });
     const out = JSON.parse(ok.result.content[0].text);
     expect(out).toMatchObject({ status: 'confirmed', calendar: { id: calId }, confirmed_via: 'email' });

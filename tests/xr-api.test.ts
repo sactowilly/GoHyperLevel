@@ -27,7 +27,7 @@ describe('xr model: poses and layouts', () => {
     expect(cleanBoardLayout({ panels: {} }, []).radius).toBe(2.2);
     expect(() => cleanBoardLayout('x', [])).toThrow();
     const many = Object.fromEntries(Array.from({ length: XR_LIMITS.panels * 4 + 1 }, (_, i) => [`w${i}`, { x: 0, y: 0, z: 0 }]));
-    expect(() => cleanBoardLayout({ panels: many }, Object.keys(many))).toThrow(/Zu viele/);
+    expect(() => cleanBoardLayout({ panels: many }, Object.keys(many))).toThrow(/Too many panels/);
   });
 
   it('cleans a canvas plane with a curve between 0 and 1', () => {
@@ -65,8 +65,8 @@ describe('xr model: Arbeitsfläche widths and routes', () => {
     expect(w.sync).toBe(false);
     expect(cleanWorkspace({ panels: [{ route: 'tasks' }] }).sync).toBe(true);
     expect(() => cleanWorkspace({ panels: [] })).toThrow();
-    expect(() => cleanWorkspace({ panels: Array.from({ length: 5 }, () => ({ route: 'tasks' })) })).toThrow(/Höchstens 4/);
-    expect(() => cleanWorkspace({ panels: [{ route: '../etc' }] })).toThrow(/ungültige Seite/);
+    expect(() => cleanWorkspace({ panels: Array.from({ length: 5 }, () => ({ route: 'tasks' })) })).toThrow(/At most 4 panels/);
+    expect(() => cleanWorkspace({ panels: [{ route: '../etc' }] })).toThrow(/invalid page/);
     expect(defaultWorkspace().panels.map((p) => p.route)).toEqual(['conversations', 'contacts', 'boards', 'agent']);
     expect(defaultWorkspace(2).panels.map((p) => p.route)).toEqual(['conversations', 'contacts']);
     expect(defaultWorkspace(99).panels).toHaveLength(4);

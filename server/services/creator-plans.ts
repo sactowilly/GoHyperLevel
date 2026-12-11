@@ -3,8 +3,8 @@ import { MIN_AMOUNT_CENTS } from './stripe.js';
 import { addPeriod, money } from './creator-kit.js';
 
 /**
- * Payment plans (Ratenzahlung): "N × amount at an interval", optionally with a different first payment. Pure helpers –
- * validation, the schedule, the labels buyers see ("3 × 99,00 € monatlich" next to "297,00 € einmalig") and the date at
+ * Payment plans (installments): "N × amount at an interval", optionally with a different first payment. Pure helpers –
+ * validation, the schedule, the labels buyers see ("3 × 99,00 € monthly" next to "297,00 € one-time") and the date at
  * which Stripe ends the subscription on its own. Amounts are gross (what the buyer pays); the invoice maths happens in
  * the module.
  */
@@ -23,30 +23,30 @@ export interface PlanLike {
 export const MAX_INSTALLMENTS = 60;
 
 export const ON_DEFAULT_LABEL: Record<OnDefault, string> = {
-  pause: 'Zugang pausieren (kommt zurück, sobald gezahlt wird)',
-  revoke: 'Zugang entziehen',
-  keep: 'Zugang behalten (nur benachrichtigen)',
+  pause: 'Pause access (restore it when payment resumes)',
+  revoke: 'Revoke access',
+  keep: 'Keep access (notify only)',
 };
 
 /** Validated plan fields from a request body (`cur` fills what the body leaves out, for PATCH). */
 export function cleanPlan(b: any, cur?: Partial<PlanLike> & { name?: string; on_default?: string; active?: number | boolean }) {
   const v = { ...(cur ?? {}), ...(b ?? {}) } as Record<string, any>;
   const installments = Math.round(Number(v.installments));
-  if (!Number.isFinite(installments) || installments < 2 || installments > MAX_INSTALLMENTS) throw bad(`Raten: 2 bis ${MAX_INSTALLMENTS}`);
+  if (!Number.isFinite(installments) || installments < 2 || installments > MAX_INSTALLMENTS) throw bad(`Instalments: 2 to ${MAX_INSTALLMENTS}`);
   const interval: PlanInterval = v.interval === 'week' ? 'week' : 'month';
   const count = Math.round(Number(v.interval_count ?? 1));
-  if (!Number.isFinite(count) || count < 1 || count > (interval === 'week' ? 52 : 12)) throw bad(interval === 'week' ? 'Abstand: 1 bis 52 Wochen' : 'Abstand: 1 bis 12 Monate');
+  if (!Number.isFinite(count) || count < 1 || count > (interval === 'week' ? 52 : 12)) throw bad(interval === 'week' ? "Interval: 1 to 52 weeks" : "Interval: 1 to 12 months");
   const amount = Math.round(Number(v.amount_cents));
-  if (!Number.isFinite(amount) || amount < MIN_AMOUNT_CENTS) throw bad('Rate: mindestens 0,50 €');
+  if (!Number.isFinite(amount) || amount < MIN_AMOUNT_CENTS) throw bad("Instalment: at least €0.50");
   const rawFirst = v.first_amount_cents;
   let first: number | null = null;
   if (rawFirst !== null && rawFirst !== undefined && rawFirst !== '') {
     first = Math.round(Number(rawFirst));
-    if (!Number.isFinite(first) || first < MIN_AMOUNT_CENTS) throw bad('Erste Rate: mindestens 0,50 €');
+    if (!Number.isFinite(first) || first < MIN_AMOUNT_CENTS) throw bad("First instalment: at least €0.50");
     if (first === amount) first = null;
   }
   const onDefault = String(v.on_default ?? 'pause');
-  if (!['pause', 'revoke', 'keep'].includes(onDefault)) throw bad('Bei Zahlungsausfall: pause, revoke oder keep');
+  if (!['pause', 'revoke', 'keep'].includes(onDefault)) throw bad("On payment failure: pause, revoke or keep");
   return { installments, interval, interval_count: count, amount_cents: amount, first_amount_cents: first, on_default: onDefault as OnDefault, name: String(v.name ?? '').trim().slice(0, 120) };
 }
 
@@ -54,11 +54,11 @@ export const totalCents = (p: PlanLike) => (p.first_amount_cents ?? p.amount_cen
 
 export function intervalLabel(p: Pick<PlanLike, 'interval' | 'interval_count'>): string {
   const n = p.interval_count;
-  if (p.interval === 'week') return n === 1 ? 'wöchentlich' : `alle ${n} Wochen`;
-  return n === 1 ? 'monatlich' : n === 12 ? 'jährlich' : `alle ${n} Monate`;
+  if (p.interval === 'week') return n === 1 ? 'weekly' : `every ${n} weeks`;
+  return n === 1 ? 'monthly' : n === 12 ? 'yearly' : `every ${n} months`;
 }
 
-/** "3 × 99,00 € monatlich" – with a different first payment "150,00 € + 2 × 99,00 € monatlich". */
+/** "3 × 99,00 € monthly" – with a different first payment "150,00 € + 2 × 99,00 € monthly". */
 export function planLabel(p: PlanLike, currency = 'EUR'): string {
   const every = intervalLabel(p);
   if (p.first_amount_cents && p.first_amount_cents !== p.amount_cents) {
@@ -68,7 +68,7 @@ export function planLabel(p: PlanLike, currency = 'EUR'): string {
 }
 
 /** The buyer's choice as one line each: the plan and the lump sum. */
-export const lumpLabel = (gross: number, currency = 'EUR') => `${money(gross, currency)} einmalig`;
+export const lumpLabel = (gross: number, currency = 'EUR') => `${money(gross, currency)} one-time`;
 
 export interface Instalment {
   n: number;

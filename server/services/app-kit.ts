@@ -46,8 +46,8 @@ export const NANGO_FIELD: ConnectorField = {
   max: 100,
   placeholder: 'z. B. trello',
   pattern: /^[A-Za-z0-9_.-]{1,100}$/,
-  patternHint: 'Nur Buchstaben, Ziffern, Punkt, Minus und Unterstrich',
-  help: 'Optional: Name der Integration in Nango (Apps → Nango). Dann laufen die Aufrufe über Nango mit OAuth und das Token-Feld bleibt leer.',
+  patternHint: 'Use letters, numbers, periods, hyphens, and underscores only',
+  help: 'Optional: enter the integration name from Nango (Apps → Nango). Calls will then use Nango with OAuth, and the token field can stay empty.',
 };
 
 /** Which sign-in a saved connector uses. */
@@ -65,7 +65,7 @@ export async function appCall(app: App, locationId: string, cfg: ConnectorConfig
   const method = req.method ?? 'GET';
   if (usesNango(cfg)) {
     const nango = app.services.nango;
-    if (!nango?.config?.()) throw new Error(`${spec.name}: Nango ist nicht eingerichtet (Agentur → Integrationen → Nango) – oder die Nango-Integration im Feld entfernen und ein Token eintragen.`);
+    if (!nango?.config?.()) throw new Error(`${spec.name}: Nango is not set up (Agency → Integrations → Nango); or remove the Nango integration in the field and enter a token.`);
     const r = await nango.request(locationId, { integration: cfg.nango_integration.trim(), method, path: `${spec.nangoPrefix ?? ''}${req.path}`, query: Object.fromEntries(Object.entries(req.query ?? {}).filter(([, v]) => v !== undefined && v !== '')), body: req.form ?? req.body, headers: req.headers }, { source: 'workflow' });
     if (!r.ok && !(req.accept ?? []).includes(r.status)) throw new Error(`${spec.name} (Nango): ${method} ${req.path} → HTTP ${r.status} ${typeof r.data === 'string' ? r.data.slice(0, 160) : JSON.stringify(r.data ?? '').slice(0, 160)}`);
     return { status: r.status, data: r.data };
@@ -94,7 +94,7 @@ export async function appCall(app: App, locationId: string, cfg: ConnectorConfig
   const reason = data && typeof data === 'object' ? (data.message ?? data.detail ?? data.error_description ?? data.error?.message ?? data.errors?.[0]?.message ?? data.errors?.[0] ?? data.title ?? (typeof data.error === 'string' ? data.error : undefined)) : undefined;
   const shim = { status: r.status, ok: false, headers: r.headers, text: async () => (reason !== undefined ? JSON.stringify({ message: typeof reason === 'string' ? reason : JSON.stringify(reason) }) : raw) } as SafeResponse;
   await readJson(shim, spec.name);
-  throw new Error(`${spec.name} antwortet ${r.status}`);
+  throw new Error(`${spec.name} answers ${r.status}`);
 }
 
 /** Basic auth header value. */
@@ -114,9 +114,9 @@ export function setVars(out: ActionOutcome, values: Record<string, unknown>): Ac
 
 export const MAP_FIELD: FieldDef = {
   key: 'save_to',
-  label: 'Ergebnis speichern in',
+  label: 'Save result to',
   type: 'target',
-  help: 'Optional: z. B. die ID/den Link in ein Kontaktfeld legen (custom.trello_link). Immer auch als Variable verfügbar.',
+  help: 'Optional: store the ID or link in a contact field (for example, custom.trello_link). It is also available as a variable.',
 };
 
 /** Writes `value` where the step's "Ergebnis speichern in" says, if set. */
@@ -128,21 +128,21 @@ export function saveResult(out: ActionOutcome, step: any, value: unknown): Actio
 // --- "when" of an appointment-like step (Google Calendar, Zoom) -----------------------------------
 
 export const WHEN_FIELDS: FieldDef[] = [
-  { key: 'when', label: 'Zeitpunkt', type: 'select', options: [['in', 'In … ab jetzt'], ['at', 'Zu einem Datum']], default: 'in' },
-  { key: 'amount', label: 'Menge', type: 'number', default: 1, showIf: { field: 'when', in: ['in'] } },
-  { key: 'unit', label: 'Einheit', type: 'select', options: [['hours', 'Stunden'], ['days', 'Tage'], ['weeks', 'Wochen'], ['business_days', 'Werktage']], default: 'days', showIf: { field: 'when', in: ['in'] } },
-  { key: 'date', label: 'Datum / Zeit', type: 'text', placeholder: '2026-12-01 14:00  ·  {{var.termin}}', showIf: { field: 'when', in: ['at'] } },
-  { key: 'time', label: 'Uhrzeit (HH:mm)', type: 'time', default: '10:00', help: 'Leer = die Uhrzeit des berechneten Zeitpunkts.' },
-  { key: 'duration', label: 'Dauer (Minuten)', type: 'number', default: 30 },
+  { key: 'when', label: "Time", type: 'select', options: [['in', 'In … from now'], ['at', 'At a specific date']], default: 'in' },
+  { key: 'amount', label: 'Amount', type: 'number', default: 1, showIf: { field: 'when', in: ['in'] } },
+  { key: 'unit', label: "Unit", type: 'select', options: [['hours', "Hours"], ['days', 'Days'], ['weeks', "Weeks"], ['business_days', 'Business days']], default: 'days', showIf: { field: 'when', in: ['in'] } },
+  { key: 'date', label: "Date / time", type: 'text', placeholder: '2026-12-01 14:00  ·  {{var.termin}}', showIf: { field: 'when', in: ['at'] } },
+  { key: 'time', label: 'Time (HH:mm)', type: 'time', default: '10:00', help: 'Leave blank to use the calculated time.' },
+  { key: 'duration', label: "Duration (minutes)", type: 'number', default: 30 },
 ];
 
-/** Start and end of the step's "Zeitpunkt" in the sub-account's time zone (DST-safe). Throws a German message for bad input. */
+/** Start and end of the step's scheduled time in the sub-account's time zone (DST-safe). Throws an English message for invalid input. */
 export function whenOf(app: App, locationId: string, step: any, vars: Record<string, any>): { start: Date; end: Date; minutes: number } {
   const tz = tzOf(app, locationId);
   let start: Date;
   if (step.when === 'at') {
     const d = parseDate(text(step.date, vars), tz);
-    if (!d) throw new Error('Datum/Zeit ist ungültig');
+    if (!d) throw new Error("Invalid date/time");
     start = d;
   } else start = addToDate(new Date(), Number(step.amount ?? 1) || 0, String(step.unit ?? 'days'), tz);
   if (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(step.time ?? ''))) {

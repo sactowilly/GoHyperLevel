@@ -58,9 +58,9 @@ export const magicLinkModule: Module = {
     async function send(to: string, user: any, locationId: string | undefined, subject: string, text: string, link: string) {
       const loc = sender(user, locationId);
       if (!loc) return 'skipped';
-      const htmlBody = `<!doctype html><html><body style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1f2937">${escapeHtml(text)
+      const htmlBody = `<!doctype html><html lang="en"><body style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1f2937">${escapeHtml(text)
         .replace(/\n/g, '<br>')
-        .replace(escapeHtml(link), `<a href="${escapeHtml(link)}" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Anmelden</a>`)}</body></html>`;
+        .replace(escapeHtml(link), `<a href="${escapeHtml(link)}" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Sign in</a>`)}</body></html>`;
       try {
         return (await mailer(loc, { to, subject, text, html: htmlBody })).status;
       } catch (e) {
@@ -73,9 +73,12 @@ export const magicLinkModule: Module = {
       async sendInvite(email: string, origin: string, days: number) {
         const b = getBranding(app);
         const link = create(email, { userId: null, kind: 'invite', origin, next: '/app', ttlMs: days * 864e5, ip: '' });
-        const text = `Hallo,\n\ndu bist zu ${b.name} eingeladen. Mit diesem Link meldest du dich an (${days} Tage gültig, einmal nutzbar):\n${link}\n\nViele Grüße\n${b.name}`;
+        const fallback = {
+          subject: `Invitation to ${b.name}`,
+          text: `Hello,\n\nYou are invited to join ${b.name}. Use the link below to sign in. It expires in ${days} ${days === 1 ? 'day' : 'days'} and can be used once.\n\n${link}\n\nBest regards,\n${b.name}`,
+        };
         // The agency's own wording, if set (modules/system-mails.ts).
-        const m = app.services.systemMail?.('invite', { subject: `Einladung zu ${b.name}`, text }, { brand: b, link, days }) ?? { subject: `Einladung zu ${b.name}`, text };
+        const m = app.services.systemMail?.('invite', fallback, { brand: b, link, days }) ?? fallback;
         return send(email, null, undefined, m.subject, m.text, link);
       },
     };
@@ -92,13 +95,13 @@ export const magicLinkModule: Module = {
 
     router.post('/api/auth/magic-link', 'public', async (ctx) => {
       const h = lp().hostInfo(ctx);
-      if (!hostMethods(lp().get(), h.locationId).magic_link) throw new HttpError(403, 'Anmelden per E-Mail-Link ist hier ausgeschaltet');
-      if (throttleIp(ctx.ip)) throw new HttpError(429, 'Zu viele Anfragen – bitte in ein paar Minuten noch einmal');
-      const email = str(ctx.body.email, 'E-Mail', { required: true, max: 200 }).toLowerCase();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) throw new HttpError(400, 'Bitte eine gültige E-Mail-Adresse angeben');
+      if (!hostMethods(lp().get(), h.locationId).magic_link) throw new HttpError(403, "Signing in by email link is turned off here");
+      if (throttleIp(ctx.ip)) throw new HttpError(429, "Too many requests; please try again in a few minutes");
+      const email = str(ctx.body.email, 'Email', { required: true, max: 200 }).toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) throw new HttpError(400, "Please enter a valid email address");
       const sso = app.services.ssoEnforced?.(email);
-      if (sso && !lp().breakGlass()) throw new HttpError(403, `Für @${emailDomain(email)} ist die Anmeldung über „${sso.label}“ vorgeschrieben`);
-      const answer = { ok: true, message: 'Wenn es ein Konto für diese Adresse gibt, ist der Link unterwegs. Er gilt 15 Minuten.' };
+      if (sso && !lp().breakGlass()) throw new HttpError(403, `For @${emailDomain(email)}, signing in via “${sso.label}” is required`);
+      const answer = { ok: true, message: 'If there is an account for this email address, we will send a sign-in link. The link expires in 15 minutes.' };
       const recent = db.get<{ n: number }>('SELECT COUNT(*) n FROM magic_links WHERE email = ? AND created_at > ?', email, new Date(Date.now() - WINDOW).toISOString())!.n;
       if (recent >= MAX_PER_EMAIL) return answer;
       const user = db.get('SELECT * FROM users WHERE email = ?', email);
@@ -106,8 +109,11 @@ export const magicLinkModule: Module = {
       if (!user && !signupAllowed(lp().get(), email, !!lp().inviteOf(email))) return answer;
       const b = getBranding(app);
       const link = create(email, { userId: user?.id ?? null, kind: 'login', origin: h.origin, next: String(ctx.body.next ?? '/app'), ttlMs: LOGIN_TTL, ip: ctx.ip });
-      const text = `Hallo${user?.name ? ` ${user.name}` : ''},\n\nhier ist dein Anmelde-Link für ${b.name}. Er gilt 15 Minuten und nur einmal:\n${link}\n\nDu hast keinen Link angefordert? Dann ignoriere diese E-Mail einfach.\n\n${b.name}`;
-      const m = app.services.systemMail?.('magic_login', { subject: `Dein Anmelde-Link für ${b.name}`, text }, { brand: b, link, user: { name: user?.name ?? '' } }) ?? { subject: `Dein Anmelde-Link für ${b.name}`, text };
+      const fallback = {
+        subject: `Your sign-in link for ${b.name}`,
+        text: `Hello${user?.name ? ` ${user.name}` : ''},\n\nUse the link below to sign in to ${b.name}. This link expires in 15 minutes and can be used once.\n\n${link}\n\nIf you did not request this link, you can ignore this email.\n\n${b.name}`,
+      };
+      const m = app.services.systemMail?.('magic_login', fallback, { brand: b, link, user: { name: user?.name ?? '' } }) ?? fallback;
       const status = await send(email, user, h.locationId, m.subject, m.text, link);
       app.services.audit?.({ ctx, action: 'login.magic_link', summary: `${email} (${status})`, userId: user?.id });
       return answer;
@@ -119,7 +125,7 @@ export const magicLinkModule: Module = {
     /** Who the link signs in (shown before the click), without using it up. */
     router.post('/api/auth/magic-link/peek', 'public', (ctx) => {
       const row = valid(ctx.body.token);
-      if (!usable(row)) throw new HttpError(410, 'Dieser Link ist abgelaufen oder wurde schon benutzt – fordere einfach einen neuen an');
+      if (!usable(row)) throw new HttpError(410, 'This link has expired or has already been used. Request a new link.');
       return { email: row.email, invite: row.kind === 'invite' };
     });
 
@@ -127,13 +133,13 @@ export const magicLinkModule: Module = {
       const t = String(ctx.body.token ?? '');
       const row = valid(t);
       if (!usable(row) || !db.run('UPDATE magic_links SET used_at = ? WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?', now(), row.token_hash, now()).changes) {
-        throw new HttpError(410, 'Dieser Link ist abgelaufen oder wurde schon benutzt – fordere einfach einen neuen an');
+        throw new HttpError(410, 'This link has expired or has already been used. Request a new link.');
       }
       let user = db.get('SELECT * FROM users WHERE email = ?', row.email);
-      if (user && row.user_id && user.id !== row.user_id) throw new HttpError(410, 'Dieser Link gilt nicht mehr');
+      if (user && row.user_id && user.id !== row.user_id) throw new HttpError(410, "This link is no longer valid");
       if (!user) {
-        user = lp().provision(row.email, '', row.kind === 'invite' ? 'Einladung' : 'E-Mail-Link');
-        if (!user) throw new HttpError(403, 'Für diese Adresse gibt es kein Konto');
+        user = lp().provision(row.email, '', row.kind === 'invite' ? 'Invitation' : 'Email link');
+        if (!user) throw new HttpError(403, "There is no account for this address");
       }
       db.run('UPDATE magic_links SET used_at = ? WHERE email = ? AND used_at IS NULL AND kind = ?', now(), row.email, 'login');
       return lp().finish(ctx, user, { method: 'magic', next: row.next });

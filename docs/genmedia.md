@@ -1,12 +1,12 @@
-# AI media generation (KI-Studio)
+# AI media generation
 
 Create **images, videos, music, text-to-speech and transcripts** with your own AI provider – any model it offers. HyperLevel never resells AI: you connect your own key (BYOK, *bring your own key*) and pay the provider directly. Results are downloaded and kept in HyperLevel, so provider links may expire without breaking your e-mails, funnels or posts.
 
-Where: **Marketing → KI-Studio** (tabs *Bild*, *Video*, *Audio*, *Sprache*, *Eigene Anbieter*), the **KI-Bild generieren** button in the e-mail builder, funnel builder, social planner composer and blog/course/community image fields, three workflow actions, five MCP tools and the mobile API.
+Where: **Marketing → AI Studio** (tabs *Image*, *Video*, *Audio*, *Speech*, *Custom providers*), the **Generate AI image** button in the e-mail builder, funnel builder, social planner composer and blog/course/community image fields, three workflow actions, five MCP tools and the mobile API.
 
 ## Connect a provider (BYOK)
 
-Keys live in the shared AI connection registry: **Settings → KI-Anbieter (BYOK)** (one place for every AI feature of a sub-account). The KI-Studio asks the registry for a connection each time it calls a provider (`app.services.aiConnections.resolve(locationId, capability, connectionId?)`) and never stores keys in jobs, logs or the browser. Without a connection every screen, tool and action says: *„Bitte zuerst unter Einstellungen → KI-Anbieter (BYOK) einen Anbieter verbinden“*.
+Keys live in the shared AI connection registry: **Settings → AI Providers (BYOK)** (one place for every AI feature of a sub-account). AI Studio asks the registry for a connection each time it calls a provider (`app.services.aiConnections.resolve(locationId, capability, connectionId?)`) and never stores keys in jobs, logs or the browser. Without a connection every screen, tool and action says: *“Connect a provider first under Settings → AI Providers (BYOK).”*
 
 Capabilities: `image`, `video`, `audio_tts` (text to speech), `audio_music` (music & sound) and `stt` (speech to text). A connection may serve several of them; the model field always accepts free text, so new models work the day they ship.
 
@@ -46,19 +46,19 @@ HyperLevel shows the cost when the provider reports it (kie.ai credits, OpenAI i
 
 ## How a job runs
 
-1. A request (KI-Studio, editor button, workflow, MCP, app) creates a job in `genmedia_jobs` (sub-account, user, provider, model, capability, input, status) and returns at once.
+1. A request (AI Studio, editor button, workflow, MCP, app) creates a job in `genmedia_jobs` (sub-account, user, provider, model, capability, input, status) and returns at once.
 2. The job is submitted in the background. Synchronous APIs (OpenAI images/speech, Stability, ElevenLabs, Gemini `generateContent`) finish right there; asynchronous ones (fal queue, kie tasks, Replicate predictions, Gemini/Veo operations, OpenAI Sora, Runway, Luma) are **polled by the scheduler** with a growing interval.
 3. If HyperLevel runs on a public `https://` address, providers that support it get a **per-job callback URL** (`/hooks/genmedia/<token>`, 24 random bytes, stored only as SHA-256). Signed callbacks are verified – fal.ai (ED25519 via its JWKS), Replicate (HMAC with the account's webhook secret), kie.ai (HMAC when the connection carries a `webhookSecret`). Unsigned callbacks (Luma, kie without secret, forged ones) are never trusted: they only make HyperLevel ask the provider right away.
 4. Results are downloaded with an **SSRF guard** (no private, loopback, link-local or metadata addresses – checked on the literal and the resolved IP, again on every redirect; the provider key is only sent to the provider's own hosts), **size limits** (images 30 MB, audio 60 MB, video 200 MB) and a **type check from the bytes** (PNG, JPEG, WebP, GIF, MP4/MOV/WebM, MP3/WAV/OGG/FLAC/M4A – never HTML/SVG). Gemini's raw PCM speech becomes WAV.
-5. Files are stored under `data/genmedia/` and served at `/genmedia/f/<random>.<ext>` (with byte ranges for video seeking). **In Mediathek** copies a result into the media library (`/uploads/…`); deleting a job keeps library copies. Uploaded inputs (reference images, recordings to transcribe) are removed after 30 days.
+5. Files are stored under `data/genmedia/` and served at `/genmedia/f/<random>.<ext>` (with byte ranges for video seeking). **Add to media library** copies a result into the media library (`/uploads/…`); deleting a job keeps library copies. Uploaded inputs (reference images, recordings to transcribe) are removed after 30 days.
 6. Transient errors (network, 429, 5xx) are retried up to 5 times with backoff – a submit only when the provider answered with 429/5xx, so a timeout never creates a second paid job. Jobs time out after 15 min (images, audio), 20 min (transcripts) or 45 min (video). At most 10 running jobs per sub-account.
 
-When a job finishes, the event `genmedia.completed` (`{contactId?, jobId, capability, url, urls, text}`) fires – usable as workflow trigger **KI-Medium fertig** and for outgoing webhooks; `genmedia.failed` on errors.
+When a job finishes, the event `genmedia.completed` (`{contactId?, jobId, capability, url, urls, text}`) fires – usable as the **AI media ready (AI Studio)** workflow trigger and for outgoing webhooks; `genmedia.failed` on errors.
 
 ## Using results everywhere
 
-- **Gallery** (per tab): preview, provider cost, *Download*, *In Mediathek*, *Social-Post* (draft in the social planner – images via the regular route, videos as signed media link), *In E-Mail/Funnel* (adds to the library and copies the link), *Neu* (same settings), *Variation* (new seed), *edit* (load settings into the form), *Abbrechen*/*Löschen*.
-- **KI-Bild generieren** in the e-mail builder's image picker, the funnel builder's image fields, the social composer and the blog/course/community image picker: prompt → image → it lands in the media library and in the field.
+- **Gallery** (per tab): preview, provider cost, *Download*, *Add to media library*, *Social post* (draft in the social planner – images via the regular route, videos as signed media link), *Add to email/funnel* (adds to the library and copies the link), *New* (same settings), *Variation* (new seed), *Edit* (load settings into the form), *Cancel*/*Delete*.
+- **Generate AI image** in the e-mail builder's image picker, the funnel builder's image fields, the social composer and the blog/course/community image picker: prompt → image → it lands in the media library and in the field.
 - **Video-Studio**: OpenShorts' AI shorts use their own fal.ai key; there is no b-roll input in its API yet, so generated videos are not wired into it (download or use the link instead).
 - **Voice AI**: the phone agent speaks via Twilio `<Say>` voices; playing ElevenLabs/OpenAI audio per turn would need a `<Play>` flow with pre-generated audio and adds latency, so it is not wired in.
 
@@ -66,11 +66,11 @@ When a job finishes, the event `genmedia.completed` (`{contactId?, jobId, capabi
 
 | Action | Fields | Result goes to |
 | --- | --- | --- |
-| **KI-Bild generieren** (`genmedia_image`) | connection (optional), model, prompt with merge fields, aspect ratio | custom field (link), note on the contact (with link), social post draft, or KI-Studio only |
-| **KI-Video generieren** (`genmedia_video`) | + duration | same |
+| **Generate AI image** (`genmedia_image`) | connection (optional), model, prompt with merge fields, aspect ratio | custom field (link), note on the contact (with link), social post draft, or AI Studio only |
+| **Generate AI video** (`genmedia_video`) | + duration | same |
 | **Text in Sprache** (`genmedia_tts`) | text with merge fields, voice | custom field or note |
 
-The action starts the job and continues the workflow; the result arrives when the provider is done (always also in the media library). Chain follow-ups with the trigger **KI-Medium fertig** – e.g. send the contact an e-mail with `{{event.url}}`.
+The action starts the job and continues the workflow; the result arrives when the provider is done (always also in the media library). Chain follow-ups with the trigger **AI media ready** – e.g. send the contact an e-mail with `{{event.url}}`.
 
 ## MCP tools
 
@@ -84,7 +84,7 @@ Sub-account scoped (same rights, checks and audit log as the UI; the in-app agen
 
 ## Add any provider with an HTTP template
 
-KI-Studio → **Eigene Anbieter** → *+ Vorlage*. Create a connection of type *Eigener Anbieter (HTTP)* in the BYOK settings for the key (auth style bearer / header / query) and optionally a base URL.
+AI Studio → **Custom providers** → *+ Template*. Create a connection of type *Custom provider (HTTP)* in the BYOK settings for the key (auth style bearer / header / query) and optionally a base URL.
 
 | Field | Meaning |
 | --- | --- |
@@ -111,7 +111,7 @@ APIs that answer with the file itself (many TTS services) need no result path: a
 ## Security & rights
 
 - Jobs, files, templates and inputs are scoped to the sub-account; other sub-accounts get 404. Stored file names are random (24 characters), like the media library.
-- Client logins need one of the content areas *Social Planner*, *Funnels & Websites*, *Kampagnen & Vorlagen* or *Kurse*; the menu entry follows *Social Planner*. In SaaS mode the KI-Studio is closed when the plan leaves out all of these areas, and paused accounts are read-only. Posting to social channels additionally needs the social area.
+- Client logins need one of the content areas *Social Planner*, *Funnels & Websites*, *Campaigns & Templates* or *Courses*; the menu entry follows *Social Planner*. In SaaS mode the AI Studio is closed when the plan leaves out all of these areas, and paused accounts are read-only. Posting to social channels additionally needs the social area.
 - API keys of a sub-account and MCP OAuth tokens reach only their sub-account; device tokens (`ghm_…`) work on `/api/mobile/genmedia` only.
 - Prompts and parameters are validated (length, JSON object ≤ 20 KB, aspect ratios, durations); reference files must be own uploads or public `https://` links; kie.ai task paths must be `/api/…` paths on the connection's host.
 
@@ -125,7 +125,7 @@ APIs that answer with the file itself (many TTS services) need no result path: a
 
 ## API
 
-See [docs/api.md → KI-Studio](api.md#ai-studio-media-generation) for the REST endpoints and [Mobile-App](api.md#mobile-app) for `POST /api/mobile/genmedia`.
+See [docs/api.md → AI media generation](api.md#ai-studio-media-generation) for the REST endpoints and [Mobile app](api.md#mobile-app) for `POST /api/mobile/genmedia`.
 
 ## To verify with real keys
 

@@ -62,7 +62,7 @@ export function getContact(app: App, locationId: string, contactId: string): Con
 
 export function contactName(c: Partial<Contact> | undefined): string {
   if (!c) return '';
-  return [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || 'Unbekannt';
+  return [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || c.phone || "Unknown";
 }
 
 /** Template data for merge fields. */
@@ -150,10 +150,10 @@ export function upsertContact(
     app.db.insert('contacts', c);
     ensureTags(app, locationId, tags);
     const contact = getContact(app, locationId, c.id)!;
-    logActivity(app, locationId, c.id, 'contact.created', `Kontakt angelegt (${c.source})`);
+    logActivity(app, locationId, c.id, 'contact.created', `Contact created (${c.source})`);
     // Public input with a known number but another address: a contact of its own (see above); say why there are two.
     if (opts.publicInput && fields.email && fields.phone && app.db.get('SELECT 1 AS x FROM contacts WHERE location_id = ? AND phone = ? AND id <> ?', locationId, fields.phone, c.id)) {
-      logActivity(app, locationId, c.id, 'contact.possible_duplicate', 'Gleiche Telefonnummer wie ein bestehender Kontakt mit anderer E-Mail-Adresse – nicht zusammengeführt (öffentliche Eingabe). Ist es dieselbe Person, in den Dubletten zusammenführen.', { phone: fields.phone, source: c.source });
+    logActivity(app, locationId, c.id, 'contact.possible_duplicate', 'Same phone number as an existing contact with a different email address – not merged (public submission). If this is the same person, merge the duplicate records.', { phone: fields.phone, source: c.source });
     }
     if (!opts.quiet) {
       app.events.emit(locationId, 'contact.created', { contactId: c.id, contact });
@@ -172,8 +172,8 @@ export function upsertContact(
       delete patch[k];
       if (k === 'phone' ? sameNumber(had, got) : had === got) continue;
       // Never overwritten from unproven input: the value stays visible to the team as an unverified alternative.
-      const source = fields.source || opts.source || 'öffentliche Eingabe';
-      logActivity(app, locationId, existing.id, 'contact.unverified_alternative', `Abweichende ${IDENTITY_LABEL[k]} aus „${source}“ nicht übernommen (unbestätigt): ${got}`, { field: k, value: got, source });
+      const source = fields.source || opts.source || 'public input';
+    logActivity(app, locationId, existing.id, 'contact.unverified_alternative', `Different ${IDENTITY_LABEL[k]} from “${source}” was not applied (unverified): ${got}`, { field: k, value: got, source });
     }
   }
   const newTags = tags.filter((t) => !existing!.tags.includes(t));
@@ -204,7 +204,7 @@ export function addTags(app: App, locationId: string, contactId: string, tags: s
   ensureTags(app, locationId, add);
   const contact = getContact(app, locationId, contactId)!;
   for (const t of add) {
-    logActivity(app, locationId, contactId, 'tag.added', `Tag „${t}“ hinzugefügt`);
+    logActivity(app, locationId, contactId, 'tag.added', `Tag “${t}” added`);
     app.events.emit(locationId, 'contact.tag_added', { contactId, tag: t, contact });
   }
 }
@@ -217,7 +217,7 @@ export function removeTags(app: App, locationId: string, contactId: string, tags
   app.db.update('contacts', c.id, { tags: c.tags.filter((t) => !drop.includes(t)), updated_at: now() });
   const contact = getContact(app, locationId, contactId)!;
   for (const t of drop) {
-    logActivity(app, locationId, contactId, 'tag.removed', `Tag „${t}“ entfernt`);
+    logActivity(app, locationId, contactId, 'tag.removed', `Tag “${t}” removed`);
     app.events.emit(locationId, 'contact.tag_removed', { contactId, tag: t, contact });
   }
 }

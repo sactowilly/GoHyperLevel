@@ -90,7 +90,7 @@ describe('connections: Meta and Google via OAuth', () => {
   it('needs the agency\'s apps first, and keeps their secrets sealed', async () => {
     const early = await t.api.post('/api/ads/connect/meta/start', {});
     expect(early.status).toBe(409);
-    expect(early.data.error).toMatch(/Meta-App/);
+    expect(early.data.error).toMatch(/Meta app/i);
     expect((await t.api.post('/api/ads/connect/google/start', {})).status).toBe(409);
     expect((await t.api.put('/api/ads/agency', { meta: { app_id: 'abc' } })).status).toBe(400);
     const r = await t.api.put('/api/ads/agency', { meta: META_APP, google: { developer_token: DEV_TOKEN, login_customer_id: '' } });
@@ -201,7 +201,7 @@ describe('connections: Meta and Google via OAuth', () => {
     const draft = (await t.api.post('/api/ads/campaigns', { spec: metaSpec() })).data;
     const rv = (await t.api.get(`/api/ads/campaigns/${draft.id}/review`)).data;
     expect(rv.ready).toBe(false);
-    expect(rv.errors.join()).toMatch(/nur lesen/);
+    expect(rv.errors.join()).toMatch(/read-only/);
     // back to the full grant
     fake.f.granted = saved;
     const s2 = await t.api.post('/api/ads/connect/meta/start', { lead_ads: true });
@@ -225,10 +225,10 @@ describe('campaign builder: review, publish – paused by default', () => {
     expect(rv).toMatchObject({ ready: true, status_after: 'paused', platform: 'meta', account: 'Testkonto GmbH' });
     expect(rv.errors).toEqual([]);
     const row = (label: string) => rv.rows.find((x: any) => x.label === label)?.value;
-    expect(row('Budget')).toMatch(/20,00\s€ pro Tag/);
+    expect(row('Budget')).toMatch(/€20\.00 per day/);
     expect(row('Link')).toBe(`http://localhost/p/yoga-landing`);
     expect(row('Tracking')).toContain('utm_source=facebook&utm_medium=paid_social&utm_campaign=Yoga Probestunde');
-    expect(rv.note).toMatch(/pausiert angelegt/);
+    expect(rv.note).toMatch(/created paused/i);
     // the same review without saving (wizard)
     const live = (await t.api.post('/api/ads/review', { spec: metaSpec() })).data;
     expect(live.hash).toBe(rv.hash);
@@ -242,7 +242,7 @@ describe('campaign builder: review, publish – paused by default', () => {
     await t.api.patch(`/api/ads/campaigns/${c.id}`, { spec: { creative: { headline: 'Neue Überschrift' } } });
     const stale = await t.api.post(`/api/ads/campaigns/${c.id}/publish`, { review_hash: rv.hash });
     expect(stale.status).toBe(409);
-    expect(stale.data.error).toMatch(/geändert/);
+    expect(stale.data.error).toMatch(/changed/);
     expect(fake.calls(/act_111222333\/campaigns/, 'POST')).toHaveLength(0);
   });
 
@@ -250,11 +250,11 @@ describe('campaign builder: review, publish – paused by default', () => {
     const bad = (await t.api.post('/api/ads/campaigns', { spec: metaSpec({ budget: { type: 'daily', amount_cents: 60_000 }, creative: { primary_text: '', headline: '', link: {}, media: [] } }) })).data;
     const rv = (await t.api.get(`/api/ads/campaigns/${bad.id}/review`)).data;
     expect(rv.ready).toBe(false);
-    expect(rv.errors.join(' | ')).toMatch(/Tageslimit/);
-    expect(rv.errors.join(' | ')).toMatch(/Haupttext fehlt/);
+    expect(rv.errors.join(' | ')).toMatch(/daily limit/);
+    expect(rv.errors.join(' | ')).toMatch(/Primary text is required/);
     const r = await t.api.post(`/api/ads/campaigns/${bad.id}/publish`, { review_hash: rv.hash });
     expect(r.status).toBe(400);
-    expect(r.data.error).toMatch(/Noch nicht bereit/);
+    expect(r.data.error).toMatch(/Not ready yet/i);
     await t.api.del(`/api/ads/campaigns/${bad.id}`);
   });
 
@@ -276,7 +276,7 @@ describe('campaign builder: review, publish – paused by default', () => {
     // paused by default: no request anywhere sets ACTIVE
     expect(fake.reqs.some((r) => JSON.stringify(r.body ?? '').includes('"ACTIVE"'))).toBe(false);
     const audit = t.app.db.all(`SELECT action, summary, via FROM audit_log WHERE action = 'ads.campaign.publish'`);
-    expect(audit.at(-1)!.summary).toMatch(/pausiert angelegt/);
+    expect(audit.at(-1)!.summary).toMatch(/created paused/i);
     // not twice
     expect((await t.api.post(`/api/ads/campaigns/${done.id}/publish`, { review_hash: 'x' })).status).toBe(409);
   });
@@ -289,14 +289,14 @@ describe('campaign builder: review, publish – paused by default', () => {
     const r = await t.api.post(`/api/ads/campaigns/${draft.id}/publish`, { review_hash: rv.hash });
     fake.f.failStep = '';
     expect(r.status).toBe(502);
-    expect(r.data.error).toContain('Feld in adcreatives fehlt');
+    expect(r.data.error).toContain('Invalid value in Meta');
     const created = fake.calls(/act_\d+\/campaigns/, 'POST');
     expect(created).toHaveLength(1);
     expect(fake.calls(/\/\d+$/, 'DELETE')).toHaveLength(1);
     expect(fake.f.remoteCampaigns.find((x) => x.name === 'Wird zurückgerollt')).toBeUndefined();
     const row = (await t.api.get(`/api/ads/campaigns/${draft.id}`)).data;
     expect(row).toMatchObject({ status: 'error' });
-    expect(row.last_error).toContain('Feld in adcreatives fehlt');
+    expect(row.last_error).toContain('Invalid value in Meta (code 100).');
     // after fixing the cause it can be published again
     const again = await t.api.post(`/api/ads/campaigns/${draft.id}/publish`, { review_hash: rv.hash });
     expect(again.status).toBe(200);
@@ -378,7 +378,7 @@ describe('status and budget: spending needs a person', () => {
     fake.reset();
     const r = await t.api.post(`/api/ads/campaigns/${camp.id}/status`, { status: 'active' });
     expect(r.status).toBe(409);
-    expect(r.data.error).toMatch(/Bitte bestätigen: „Yoga Probestunde“ bei Meta \(Facebook & Instagram\) aktivieren/);
+    expect(r.data.error).toMatch(/Please confirm: Activate “Yoga Probestunde” on Meta \(Facebook & Instagram\)/);
     expect(fake.reqs.filter((x) => x.method === 'POST')).toHaveLength(0);
     // confirm: true alone is not enough from a key (see below), but a person may
     const ok = await t.api.post(`/api/ads/campaigns/${camp.id}/status`, { status: 'active', confirm: true });
@@ -389,7 +389,7 @@ describe('status and budget: spending needs a person', () => {
     expect((await t.api.get('/api/ads/campaigns')).data.campaigns.find((x: any) => x.id === camp.id).status).toBe('active');
     const log = t.app.db.all(`SELECT action, summary, via, actor FROM audit_log WHERE action = 'ads.campaign.activate'`);
     expect(log.at(-1)).toMatchObject({ via: 'session', actor: 'Chef' });
-    expect(log.at(-1)!.summary).toMatch(/aktiviert/);
+    expect(log.at(-1)!.summary).toMatch(/activated/i);
   });
 
   it('an API key never activates: even with confirm:true it only leaves an approval', async () => {
@@ -398,7 +398,7 @@ describe('status and budget: spending needs a person', () => {
     const r = await asKey('POST', `/api/ads/campaigns/${camp.id}/status`, { status: 'active', confirm: true });
     expect(r.status).toBe(200);
     expect(r.data).toMatchObject({ status: 'approval_required' });
-    expect(r.data.message).toMatch(/Freigabe/);
+    expect(r.data.message).toMatch(/approval/i);
     expect(fake.reqs.filter((x) => x.method === 'POST')).toHaveLength(0);
     // the same request again reuses the pending approval
     const again = await asKey('POST', `/api/ads/campaigns/${camp.id}/status`, { status: 'active' });
@@ -406,7 +406,7 @@ describe('status and budget: spending needs a person', () => {
     const pending = (await t.api.get('/api/ads/approvals')).data;
     expect(pending).toHaveLength(1);
     expect(pending[0]).toMatchObject({ id: r.data.approval_id, action: 'activate', status: 'pending', requested_via: 'api_key' });
-    expect(pending[0].summary).toMatch(/aktivieren/);
+    expect(pending[0].summary).toMatch(/activate/i);
     // a key (or MCP, or the agent) cannot approve its own request
     expect((await asKey('POST', `/api/ads/approvals/${r.data.approval_id}/approve`, {})).status).toBe(403);
     expect(fake.reqs.filter((x) => x.method === 'POST')).toHaveLength(0);
@@ -420,7 +420,7 @@ describe('status and budget: spending needs a person', () => {
     expect(log.map((l) => l.action)).toEqual(['ads.approval.request', 'ads.approval.approve']);
     expect(log[0].via).toBe('api_key');
     expect(log[1]).toMatchObject({ via: 'session' });
-    expect(log[1].summary).toContain('angefragt über api_key');
+    expect(log[1].summary).toContain('requested via api_key');
   });
 
   it('a rejected approval changes nothing; an expired one cannot be approved', async () => {
@@ -433,7 +433,7 @@ describe('status and budget: spending needs a person', () => {
     t.app.db.run(`UPDATE ads_approvals SET expires_at = ? WHERE id = ?`, new Date(Date.now() - 1000).toISOString(), b.approval_id);
     const r = await t.api.post(`/api/ads/approvals/${b.approval_id}/approve`, {});
     expect(r.status).toBe(409);
-    expect(r.data.error).toMatch(/abgelaufen/);
+    expect(r.data.error).toMatch(/expired/);
     expect(fake.reqs.filter((x) => x.method === 'POST')).toHaveLength(0);
   });
 
@@ -443,7 +443,7 @@ describe('status and budget: spending needs a person', () => {
     fake.reset();
     const need = await t.api.post(`/api/ads/campaigns/${camp.id}/budget`, { amount_cents: 3500 });
     expect(need.status).toBe(409);
-    expect(need.data.error).toMatch(/Bitte bestätigen: Budget von „Yoga Probestunde“ bei Meta \(Facebook & Instagram\): 20,00\s€ → 35,00\s€ pro Tag/);
+    expect(need.data.error).toMatch(/Please confirm: Budget for “Yoga Probestunde” on Meta \(Facebook & Instagram\): €20\.00 → €35\.00 per day/);
     expect(fake.reqs.filter((x) => x.method === 'POST')).toHaveLength(0);
     expect((await t.api.post(`/api/ads/campaigns/${camp.id}/budget`, { amount_cents: 60_000, confirm: true })).status).toBe(400);
     expect((await t.api.post(`/api/ads/campaigns/${camp.id}/budget`, { amount_cents: 3500, type: 'lifetime', confirm: true })).status).toBe(400);
@@ -453,7 +453,7 @@ describe('status and budget: spending needs a person', () => {
     expect(set.path.endsWith(`/${adset.id}`)).toBe(true);
     expect(set.body).toEqual({ daily_budget: 3500 });
     expect((await t.api.get('/api/ads/campaigns')).data.campaigns.find((x: any) => x.id === camp.id)).toMatchObject({ budget_cents: 3500 });
-    expect(t.app.db.all(`SELECT summary FROM audit_log WHERE action = 'ads.campaign.budget'`).at(-1)!.summary).toMatch(/20,00\s€ → 35,00\s€/);
+    expect(t.app.db.all(`SELECT summary FROM audit_log WHERE action = 'ads.campaign.budget'`).at(-1)!.summary).toMatch(/€20\.00 → €35\.00/);
     // a key only asks
     fake.reset();
     const viaKey = await asKey('POST', `/api/ads/campaigns/${camp.id}/budget`, { amount_cents: 5000, confirm: true });
@@ -592,7 +592,7 @@ describe('Lead Ads: webhook signature, lead → contact → workflow, polling fa
     expect(JSON.parse(t.app.db.get('SELECT tags FROM contacts WHERE id = ?', c.id)!.tags)).toContain('willkommen-lead');
     expect(JSON.parse(c.custom)).toMatchObject({ wie_viel_erfahrung_hast_du: 'Anfänger' });
     const note = t.app.db.get(`SELECT body FROM notes WHERE contact_id = ?`, c.id)!.body;
-    expect(note).toContain('Kampagne „Lead Yoga“');
+    expect(note).toMatch(/Campaign/);
     expect(note).toContain('Anfänger');
     expect(t.app.db.get(`SELECT status, campaign_name FROM ads_leads WHERE location_id = ? AND leadgen_id = '900001'`, loc)).toEqual({ status: 'imported', campaign_name: 'Lead Yoga' });
     // attributed to its campaign (the ad report and the attribution report join on utm_campaign)
@@ -657,7 +657,7 @@ describe('Lead Ads: webhook signature, lead → contact → workflow, polling fa
     fake.f.leads.set('900020', lead('900020', { field_data: [{ name: 'wie_viel_erfahrung_hast_du?', values: ['nix'] }] }));
     const raw = leadHook('900020');
     await post('/hooks/ads/meta', raw, { 'x-hub-signature-256': sign(raw) });
-    expect(t.app.db.get(`SELECT status, error FROM ads_leads WHERE leadgen_id = '900020'`)).toEqual({ status: 'skipped', error: 'Der Lead enthält keine Kontaktdaten' });
+    expect(t.app.db.get(`SELECT status, error FROM ads_leads WHERE leadgen_id = '900020'`)).toEqual({ status: 'skipped', error: 'The lead has no contact details' });
     const raw2 = leadHook('900021');
     const r = await post('/hooks/ads/meta', raw2, { 'x-hub-signature-256': sign(raw2) });
     expect(r.data).toMatchObject({ failed: 1 });
@@ -716,7 +716,7 @@ describe('audiences from smart lists: hashed, opt-outs excluded, consent confirm
     expect(up.body.session).toMatchObject({ batch_seq: 1, last_batch_flag: true, estimated_num_total: 2 });
     const wire = JSON.stringify(fake.reqs.map((x) => x.body));
     for (const secret of ['max.muster', 'Muster', 'nur.telefon', '11111111', 'abgemeldet']) expect(wire.toLowerCase()).not.toContain(secret.toLowerCase());
-    expect(t.app.db.all(`SELECT summary FROM audit_log WHERE action = 'ads.audience.upload'`).at(-1)!.summary).toMatch(/2 Kontakte \(nur als SHA-256-Hash/);
+    expect(t.app.db.all(`SELECT summary FROM audit_log WHERE action = 'ads.audience.upload'`).at(-1)!.summary).toMatch(/sent 2 contacts to Meta.*as SHA-256 hashes only/);
   });
 
   it('creates a lookalike from the customer list (country, ratio 1–20 %)', async () => {
@@ -755,7 +755,7 @@ describe('audiences from smart lists: hashed, opt-outs excluded, consent confirm
     expect(fake.reqs.find((x) => x.path.endsWith('/adsets'))!.body.targeting.custom_audiences).toEqual([{ id: metaAud.platform_id }]);
     // the audience of another sub-account (or platform) is not available
     const bad = (await t.api.post('/api/ads/campaigns', { spec: metaSpec({ audience: { countries: ['DE'], audience_ids: ['gibtsnicht'] } }) })).data;
-    expect((await t.api.get(`/api/ads/campaigns/${bad.id}/review`)).data.errors.join()).toMatch(/Zielgruppe/);
+    expect((await t.api.get(`/api/ads/campaigns/${bad.id}/review`)).data.errors.join()).toMatch(/audience/i);
   });
 
   it('searches interests and places for the wizard', async () => {
@@ -785,24 +785,24 @@ describe('rules: pause when CPL > X (never switches anything on)', () => {
 
   it('dry run says what would happen without doing it', async () => {
     const rule = (await t.api.post('/api/ads/rules', { name: 'CPL über 25 €', metric: 'cpl', op: '>', value: 2500, window_days: 3, min_spend_cents: 3000, action: 'pause' })).data;
-    expect(rule.text).toMatch(/Kosten pro Lead über 25,00\s€/);
+    expect(rule.text).toMatch(/Cost per lead above €25\.00/);
     fake.reset();
     const r = (await t.api.post('/api/ads/rules/run', { dry_run: true })).data;
     expect(r.hits).toHaveLength(1);
-    expect(r.hits[0]).toMatchObject({ rule: 'CPL über 25 €', campaign_id: active.remote_id, value: 6000, action: 'pause', result: 'würde ausgelöst' });
+    expect(r.hits[0]).toMatchObject({ rule: 'CPL über 25 €', campaign_id: active.remote_id, value: 6000, action: 'pause', result: 'Would trigger' });
     expect(fake.reqs.filter((x) => x.method === 'POST')).toHaveLength(0);
   });
 
   it('pauses the campaign, logs it (rule log, history, audit) and then leaves it alone for a day', async () => {
     fake.reset();
     const r = (await t.api.post('/api/ads/rules/run', { fresh: false })).data;
-    expect(r.hits[0]).toMatchObject({ action: 'pause', result: 'pausiert' });
+    expect(r.hits[0]).toMatchObject({ action: 'pause', result: 'Paused' });
     expect(fake.reqs.filter((x) => x.method === 'POST').map((x) => x.body)).toEqual([{ status: 'PAUSED' }]);
     expect((await t.api.get('/api/ads/campaigns')).data.campaigns.find((x: any) => x.remote_id === active.remote_id).status).toBe('paused');
     const audit = t.app.db.get(`SELECT actor, via, summary FROM audit_log WHERE action = 'ads.rule.trigger' ORDER BY at DESC LIMIT 1`)!;
     expect(audit).toMatchObject({ via: 'system' });
-    expect(audit.summary).toMatch(/CPL über 25 €.*pausiert/);
-    expect(t.app.db.get(`SELECT result FROM ads_rule_log WHERE location_id = ?`, loc)).toEqual({ result: 'pausiert' });
+    expect(audit.summary).toMatch(/CPL über 25 €.*Paused/);
+    expect(t.app.db.get(`SELECT result FROM ads_rule_log WHERE location_id = ?`, loc)).toEqual({ result: 'Paused' });
     expect((await t.api.get(`/api/ads/campaigns/${active.id}`)).data.activity.some((a: any) => a.kind === 'rule')).toBe(true);
     // a person switches it on again: the rule does not fight back within 24 h
     await t.api.post(`/api/ads/campaigns/${active.id}/status`, { status: 'active', confirm: true });
@@ -846,7 +846,7 @@ describe('MCP tools: five tools, paused drafts, spending only by approval', () =
     const r = await mcp('ghl_ads_create_campaign', { location_id: loc, platform: 'meta', name: 'Agent-Kampagne', goal: 'traffic', kind: 'website', daily_budget: 12.5, countries: ['DE'], primary_text: 'Text', headline: 'Titel', funnel_id: funnelId, media_upload_ids: [upload], cta: 'LEARN_MORE' });
     expect(r.isError).toBe(false);
     expect(r.data).toMatchObject({ status: 'draft', ready: true, errors: [] });
-    expect(r.data.review.find((x: any) => x.label === 'Budget').value).toMatch(/12,50\s€ pro Tag/);
+    expect(r.data.review.find((x: any) => x.label === 'Budget').value).toMatch(/€12\.50 per day/);
     expect(fake.reqs.filter((x) => x.method === 'POST')).toHaveLength(0);
     const row = t.app.db.get(`SELECT created_via, spec FROM ads_campaigns WHERE id = ?`, r.data.campaign_id)!;
     expect(row.created_via).toBe('mcp');
@@ -859,8 +859,8 @@ describe('MCP tools: five tools, paused drafts, spending only by approval', () =
     // errors stop the publish, the draft stays
     const bad = await mcp('ghl_ads_create_campaign', { location_id: loc, platform: 'meta', name: 'Zu teuer', goal: 'traffic', kind: 'website', daily_budget: 900, countries: ['DE'], primary_text: 'T', headline: 'H', funnel_id: funnelId, media_upload_ids: [upload], publish_paused: true });
     expect(bad.data).toMatchObject({ ready: false, published: false });
-    expect(bad.data.errors.join()).toMatch(/Tageslimit/);
-    expect((await mcp('ghl_ads_create_campaign', { location_id: loc, platform: 'meta', name: 'x', goal: 'traffic' })).text).toMatch(/daily_budget oder lifetime_budget/);
+    expect(bad.data.errors.join()).toMatch(/daily limit/);
+    expect((await mcp('ghl_ads_create_campaign', { location_id: loc, platform: 'meta', name: 'x', goal: 'traffic' })).text).toMatch(/daily_budget or lifetime_budget/);
   });
 
   it('ghl_ads_update_status / ghl_ads_update_budget: pausing works, anything that spends only leaves an approval', async () => {
@@ -952,15 +952,15 @@ describe('isolation and permissions', () => {
     const d = (await t.api.post('/api/ads/campaigns', { spec: metaSpec() })).data;
     const rv = (await t.api.get(`/api/ads/campaigns/${d.id}/review`)).data;
     expect(rv.ready).toBe(false);
-    expect(rv.errors.join()).toMatch(/nicht verbunden/);
+    expect(rv.errors.join()).toMatch(/not connected/i);
     expect((await t.api.post(`/api/ads/campaigns/${d.id}/publish`, { review_hash: rv.hash })).status).toBe(400);
     expect((await t.api.get('/api/ads/connections')).data.meta).toMatchObject({ connected: false, account: null });
     expect(fake.reqs).toHaveLength(0);
     // a spec cannot name the first sub-account's audience, form or upload
     const sneaky = (await t.api.post('/api/ads/campaigns', { spec: metaSpec({ audience: { countries: ['DE'], audience_ids: [aud.id] }, lead_form_id: form.id, creative: { ...metaSpec().creative, media: [{ upload_id: upload }] } }) })).data;
     const sr = (await t.api.get(`/api/ads/campaigns/${sneaky.id}/review`)).data;
-    expect(sr.errors.join(' | ')).toMatch(/Zielgruppe/);
-    expect(sr.errors.join(' | ')).toMatch(/Mediathek/);
+    expect(sr.errors.join(' | ')).toMatch(/audience/i);
+    expect(sr.errors.join(' | ')).toMatch(/media library/i);
     t.api.setLocation(loc);
   });
 

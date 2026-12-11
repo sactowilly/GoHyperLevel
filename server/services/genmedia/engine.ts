@@ -72,8 +72,8 @@ export async function resolveConnection(app: App, locationId: string, cap: Capab
   const reg = registry(app);
   if (!reg) throw new HttpError(409, BYOK_MISSING);
   const conn = await reg.resolve(locationId, cap, connectionId || undefined);
-  if (!conn) throw new HttpError(409, connectionId ? 'Diese KI-Verbindung gibt es nicht (mehr) oder sie kann das nicht – bitte unter Einstellungen → KI-Anbieter (BYOK) prüfen' : BYOK_MISSING);
-  if (!conn.apiKey && conn.provider !== 'custom_http') throw new HttpError(409, 'Für diese KI-Verbindung ist kein Schlüssel hinterlegt');
+  if (!conn) throw new HttpError(409, connectionId ? "This AI connection no longer exists or cannot do this; please check under Settings → AI providers (BYOK)" : BYOK_MISSING);
+  if (!conn.apiKey && conn.provider !== 'custom_http') throw new HttpError(409, "No key is saved for this AI connection");
   return conn;
 }
 
@@ -98,7 +98,7 @@ export async function listConnections(app: App, locationId: string, cap?: Capabi
 const txt = (v: unknown, field: string, max: number) => {
   if (v === undefined || v === null) return '';
   const s = String(v).trim();
-  if (s.length > max) throw bad(`${field} ist zu lang (max. ${max} Zeichen)`);
+  if (s.length > max) throw bad(`${field} is too long (max. ${max} characters)`);
   return s;
 };
 
@@ -109,12 +109,12 @@ function cleanParams(v: unknown): Record<string, any> | undefined {
     try {
       o = JSON.parse(v);
     } catch {
-      throw bad('Erweiterte Parameter: kein gültiges JSON');
+      throw bad("Advanced parameters: not valid JSON");
     }
   }
-  if (!o || typeof o !== 'object' || Array.isArray(o)) throw bad('Erweiterte Parameter: bitte ein JSON-Objekt { … }');
+  if (!o || typeof o !== 'object' || Array.isArray(o)) throw bad("Advanced parameters: please give a JSON object { … }");
   const s = JSON.stringify(o);
-  if (s.length > 20_000) throw bad('Erweiterte Parameter: zu groß (max. 20 KB)');
+  if (s.length > 20_000) throw bad("Advanced parameters: too large (max. 20 KB)");
   return JSON.parse(s, (k, val) => (k === '__proto__' || k === 'constructor' || k === 'prototype' ? undefined : val));
 }
 
@@ -125,16 +125,16 @@ function refOf(app: App, locationId: string, b: Record<string, any>, kind: 'imag
   const url = b[`${kind}_url`];
   if (uploadId) {
     const row = app.db.get('SELECT * FROM uploads WHERE id = ? AND location_id = ?', String(uploadId), locationId);
-    if (!row) throw bad('Datei aus der Mediathek nicht gefunden');
+    if (!row) throw bad("File from the media library not found");
     return { url: `${app.baseUrl()}/uploads/${row.file}`, mime: row.mime, name: row.name, local: { dir: 'uploads', file: row.file } };
   }
   if (fileId) {
     const row = app.db.get('SELECT * FROM genmedia_files WHERE file = ? AND location_id = ?', String(fileId), locationId);
-    if (!row) throw bad('Datei nicht gefunden');
+    if (!row) throw bad("File not found");
     return { url: fileUrl(app, row.file), mime: row.mime, name: row.name, local: { dir: 'genmedia', file: row.file } };
   }
   if (url) {
-    const s = txt(url, 'Datei-Link', 2000);
+    const s = txt(url, "File link", 2000);
     // Links to our own files are read locally (when they belong to this sub-account).
     const own = new RegExp(`^${app.baseUrl().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/(uploads|genmedia/f)/([\\w.-]+)$`).exec(s);
     if (own) {
@@ -145,7 +145,7 @@ function refOf(app: App, locationId: string, b: Record<string, any>, kind: 'imag
       const u = checkUrl(s);
       if (u.protocol !== 'https:') throw new ProviderError('nur https');
     } catch {
-      throw bad('Datei-Link: bitte eine öffentliche https://-Adresse angeben');
+      throw bad("File link: please give a public https:// address");
     }
     return { url: s };
   }
@@ -172,41 +172,41 @@ export async function createJob(app: App, inp: CreateIn) {
   const { db } = app;
   const b = inp.body ?? {};
   const cap = String(b.capability ?? '') as Capability;
-  if (!CAPABILITIES.includes(cap)) throw bad(`Art fehlt oder unbekannt (${CAPABILITIES.join(', ')})`);
-  const connectionId = txt(b.connection_id, 'Verbindung', 120) || null;
+  if (!CAPABILITIES.includes(cap)) throw bad(`Type missing or unknown (${CAPABILITIES.join(', ')})`);
+  const connectionId = txt(b.connection_id, "Connection", 120) || null;
   const conn = await resolveConnection(app, inp.locationId, cap, connectionId);
   const adapter = adapterFor(conn.provider);
-  if (!supports(adapter, cap)) throw bad(`${adapter.label} kann „${CAPABILITY_LABEL[cap]}“ nicht – bitte eine andere Verbindung wählen`);
-  const model = txt(b.model, 'Modell', 200) || conn.model || adapter.models[cap]?.[0]?.id || '';
-  if (model && !/^[\w./:@+-]+$/.test(model)) throw bad('Modell-ID: nur Buchstaben, Ziffern und . / : @ + - _');
+  if (!supports(adapter, cap)) throw bad(`${adapter.label} cannot do “${CAPABILITY_LABEL[cap]}”; please choose another connection`);
+  const model = txt(b.model, "Model", 200) || conn.model || adapter.models[cap]?.[0]?.id || '';
+  if (model && !/^[\w./:@+-]+$/.test(model)) throw bad("Model ID: only letters, digits and . / : @ + - _");
 
   const prompt = txt(b.prompt ?? b.text, cap === 'audio_tts' ? 'Text' : 'Prompt', cap === 'audio_tts' ? 10_000 : 8000);
-  if (!prompt && cap !== 'stt' && !b.kie_task) throw bad(cap === 'audio_tts' ? 'Text fehlt' : 'Prompt fehlt');
+  if (!prompt && cap !== 'stt' && !b.kie_task) throw bad(cap === 'audio_tts' ? "Text is missing" : "Prompt is missing");
   const input: GenInput = { prompt };
-  const neg = txt(b.negative_prompt, 'Negativ-Prompt', 2000);
+  const neg = txt(b.negative_prompt, 'Negative prompt', 2000);
   if (neg) input.negative_prompt = neg;
-  const aspect = txt(b.aspect_ratio, 'Seitenverhältnis', 10);
+  const aspect = txt(b.aspect_ratio, 'Aspect ratio', 10);
   if (aspect) {
-    if (!ASPECTS.includes(aspect)) throw bad(`Seitenverhältnis: ${ASPECTS.join(', ')}`);
+    if (!ASPECTS.includes(aspect)) throw bad(`Aspect ratio: ${ASPECTS.join(', ')}`);
     input.aspect_ratio = aspect;
   }
   if (b.duration !== undefined && b.duration !== null && b.duration !== '') {
     const d = Number(b.duration);
     const max = cap === 'audio_music' ? 600 : cap === 'video' ? 60 : 600;
-    if (!Number.isFinite(d) || d <= 0 || d > max) throw bad(`Dauer: 1 bis ${max} Sekunden`);
+    if (!Number.isFinite(d) || d <= 0 || d > max) throw bad(`Duration: 1 to ${max} seconds`);
     input.duration = Math.round(d);
   }
   if (b.seed !== undefined && b.seed !== null && b.seed !== '') {
     const s = Number(b.seed);
-    if (!Number.isInteger(s) || s < 0 || s > 4_294_967_295) throw bad('Seed: ganze Zahl ab 0');
+    if (!Number.isInteger(s) || s < 0 || s > 4_294_967_295) throw bad("Seed: a whole number from 0");
     input.seed = s;
   }
-  const voice = txt(b.voice, 'Stimme', 120);
+  const voice = txt(b.voice, "Voice", 120);
   if (voice) {
-    if (!/^[\w .:'()-]+$/.test(voice)) throw bad('Stimme ungültig');
+    if (!/^[\w .:'()-]+$/.test(voice)) throw bad("Invalid voice");
     input.voice = voice;
   }
-  const lang = txt(b.language, 'Sprache', 12);
+  const lang = txt(b.language, "Language", 12);
   if (lang) input.language = lang;
   const params = cleanParams(b.params);
   if (params) input.params = params;
@@ -215,7 +215,7 @@ export async function createJob(app: App, inp: CreateIn) {
   if (b.ref_job_id) {
     const ref = db.get('SELECT results FROM genmedia_jobs WHERE id = ? AND location_id = ?', String(b.ref_job_id), inp.locationId);
     const r = ref ? (JSON.parse(ref.results || '[]') as any[])[Number(b.ref_index ?? 0)] : null;
-    if (!r) throw bad('Referenz-Ergebnis nicht gefunden');
+    if (!r) throw bad("Reference result not found");
     const k = kindOf(r.mime);
     const ref2: Ref = { url: fileUrl(app, r.file), mime: r.mime, name: r.name, local: { dir: 'genmedia', file: r.file } };
     if (k === 'image') input.image = ref2;
@@ -226,27 +226,27 @@ export async function createJob(app: App, inp: CreateIn) {
   input.audio = refOf(app, inp.locationId, b, 'audio') ?? input.audio;
   input.video = refOf(app, inp.locationId, b, 'video') ?? input.video;
   if (cap === 'stt' && !input.audio && input.video) input.audio = input.video;
-  if (cap === 'stt' && !input.audio) throw bad('Bitte eine Audio- oder Videodatei angeben');
+  if (cap === 'stt' && !input.audio) throw bad("Please provide an audio or video file");
 
   if (b.kie_task) {
-    if (adapter.id !== 'kie') throw bad('„Kie-Task“ geht nur mit einer kie.ai-Verbindung');
+    if (adapter.id !== 'kie') throw bad("“Kie task” only works with a kie.ai connection");
     const t = typeof b.kie_task === 'string' ? cleanParams(b.kie_task) : b.kie_task;
-    const endpoint = txt(t?.endpoint, 'Kie-Endpunkt', 200);
-    if (!/^\/api\/[\w./-]+$/.test(endpoint) || endpoint.includes('..')) throw bad('Kie-Endpunkt: Pfad wie /api/v1/veo/generate angeben');
+    const endpoint = txt(t?.endpoint, 'Kie endpoint', 200);
+    if (!/^\/api\/[\w./-]+$/.test(endpoint) || endpoint.includes('..')) throw bad("Kie endpoint: give a path such as /api/v1/veo/generate");
     const body = cleanParams(t?.body) ?? {};
     const poll = txt(t?.poll_path, 'Abfrage-Pfad', 200);
-    if (poll && (!/^\/api\/[\w./-]+$/.test(poll) || poll.includes('..'))) throw bad('Abfrage-Pfad: Pfad wie /api/v1/veo/record-info angeben');
+    if (poll && (!/^\/api\/[\w./-]+$/.test(poll) || poll.includes('..'))) throw bad("Query path: give a path such as /api/v1/veo/record-info");
     input.kie_task = { endpoint, body, ...(poll ? { poll_path: poll } : {}) };
   }
   if (adapter.id === 'custom_http' && !conn.options?.template) {
-    const tid = txt(b.template_id, 'Vorlage', 60);
+    const tid = txt(b.template_id, "Template", 60);
     const tpl = tid ? db.get('SELECT id FROM genmedia_templates WHERE id = ? AND location_id = ?', tid, inp.locationId) : db.get('SELECT id FROM genmedia_templates WHERE location_id = ? AND capability = ? ORDER BY updated_at DESC LIMIT 1', inp.locationId, cap);
-    if (!tpl) throw bad('Für den eigenen Anbieter bitte zuerst eine HTTP-Vorlage anlegen (KI-Studio → Eigene Anbieter)');
+    if (!tpl) throw bad("For your own provider, please create an HTTP template first (AI studio → Own providers)");
     input.template_id = tpl.id;
   }
 
   const active = Number(db.get(`SELECT COUNT(*) n FROM genmedia_jobs WHERE location_id = ? AND status IN ('queued','running')`, inp.locationId)?.n ?? 0);
-  if (active >= MAX_ACTIVE_PER_LOCATION) throw new HttpError(429, `Höchstens ${MAX_ACTIVE_PER_LOCATION} laufende Aufträge je Sub-Account – bitte warten, bis einer fertig ist`);
+  if (active >= MAX_ACTIVE_PER_LOCATION) throw new HttpError(429, `At most ${MAX_ACTIVE_PER_LOCATION} running jobs per sub-account; please wait until one is finished`);
 
   const source = SOURCES.includes(String(inp.source ?? b.source)) ? String(inp.source ?? b.source) : 'studio';
   const parent = b.parent_id ? db.get('SELECT id FROM genmedia_jobs WHERE id = ? AND location_id = ?', String(b.parent_id), inp.locationId) : null;
@@ -388,15 +388,15 @@ export function adapterCtx(app: App, job: any, conn: AiConnection, callbackUrl: 
       const p = localPath(app, ref);
       let data: Buffer;
       if (p) {
-        if (!existsSync(p)) throw new ProviderError('Referenzdatei fehlt auf dem Server');
-        if (statSync(p).size > maxBytes) throw new ProviderError(`Referenzdatei größer als ${Math.round(maxBytes / 1024 / 1024)} MB`);
+        if (!existsSync(p)) throw new ProviderError('Reference file is missing from the server');
+        if (statSync(p).size > maxBytes) throw new ProviderError(`Reference file exceeds ${Math.round(maxBytes / 1024 / 1024)} MB`);
         data = readFileSync(p);
       } else {
-        const r = ensureOk(await gmFetch(app, ref.url, { maxBytes, timeoutMs: 120_000 }), 'Referenzdatei');
+        const r = ensureOk(await gmFetch(app, ref.url, { maxBytes, timeoutMs: 120_000 }), 'Reference file');
         data = r.body;
       }
       const mime = sniff(data, ref.mime ?? '');
-      if (!mime) throw new ProviderError('Referenzdatei ist keine Bild-, Audio- oder Videodatei');
+      if (!mime) throw new ProviderError('Reference file must be an image, audio, or video file');
       return { data, mime };
     },
     template: adapterFor(conn.provider).id === 'custom_http' ? templateOf(app, job, conn) : null,
@@ -413,7 +413,7 @@ export async function processJob(app: App, jobId: string): Promise<void> {
   const job = getJob(app, jobId);
   let phase: Phase = job.status === 'queued' ? 'submit' : 'poll';
   try {
-    if (Date.parse(job.timeout_at) < Date.now()) return void (await finishFailed(app, job, 'Zeitüberschreitung – der Anbieter hat nicht rechtzeitig geliefert'));
+    if (Date.parse(job.timeout_at) < Date.now()) return void (await finishFailed(app, job, 'Timed out: the provider did not respond in time'));
     const conn = await resolveConnection(app, job.location_id, job.capability, job.connection_id);
     const adapter = adapterFor(conn.provider);
     let callbackUrl: string | null = null;
@@ -433,7 +433,7 @@ export async function processJob(app: App, jobId: string): Promise<void> {
       setJob(app, job.id, { status: 'running' });
       step = await adapter.submit(ctx);
     } else {
-      if (!adapter.poll) throw new ProviderError('Dieser Anbieter kann keinen Zwischenstand abfragen');
+      if (!adapter.poll) throw new ProviderError('This provider does not support status polling');
       step = await adapter.poll(ctx, job.provider_state ?? {});
     }
     phase = 'apply';
@@ -461,10 +461,10 @@ async function handleError(app: App, job: any, e: unknown, phase: Phase) {
   const retry = attempts < MAX_ATTEMPTS && transient && (phase !== 'submit' || (!!pe && (pe.status === 429 || pe.status >= 500)));
   if (retry) {
     const wait = Math.min(300_000, 5000 * 2 ** attempts);
-    setJob(app, job.id, { attempts, error: `Versuch ${attempts}: ${err.message}`.slice(0, 500), next_run_at: new Date(Date.now() + wait).toISOString(), ...(phase === 'submit' ? { status: 'queued' } : {}) });
+    setJob(app, job.id, { attempts, error: `Attempt ${attempts}: ${err.message}`.slice(0, 500), next_run_at: new Date(Date.now() + wait).toISOString(), ...(phase === 'submit' ? { status: 'queued' } : {}) });
     return;
   }
-  await finishFailed(app, job, err.message || 'Unbekannter Fehler');
+  await finishFailed(app, job, err.message || 'Unknown error');
 }
 
 async function applyStep(app: App, job: any, step: Step, conn: AiConnection) {
@@ -486,7 +486,7 @@ async function applyStep(app: App, job: any, step: Step, conn: AiConnection) {
     }
     throw e;
   }
-  if (job.capability === 'stt' ? typeof step.text !== 'string' : !results.length) throw new ProviderError(job.capability === 'stt' ? 'Kein Text erhalten' : 'Ergebnis hat ein unerwartetes Format');
+  if (job.capability === 'stt' ? typeof step.text !== 'string' : !results.length) throw new ProviderError(job.capability === 'stt' ? 'No text received' : 'Unexpected result format');
   setJob(app, job.id, { status: 'succeeded', results, result_text: step.text ?? null, cost: step.cost ?? null, error: '', progress: 100, finished_at: now(), next_run_at: null, provider_state: {} });
   const done = getJob(app, job.id);
   if (done.library) addToLibrary(app, done);
@@ -497,7 +497,7 @@ async function applyStep(app: App, job: any, step: Step, conn: AiConnection) {
 
 async function finishFailed(app: App, job: any, error: string) {
   setJob(app, job.id, { status: 'failed', error: String(error).slice(0, 1000), finished_at: now(), next_run_at: null });
-  if (job.target?.type) setJob(app, job.id, { target_result: `Nicht ausgeführt: ${String(error).slice(0, 300)}` });
+  if (job.target?.type) setJob(app, job.id, { target_result: `Not completed: ${String(error).slice(0, 300)}` });
   app.events.emit(job.location_id, 'genmedia.failed', { contactId: job.target?.contactId, jobId: job.id, capability: job.capability, error: String(error).slice(0, 300) });
 }
 
@@ -525,17 +525,17 @@ async function storeOutputs(app: App, job: any, outputs: Output[], conn: AiConne
       const host = checkUrl(o.url).hostname;
       const headers = o.auth && hostIn(host, trusted) ? authFor(conn, adapter.defaultAuth).headers : {};
       const r = await gmFetch(app, o.url, { headers, maxBytes: max, timeoutMs: 300_000 });
-      ensureOk(r, 'Download des Ergebnisses');
+      ensureOk(r, 'Result download');
       data = r.body;
       hint ||= r.headers['content-type'] ?? '';
     }
     if (data.length > max) {
-      rejected = `Ergebnis größer als ${Math.round(max / 1024 / 1024)} MB`;
+      rejected = `Result exceeds ${Math.round(max / 1024 / 1024)} MB`;
       continue;
     }
     const mime = sniff(data, hint);
     if (!mime || !accepts(job.capability, mime)) {
-      rejected = 'Ergebnis hat ein unerwartetes Format';
+      rejected = 'Unexpected result format';
       continue;
     }
     const file = `${id(24)}${EXT[mime] ?? '.bin'}`;
@@ -582,21 +582,21 @@ async function applyTarget(app: App, job: any) {
   try {
     if (t.type === 'field' && t.contactId) {
       const field = String(t.field ?? '');
-      if (!field.startsWith('custom.') || field.length < 8) throw new Error('Nur eigene Felder (custom.…) können ein Ergebnis aufnehmen');
+      if (!field.startsWith('custom.') || field.length < 8) throw new Error("Only custom fields (custom.…) can hold a result");
       const c = db.get('SELECT custom FROM contacts WHERE id = ? AND location_id = ?', t.contactId, job.location_id);
-      if (!c) throw new Error('Kontakt nicht gefunden');
+      if (!c) throw new Error("Contact not found");
       const custom = c.custom ? JSON.parse(c.custom) : {};
       db.run('UPDATE contacts SET custom = ?, updated_at = ? WHERE id = ?', JSON.stringify({ ...custom, [field.slice(7)]: value.slice(0, 5000) }), now(), t.contactId);
       result = `${field} = ${value.slice(0, 80)}`;
     } else if (t.type === 'note' && t.contactId) {
-      if (!db.get('SELECT id FROM contacts WHERE id = ? AND location_id = ?', t.contactId, job.location_id)) throw new Error('Kontakt nicht gefunden');
+      if (!db.get('SELECT id FROM contacts WHERE id = ? AND location_id = ?', t.contactId, job.location_id)) throw new Error("Contact not found");
       const label = CAPABILITY_LABEL[job.capability as Capability];
       const links = out.results.map((r: any) => r.library_url ?? r.url).join('\n');
-      const body = job.capability === 'stt' ? `Transkript (KI):\n${value}` : `${label} (KI, ${job.model || job.provider}): ${String(job.input?.prompt ?? '').slice(0, 200)}\n${links}`;
+      const body = job.capability === 'stt' ? `AI transcript:\n${value}` : `${label} (AI, ${job.model || job.provider}): ${String(job.input?.prompt ?? '').slice(0, 200)}\n${links}`;
       db.insert('notes', { id: id(), location_id: job.location_id, contact_id: t.contactId, body: body.slice(0, 10_000), user_id: null, created_at: now() });
-      result = 'Notiz mit Anhang angelegt';
+      result = 'Note with attachment created';
     } else if (t.type === 'social_draft') {
-      if (!app.services.socialPost) throw new Error('Social Planner ist nicht verfügbar');
+      if (!app.services.socialPost) throw new Error("The Social Planner is not available");
       const video = job.capability === 'video';
       const uploadIds = video ? [] : out.results.filter((r: any) => r.kind === 'image' && r.upload_id).map((r: any) => r.upload_id);
       const post = await app.services.socialPost(job.location_id, {
@@ -605,12 +605,12 @@ async function applyTarget(app: App, job: any) {
         type: 'draft',
         uploadIds,
         ...(video ? { mediaUrls: out.results.filter((r: any) => r.kind === 'video').map((r: any) => r.library_url ?? r.url), video: true } : {}),
-        source: 'KI-Studio',
+        source: 'AI Studio',
       });
-      result = `Social-Entwurf angelegt (${post?.id ?? 'ok'})`;
+      result = `Social draft created (${post?.id ?? 'ok'})`;
     }
   } catch (e) {
-    result = `Fehler: ${(e as Error).message}`.slice(0, 300);
+    result = `Error: ${(e as Error).message}`.slice(0, 300);
   }
   if (result) setJob(app, job.id, { target_result: result });
 }

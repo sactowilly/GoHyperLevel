@@ -8,7 +8,7 @@ import { statfsSync } from 'node:fs';
 export type CheckStatus = 'ok' | 'warn' | 'fail' | 'off';
 export interface Check {
   status: CheckStatus;
-  /** Short German text for the admin panel and the alert. */
+  /** Short English text for the admin panel and alert. */
   detail: string;
   value?: number;
 }
@@ -36,37 +36,37 @@ export const DISK_FAIL_PERCENT = 10;
 export const DISK_WARN_PERCENT = 20;
 
 export function diskCheck(free: { percent: number; free: number } | undefined): Check {
-  if (!free) return { status: 'off', detail: 'Freier Speicher nicht messbar' };
-  const gb = (free.free / 1024 ** 3).toFixed(1).replace('.', ',');
-  const pct = String(free.percent).replace('.', ',');
-  if (free.percent < DISK_FAIL_PERCENT) return { status: 'fail', detail: `Nur noch ${pct} % frei (${gb} GB)`, value: free.percent };
-  if (free.percent < DISK_WARN_PERCENT) return { status: 'warn', detail: `${pct} % frei (${gb} GB)`, value: free.percent };
-  return { status: 'ok', detail: `${pct} % frei (${gb} GB)`, value: free.percent };
+  if (!free) return { status: 'off', detail: 'Free disk space cannot be measured' };
+  const gb = (free.free / 1024 ** 3).toFixed(1);
+  const pct = String(free.percent);
+  if (free.percent < DISK_FAIL_PERCENT) return { status: 'fail', detail: `Only ${pct}% free (${gb} GB)`, value: free.percent };
+  if (free.percent < DISK_WARN_PERCENT) return { status: 'warn', detail: `${pct}% free (${gb} GB)`, value: free.percent };
+  return { status: 'ok', detail: `${pct}% free (${gb} GB)`, value: free.percent };
 }
 
 /** The scheduler counts as stalled when its last round is longer ago than ten ticks and at least five minutes. */
 export function tickCheck(lastTickAt: number | undefined, startedAt: number, tickMs: number, at: number): Check {
-  if (tickMs <= 0) return { status: 'off', detail: 'Hintergrund-Aufgaben abgeschaltet (PGHL_TICK_MS=0)' };
+  if (tickMs <= 0) return { status: 'off', detail: 'Background jobs are disabled (PGHL_TICK_MS=0)' };
   const limit = Math.max(5 * 60_000, tickMs * 10);
   const since = lastTickAt ?? startedAt;
   const lag = Math.max(0, at - since);
   const secs = Math.round(lag / 1000);
-  if (lag > limit) return { status: 'fail', detail: lastTickAt ? `Letzte Runde vor ${Math.round(secs / 60)} min – die Hintergrund-Aufgaben hängen` : 'Noch keine Runde der Hintergrund-Aufgaben seit dem Start', value: secs };
-  return { status: 'ok', detail: lastTickAt ? `Letzte Runde vor ${secs} s` : 'Startet gerade', value: secs };
+  if (lag > limit) return { status: 'fail', detail: lastTickAt ? `Last run ${Math.round(secs / 60)} min ago – background jobs may be stalled` : 'No background job run since startup', value: secs };
+  return { status: 'ok', detail: lastTickAt ? `Last run ${secs} seconds ago` : 'Starting up', value: secs };
 }
 
 /** Backup age: off-site (if set up) may be 2 h old, the local daily snapshot 26 h; a fresh process gets that much grace. */
 export function backupCheck(b: { source: 'offsite' | 'local' | 'none'; at?: string; maxMinutes: number }, startedAt: number, at: number): Check {
-  if (b.source === 'none') return { status: 'off', detail: 'Keine Backups eingerichtet' };
-  const label = b.source === 'offsite' ? 'Off-site-Backup' : 'Lokales Backup';
+  if (b.source === 'none') return { status: 'off', detail: 'No backups configured' };
+  const label = b.source === 'offsite' ? 'Off-site backup' : 'Local backup';
   if (!b.at) {
-    if (at - startedAt < b.maxMinutes * 60_000) return { status: 'ok', detail: `${label}: das erste läuft bald` };
-    return { status: 'fail', detail: `${label}: noch keins erfolgreich` };
+    if (at - startedAt < b.maxMinutes * 60_000) return { status: 'ok', detail: `${label}: the first backup is due soon` };
+    return { status: 'fail', detail: `${label}: no successful backup yet` };
   }
   const min = Math.round((at - Date.parse(b.at)) / 60_000);
-  const age = min >= 120 ? `${Math.round(min / 60)} h` : `${min} min`;
-  if (min > b.maxMinutes) return { status: 'fail', detail: `${label} ist ${age} alt (erlaubt ${Math.round(b.maxMinutes / 60)} h)`, value: min };
-  return { status: 'ok', detail: `${label} vor ${age}`, value: min };
+  const age = min >= 120 ? `${Math.round(min / 60)} hr` : `${min} min`;
+  if (min > b.maxMinutes) return { status: 'fail', detail: `${label} is ${age} old (limit: ${Math.round(b.maxMinutes / 60)} hr)`, value: min };
+  return { status: 'ok', detail: `${label}: ${age} ago`, value: min };
 }
 
 /** Overall: any failing check → fail when it is the database, else degraded. */

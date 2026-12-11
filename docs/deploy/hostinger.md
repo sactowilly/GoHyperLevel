@@ -10,7 +10,7 @@ Any Hostinger **KVM** VPS (KVM 1 is enough without the Video-Studio) runs HyperL
 3. SSH in and run:
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/BAISESYSTEMS/GoHyperLevel/main/scripts/install.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/sactowilly/GoHyperLevel/main/scripts/install.sh | bash
    ```
 
 4. Open `https://crm.your-domain.com` and sign in with the printed login. Open ports 80 and 443 in the VPS
@@ -38,4 +38,4 @@ where Caddy handles custom domains automatically.
 
 - Daily backups: hPanel's VPS snapshots plus HyperLevel's own backups in the volume (`/data/backups`).
 - E-mail: Hostinger mailboxes work as SMTP for sending (`smtp.hostinger.com`, port 465) – set per sub-account
-  under *Einstellungen → E-Mail & SMS*.
+  under *Settings → Email & SMS*.

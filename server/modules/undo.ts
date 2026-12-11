@@ -93,9 +93,9 @@ export const undoModule: Module = {
     const mayConfigure = (ctx: Ctx) => ctx.user?.role === 'admin' || (!!ctx.user && (!ctx.user.permissions || ctx.user.permissions.includes('settings')));
     router.get('/api/undo/settings', 'location', (ctx) => ({ retention_days: journal.retentionDays(ctx.locationId), default_days: DEFAULT_RETENTION_DAYS, can_edit: mayConfigure(ctx) }));
     router.put('/api/undo/settings', 'location', (ctx) => {
-      if (!mayConfigure(ctx)) throw new HttpError(403, 'Nur für Admins und Einstellungs-Berechtigte');
+      if (!mayConfigure(ctx)) throw new HttpError(403, "Only for admins and people with settings permission");
       const days = Math.round(num(ctx.body?.retention_days, NaN));
-      if (!Number.isFinite(days) || days < 1 || days > 365) throw bad('Aufbewahrung: 1 bis 365 Tage');
+      if (!Number.isFinite(days) || days < 1 || days > 365) throw bad("Retention: 1 to 365 days");
       db.run('INSERT INTO undo_settings (location_id, retention_days, updated_at) VALUES (?, ?, ?) ON CONFLICT(location_id) DO UPDATE SET retention_days = excluded.retention_days, updated_at = excluded.updated_at', ctx.locationId, days, now());
       return { retention_days: days, default_days: DEFAULT_RETENTION_DAYS, can_edit: true };
     });

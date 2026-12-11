@@ -79,7 +79,7 @@ export const aiProvidersModule: Module = {
     const hint = (sealed: string | null | undefined) => {
       if (!sealed) return '';
       const k = open(sealed);
-      return k ? `…${k.slice(-4)}` : '(nicht lesbar – bitte neu eintragen)';
+      return k ? `…${k.slice(-4)}` : '(unreadable; please enter it again)';
     };
     const agency = (): AgencyDefault => {
       const row = db.get('SELECT value FROM agency_settings WHERE key = ?', AGENCY_KEY);
@@ -108,7 +108,7 @@ export const aiProvidersModule: Module = {
       apiKey,
       keySource,
       call: (input) => {
-        if (!apiKey) throw new AiError('Kein OpenAI-API-Schlüssel hinterlegt (Einstellungen → KI-Assistent).', 409, 'no_key');
+        if (!apiKey) throw new AiError('No OpenAI API key is configured (Settings → AI Assistant).', 409, 'no_key');
         return callOpenAi({ apiKey, model, system: input.system, messages: input.messages, maxTokens: input.maxTokens, schema: input.schema, timeoutMs: input.timeoutMs, effort: input.effort, strictEffort: input.strictEffort }, fetchAi);
       },
       cost: (m, usage) => costMicros(m, usage),
@@ -132,36 +132,36 @@ export const aiProvidersModule: Module = {
         entry: {
           key: 'openai',
           name: 'OpenAI (GPT)',
-          category: 'KI',
+          category: "AI",
           icon: 'ai',
           scope: 'location',
           setup: { location: 'settings/ai', agency: 'agency/ai-tools' },
-          description: 'KI-Assistent mit GPT statt Claude: Antwortvorschläge, Chat-Bot, KI-Texte in Workflows, Telefonagent, Video-Recycling.',
-          credentials: 'OpenAI-API-Schlüssel (sk-…) unter Einstellungen → KI-Assistent → KI-Anbieter – oder einer für alle unter Agentur → KI-Werkzeuge.',
+          description: 'Use GPT instead of Claude for AI Assistant features: suggested replies, chatbots, workflow copy, voice agents, and video recycling.',
+          credentials: 'Add an OpenAI API key (sk-…) in Settings → AI Assistant → AI providers, or configure a shared key under Agency → AI tools.',
           docs: 'docs/ai-assistant.md#ai-provider-anthropic-or-openai',
-          guide: ['Schlüssel unter platform.openai.com → API keys erzeugen.', 'Einstellungen → KI-Assistent → KI-Anbieter „OpenAI“ wählen, Schlüssel eintragen, Modell wählen, „OpenAI testen“.', 'Assistent einschalten – Limit und Protokoll gelten wie bei Claude.'],
+          guide: ['Create a key at platform.openai.com → API keys.', 'Go to Settings → AI Assistant → AI providers, choose “OpenAI,” enter the key, select a model, and choose “Test OpenAI.”', 'Enable the assistant. The same usage limit and log apply as with Claude.'],
         },
         location: (_ctx: unknown, loc: string) => {
           const r = resolve(loc);
-          if (r.provider !== 'openai') return { status: 'info', detail: 'Nicht gewählt (Claude aktiv)' };
-          return r.apiKey ? { status: 'ok', detail: `${r.model} · ${r.keySource === 'account' ? 'eigener Schlüssel' : r.keySource === 'agency' ? 'Agentur-Schlüssel' : 'Server-Schlüssel'}` } : { status: 'missing', detail: 'Kein OpenAI-Schlüssel' };
+          if (r.provider !== 'openai') return { status: 'info', detail: 'Not selected (Claude is active)' };
+          return r.apiKey ? { status: 'ok', detail: `${r.model} · ${r.keySource === 'account' ? 'account key' : r.keySource === 'agency' ? 'agency key' : 'server key'}` } : { status: 'missing', detail: 'No OpenAI key' };
         },
         agency: () => {
           const a = agency();
-          return a.provider === 'openai' ? { status: a.openai_key || envKey() ? 'ok' : 'missing', detail: `Standard: OpenAI ${a.openai_model || DEFAULT_MODEL}` } : { status: 'info', detail: 'Standard: Claude' };
+          return a.provider === 'openai' ? { status: a.openai_key || envKey() ? 'ok' : 'missing', detail: `Default: OpenAI ${a.openai_model || DEFAULT_MODEL}` } : { status: 'info', detail: 'Default: Claude' };
         },
       },
     ];
 
     // --- validation ---------------------------------------------------------------------
     const cleanModel = (v: unknown) => {
-      const s = str(v, 'Modell', { max: 100 });
-      if (s && !MODEL_RE.test(s)) throw bad('Modell: bitte die Modell-ID von OpenAI eintragen, z. B. gpt-5-mini');
+      const s = str(v, "Model", { max: 100 });
+      if (s && !MODEL_RE.test(s)) throw bad("Model: please enter the OpenAI model ID, e.g. gpt-5-mini");
       return s;
     };
     const cleanKey = (v: unknown) => {
-      const k = str(v, 'API-Schlüssel', { max: 400 });
-      if (!KEY_RE.test(k)) throw bad('Das sieht nicht nach einem OpenAI-API-Schlüssel aus (beginnt mit sk-).');
+      const k = str(v, 'API key', { max: 400 });
+      if (!KEY_RE.test(k)) throw bad("That does not look like an OpenAI API key (starts with sk-).");
       return k;
     };
     const keyPatch = (b: any, cur: string | null) => {
@@ -207,7 +207,7 @@ export const aiProvidersModule: Module = {
       const cur = local(ctx.locationId);
       const next = { ...cur };
       if (b.provider !== undefined) {
-        if (b.provider !== '' && !PROVIDERS.includes(b.provider)) throw bad('Anbieter: anthropic oder openai');
+        if (b.provider !== '' && !PROVIDERS.includes(b.provider)) throw bad("Provider: anthropic or openai");
         next.provider = b.provider;
       }
       if (b.openai_model !== undefined) next.openai_model = cleanModel(b.openai_model);
@@ -228,7 +228,7 @@ export const aiProvidersModule: Module = {
       const typed = ctx.body?.openai_key ? cleanKey(ctx.body.openai_key) : '';
       const r = resolve(ctx.locationId);
       const key = typed || r.apiKey;
-      if (!key) throw bad('Bitte zuerst einen OpenAI-API-Schlüssel eintragen.');
+      if (!key) throw bad("Please enter an OpenAI API key first.");
       return test(key, cleanModel(ctx.body?.model) || r.model);
     });
 
@@ -242,7 +242,7 @@ export const aiProvidersModule: Module = {
       const b = ctx.body ?? {};
       const a = agency();
       if (b.provider !== undefined) {
-        if (!PROVIDERS.includes(b.provider)) throw bad('Anbieter: anthropic oder openai');
+        if (!PROVIDERS.includes(b.provider)) throw bad("Provider: anthropic or openai");
         a.provider = b.provider;
       }
       if (b.openai_model !== undefined) a.openai_model = cleanModel(b.openai_model);
@@ -254,7 +254,7 @@ export const aiProvidersModule: Module = {
       const typed = ctx.body?.openai_key ? cleanKey(ctx.body.openai_key) : '';
       const a = agency();
       const key = typed || open(a.openai_key) || envKey();
-      if (!key) throw bad('Bitte zuerst einen OpenAI-API-Schlüssel eintragen.');
+      if (!key) throw bad("Please enter an OpenAI API key first.");
       return test(key, cleanModel(ctx.body?.model) || a.openai_model || DEFAULT_MODEL);
     });
   },

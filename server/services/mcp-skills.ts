@@ -92,7 +92,7 @@ HyperLevel is an all-in-one CRM for agencies. Every project/customer is a **sub-
 
 ## Compact mode
 If you only see \`ghl_search\` and \`ghl_execute\`:
-- \`ghl_search\` with a few keywords (German or English, e.g. "kontakt anlegen", "invoice list") returns matching tools with their inputSchema.
+- \`ghl_search\` with a few English keywords (for example, "create contact" or "invoice list") returns matching tools with their inputSchema.
 - \`ghl_execute\` with \`{tool, arguments}\` runs one of them. Permissions, checks and the audit log apply as for a direct call.
 - Search again when unsure about a tool name; never guess arguments – follow the inputSchema.
 
@@ -184,7 +184,7 @@ Before working: \`ghl_memory_recall\` (location_id, query) and \`ghl_wiki_search
 After working, save only what helps later:
 - Format: \`[Type] Statement (Source: <session or title>, <date>)\`, type = Decision | Fact | Learning | To-do | Preference.
 - One to three sentences each, self-explanatory, the most important first, at most 15.
-- \`ghl_memory_remember\` per insight. If the sub-account has "Gemerkte Hinweise" switched off, tell the user where to switch it on (Einstellungen → Gedächtnis) – don't change settings yourself.
+- \`ghl_memory_remember\` per insight. If the sub-account has "Saved hints" switched off, tell the user where to switch it on (Settings → Memory) – don't change settings yourself.
 - Open to-dos as tasks: \`ghl_create_task\`.
 - A link to the session or a report: \`ghl_save_docs\` ({url, title, kind, location_id, summary}).
 

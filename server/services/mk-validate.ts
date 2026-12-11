@@ -111,18 +111,18 @@ export function isRole(local: string): boolean {
 export function parseEmail(input: unknown): { ok: true; email: string; local: string; domain: string } | { ok: false; email: string; issues: Issue[] } {
   const raw = String(input ?? '').trim().toLowerCase().replace(/^mailto:/, '');
   const fail = (code: Issue['code'], text: string) => ({ ok: false as const, email: raw, issues: [{ code, level: 'error' as const, text }] });
-  if (!raw) return fail('syntax', 'Keine Adresse angegeben');
-  if (raw.length > 254) return fail('length', 'Die Adresse ist zu lang (höchstens 254 Zeichen)');
+  if (!raw) return fail('syntax', 'No address provided');
+  if (raw.length > 254) return fail('length', 'The address is too long (maximum 254 characters)');
   const at = raw.lastIndexOf('@');
-  if (at < 1 || raw.indexOf('@') !== at) return fail('syntax', at < 0 ? 'Das @-Zeichen fehlt' : 'Genau ein @-Zeichen ist erlaubt');
+  if (at < 1 || raw.indexOf('@') !== at) return fail('syntax', at < 0 ? 'The @ sign is missing' : 'Exactly one @ sign is allowed');
   const local = raw.slice(0, at);
   const host = raw.slice(at + 1);
-  if (local.length > 64) return fail('length', 'Der Teil vor dem @ ist zu lang (höchstens 64 Zeichen)');
-  if (/\s/.test(raw) || !LOCAL.test(local)) return fail('syntax', 'Der Teil vor dem @ enthält unzulässige Zeichen oder Punkte an der falschen Stelle');
+  if (local.length > 64) return fail('length', 'The part before the @ sign is too long (maximum 64 characters)');
+  if (/\s/.test(raw) || !LOCAL.test(local)) return fail('syntax', 'The part before the @ sign contains invalid characters or misplaced dots');
   const domain = domainToASCII(host.replace(/\.$/, ''));
-  if (!domain || domain.length > 253) return fail('domain', 'Die Domain nach dem @ ist ungültig');
+  if (!domain || domain.length > 253) return fail('domain', 'The domain after the @ sign is invalid');
   const labels = domain.split('.');
-  if (labels.length < 2 || !labels.every((l) => LABEL.test(l)) || !/^[a-z]{2,63}$|^xn--[a-z0-9-]{2,59}$/.test(labels[labels.length - 1])) return fail('domain', 'Die Domain nach dem @ ist ungültig (z. B. „firma.de“)');
+  if (labels.length < 2 || !labels.every((l) => LABEL.test(l)) || !/^[a-z]{2,63}$|^xn--[a-z0-9-]{2,59}$/.test(labels[labels.length - 1])) return fail('domain', 'The domain after the @ sign is invalid (e.g. “company.com”)');
   return { ok: true, email: `${local}@${domain}`, local, domain };
 }
 
@@ -133,11 +133,11 @@ export function checkStatic(input: unknown): Check {
   const issues: Issue[] = [];
   const disposable = isDisposable(p.domain);
   const role = isRole(p.local);
-  if (RESERVED.test(p.domain)) issues.push({ code: 'reserved', level: 'warn', text: 'Beispiel- oder Test-Domain – hier kommt nichts an' });
-  if (disposable) issues.push({ code: 'disposable', level: 'warn', text: 'Wegwerf-Adresse: Das Postfach verschwindet nach kurzer Zeit' });
-  if (role) issues.push({ code: 'role', level: 'warn', text: 'Funktionsadresse (z. B. info@): gehört keiner Person, wird oft als Spam gemeldet' });
+  if (RESERVED.test(p.domain)) issues.push({ code: 'reserved', level: 'warn', text: 'Example or test domain: messages will not be delivered here' });
+  if (disposable) issues.push({ code: 'disposable', level: 'warn', text: 'Disposable address: the mailbox will disappear soon' });
+  if (role) issues.push({ code: 'role', level: 'warn', text: 'Role address (e.g. info@): not owned by one person and often reported as spam' });
   const suggestion = suggestDomain(p.domain);
-  if (suggestion) issues.push({ code: 'typo', level: 'warn', text: `Tippfehler? Meintest du @${suggestion}` });
+  if (suggestion) issues.push({ code: 'typo', level: 'warn', text: `Possible typo. Did you mean @${suggestion}?` });
   return { email: p.email, verdict: issues.length ? 'risky' : 'ok', issues, role, disposable, mx: null, ...(suggestion ? { suggestion: `${p.local}@${suggestion}` } : {}) };
 }
 
@@ -173,7 +173,7 @@ export async function validateEmail(input: unknown, resolver?: DnsResolver | nul
   try {
     const ok = await domainAcceptsMail(domain, resolver);
     if (ok) return { ...base, mx: true };
-    const issues: Issue[] = [{ code: 'no_mx', level: 'error', text: 'Die Domain nimmt keine E-Mails an (kein Mailserver eingetragen)' }, ...base.issues];
+    const issues: Issue[] = [{ code: 'no_mx', level: 'error', text: 'The domain does not accept email (no mail server is configured)' }, ...base.issues];
     return { ...base, mx: false, verdict: 'invalid', issues };
   } catch (e) {
     if (e instanceof DnsFailure) return base;
@@ -198,4 +198,4 @@ export async function validateMany(emails: unknown[], resolver: DnsResolver | nu
 /** The resolver the app uses for real lookups; a test (or a locked-down server) replaces it with app.services.dnsResolver. */
 export const defaultResolver = (): DnsResolver => systemResolver();
 
-export const VERDICT_LABEL: Record<Verdict, string> = { ok: 'in Ordnung', risky: 'riskant', invalid: 'ungültig' };
+export const VERDICT_LABEL: Record<Verdict, string> = { ok: 'OK', risky: 'Risky', invalid: 'Invalid' };

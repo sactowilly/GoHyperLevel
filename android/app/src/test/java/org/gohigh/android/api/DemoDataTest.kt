@@ -11,8 +11,8 @@ class DemoDataTest {
     private val fake = FakeBackend({ true })
     private val iso = Regex("""^\d{4}-\d{2}-\d{2}T""")
 
-    private fun <T> get(path: String, s: kotlinx.serialization.KSerializer<T>, location: String? = null): T {
-        val (code, body) = fake.route("GET", path, location)
+    private fun <T> get(path: String, s: kotlinx.serialization.KSerializer<T>, location: String? = null, filter: String? = null): T {
+        val (code, body) = fake.route("GET", path, location, filter = filter)
         assertEquals(200, code)
         return ApiJson.decodeFromString(s, body)
     }
@@ -37,6 +37,11 @@ class DemoDataTest {
         get("social", ListSerializer(SocialPost.serializer())).forEach { assertTrue(it.locationName in locNames); assertTrue(it.locationId in locIds) }
         get("contacts", ListSerializer(ContactItem.serializer())).forEach { c -> c.email?.let { assertTrue(it.contains('@')) }; assertTrue(c.locationId in locIds) }
         assertEquals(1, get("contacts", ListSerializer(ContactItem.serializer())).count { it.name == "Lena Fischer" })
+        assertEquals("Braun Family", get("tasks", ListSerializer(TaskItem.serializer()), location = "loc_maler", filter = "overdue").first { it.id == "t1" }.contactName)
+        assertTrue(get("deals", DealsResponse.serializer()).top.none { it.contactName in setOf("Familie Braun", "Weber Immobilien") })
+        assertTrue(get("projects", ListSerializer(ProjectItem.serializer())).none { project ->
+            listOf("maler-fischer", "kanzlei-weber", "autohaus-kraemer").any { oldSlug -> project.website?.contains(oldSlug, ignoreCase = true) == true }
+        })
     }
 
     @Test fun locationFilterApplies() {

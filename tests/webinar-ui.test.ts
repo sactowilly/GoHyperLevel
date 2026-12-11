@@ -6,7 +6,7 @@ import { MODULE_IDS } from '../server/services/appearance-model';
 import { DEPT_OF_ROUTE } from '../web/src/theme/depts';
 import { SOLID } from '../web/src/theme/packs/solid';
 
-/** The pure helpers behind the Webinare pages (fields that take minutes or mm:ss, deep edits, labels) and that the page is wired into the registries. */
+/** The pure helpers behind the Webinars pages (fields that take minutes or mm:ss, deep edits, labels) and that the page is wired into the registries. */
 
 describe('durations in the editor', () => {
   it('reads minutes, mm:ss and h:mm:ss, and refuses the rest', () => {
@@ -56,11 +56,11 @@ describe('editing the form by path', () => {
 });
 
 describe('labels and numbers', () => {
-  it('formats shares, money and sessions in German', () => {
-    expect(percent(0.255)).toBe('25,5 %');
+  it('formats shares, money and sessions in English', () => {
+    expect(percent(0.255)).toBe('25.5%');
     expect(percent(null)).toBe('–');
-    expect(percent(1)).toBe('100 %');
-    expect(euros(49000).replace(/\s/g, ' ')).toBe('490,00 €');
+    expect(percent(1)).toBe('100%');
+    expect(euros(49000).replace(/\s/g, ' ')).toBe('€490.00');
     const s = fmtSession('2026-11-09T18:00:00.000Z', 'Europe/Berlin');
     expect(s).toContain('19:00');
     expect(s).toContain('9');
@@ -70,11 +70,11 @@ describe('labels and numbers', () => {
   });
 
   it('names each video source', () => {
-    expect(videoLabel({ type: 'none' })).toBe('Noch kein Video');
-    expect(videoLabel(undefined)).toBe('Noch kein Video');
-    expect(videoLabel({ type: 'upload', name: 'a.mp4' })).toBe('Hochgeladene Datei: a.mp4');
+    expect(videoLabel({ type: 'none' })).toBe('No video selected');
+    expect(videoLabel(undefined)).toBe('No video selected');
+    expect(videoLabel({ type: 'upload', name: 'a.mp4' })).toBe('Uploaded file: a.mp4');
     expect(videoLabel({ type: 'youtube', id: 'abc' })).toBe('YouTube: abc');
-    expect(videoLabel({ type: 'studio_clip', title: 'Clip' })).toBe('Video-Studio-Clip: Clip');
+    expect(videoLabel({ type: 'studio_clip', title: 'Clip' })).toBe('Video Studio clip: Clip');
   });
 });
 
@@ -84,7 +84,10 @@ describe('the page is part of the app', () => {
 
   it('has a lazy page, a menu entry under Marketing with the Funnels area, and every theme registry entry', () => {
     expect(main).toContain("lazyPages(() => import('./pages/Webinars'), 'Webinars')");
-    expect(main).toMatch(/\['group', 'Marketing'\][\s\S]*\['webinars', 'webinar', 'Webinare', 'funnels'\][\s\S]*\['group', 'Seiten'\]/);
+    const webinars = main.indexOf("['webinars', 'webinar', \"Webinars\", 'funnels']");
+    expect(main.indexOf("['group', 'Marketing']")).toBeGreaterThan(-1);
+    expect(webinars).toBeGreaterThan(main.indexOf("['group', 'Marketing']"));
+    expect(main.indexOf("['group', \"Pages\"]", webinars)).toBeGreaterThan(webinars);
     expect(main).toContain("case 'webinars':");
     expect(MODULE_IDS).toContain('webinars');
     expect(DEPT_OF_ROUTE.webinars).toBe('marketing');
@@ -92,9 +95,9 @@ describe('the page is part of the app', () => {
     expect(SOLID.webinar).toContain('fill-rule="evenodd"');
   });
 
-  it('has the six tabs the brief asks for, in order, with German names', () => {
-    const tabs = [...editor.matchAll(/\[\s*'(basics|schedule|registration|room|reminders|stats)',\s*'([^']+)'\s*\]/g)].map((m) => `${m[1]}=${m[2]}`);
-    expect(tabs).toEqual(['basics=Grunddaten', 'schedule=Termine', 'registration=Anmeldung', 'room=Raum & Angebot', 'reminders=Erinnerungen', 'stats=Auswertung']);
+  it('has six English tabs in order', () => {
+    const tabs = [...editor.matchAll(/\[\s*'(basics|schedule|registration|room|reminders|stats)',\s*['"]([^'"]+)['"]\s*\]/g)].map((m) => `${m[1]}=${m[2]}`);
+    expect(tabs).toEqual(['basics=Basics', 'schedule=Appointments', 'registration=Registration', 'room=Room & offer', 'reminders=Reminders', 'stats=Analytics']);
   });
 
   it('has an academy tour for the area with a docs page', () => {
@@ -102,7 +105,7 @@ describe('the page is part of the app', () => {
     const t = WEBINAR_TOURS[0];
     expect(t).toMatchObject({ id: 'webinars', perm: 'funnels', group: 'marketing', docs: { file: 'webinars' } });
     expect(t.routes).toContain('webinars');
-    expect(readFileSync(new URL('../docs/webinars.md', import.meta.url), 'utf8')).toContain('# Webinare');
+    expect(readFileSync(new URL('../docs/webinars.md', import.meta.url), 'utf8')).toContain('# Webinars');
   });
 
   it('every modal of the pages is the shared Modal (top-right ✕, Esc, focus back)', () => {

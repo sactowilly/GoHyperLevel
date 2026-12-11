@@ -95,7 +95,7 @@ export const contactsModule: Module = {
 
     router.post('/api/contacts', 'location', (ctx) => {
       const b = ctx.body;
-      if (!b.email && !b.phone && !b.first_name && !b.last_name && !b.name) throw bad('Name, E-Mail oder Telefon angeben');
+      if (!b.email && !b.phone && !b.first_name && !b.last_name && !b.name) throw bad("Give a name, email or phone");
       const { contact, created } = upsertContact(app, ctx.locationId, b, { source: ctx.viaApiKey ? 'API' : 'manuell' });
       // `consent` in the body (true or { channels, purposes, doi, text, proof_url, note }): the yes goes into the consent ledger (modules/consent.ts).
       if (b.consent) app.services.consent?.captureApi?.(ctx, ctx.locationId, contact.id, b.consent);
@@ -125,7 +125,7 @@ export const contactsModule: Module = {
 
     router.post('/api/contacts/import', 'location', (ctx) => {
       const rows = parseCsv(String(ctx.body.csv ?? ''));
-      if (rows.length < 2) throw bad('CSV braucht eine Kopfzeile und mindestens eine Zeile');
+      if (rows.length < 2) throw bad("A CSV needs a header row and at least one row");
       const header = rows[0];
       const customKeys = new Set(db.all('SELECT key FROM custom_fields WHERE location_id = ?', ctx.locationId).map((r) => r.key));
       const mapping: Record<number, string> = {};
@@ -158,7 +158,7 @@ export const contactsModule: Module = {
         }
       });
       // Consent of the imported contacts (modules/consent.ts): `consent` = legacy (default: no proof, "Altbestand"), confirmed (proven elsewhere, `consent_note` says how) or doi.
-      const consent = app.services.consent?.importBatch?.(ctx.locationId, touched, { mode: ctx.body.consent, note: str(ctx.body.consent_note, 'Nachweis', { max: 1000 }), label: str(ctx.body.source_label, 'Quelle', { max: 120 }) || 'CSV-Import', actor: ctx.user?.id });
+      const consent = app.services.consent?.importBatch?.(ctx.locationId, touched, { mode: ctx.body.consent, note: str(ctx.body.consent_note, "Proof", { max: 1000 }), label: str(ctx.body.source_label, "Source", { max: 120 }) || 'CSV-Import', actor: ctx.user?.id });
       return { created, updated, skipped, mapped: Object.values(mapping), ...(consent ? { consent } : {}) };
     });
 
@@ -179,7 +179,7 @@ export const contactsModule: Module = {
           }
         }
         else if (ctx.body.action === 'dnd') db.run('UPDATE contacts SET dnd = ? WHERE id = ?', ctx.body.value ? 1 : 0, cid);
-        else throw bad('Unbekannte Aktion');
+        else throw bad("Unknown action");
         n++;
       }
       return { count: n };
@@ -187,7 +187,7 @@ export const contactsModule: Module = {
 
     router.get('/api/contacts/:id', 'location', (ctx) => {
       const c = getContact(app, ctx.locationId, ctx.params.id);
-      if (!c) throw notFound('Kontakt nicht gefunden');
+      if (!c) throw notFound("Contact not found");
       return {
         ...c,
         name: contactName(c),
@@ -199,7 +199,7 @@ export const contactsModule: Module = {
 
     router.patch('/api/contacts/:id', 'location', (ctx) => {
       const c = getContact(app, ctx.locationId, ctx.params.id);
-      if (!c) throw notFound('Kontakt nicht gefunden');
+      if (!c) throw notFound("Contact not found");
       const b = ctx.body;
       const patch: Record<string, any> = {};
       for (const k of CONTACT_FIELDS) if (b[k] !== undefined) patch[k] = b[k] === null ? null : String(b[k]).trim();
@@ -238,9 +238,9 @@ export const contactsModule: Module = {
     // --- notes --------------------------------------------------------------
     router.post('/api/contacts/:id/notes', 'location', (ctx) => {
       if (!getContact(app, ctx.locationId, ctx.params.id)) throw notFound();
-      const note = { id: id(), location_id: ctx.locationId, contact_id: ctx.params.id, body: str(ctx.body.body, 'Notiz', { required: true, max: 20000 }), user_id: ctx.user?.id ?? null, created_at: now() };
+      const note = { id: id(), location_id: ctx.locationId, contact_id: ctx.params.id, body: str(ctx.body.body, "Note", { required: true, max: 20000 }), user_id: ctx.user?.id ?? null, created_at: now() };
       db.insert('notes', note);
-      logActivity(app, ctx.locationId, ctx.params.id, 'note.added', 'Notiz hinzugefügt');
+      logActivity(app, ctx.locationId, ctx.params.id, 'note.added', 'Note added');
       return note;
     });
     router.delete('/api/notes/:id', 'location', (ctx) => {
@@ -269,14 +269,14 @@ export const contactsModule: Module = {
         id: id(),
         location_id: ctx.locationId,
         contact_id: ctx.body.contact_id || null,
-        title: str(ctx.body.title, 'Titel', { required: true, max: 300 }),
-        description: str(ctx.body.description, 'Beschreibung', { max: 5000 }),
+        title: str(ctx.body.title, "Title", { required: true, max: 300 }),
+        description: str(ctx.body.description, "Description", { max: 5000 }),
         due_at: ctx.body.due_at || null,
         assigned_to: ctx.body.assigned_to || ctx.user?.id || null,
         done: 0,
         created_at: now(),
       };
-      if (t.contact_id && !getContact(app, ctx.locationId, t.contact_id)) throw bad('Kontakt nicht gefunden');
+      if (t.contact_id && !getContact(app, ctx.locationId, t.contact_id)) throw bad("Contact not found");
       db.insert('tasks', t);
       return t;
     });
@@ -331,10 +331,10 @@ export const contactsModule: Module = {
     const FIELD_TYPES = ['text', 'textarea', 'number', 'date', 'select', 'checkbox', 'email', 'phone', 'url'];
     router.get('/api/custom-fields', 'location', (ctx) => parseRows(db.all('SELECT * FROM custom_fields WHERE location_id = ? ORDER BY position, label', ctx.locationId), ['options']));
     router.post('/api/custom-fields', 'location', (ctx) => {
-      const label = str(ctx.body.label, 'Bezeichnung', { required: true, max: 100 });
-      const key = (str(ctx.body.key, 'Schlüssel') || slugify(label)).replace(/-/g, '_');
-      if (!/^[a-z0-9_]+$/.test(key)) throw bad('Schlüssel nur a-z, 0-9 und _');
-      if (db.get('SELECT id FROM custom_fields WHERE location_id = ? AND key = ?', ctx.locationId, key)) throw bad('Schlüssel existiert schon');
+      const label = str(ctx.body.label, "Description", { required: true, max: 100 });
+      const key = (str(ctx.body.key, "Key") || slugify(label)).replace(/-/g, '_');
+      if (!/^[a-z0-9_]+$/.test(key)) throw bad("Key only a-z, 0-9 and _");
+      if (db.get('SELECT id FROM custom_fields WHERE location_id = ? AND key = ?', ctx.locationId, key)) throw bad("Key already exists");
       const type = FIELD_TYPES.includes(ctx.body.type) ? ctx.body.type : 'text';
       const row = { id: id(), location_id: ctx.locationId, key, label, type, options: Array.isArray(ctx.body.options) ? ctx.body.options.map(String) : [], position: num(ctx.body.position), created_at: now() };
       db.insert('custom_fields', row);
@@ -342,7 +342,7 @@ export const contactsModule: Module = {
     });
     router.patch('/api/custom-fields/:id', 'location', (ctx) => {
       const patch: Record<string, any> = {};
-      if (ctx.body.label !== undefined) patch.label = str(ctx.body.label, 'Bezeichnung', { required: true });
+      if (ctx.body.label !== undefined) patch.label = str(ctx.body.label, "Description", { required: true });
       if (ctx.body.type !== undefined && FIELD_TYPES.includes(ctx.body.type)) patch.type = ctx.body.type;
       if (Array.isArray(ctx.body.options)) patch.options = ctx.body.options.map(String);
       if (ctx.body.position !== undefined) patch.position = num(ctx.body.position);
@@ -377,14 +377,14 @@ export const contactsModule: Module = {
       const c = db.get('SELECT id, location_id FROM contacts WHERE id = ?', contactId);
       if (!c || tokenStr !== unsubscribeToken(app, contactId)) return false;
       db.run('UPDATE contacts SET dnd = 1, updated_at = ? WHERE id = ?', now(), c.id);
-      logActivity(app, c.location_id, c.id, 'contact.unsubscribed', 'Vom E-Mail-Versand abgemeldet');
+      logActivity(app, c.location_id, c.id, 'contact.unsubscribed', 'Unsubscribed from email');
       // The consent ledger records the withdrawal with the proof data of this click (modules/consent.ts).
       app.services.consent?.unsubscribed?.(ctx, c.location_id, c.id);
       app.events.emit(c.location_id, 'contact.unsubscribed', { contactId: c.id });
       return true;
     };
-    const unsubscribed = (contactId: string) => app.services.consent?.unsubscribedPage?.(contactId) ?? html(messagePage('Abgemeldet', 'Du bekommst von uns keine Nachrichten mehr.'));
-    const invalid = (status = 200) => html(messagePage('Link ungültig', 'Dieser Abmeldelink ist nicht gültig.'), status);
+    const unsubscribed = (contactId: string) => app.services.consent?.unsubscribedPage?.(contactId) ?? html(messagePage("Unsubscribed", 'You will no longer receive messages from us.'));
+    const invalid = (status = 200) => html(messagePage('Invalid link', 'This unsubscribe link is not valid.'), status);
     // The link in the mail opens a page with one button: opening it changes nothing. Link scanners of mail gateways and
     // anti-spam filters fetch every link of a mail (also the List-Unsubscribe header) with GET – that must not unsubscribe anybody.
     router.get('/u/:id/:token', 'public', (ctx) => {
@@ -394,8 +394,8 @@ export const contactsModule: Module = {
       const loc = app.location(c.location_id);
       const prefs: string = app.services.consent?.prefsUrl?.(c.id) ?? '';
       const action = `/u/${encodeURIComponent(c.id)}/${encodeURIComponent(ctx.params.token)}`;
-      const body = `<div class="wrap" style="max-width:560px"><div class="card">${loc ? `<p class="muted" style="margin:0 0 6px">${escapeHtml(loc.name)}</p>` : ''}<h1>Abmelden?</h1><p class="muted">Du bekommst dann keine E-Mails und SMS mehr von ${escapeHtml(loc?.name ?? 'uns')}.</p><form method="post" action="${escapeHtml(action)}"><input type="hidden" name="confirm" value="1"><button type="submit">Ja, abmelden</button></form>${prefs ? `<p style="margin-top:18px"><a href="${escapeHtml(prefs)}">Lieber nur einstellen, was ich bekomme</a></p>` : ''}</div></div>`;
-      const r = html(publicPage({ title: 'Abmelden', body }));
+      const body = `<div class="wrap" style="max-width:560px"><div class="card">${loc ? `<p class="muted" style="margin:0 0 6px">${escapeHtml(loc.name)}</p>` : ''}<h1>Unsubscribe?</h1><p class="muted">You will no longer receive emails or text messages from ${escapeHtml(loc?.name ?? 'us')}.</p><form method="post" action="${escapeHtml(action)}"><input type="hidden" name="confirm" value="1"><button type="submit">Yes, unsubscribe</button></form>${prefs ? `<p style="margin-top:18px"><a href="${escapeHtml(prefs)}">Choose which messages I receive</a></p>` : ''}</div></div>`;
+      const r = html(publicPage({ title: 'Unsubscribe', body }));
       r.headers['cache-control'] = 'no-store';
       r.headers['x-robots-tag'] = 'noindex, nofollow';
       r.headers['referrer-policy'] = 'no-referrer';
@@ -407,7 +407,7 @@ export const contactsModule: Module = {
       const page = String(ctx.body?.confirm ?? '') === '1';
       if (!unsubscribe(ctx, ctx.params.id, ctx.params.token)) {
         if (page) return invalid(400);
-        throw bad('Abmeldelink ungültig');
+        throw bad("Invalid unsubscribe link");
       }
       return page ? unsubscribed(ctx.params.id) : { ok: true };
     });

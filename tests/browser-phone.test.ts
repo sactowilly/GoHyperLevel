@@ -110,7 +110,7 @@ describe('Browser-Telefon', () => {
     expect((await t.api.get('/api/phone/status')).data).toMatchObject({ enabled: false, ready: false });
     expect((await t.api.put('/api/phone/settings', { api_key_sid: 'XY' })).data.error).toContain('SK');
     expect((await t.api.put('/api/phone/settings', { twiml_app_sid: 'AP1' })).data.error).toContain('AP');
-    expect((await t.api.put('/api/phone/settings', { api_secret: 'kurz' })).data.error).toContain('Secret');
+    expect((await t.api.put('/api/phone/settings', { api_secret: 'kurz' })).data.error).toContain('secret');
     expect((await t.api.put('/api/phone/settings', { incoming: 'immer' })).status).toBe(400);
     const r = await t.api.put('/api/phone/settings', { api_key_sid: KEY_SID, api_secret: KEY_SECRET, incoming: 'parallel' });
     expect(r.data).toMatchObject({ api_secret: '••••••', api_secret_set: true, ready: false, missing: ['TwiML App SID'] });
@@ -133,7 +133,7 @@ describe('Browser-Telefon', () => {
   });
 
   it('hands out tokens only when enabled and only to signed-in users', async () => {
-    expect((await t.api.get('/api/phone/token')).data.error).toContain('aus');
+    expect((await t.api.get('/api/phone/token')).data.error).toContain('off');
     await t.api.put('/api/phone/settings', { enabled: true });
     const r = await t.api.get('/api/phone/token');
     expect(r.status).toBe(200);
@@ -159,10 +159,10 @@ describe('Browser-Telefon', () => {
   it('places outgoing browser calls with the Twilio number as caller ID', async () => {
     const from = `client:${identityFor(userId, loc)}`;
     expect((await hook('phone-out', { CallSid: callSid(1), From: from, To: '+491701234567', AccountSid: SID }, { sign: false })).status).toBe(403);
-    expect((await hook('phone-out', { CallSid: callSid(1), From: from, To: '+491701234567', AccountSid: `AC${'9'.repeat(32)}` })).text).toContain('Falsches Twilio-Konto');
-    expect((await hook('phone-out', { CallSid: callSid(1), From: `client:${identityFor(userId, 'Fremd')}`, To: '+491701234567', AccountSid: SID })).text).toContain('darf hier nicht telefonieren');
-    expect((await hook('phone-out', { CallSid: callSid(1), From: from, To: TWILIO_NUMBER, AccountSid: SID })).text).toContain('eigene Nummer');
-    expect((await hook('phone-out', { CallSid: callSid(1), From: from, To: 'abc', AccountSid: SID })).text).toContain('ungültig');
+    expect((await hook('phone-out', { CallSid: callSid(1), From: from, To: '+491701234567', AccountSid: `AC${'9'.repeat(32)}` })).text).toContain('Incorrect Twilio account.');
+    expect((await hook('phone-out', { CallSid: callSid(1), From: `client:${identityFor(userId, 'Fremd')}`, To: '+491701234567', AccountSid: SID })).text).toContain('not allowed to place calls here');
+    expect((await hook('phone-out', { CallSid: callSid(1), From: from, To: TWILIO_NUMBER, AccountSid: SID })).text).toContain('one of your own numbers');
+    expect((await hook('phone-out', { CallSid: callSid(1), From: from, To: 'abc', AccountSid: SID })).text).toContain('number is invalid');
 
     const r = await hook('phone-out', { CallSid: callSid(2), From: from, To: '0170 1234567', AccountSid: SID, ApplicationSid: APP_SID });
     const call = t.app.db.get('SELECT * FROM calls WHERE sid = ?', callSid(2))!;
@@ -180,7 +180,7 @@ describe('Browser-Telefon', () => {
     const from = `client:${identityFor(userId, loc)}`;
     await hook('phone-out', { CallSid: callSid(3), From: from, To: '+491709999999', AccountSid: SID });
     const call = t.app.db.get('SELECT * FROM calls WHERE sid = ?', callSid(3))!;
-    expect((await t.api.post(`/api/phone/calls/${call.id}/hold`)).data.error).toContain('nicht verbunden');
+    expect((await t.api.post(`/api/phone/calls/${call.id}/hold`)).data.error).toContain('not connected');
     await hook('phone-leg', { CallSid: callSid(4), ParentCallSid: callSid(3), CallStatus: 'in-progress' }, { query: `?call=${call.id}` });
     expect(t.app.db.get('SELECT * FROM calls WHERE id = ?', call.id)).toMatchObject({ answered: 1, status: 'in-progress' });
 
@@ -197,11 +197,11 @@ describe('Browser-Telefon', () => {
     expect((await t.api.get(`/api/phone/calls/${call.id}`)).data).toMatchObject({ hold: true, ended: false });
 
     // Another user can't resume it; the owner joins the room again.
-    expect((await hook('phone-out', { CallSid: callSid(5), From: `client:${identityFor('Fremder', loc)}`, resume: call.id, AccountSid: SID })).text).toContain('darf hier nicht');
+    expect((await hook('phone-out', { CallSid: callSid(5), From: `client:${identityFor('Fremder', loc)}`, resume: call.id, AccountSid: SID })).text).toContain('not allowed to place calls here');
     const resumed = await hook('phone-out', { CallSid: callSid(6), From: from, resume: call.id, AccountSid: SID });
     expect(resumed.text).toContain(`<Dial action="http://localhost/hooks/twilio/phone-dial/${loc}?call=${call.id}" method="POST"><Conference startConferenceOnEnter="true" endConferenceOnExit="true" beep="false">hold-${call.id}</Conference></Dial>`);
     expect((await t.api.get(`/api/phone/calls/${call.id}`)).data.hold).toBe(false);
-    expect((await hook('phone-out', { CallSid: callSid(7), From: from, resume: call.id, AccountSid: SID })).text).toContain('nicht mehr gehalten');
+    expect((await hook('phone-out', { CallSid: callSid(7), From: from, resume: call.id, AccountSid: SID })).text).toContain('no longer on hold');
 
     await hook('phone-dial', { CallSid: callSid(6), DialCallStatus: 'completed' }, { query: `?call=${call.id}` });
     await t.app.events.flush();

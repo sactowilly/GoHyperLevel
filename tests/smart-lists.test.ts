@@ -207,14 +207,14 @@ describe('smart lists – another person\'s private list is "not found" everywhe
     const dial = (call: Rig['alice'], sid: string) => call('POST', '/api/dialer/lists', { name: 'Anrufen', source: 'smart_list', smart_list_id: sid });
     const bobDial = await dial(r.bob, priv);
     expect(bobDial.status).toBe(400);
-    expect(JSON.stringify(bobDial.data)).toContain('Smart List nicht gefunden');
+    expect(JSON.stringify(bobDial.data)).toContain("Smart list not found");
     expect((await dial(r.bob, shared)).status).toBe(200);
     const aliceDial = await dial(r.alice, priv);
     expect(aliceDial.status, JSON.stringify(aliceDial.data)).toBe(200);
     expect(aliceDial.data.smart_list_name).toBe('Alice intern');
     // Bob sees Alice's dialer list, but not her private list behind it, and cannot refresh it from there.
     const seen = (await r.bob('GET', '/api/dialer/lists')).data.find((l: any) => l.id === aliceDial.data.id);
-    expect(seen.smart_list_name).toBe('(gelöscht)');
+    expect(seen.smart_list_name).toBe('(deleted)');
     expect((await r.bob('POST', `/api/dialer/lists/${aliceDial.data.id}/sync`)).status).toBe(404);
     expect((await r.alice('POST', `/api/dialer/lists/${aliceDial.data.id}/sync`)).status).toBe(200);
 
@@ -237,9 +237,9 @@ describe('smart lists – another person\'s private list is "not found" everywhe
     expect(seq.id, JSON.stringify(seq)).toBeTruthy();
     const enr = await r.bob('POST', `/api/sequences/${seq.id}/enroll`, { smart_list_id: priv });
     expect(enr.status).toBe(404);
-    expect(JSON.stringify(enr.data)).toContain('Die Liste gibt es nicht');
+    expect(JSON.stringify(enr.data)).toContain('The list does not exist');
     // The shared list gets past the list check (the draft sequence itself may still refuse to start).
-    expect(JSON.stringify((await r.bob('POST', `/api/sequences/${seq.id}/enroll`, { smart_list_id: shared })).data)).not.toContain('Die Liste gibt es nicht');
+    expect(JSON.stringify((await r.bob('POST', `/api/sequences/${seq.id}/enroll`, { smart_list_id: shared })).data)).not.toContain('The list does not exist');
     expect((await r.bob('POST', '/api/surveys/nps', { name: 'NPS', smart_list_id: priv })).status).toBe(400);
     expect((await r.alice('POST', '/api/surveys/nps', { name: 'NPS', smart_list_id: priv })).status).toBe(200);
     expect((await r.bob('GET', `/api/ads/audiences/preview?smart_list_id=${priv}`)).status).toBe(404);

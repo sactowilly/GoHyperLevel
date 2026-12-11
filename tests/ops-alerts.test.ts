@@ -5,6 +5,7 @@ import { startTestApp } from './helpers.js';
 describe('health checks (pure)', () => {
   it('judges disk, scheduler and backup age', () => {
     expect(diskCheck({ percent: 9.5, free: 5e9 }).status).toBe('fail');
+    expect(diskCheck({ percent: 9.5, free: 5e9 }).detail).toMatch(/^Only 9\.5% free \([0-9.]+ GB\)$/);
     expect(diskCheck({ percent: 15, free: 5e9 }).status).toBe('warn');
     expect(diskCheck({ percent: 50, free: 5e9 }).status).toBe('ok');
     expect(diskCheck(undefined).status).toBe('off');
@@ -13,9 +14,11 @@ describe('health checks (pure)', () => {
     expect(tickCheck(now - 10 * 60_000, now - 3600_000, 15_000, now).status).toBe('fail');
     expect(tickCheck(undefined, now - 10_000, 15_000, now).status).toBe('ok');
     expect(tickCheck(undefined, now, 0, now).status).toBe('off');
+    expect(tickCheck(undefined, now, 0, now).detail).toContain('Background jobs are disabled');
     const off = { source: 'offsite' as const, maxMinutes: 120 };
     expect(backupCheck({ ...off, at: new Date(now - 30 * 60_000).toISOString() }, now - 864e5, now).status).toBe('ok');
-    expect(backupCheck({ ...off, at: new Date(now - 3 * 3600_000).toISOString() }, now - 864e5, now)).toMatchObject({ status: 'fail', detail: expect.stringContaining('3 h alt') });
+    expect(backupCheck({ ...off, at: new Date(now - 3 * 3600_000).toISOString() }, now - 864e5, now)).toMatchObject({ status: 'fail', detail: expect.stringContaining('3 hr old') });
+    expect(backupCheck({ source: 'none', maxMinutes: 0 }, now, now).detail).toBe('No backups configured');
     expect(backupCheck(off, now - 60_000, now).status).toBe('ok');
     expect(backupCheck(off, now - 5 * 3600_000, now).status).toBe('fail');
     expect(backupCheck({ source: 'none', maxMinutes: 0 }, now, now).status).toBe('off');
@@ -25,16 +28,16 @@ describe('health checks (pure)', () => {
   });
 
   it('formats the webhook for ntfy, Slack, Discord, Telegram and plain JSON', () => {
-    const a = { key: 'disk_low', severity: 'critical' as const, title: 'Speicherplatz fast voll', body: 'Nur noch 8 % frei' };
-    const ntfy = webhookRequest('https://ntfy.sh/mein-thema', a, 'HyperLevel');
+    const a = { key: 'disk_low', severity: 'critical' as const, title: 'Disk space is critically low', body: 'Only 8% free' };
+    const ntfy = webhookRequest('https://ntfy.sh/on-call', a, 'HyperLevel');
     expect(ntfy.init.headers.priority).toBe('5');
     expect(ntfy.init.headers.title).toMatch(/^=\?UTF-8\?B\?/);
-    expect(ntfy.init.body).toBe('Nur noch 8 % frei');
-    expect(JSON.parse(webhookRequest('https://hooks.slack.com/services/T/B/x', a, 'HyperLevel').init.body).text).toContain('Speicherplatz fast voll');
-    expect(JSON.parse(webhookRequest('https://discord.com/api/webhooks/1/x', a, 'HyperLevel').init.body).content).toContain('8 % frei');
+    expect(ntfy.init.body).toBe('Only 8% free');
+    expect(JSON.parse(webhookRequest('https://hooks.slack.com/services/T/B/x', a, 'HyperLevel').init.body).text).toContain('Disk space is critically low');
+    expect(JSON.parse(webhookRequest('https://discord.com/api/webhooks/1/x', a, 'HyperLevel').init.body).content).toContain('8% free');
     const tg = webhookRequest('https://api.telegram.org/bot123:abc/sendMessage?chat_id=-100', a, 'HyperLevel');
     expect(tg.url).not.toContain('chat_id');
-    expect(JSON.parse(tg.init.body)).toMatchObject({ chat_id: '-100', text: expect.stringContaining('Speicherplatz') });
+    expect(JSON.parse(tg.init.body)).toMatchObject({ chat_id: '-100', text: expect.stringContaining('Disk space') });
     expect(JSON.parse(webhookRequest('https://example.com/hook', { ...a, resolved: true }, 'HyperLevel').init.body)).toMatchObject({ key: 'disk_low', resolved: true, source: 'HyperLevel' });
   });
 });
@@ -46,7 +49,7 @@ describe('/healthz and alerts', () => {
   let disk = 50;
   beforeAll(async () => {
     process.env.PGHL_ALERT_WEBHOOK = 'https://hooks.slack.com/services/T000/B000/test';
-    process.env.PGHL_ALERT_EMAIL = 'ops@example.com, bereitschaft@example.com';
+    process.env.PGHL_ALERT_EMAIL = 'ops@example.com, oncall@example.com';
     t = await startTestApp();
     await t.setup();
     t.app.services.opsDiskFree = () => ({ percent: disk, free: disk * 1e9, total: 100e9 });
@@ -90,10 +93,10 @@ describe('/healthz and alerts', () => {
     disk = 6;
     await t.app.services.ops.evaluate();
     await t.app.services.ops.evaluate();
-    const disk1 = mails.filter((m) => m.subject.includes('Speicherplatz'));
-    expect(disk1.map((m) => m.to).sort()).toEqual(['bereitschaft@example.com', 'ops@example.com']);
-    expect(disk1[0].subject).toMatch(/^\[Alarm\]/);
-    expect(hooks.filter((h) => h.body.includes('Speicherplatz'))).toHaveLength(1);
+    const disk1 = mails.filter((m) => m.subject.includes('Disk space'));
+    expect(disk1.map((m) => m.to).sort()).toEqual(['oncall@example.com', 'ops@example.com']);
+    expect(disk1[0].subject).toMatch(/^\[Alert\]/);
+    expect(hooks.filter((h) => h.body.includes('Disk space'))).toHaveLength(1);
     const open = t.app.db.get<{ status: string; sent: string }>(`SELECT * FROM ops_alerts WHERE key = 'disk_low' AND status = 'firing'`)!;
     expect(open.sent).toContain('email: 2');
     expect(open.sent).toContain('webhook: ok');
@@ -101,10 +104,10 @@ describe('/healthz and alerts', () => {
     // six hours later: one reminder
     t.app.db.run(`UPDATE ops_alerts SET last_sent_at = ? WHERE key = 'disk_low'`, new Date(Date.now() - 7 * 3600_000).toISOString());
     await t.app.services.ops.evaluate();
-    expect(mails.filter((m) => m.subject.includes('weiterhin'))).toHaveLength(2);
+    expect(mails.filter((m) => m.subject.includes('still active'))).toHaveLength(2);
     disk = 40;
     await t.app.services.ops.evaluate();
-    expect(mails.some((m) => m.subject.startsWith('[Behoben]'))).toBe(true);
+    expect(mails.some((m) => m.subject.startsWith('[Resolved]'))).toBe(true);
     expect(t.app.db.get(`SELECT 1 AS x FROM ops_alerts WHERE key = 'disk_low' AND status = 'firing'`)).toBeUndefined();
   });
 
@@ -137,10 +140,10 @@ describe('/healthz and alerts', () => {
   });
 
   it('one-off events are deduplicated; the admin page lists channels and alerts; test alert', async () => {
-    expect(await t.app.services.opsAlert.eventAsync({ key: 'x_once', severity: 'warning', title: 'Einmal', body: 'b' })).toBe(true);
-    expect(await t.app.services.opsAlert.eventAsync({ key: 'x_once', severity: 'warning', title: 'Einmal', body: 'b' })).toBe(false);
+    expect(await t.app.services.opsAlert.eventAsync({ key: 'x_once', severity: 'warning', title: 'One-time alert', body: 'Test body' })).toBe(true);
+    expect(await t.app.services.opsAlert.eventAsync({ key: 'x_once', severity: 'warning', title: 'One-time alert', body: 'Test body' })).toBe(false);
     const d = (await t.api.get('/api/admin/ops')).data;
-    expect(d.channels).toMatchObject({ email: ['ops@example.com', 'bereitschaft@example.com'], email_from_env: true, webhook: 'hooks.slack.com' });
+    expect(d.channels).toMatchObject({ email: ['ops@example.com', 'oncall@example.com'], email_from_env: true, webhook: 'hooks.slack.com' });
     expect(d.healthz).toMatch(/\/healthz\?strict=1$/);
     expect(d.recent.length).toBeGreaterThan(0);
     const test = (await t.api.post('/api/admin/ops/test-alert')).data;

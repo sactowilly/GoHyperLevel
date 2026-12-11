@@ -17,7 +17,7 @@ hero:
       icon: external
       variant: secondary
     - text: Star on GitHub
-      link: https://github.com/BAISESYSTEMS/GoHyperLevel
+      link: https://github.com/sactowilly/GoHyperLevel
       icon: github
       variant: minimal
 ---
@@ -42,7 +42,7 @@ On any Linux server with Docker and a domain pointing at it – one command, aut
 <div class="hl-install">
 
 ```bash title="Install HyperLevel"
-curl -fsSL https://raw.githubusercontent.com/BAISESYSTEMS/GoHyperLevel/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/sactowilly/GoHyperLevel/main/scripts/install.sh | bash
 ```
 
 </div>
@@ -50,7 +50,7 @@ curl -fsSL https://raw.githubusercontent.com/BAISESYSTEMS/GoHyperLevel/main/scri
 <Tabs>
 	<TabItem label="Docker Compose">
 		```bash
-		git clone https://github.com/BAISESYSTEMS/GoHyperLevel.git hyperlevel && cd hyperlevel
+		git clone https://github.com/sactowilly/GoHyperLevel.git hyperlevel && cd hyperlevel
 		cp .env.example .env                    # set PGHL_BASE_URL and PGHL_DOMAIN
 		docker compose --profile caddy up -d    # HyperLevel + Caddy (Let's Encrypt)
 		```
@@ -105,5 +105,5 @@ More ways – Hostinger, Coolify, Railway, Render, plain Node.js: [Deploy option
 	<LinkCard title="REST API & MCP" href="/api/" description="Endpoints, authentication, OpenAPI at /api/openapi.json" />
 	<LinkCard title="Self-hosting reference" href="/self-hosting/" description="Environment variables, backups, updates" />
 	<LinkCard title="Security" href="/security/" description="How HyperLevel protects your data" />
-	<LinkCard title="Contribute" href="https://github.com/BAISESYSTEMS/GoHyperLevel/blob/main/CONTRIBUTING.md" description="Good first issues, translations, new modules" />
+	<LinkCard title="Contribute" href="https://github.com/sactowilly/GoHyperLevel/blob/main/CONTRIBUTING.md" description="Good first issues, translations, new modules" />
 </CardGrid>

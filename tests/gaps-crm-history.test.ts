@@ -24,12 +24,12 @@ describe('field history', () => {
     await t.api.patch(`/api/contacts/${c}`, { city: 'Hamburg', first_name: 'Erika', email: 'neu@example.com', custom: { budget: '5000' } });
     await settle();
     const tl = timeline(c).map((x) => x.summary);
-    expect(tl).toContain('Ort geändert · Chef');
-    expect(tl).toContain('E-Mail geändert · Chef');
-    expect(tl).toContain('Budget geändert · Chef');
+    expect(tl).toContain('City changed · Chef');
+    expect(tl).toContain('Email changed · Chef');
+    expect(tl).toContain('Budget changed · Chef');
     expect(tl.join(' ')).not.toContain('neu@example.com');
     const h = (await t.api.get(`/api/contacts/${c}/field-history`)).data;
-    expect(h).toEqual(expect.arrayContaining([expect.objectContaining({ field: 'city', label: 'Ort', old: 'Berlin', new: 'Hamburg', actor_kind: 'user', actor_name: 'Chef' }), expect.objectContaining({ field: 'custom.budget', label: 'Budget', old: '', new: '5000' })]));
+    expect(h).toEqual(expect.arrayContaining([expect.objectContaining({ field: 'city', label: 'City', old: 'Berlin', new: 'Hamburg', actor_kind: 'user', actor_name: 'Chef' }), expect.objectContaining({ field: 'custom.budget', label: 'Budget', old: '', new: '5000' })]));
     expect(h.some((x: any) => x.field === 'first_name')).toBe(false);
   });
 
@@ -41,7 +41,7 @@ describe('field history', () => {
     await settle();
     const row = (await t.api.get(`/api/contacts/${c}/field-history`)).data.find((x: any) => x.field === 'source');
     expect(row).toMatchObject({ actor_kind: 'workflow', actor_name: 'Workflow „Quelle setzen“', new: 'Messe 2026' });
-    expect(timeline(c).map((x) => x.summary).some((x) => x.startsWith('Quelle: ') && x.endsWith('→ Messe 2026 · Workflow „Quelle setzen“'))).toBe(true);
+    expect(timeline(c).map((x) => x.summary).some((x) => x.startsWith('Source: ') && x.endsWith('→ Messe 2026 · Workflow „Quelle setzen“'))).toBe(true);
   });
 
   it('logs deal field changes (stage by name, value without amount in the timeline)', async () => {
@@ -50,9 +50,9 @@ describe('field history', () => {
     const r = await t.api.patch(`/api/opportunities/${deal.id}`, { stage_id: pipe.stages[1].id, value: 2500, expected_close_date: '2026-12-01' });
     expect(r.status).toBe(200);
     const tl = timeline(c).map((x) => x.summary);
-    expect(tl).toContain('Deal „Küche“ – Stufe: Neu → Angebot · Chef');
-    expect(tl).toContain('Deal „Küche“ – Wert geändert · Chef');
-    expect(tl).toContain('Deal „Küche“ – Erwarteter Abschluss: – → 2026-12-01 · Chef');
+    expect(tl).toContain('Deal “Küche” — Stage: Neu → Angebot · Chef');
+    expect(tl).toContain('Deal “Küche” — Value changed · Chef');
+    expect(tl).toContain('Deal “Küche” — Expected close: – → 2026-12-01 · Chef');
     const h = (await t.api.get(`/api/contacts/${c}/field-history`)).data;
     expect(h.find((x: any) => x.field === 'value')).toMatchObject({ opportunity_id: deal.id, old: '1000', new: '2500' });
   });

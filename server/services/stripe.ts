@@ -50,12 +50,12 @@ export async function stripeRequest<T = any>(secretKey: string, method: 'GET' | 
   try {
     r = await stripeFetch(`https://api.stripe.com${path}${query}`, { method, headers, body, signal: AbortSignal.timeout(15_000) });
   } catch (e) {
-    throw new StripeError(0, `Stripe nicht erreichbar: ${(e as Error).message}`);
+    throw new StripeError(0, `Stripe is unavailable: ${(e as Error).message}`);
   }
   const j: any = await r.json().catch(() => ({}));
   if (!r.ok) {
-    const msg = j?.error?.message || `Stripe-Fehler ${r.status}`;
-    throw new StripeError(r.status, r.status === 401 ? 'Stripe lehnt den Schlüssel ab (401) – bitte den Secret Key prüfen' : msg, j?.error?.code ?? '');
+    const msg = j?.error?.message || `Stripe error ${r.status}`;
+  throw new StripeError(r.status, r.status === 401 ? 'Stripe rejected the key (401). Check the secret key.' : msg, j?.error?.code ?? '');
   }
   return j as T;
 }
@@ -79,8 +79,8 @@ export type SignatureCheck = { ok: true; t: number } | { ok: false; reason: stri
  * endpoint's signing secret, constant-time compare, timestamp at most `toleranceSec` away.
  */
 export function verifyStripeSignature(rawBody: string, header: string | undefined, secret: string, toleranceSec = 300, nowSec = Math.floor(Date.now() / 1000)): SignatureCheck {
-  if (!header) return { ok: false, reason: 'Stripe-Signature fehlt' };
-  if (!secret) return { ok: false, reason: 'Kein Signing-Secret hinterlegt' };
+  if (!header) return { ok: false, reason: 'Stripe-Signature header is missing' };
+  if (!secret) return { ok: false, reason: 'Signing secret is not configured' };
   let t = NaN;
   const sigs: string[] = [];
   for (const part of header.split(',')) {
@@ -91,16 +91,16 @@ export function verifyStripeSignature(rawBody: string, header: string | undefine
     if (k === 't') t = Number(v);
     else if (k === 'v1') sigs.push(v);
   }
-  if (!Number.isInteger(t) || t <= 0) return { ok: false, reason: 'Zeitstempel fehlt' };
-  if (!sigs.length) return { ok: false, reason: 'Keine v1-Signatur' };
+  if (!Number.isInteger(t) || t <= 0) return { ok: false, reason: 'Timestamp is missing' };
+  if (!sigs.length) return { ok: false, reason: 'No v1 signature was provided' };
   const expected = createHmac('sha256', secret).update(`${t}.${rawBody}`, 'utf8').digest();
   const match = sigs.some((s) => {
     if (!/^[0-9a-f]{64}$/i.test(s)) return false;
     const got = Buffer.from(s, 'hex');
     return got.length === expected.length && timingSafeEqual(got, expected);
   });
-  if (!match) return { ok: false, reason: 'Signatur stimmt nicht' };
-  if (Math.abs(nowSec - t) > toleranceSec) return { ok: false, reason: 'Zeitstempel zu alt' };
+  if (!match) return { ok: false, reason: 'Signature does not match' };
+  if (Math.abs(nowSec - t) > toleranceSec) return { ok: false, reason: 'Timestamp is too old' };
   return { ok: true, t };
 }
 
@@ -126,20 +126,20 @@ export interface CheckoutLine {
   quantity: number;
 }
 
-const fmtQty = (q: number) => String(Math.round(q * 1000) / 1000).replace('.', ',');
+const fmtQty = (q: number) => String(Math.round(q * 1000) / 1000);
 
-/** "inkl. 19 % USt." for the rates of the invoice's lines ("inkl. 19 % / 7 % USt." when mixed; nothing without tax). */
+/** "Includes 19% VAT" for the rates of the invoice's lines ("Includes 19% / 7% VAT" when mixed; nothing without tax). */
 function vatText(items: InvoiceLike['items']): string {
   const rates = [...new Set((items ?? []).map((it) => Number(it.tax_rate) || 0).filter((r) => r > 0))].sort((a, b) => b - a);
-  return rates.length ? `inkl. ${rates.map((r) => `${String(r).replace('.', ',')} %`).join(' / ')} USt.` : '';
+  return rates.length ? `Includes ${rates.map((r) => `${r}%`).join(' / ')} VAT` : '';
 }
 
 /**
  * Invoice lines as Checkout line items, gross (incl. tax), so Stripe charges exactly what the invoice still asks for: its open
  * amount (services/invoice-model.ts openCents – the figure the invoice page, the GiroCode, dunning and SEPA use). An untouched
  * invoice keeps its lines: fractional quantities become one line with the line total; discounts (negative lines) or any
- * rounding gap fall back to a single line for the whole invoice. Once something settled part of it – a payment, a credit note
- * (Gutschrift), the partial invoices a final invoice deducts – it is one line "Restbetrag Rechnung …" that names what was
+ * rounding gap fall back to a single line for the whole invoice. Once something settled part of it – a payment, a credit note,
+ * or the interim invoices a final invoice deducts – it is one line "Remaining balance on invoice …" that names what was
  * taken off. Nothing open: no lines.
  */
 export function invoiceLineItems(inv: InvoiceLike): CheckoutLine[] {
@@ -148,12 +148,12 @@ export function invoiceLineItems(inv: InvoiceLike): CheckoutLine[] {
   if (open < inv.total_cents) {
     const money = (c: number) => centsToMoney(c, inv.currency.toUpperCase());
     const less = [
-      inv.deducted_cents ? `Abschlagsrechnungen ${money(inv.deducted_cents)}` : '',
-      inv.paid_cents ? `bereits bezahlt ${money(inv.paid_cents)}` : '',
-      inv.credited_cents ? `Gutschriften ${money(inv.credited_cents)}` : '',
+      inv.deducted_cents ? `Interim invoices ${money(inv.deducted_cents)}` : '',
+      inv.paid_cents ? `Already paid ${money(inv.paid_cents)}` : '',
+      inv.credited_cents ? `Credit notes ${money(inv.credited_cents)}` : '',
     ].filter(Boolean);
-    const description = [`Rechnungsbetrag ${money(inv.total_cents)}${less.length ? ` abzgl. ${less.join(', ')}` : ''}`, vatText(inv.items)].filter(Boolean).join(' · ').slice(0, 500);
-    return [{ name: `Restbetrag Rechnung ${inv.number}`.slice(0, 250), description, unit_amount: open, quantity: 1 }];
+    const description = [`Invoice total ${money(inv.total_cents)}${less.length ? ` less ${less.join(', ')}` : ''}`, vatText(inv.items)].filter(Boolean).join(' · ').slice(0, 500);
+    return [{ name: `Remaining balance on invoice ${inv.number}`.slice(0, 250), description, unit_amount: open, quantity: 1 }];
   }
   const lines: CheckoutLine[] = [];
   let sum = 0;
@@ -164,13 +164,13 @@ export function invoiceLineItems(inv: InvoiceLike): CheckoutLine[] {
     sum += gross;
     if (gross < 0) simple = false;
     if (gross === 0) continue;
-    const tax = it.tax_rate ? `inkl. ${String(it.tax_rate).replace('.', ',')} % USt.` : '';
+    const tax = it.tax_rate ? `Includes ${it.tax_rate}% VAT` : '';
     const description = [it.description, tax].filter(Boolean).join(' · ').slice(0, 500) || undefined;
     if (Number.isInteger(it.qty) && it.qty > 0 && gross % it.qty === 0) lines.push({ name: it.name.slice(0, 250), description, unit_amount: gross / it.qty, quantity: it.qty });
     else lines.push({ name: `${fmtQty(it.qty)} × ${it.name}`.slice(0, 250), description, unit_amount: gross, quantity: 1 });
   }
   if (!simple || sum !== inv.total_cents || !lines.length || lines.length > 100) {
-    return [{ name: `Rechnung ${inv.number}`, description: inv.title || undefined, unit_amount: inv.total_cents, quantity: 1 }];
+    return [{ name: `Invoice ${inv.number}`, description: inv.title || undefined, unit_amount: inv.total_cents, quantity: 1 }];
   }
   return lines;
 }

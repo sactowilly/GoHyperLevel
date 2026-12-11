@@ -14,7 +14,7 @@ export default {
   Bewertung: 'Rating',
   'Bewertungen importieren – {platform}': 'Import reviews – {platform}',
   Bewertungen: 'Reviews',
-  'CSV mit Kopfzeile: author, rating, text, date, link, id (auch deutsch: Name, Sterne, Kommentar, Datum).': 'CSV with a header row: author, rating, text, date, link, id (German headers work too: Name, Sterne, Kommentar, Datum).',
+  'CSV mit Kopfzeile: author, rating, text, date, link, id (auch deutsch: Name, Sterne, Kommentar, Datum).': 'CSV with a header row: author, rating, text, date, link, and id. German-language source headers are also supported.',
   'CSV-Datei wählen': 'Choose CSV file',
   'Diese Plattform erlaubt keine Antwort über ihre API – der Text wird kopiert, die Plattform öffnet sich.': 'This platform does not allow replies through its API – the text is copied and the platform opens.',
   'Entwurf gespeichert': 'Draft saved',
@@ -54,31 +54,9 @@ export default {
   'über die API': 'through the API',
   '… oder hier einfügen': '… or paste it here',
   // sent by the server: platforms, setup hints and fields
-  'Import (CSV, RSS, Web-Hook)': 'Import (CSV, RSS, web hook)',
-  'Eigene Anfragen': 'Own requests',
-  'Bewertungen/Empfehlungen der Seite über die Graph-API mit dem Seiten-Token aus Einstellungen → Kanäle (Berechtigung pages_read_user_content, zum Antworten pages_manage_engagement).':
-    'The page’s ratings/recommendations through the Graph API with the page token from Settings → Channels (permission pages_read_user_content, pages_manage_engagement to reply).',
-  'Öffentliche Bewertungen über die Trustpilot Business API (API-Key). Mit API-Secret und dem Login eines Business-Users antwortet HyperLevel direkt.':
-    'Public reviews through the Trustpilot Business API (API key). With the API secret and a business user’s login HyperLevel replies directly.',
-  'Die ProvenExpert-API liefert Gesamtnote und Anzahl (Widget, Statistik). Einzelne Bewertungen kommen über den Import (CSV-Export von ProvenExpert); geantwortet wird auf ProvenExpert.':
-    'The ProvenExpert API delivers the overall rating and count (widget, statistics). Single reviews come through the import (ProvenExpert’s CSV export); replies are written on ProvenExpert.',
-  'Yelp Fusion API (API-Key): Note, Anzahl und die neuesten Auszüge – nur lesen. Yelp erlaubt kein dauerhaftes Speichern: HyperLevel behält nur, was der letzte Abruf geliefert hat. Antworten auf biz.yelp.com.':
-    'Yelp Fusion API (API key): rating, count and the newest excerpts – read only. Yelp does not allow keeping them: HyperLevel only keeps what the latest fetch returned. Reply on biz.yelp.com.',
-  'Tripadvisor Content API (API-Key, Domain in der Freigabeliste): Note, Anzahl und die fünf neuesten Bewertungen – nur lesen. Antworten im Tripadvisor Management Center.':
-    'Tripadvisor Content API (API key, domain on the allow-list): rating, count and the five newest reviews – read only. Reply in the Tripadvisor Management Center.',
-  'Für Plattformen ohne offizielle API (Jameda, Kununu, Golocal, …): CSV hochladen, einen RSS-/Atom-Feed abonnieren oder Bewertungen per Web-Hook schicken (z. B. aus Zapier/Make). Geantwortet wird auf der Plattform.':
-    'For platforms without an official API (Jameda, Kununu, Golocal, …): upload a CSV, subscribe to an RSS/Atom feed or send reviews by web hook (e.g. from Zapier/Make). Replies are written on the platform.',
-  'Seiten-ID': 'Page ID',
-  'Eine der unter Einstellungen → Kanäle verbundenen Seiten': 'One of the pages connected under Settings → Channels',
-  'Domain bei Trustpilot': 'Domain on Trustpilot',
-  'Business-Unit-ID (optional)': 'Business unit ID (optional)',
-  'Wird sonst über die Domain gesucht': 'Otherwise looked up by the domain',
-  'API-Secret (zum Antworten)': 'API secret (to reply)',
-  'Business-User (E-Mail, zum Antworten)': 'Business user (e-mail, to reply)',
-  'Passwort des Business-Users': 'Business user’s password',
-  'Profil-Link': 'Profile link',
-  'Business-ID oder Alias': 'Business ID or alias',
+
+
   Sprache: 'Language',
-  'Profil-Link (zum Antworten)': 'Profile link (to reply)',
-  'RSS-/Atom-Feed (optional)': 'RSS/Atom feed (optional)',
+
+
 } satisfies Catalog;

@@ -57,7 +57,7 @@ export function cleanMapping(input: unknown, customKeys: string[]): FieldMap[] {
     const to = String(m?.to ?? '').trim();
     if (!from || !to) continue;
     const ok = (CONTACT_TARGETS as readonly string[]).includes(to) || (to.startsWith('custom.') && customKeys.includes(to.slice(7)));
-    if (!ok) throw new Error(`Unbekanntes Zielfeld: ${to}`);
+    if (!ok) throw new Error(`Unknown target field: ${to}`);
     out.push({ from, to });
   }
   return out;

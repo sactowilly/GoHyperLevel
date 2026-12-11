@@ -15,7 +15,7 @@ describe('Enable Banking client pieces', () => {
     expect(JSON.parse(Buffer.from(b, 'base64url').toString())).toEqual({ iss: 'enablebanking.com', aud: 'api.enablebanking.com', iat: 1_800_000_000, exp: 1_800_003_600 });
     expect(createVerify('RSA-SHA256').update(`${h}.${b}`).verify(publicKey, Buffer.from(s, 'base64url'))).toBe(true);
     expect(checkPrivateKey(privateKey)).toBeNull();
-    expect(checkPrivateKey('nope')).toMatch(/kein gültiger privater Schlüssel/);
+    expect(checkPrivateKey('nope')).toMatch(/not a valid private key/i);
     const ec = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
     expect(checkPrivateKey(ec.privateKey)).toMatch(/RSA/);
   });
@@ -113,8 +113,8 @@ describe('bank sync through Enable Banking', () => {
     expect(await sync()).toMatchObject({ ready: false, can_manage: true, connections: [] });
     expect((await t.api.post('/api/accounting/bank/sync/start', { bank: 'Sparkasse Siegen' })).status).toBe(409);
     const put = (b: any) => t.api.put('/api/accounting/bank/sync/agency', b);
-    expect((await put({ app_id: 'nope' })).data.error).toMatch(/UUID/);
-    expect((await put({ app_id: APP_ID, private_key: 'kein Schlüssel' })).data.error).toMatch(/kein gültiger privater Schlüssel/);
+    expect((await put({ app_id: 'nope' })).data.error).toMatch(/Enable Banking app ID: a UUID/i);
+    expect((await put({ app_id: APP_ID, private_key: 'kein Schlüssel' })).data.error).toMatch(/not a valid private key/i);
     const ok = await put({ app_id: APP_ID, private_key: privateKey });
     expect(ok.status).toBe(200);
     expect(ok.data).toMatchObject({ app_id: APP_ID, private_key: '••••••••', key_set: true, ready: true });
@@ -130,9 +130,11 @@ describe('bank sync through Enable Banking', () => {
     const banks = (await t.api.get('/api/accounting/bank/sync/banks?country=DE')).data;
     expect(banks.map((b: any) => b.name)).toEqual(['Sparkasse Siegen', 'Nur Privat Bank']);
     expect(banks[0]).toMatchObject({ max_days: 180, psu_types: ['business', 'personal'] });
-    expect((await t.api.get('/api/accounting/bank/sync/banks?country=Deutschland')).status).toBe(400);
-    expect((await t.api.post('/api/accounting/bank/sync/start', { bank: 'Nur Privat Bank' })).data.error).toMatch(/nur für Privatkonten/);
-    expect((await t.api.post('/api/accounting/bank/sync/start', { bank: 'Gibt es nicht' })).data.error).toMatch(/kennt Enable Banking nicht/);
+    const invalidCountry = await t.api.get('/api/accounting/bank/sync/banks?country=Deutschland');
+    expect(invalidCountry.status).toBe(400);
+    expect(invalidCountry.data.error).toBe('Country: two-letter code, e.g. DE');
+    expect((await t.api.post('/api/accounting/bank/sync/start', { bank: 'Nur Privat Bank' })).data.error).toMatch(/personal accounts/i);
+    expect((await t.api.post('/api/accounting/bank/sync/start', { bank: 'Gibt es nicht' })).data.error).toMatch(/not supported by Enable Banking/i);
   });
 
   it('connects through the bank login, stores the session sealed and fetches the first transactions right away', async () => {
@@ -196,8 +198,8 @@ describe('bank sync through Enable Banking', () => {
     mode = 'expired';
     const run = await t.api.post(`/api/accounting/bank/sync/${c.id}/run`);
     expect(run.status).toBe(409);
-    expect(run.data.error).toMatch(/neu verbinden/);
-    expect((await sync()).connections[0]).toMatchObject({ status: 'expired', last_error: expect.stringMatching(/abgelaufen/) });
+    expect(run.data.error).toMatch(/reconnect/i);
+    expect((await sync()).connections[0]).toMatchObject({ status: 'expired', last_error: expect.stringMatching(/expired/i) });
     // An expired connection is left alone by the background job.
     const before = calls.length;
     t.app.db.run(`UPDATE bank_connections SET next_sync_at = '2000-01-01T00:00:00.000Z'`);

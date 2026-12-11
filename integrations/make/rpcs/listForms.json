@@ -1,6 +1,6 @@
 {
   "name": "listForms",
-  "label": "Formulare",
+  "label": "Forms",
   "connection": "gohigh",
   "communication": {
     "url": "/api/forms",

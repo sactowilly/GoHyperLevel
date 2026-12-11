@@ -20,7 +20,6 @@ export default {
   Du: 'Informal (du)',
   Sie: 'Formal (Sie)',
   Sprache: 'Language',
-  Deutsch: 'German',
   Englisch: 'English',
   Ton: 'Tone',
   Freundlich: 'Friendly',
@@ -107,12 +106,8 @@ export default {
   'Mehr Vertrauen': 'More trust',
   'Kürzer & klarer': 'Shorter & clearer',
   'Alles in Du-Form': 'All informal (du)',
-  'Kürzer machen': 'Make it shorter',
-  'FAQ hinzufügen': 'Add FAQ',
-  'In Du-Form umschreiben': 'Rewrite informally (du)',
-  'In Sie-Form umschreiben': 'Rewrite formally (Sie)',
-  'Nutzen betonen': 'Stress the benefits',
-  'Aufruf ergänzen': 'Add a call to action',
+
+
   'KI-Assistent für diese Seite': 'AI assistant for this page',
   'KI-Assistent': 'AI assistant',
   Schließen: 'Close',

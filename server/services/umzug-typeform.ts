@@ -17,7 +17,7 @@ export function typeformBase(dc: unknown): string {
   const v = String(dc ?? '').trim().toLowerCase();
   if (!v || v === 'us' || v === 'com') return 'https://api.typeform.com';
   if (v === 'eu') return 'https://api.eu.typeform.com';
-  throw new UmzugError(400, 'Typeform: Das Rechenzentrum ist „us“ (Standard) oder „eu“');
+  throw new UmzugError(400, 'Typeform data center must be “us” (default) or “eu”.');
 }
 
 const http = (creds: Record<string, string>, _meta: Record<string, string>, deps: { fetch?: any; sleep?: any; pauseMs?: number }) =>
@@ -47,7 +47,7 @@ export function flatFields(fields: unknown, depth = 0): Json[] {
 }
 
 export function typeformField(f: Json): NonNullable<RForm['fields']>[number] | undefined {
-  const label = recall(f.title) || 'Frage';
+  const label = recall(f.title) || "Question";
   const required = !!f.validations?.required;
   const choices = (): string[] => (Array.isArray(f.properties?.choices) ? f.properties.choices.map((c: Json) => String(c.label ?? '')).filter(Boolean) : []);
   switch (f.type) {
@@ -66,7 +66,7 @@ export function typeformField(f: Json): NonNullable<RForm['fields']>[number] | u
     case 'nps':
       return { label, type: 'number', required };
     case 'yes_no':
-      return { label, type: 'radio', required, options: ['Ja', 'Nein'] };
+      return { label, type: 'radio', required, options: ["Yes", "No"] };
     case 'legal':
       return { label, type: 'checkbox', required };
     case 'multiple_choice':
@@ -79,7 +79,7 @@ export function typeformField(f: Json): NonNullable<RForm['fields']>[number] | u
     case 'file_upload':
     case 'matrix':
     case 'ranking':
-      return { label: `${label} (${f.type === 'file_upload' ? 'Datei-Upload bei Typeform' : f.type === 'matrix' ? 'Matrix-Frage' : 'Rangfolge'}: bitte ersetzen)`, type: 'text', required: false };
+      return { label: `${label} (${f.type === 'file_upload' ? 'Typeform file upload' : f.type === 'matrix' ? 'matrix question' : 'ranking'}: replace manually)`, type: 'text', required: false };
     default:
       // statement, payment, … carry no answer
       return undefined;
@@ -93,9 +93,9 @@ export function typeformForm(def: Json): RForm {
   return {
     kind: 'form',
     ext: `f:${def.id}`,
-    name: String(def.title ?? `Formular ${def.id}`),
+    name: String(def.title ?? `Form ${def.id}`),
     fields,
-    note: ['Aus Typeform – bitte prüfen', logic ? 'Typeform-Logik (Sprünge) wurde nicht übernommen' : '', skipped ? `${skipped} Blöcke ohne Antwort (Erklärungen, Zahlung) fehlen` : ''].filter(Boolean).join(' · '),
+    note: ['Imported from Typeform; please review', logic ? 'Typeform logic (branches) was not imported' : '', skipped ? `${skipped} blocks without answers (statements, payments) were skipped` : ''].filter(Boolean).join(' · '),
   };
 }
 
@@ -126,7 +126,7 @@ export function answerText(a: Json): string | string[] | undefined {
     case 'number':
       return a.number === undefined ? undefined : String(a.number);
     case 'boolean':
-      return a.boolean === undefined ? undefined : a.boolean ? 'Ja' : 'Nein';
+      return a.boolean === undefined ? undefined : a.boolean ? "Yes" : "No";
     case 'date':
       return a.date ? String(a.date).slice(0, 10) : undefined;
     case 'choice':
@@ -136,7 +136,7 @@ export function answerText(a: Json): string | string[] | undefined {
       return list.length ? list : undefined;
     }
     case 'file_url':
-      return a.file_url ? `Datei bei Typeform: ${a.file_url}` : undefined;
+      return a.file_url ? `File hosted by Typeform: ${a.file_url}` : undefined;
     case 'payment':
       return a.payment ? `${a.payment.amount ?? ''} ${a.payment.currency ?? ''}`.trim() : undefined;
     default:
@@ -145,13 +145,13 @@ export function answerText(a: Json): string | string[] | undefined {
 }
 
 export function typeformResponse(r: Json, def: Json, wantContact: boolean): { submission: RSubmission; contact?: RContact } {
-  const titles = new Map<string, string>(flatFields(def.fields).map((f) => [String(f.id), recall(f.title) || 'Frage']));
+  const titles = new Map<string, string>(flatFields(def.fields).map((f) => [String(f.id), recall(f.title) || "Question"]));
   const answers: Record<string, string | string[]> = {};
   let email: string | undefined;
   let phone: string | undefined;
   let name: string | undefined;
   for (const a of Array.isArray(r.answers) ? r.answers : []) {
-    const q = titles.get(String(a.field?.id)) ?? recall(a.field?.ref) ?? 'Frage';
+    const q = titles.get(String(a.field?.id)) ?? recall(a.field?.ref) ?? "Question";
     const v = answerText(a);
     if (v === undefined || v === '') continue;
     let key = q;
@@ -177,7 +177,7 @@ export function typeformResponse(r: Json, def: Json, wantContact: boolean): { su
       values: { email, first_name: n.first, last_name: n.last, phone },
       consent: 'unknown',
       created_at: toIso(r.submitted_at ?? r.landed_at),
-      proof: [{ basis: 'none', method: `Antwort im Typeform-Formular „${clip(def.title, 80)}“ (Typeform kennt keine Werbeeinwilligung)`, channel: 'email' }],
+      proof: [{ basis: 'none', method: `Response to Typeform form “${clip(def.title, 80)}” (Typeform does not record marketing consent)`, channel: 'email' }],
     },
   };
 }
@@ -189,7 +189,7 @@ const steps = (parts: PartKey[]): StepDef[] => {
   if (parts.includes('forms'))
     out.push({
       id: 'forms',
-      label: 'Formulare',
+      label: "Forms",
       part: 'forms',
       async *run(ctx): AsyncGenerator<Batch> {
         for await (const items of pagedForms(ctx.http, ctx)) {
@@ -205,7 +205,7 @@ const steps = (parts: PartKey[]): StepDef[] => {
   if (parts.includes('submissions') || parts.includes('contacts'))
     out.push({
       id: 'responses',
-      label: 'Antworten',
+      label: 'Responses',
       part: parts.includes('submissions') ? 'submissions' : 'contacts',
       async *run(ctx): AsyncGenerator<Batch> {
         const wantSubmissions = ctx.parts.includes('submissions');
@@ -247,10 +247,10 @@ const steps = (parts: PartKey[]): StepDef[] => {
 // --- describe ---------------------------------------------------------------------------------------------------
 
 const CONTACT_FIELDS: SourceField[] = [
-  { ref: 'email', label: 'E-Mail', type: 'email', std: 'email', group: 'standard' },
-  { ref: 'first_name', label: 'Vorname', type: 'text', std: 'first_name', group: 'standard' },
-  { ref: 'last_name', label: 'Nachname', type: 'text', std: 'last_name', group: 'standard' },
-  { ref: 'phone', label: 'Telefon', type: 'phone', std: 'phone', group: 'standard' },
+  { ref: 'email', label: 'Email', type: 'email', std: 'email', group: 'standard' },
+  { ref: 'first_name', label: "First name", type: 'text', std: 'first_name', group: 'standard' },
+  { ref: 'last_name', label: "Last name", type: 'text', std: 'last_name', group: 'standard' },
+  { ref: 'phone', label: "Phone", type: 'phone', std: 'phone', group: 'standard' },
 ];
 
 async function describe(h: VendorHttp, parts: PartKey[]) {
@@ -263,15 +263,15 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     if (forms.length) return;
     for await (const items of pagedForms(h, s)) forms.push(...items);
   };
-  if (parts.includes('forms')) await count('forms', 'forms', 'Formulare', async () => (await ensure(), forms.length));
+  if (parts.includes('forms')) await count('forms', 'forms', "Forms", async () => (await ensure(), forms.length));
   if (parts.includes('submissions') || parts.includes('contacts')) {
-    await count(parts.includes('submissions') ? 'submissions' : 'contacts', 'responses', 'Abgeschickte Antworten', async () => {
+    await count(parts.includes('submissions') ? 'submissions' : 'contacts', 'responses', 'Submitted responses', async () => {
       await ensure();
       let n = 0;
       for (const f of forms.slice(0, 60)) n += Number((await h.get(`/forms/${seg(f.id)}/responses`, { page_size: 1, response_type: 'completed' }))?.total_items ?? 0);
       return { n, capped: forms.length > 60 };
     });
-    warnings.push('Sehr junge Antworten (etwa die letzten 30 Minuten) liefert Typeform erst später aus – bei Bedarf den Umzug später noch einmal laufen lassen, schon Übernommenes wird nicht doppelt angelegt.');
+    warnings.push('Typeform makes very recent responses (roughly the last 30 minutes) available later. Rerun the import if needed; existing records will not be duplicated.');
   }
   return { counts, fields: parts.includes('contacts') ? CONTACT_FIELDS : [], warnings };
 }
@@ -279,33 +279,33 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
 export const TYPEFORM: SourceDef = {
   key: 'typeform',
   label: 'Typeform',
-  tagline: 'Formulare und alle abgeschickten Antworten, Absender als Kontakte',
+  tagline: 'Import forms, all submitted responses, and respondents as contacts',
   credentials: [
-    { key: 'token', label: 'Persönlicher Zugangs-Token', secret: true, placeholder: 'tfp_…', hint: 'Typeform → Konto → „Persönliche Tokens“ → „Neuen Token erzeugen“ mit den Rechten „Forms: Read“ und „Responses: Read“' },
-    { key: 'data_center', label: 'Rechenzentrum (optional)', optional: true, placeholder: 'us oder eu', hint: '„eu“, wenn dein Konto im EU-Rechenzentrum liegt (Adresse admin.eu.typeform.com), sonst leer lassen' },
+    { key: 'token', label: 'Personal access token', secret: true, placeholder: 'tfp_…', hint: 'Typeform → Account → “Personal tokens” → “Generate new token” with “Forms: Read” and “Responses: Read” permissions' },
+    { key: 'data_center', label: 'Data center (optional)', optional: true, placeholder: 'us or eu', hint: 'Enter “eu” if your account is in the EU data center (admin.eu.typeform.com); otherwise leave blank.' },
   ],
   howto: [
-    'In Typeform oben rechts auf dein Profilbild → „Konto“ → „Persönliche Tokens“ → „Token erzeugen“. Rechte: „Forms: Read“ und „Responses: Read“ reichen.',
-    'Den Token hier einfügen (bei einem Konto im EU-Rechenzentrum zusätzlich „eu“ eintragen). HyperLevel liest nur und ändert bei Typeform nichts.',
-    'Nach dem Umzug den Token bei Typeform löschen.',
+    'In Typeform, select your profile picture in the upper-right corner → Account → Personal tokens → Generate token. The “Forms: Read” and “Responses: Read” permissions are sufficient.',
+    'Paste the token here. If your account uses the EU data center, also enter “eu”. HyperLevel only reads data and does not change anything in Typeform.',
+    'Delete the token in Typeform after the import.',
   ],
   limits: [
-    'Logik (Sprünge), Designs, Willkommens- und Dankeseiten, Berechnungen und Bewertungen – die Fragen und ihre Reihenfolge kommen mit',
-    'Datei-Uploads (die Dateien bleiben bei Typeform, der Verweis steht in der Antwort), Zahlungen und Matrix- oder Rangfolge-Fragen (werden Textfelder)',
-    'Unvollständige Antworten (abgebrochene Formulare), Webhooks, Integrationen und Auswertungen',
-    'Typeform kennt keine Werbeeinwilligung: wer geantwortet hat, ist im Einwilligungs-Nachweis „ohne Werbeeinwilligung“ vermerkt',
+    'Logic (branches), designs, welcome and thank-you pages, calculations, and scores. Questions and their order are imported.',
+    'File uploads (files remain in Typeform; the response contains a link), payments, and matrix or ranking questions (imported as text fields).',
+    'Incomplete responses (abandoned forms), webhooks, integrations, and analytics.',
+    'Typeform does not record marketing consent. Respondents are marked as having no marketing consent in the consent record.',
   ],
   parts: [
-    { key: 'forms', label: 'Formulare → Formulare (bitte prüfen)', on: true, note: 'Fragen mit Typ, Pflichtangabe und Auswahlmöglichkeiten; am Ende kommt eine Einwilligungs-Checkbox dazu. Jedes Formular heißt „… (aus Typeform, bitte prüfen)“.' },
-    { key: 'submissions', label: 'Antworten → Antworten der Formulare', on: true, note: 'Mit Datum und den Fragen als Spalten; ohne Benachrichtigung, ohne Workflow. Dafür braucht es den Teil „Formulare“ (jetzt oder aus einem früheren Umzug).' },
-    { key: 'contacts', label: 'Absender mit E-Mail → Kontakte', on: false, note: 'Typeform kennt keine Werbeeinwilligung: die Kontakte sind im Einwilligungs-Nachweis „ohne Werbeeinwilligung“ vermerkt – Newsletter erst nach einer neuen Einwilligung. Ohne diesen Teil werden Antworten nur Bestehenden Kontakten (gleiche E-Mail) zugeordnet.' },
+    { key: 'forms', label: 'Forms → forms (review required)', on: true, note: 'Questions include their type, required setting, and choices. A consent checkbox is added at the end. Each form is named “... (from Typeform; review required)”.' },
+    { key: 'submissions', label: 'Responses → form responses', on: true, note: 'Responses include their date and questions as columns. No notifications or workflows are created. This part requires the Forms part, either now or from an earlier import.' },
+    { key: 'contacts', label: 'Respondents with email → contacts', on: false, note: 'Typeform does not record marketing consent. Contacts are marked as having no marketing consent; newsletters require new consent. Without this part, responses are matched only to existing contacts with the same email address.' },
   ],
   exports: [],
   http,
   async connect(creds, deps): Promise<Account> {
     const h = http(creds, {}, deps);
     const me = await h.get('/me');
-    if (!me?.user_id && !me?.email) throw new UmzugError(401, 'Typeform: Zugangsdaten ungültig oder abgelaufen');
+    if (!me?.user_id && !me?.email) throw new UmzugError(401, 'Typeform: credentials are invalid or expired');
     return { account: `tf-${me.user_id ?? String(me.email).toLowerCase()}`, label: `${me.alias ?? me.email ?? 'Typeform'}${typeformBase(creds.data_center).includes('.eu.') ? ' (EU)' : ''}`, meta: {} };
   },
   describe: (h, parts) => describe(h, parts),

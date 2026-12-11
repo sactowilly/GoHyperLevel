@@ -7,7 +7,7 @@ import type { Module } from '../core/app.js';
  * Plugs in through `app.services.workflowStepCleaners` (keeps the flag a plain boolean) and `workflowStepSkips` (the engine's rule list).
  */
 
-export const PAUSED_RESULT = 'Übersprungen – Schritt ist pausiert';
+export const PAUSED_RESULT = 'Skipped; step is paused';
 
 export const workflowPauseModule: Module = {
   name: 'workflow-pause',

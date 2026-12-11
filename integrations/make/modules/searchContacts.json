@@ -1,7 +1,7 @@
 {
   "name": "searchContacts",
-  "label": "Kontakte suchen",
-  "description": "Findet Kontakte per E-Mail, Telefon oder Suchtext (max. 10).",
+  "label": "Search contacts",
+  "description": "Finds up to 10 contacts by email, phone, or search text.",
   "type": "search",
   "typeId": 9,
   "connection": "gohigh",
@@ -23,17 +23,17 @@
     {
       "name": "email",
       "type": "email",
-      "label": "E-Mail"
+      "label": "Email"
     },
     {
       "name": "phone",
       "type": "text",
-      "label": "Telefon"
+      "label": "Phone"
     },
     {
       "name": "q",
       "type": "text",
-      "label": "Suchtext"
+      "label": "Search text"
     }
   ],
   "interface": [
@@ -93,7 +93,7 @@
     {
       "name": "custom",
       "type": "any",
-      "label": "Eigene Felder"
+      "label": "Custom fields"
     }
   ],
   "samples": {
@@ -102,7 +102,7 @@
     "last_name": "Beispiel",
     "email": "anna@example.com",
     "phone": "+4915112345678",
-    "company": "Beispiel GmbH",
+    "company": "Example LLC",
     "tags": [
       "lead"
     ],

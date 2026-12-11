@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp } from './helpers.js';
-import { applyDecay, cleanModel, eventPoints, labelFor, scoreFrom, ScoreError } from '../server/services/lead-scoring.js';
+import { applyDecay, cleanModel, describeRule, eventPoints, labelFor, scoreFrom, ScoreError } from '../server/services/lead-scoring.js';
 
 let t: Awaited<ReturnType<typeof startTestApp>>;
 const flush = () => t.app.events.flush();
@@ -18,15 +18,17 @@ describe('scoring math (pure)', () => {
   let n = 0;
   const mk = () => `r${++n}`;
   it('validates models', () => {
-    expect(() => cleanModel({ rules: [{ kind: 'property', field: 'source', op: 'equals', value: 'x', points: 0 }] }, mk)).toThrow(/nicht 0/);
-    expect(() => cleanModel({ rules: [{ kind: 'property', field: 'drop table', op: 'equals', value: 'x', points: 5 }] }, mk)).toThrow(/unbekanntes Feld/);
-    expect(() => cleanModel({ rules: [{ kind: 'event', event: 'mind.read', points: 5 }] }, mk)).toThrow(/unbekannte Aktivität/);
-    expect(() => cleanModel({ rules: [{ kind: 'property', field: 'city', op: 'equals', points: 5 }] }, mk)).toThrow(/Wert fehlt/);
+    expect(() => cleanModel({ rules: [{ kind: 'property', field: 'source', op: 'equals', value: 'x', points: 0 }] }, mk)).toThrow(/points cannot be 0/);
+    expect(() => cleanModel({ rules: [{ kind: 'property', field: 'drop table', op: 'equals', value: 'x', points: 5 }] }, mk)).toThrow(/unknown field/);
+    expect(() => cleanModel({ rules: [{ kind: 'event', event: 'mind.read', points: 5 }] }, mk)).toThrow(/unknown activity/);
+    expect(() => cleanModel({ rules: [{ kind: 'property', field: 'city', op: 'equals', points: 5 }] }, mk)).toThrow(/value is required/);
     expect(() => cleanModel({ thresholds: [{ label: 'A', min: 1 }, { label: 'a', min: 2 }] }, mk)).toThrow(ScoreError);
     const m = cleanModel({ rules: [{ kind: 'event', event: 'email.opened', points: 2, max_points: '10', within_days: 30 }, { kind: 'property', field: 'company.custom.tier', value: 'A', points: 5 }], thresholds: [{ label: 'SQL', min: 80 }, { label: 'MQL', min: 50 }], decay: { percent: 10, days: 30 }, max_score: 100 }, mk);
     expect(m.rules[0]).toMatchObject({ max_points: 10, within_days: 30 });
     expect(m.rules[1]).toMatchObject({ op: 'equals' });
     expect(m.thresholds.map((x) => x.label)).toEqual(['MQL', 'SQL']);
+    expect(() => cleanModel({ max_score: 'invalid' }, mk)).toThrow(/Maximum score: must be a number/);
+    expect(describeRule({ id: 'tag', kind: 'property', label: '', points: 5, field: 'tag', op: 'has', value: 'vip' })).toBe('Has tag “vip”');
   });
   it('caps, decays and labels', () => {
     expect(eventPoints({ points: 5 }, 4)).toBe(20);
@@ -128,7 +130,7 @@ describe('lead scoring in a sub-account', () => {
     expect((await t.api.get(`/api/contacts/${anna.id}`)).data.tags).toContain('abgekühlt');
 
     const hist = (await t.api.get(`/api/lead-scoring/contacts/${anna.id}`)).data.history;
-    expect(hist[0]).toMatchObject({ score: 80, previous: 95, reason: 'Tag entfernt' });
+    expect(hist[0]).toMatchObject({ score: 80, previous: 95, reason: 'Tag removed' });
     expect(hist.map((h: any) => h.score)).toEqual(expect.arrayContaining([40, 55, 70, 95, 80]));
   });
 

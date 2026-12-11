@@ -45,7 +45,7 @@ export interface Snapshot {
 
 export class TooBig extends Error {
   constructor() {
-    super('Zu viele verknüpfte Datensätze für den Papierkorb');
+    super('Too many linked records to move to Trash');
   }
 }
 
@@ -272,25 +272,25 @@ export function changedColumns(a: Row | undefined, b: Row | undefined, skip: str
   return [...keys].filter((k) => !skip.includes(k) && !sameValue(a?.[k], b?.[k]));
 }
 
-/** Rows per table, e.g. "3 Notizen, 2 Aufgaben" (the trash shows what comes back with a record). */
+/** Rows per table, e.g. "3 notes, 2 tasks" (Trash shows what comes back with a record). */
 export function kidCounts(kids: Record<string, Row[]> | undefined): Record<string, number> {
   return Object.fromEntries(Object.entries(kids ?? {}).map(([t, r]) => [t, r.length]));
 }
 
 export const KID_NOUNS: Record<string, [string, string]> = {
-  notes: ['Notiz', 'Notizen'],
-  tasks: ['Aufgabe', 'Aufgaben'],
+  notes: ["Note", "Notes"],
+  tasks: ["Task", "Tasks"],
   opportunities: ['Deal', 'Deals'],
-  appointments: ['Termin', 'Termine'],
-  conversations: ['Konversation', 'Konversationen'],
-  messages: ['Nachricht', 'Nachrichten'],
-  activities: ['Aktivität', 'Aktivitäten'],
-  form_submissions: ['Formular-Einsendung', 'Formular-Einsendungen'],
-  funnel_pages: ['Seite', 'Seiten'],
-  workflow_versions: ['Version', 'Versionen'],
-  workflow_runs: ['Workflow-Lauf', 'Workflow-Läufe'],
-  canvas_elements: ['Element', 'Elemente'],
-  invoices: ['Rechnung', 'Rechnungen'],
+  appointments: ['Appointment', "Appointments"],
+  conversations: ["Conversation", "Conversations"],
+  messages: ["Message", "Messages"],
+  activities: ["Activity", 'Activities'],
+  form_submissions: ['Form submission', "Form submissions"],
+  funnel_pages: ["Page", "Pages"],
+  workflow_versions: ['Version', "Versions"],
+  workflow_runs: ['Workflow run', 'Workflow runs'],
+  canvas_elements: ['Element', 'Elements'],
+  invoices: ["Invoice", "Invoices"],
   tickets: ['Ticket', 'Tickets'],
 };
 
@@ -305,6 +305,6 @@ export function kidsText(counts: Record<string, number>, max = 4): string {
     .filter(Boolean) as string[];
   const rest = Object.entries(counts).filter(([t, n]) => n > 0 && !KID_NOUNS[t]).reduce((s, [, n]) => s + n, 0);
   const shown = parts.slice(0, max);
-  if (rest || parts.length > max) shown.push('weitere Einträge');
+  if (rest || parts.length > max) shown.push('more entries');
   return shown.join(', ');
 }

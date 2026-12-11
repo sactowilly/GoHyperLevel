@@ -24,10 +24,10 @@ export const communityMobileModule: Module = {
       if (want !== 'all') {
         const l = visible.find((x) => x.id === want);
         if (!l) {
-          if (!db.get('SELECT id FROM locations WHERE id = ?', want)) throw notFound('Sub-Account nicht gefunden');
-          throw new HttpError(403, 'Kein Zugriff auf diesen Sub-Account');
+          if (!db.get('SELECT id FROM locations WHERE id = ?', want)) throw notFound("Sub-account not found");
+          throw new HttpError(403, "No access to this sub-account");
         }
-        if (!ok(ctx, l.id)) throw new HttpError(403, 'Dieser Bereich ist für dich oder deinen Tarif nicht freigeschaltet');
+        if (!ok(ctx, l.id)) throw new HttpError(403, "This area is not enabled for you or your plan");
         return [l];
       }
       return visible.filter((l) => ok(ctx, l.id));
@@ -87,10 +87,10 @@ export const communityMobileModule: Module = {
     });
     router.post('/api/mobile/community/requests/:id', 'user', async (ctx) => {
       relay(ctx);
-      const loc = ownLoc(ctx, 'community_memberships', ctx.params.id, 'Anfrage nicht gefunden');
+      const loc = ownLoc(ctx, 'community_memberships', ctx.params.id, 'Request not found');
       const action = String(ctx.body?.action ?? '');
-      if (!['approve', 'reject'].includes(action)) throw bad('Aktion: approve oder reject');
-      await callRoute(app, ctx, 'PATCH', `/api/community/memberships/${encodeURIComponent(ctx.params.id)}`, { locationId: loc.id, body: { action, note: ctx.body?.note ? str(ctx.body.note, 'Hinweis', { max: 300 }) : undefined } });
+      if (!['approve', 'reject'].includes(action)) throw bad("Action: approve or reject");
+      await callRoute(app, ctx, 'PATCH', `/api/community/memberships/${encodeURIComponent(ctx.params.id)}`, { locationId: loc.id, body: { action, note: ctx.body?.note ? str(ctx.body.note, "Note", { max: 300 }) : undefined } });
       return { ok: true };
     });
 
@@ -108,9 +108,9 @@ export const communityMobileModule: Module = {
     router.post('/api/mobile/community/reports/:id', 'user', async (ctx) => {
       relay(ctx);
       const dm = ctx.query.get('kind') === 'dm';
-      const loc = ownLoc(ctx, dm ? 'community_dm_reports' : 'community_reports', ctx.params.id, 'Meldung nicht gefunden');
+      const loc = ownLoc(ctx, dm ? 'community_dm_reports' : 'community_reports', ctx.params.id, "Report not found");
       const action = String(ctx.body?.action ?? '');
-      if (!(dm ? ['dismiss', 'remove', 'ban'] : ['dismiss', 'hide', 'delete']).includes(action)) throw bad(dm ? 'Aktion: dismiss, remove oder ban' : 'Aktion: dismiss, hide oder delete');
+      if (!(dm ? ['dismiss', 'remove', 'ban'] : ['dismiss', 'hide', 'delete']).includes(action)) throw bad(dm ? "Action: dismiss, remove or ban" : "Action: dismiss, hide or delete");
       await callRoute(app, ctx, 'PATCH', `/api/community/${dm ? 'dm-reports' : 'reports'}/${encodeURIComponent(ctx.params.id)}`, { locationId: loc.id, body: { action } });
       return { ok: true };
     });
@@ -125,19 +125,19 @@ export const communityMobileModule: Module = {
       return out.sort((a, b) => String(b.last_message_at).localeCompare(String(a.last_message_at))).slice(0, limit(ctx, 50));
     });
     router.get('/api/mobile/community/messages/:contactId', 'user', async (ctx) => {
-      const loc = ownLoc(ctx, 'contacts', ctx.params.contactId, 'Kontakt nicht gefunden');
+      const loc = ownLoc(ctx, 'contacts', ctx.params.contactId, "Contact not found");
       return callRoute(app, ctx, 'GET', `/api/community/messages/${encodeURIComponent(ctx.params.contactId)}`, { locationId: loc.id });
     });
     router.post('/api/mobile/community/messages/:contactId', 'user', async (ctx) => {
       relay(ctx);
-      const loc = ownLoc(ctx, 'contacts', ctx.params.contactId, 'Kontakt nicht gefunden');
+      const loc = ownLoc(ctx, 'contacts', ctx.params.contactId, "Contact not found");
       return callRoute(app, ctx, 'POST', `/api/community/messages/${encodeURIComponent(ctx.params.contactId)}`, { locationId: loc.id, body: { body: ctx.body?.body, from_name: ctx.body?.from_name } });
     });
 
     // --- post as the team ---------------------------------------------------------------------------------------------------------------------
     router.post('/api/mobile/community/posts', 'user', async (ctx) => {
       relay(ctx);
-      const loc = ownLoc(ctx, 'community_groups', String(ctx.body?.group_id ?? ''), 'Gruppe nicht gefunden');
+      const loc = ownLoc(ctx, 'community_groups', String(ctx.body?.group_id ?? ''), "Group not found");
       const p = await callRoute(app, ctx, 'POST', `/api/community/groups/${encodeURIComponent(String(ctx.body.group_id))}/posts`, { locationId: loc.id, body: { title: ctx.body?.title, body: ctx.body?.body, channel_id: ctx.body?.channel_id, pinned: !!ctx.body?.pinned, notify: !!ctx.body?.notify } });
       return { id: p.id, title: p.title };
     });

@@ -35,7 +35,7 @@ export class NangoError extends Error {
   }
 }
 
-/** Nango's error body `{error: {code, message, errors}}` (or legacy `{message}`) → German message. */
+/** Nango's error body `{error: {code, message, errors}}` (or legacy `{message}`) → English message. */
 export function nangoErrorFor(status: number, body: any): NangoError {
   const e = body?.error ?? body ?? {};
   const code = String(typeof e === 'object' ? (e.code ?? '') : '');
@@ -46,19 +46,19 @@ export function nangoErrorFor(status: number, body: any): NangoError {
   switch (status) {
     case 400:
     case 422:
-      return new NangoError(`Nango hat die Anfrage abgelehnt${detail}`, 400, status, code);
+      return new NangoError(`Nango rejected the request${detail}`, 400, status, code);
     case 401:
-      return new NangoError('Der Nango-Secret-Key ist ungültig (Agentur → Integrationen → Nango prüfen).', 502, status, code);
+      return new NangoError('The Nango secret key is invalid (check Agency → Integrations → Nango).', 502, status, code);
     case 403:
-      return new NangoError(`Nango verweigert den Zugriff${detail}`, 403, status, code);
+      return new NangoError(`Nango denied access${detail}`, 403, status, code);
     case 404:
-      return new NangoError(`Bei Nango nicht gefunden${detail}`, 404, status, code);
+      return new NangoError(`Not found in Nango${detail}`, 404, status, code);
     case 424:
-      return new NangoError('Die Verbindung ist abgelaufen – bitte neu verbinden.', 409, status, code || 'refresh_exhausted');
+      return new NangoError('The connection has expired. Reconnect it.', 409, status, code || 'refresh_exhausted');
     case 429:
-      return new NangoError('Zu viele Anfragen bei Nango – bitte kurz warten.', 429, status, code);
+      return new NangoError('Too many requests to Nango. Try again shortly.', 429, status, code);
     default:
-      return status >= 500 ? new NangoError(`Nango hat gerade ein Problem${detail}`, 503, status, code) : new NangoError(`Fehler von Nango (${status})${detail}`, 502, status, code);
+      return status >= 500 ? new NangoError(`Nango is having a problem${detail}`, 503, status, code) : new NangoError(`Nango error (${status})${detail}`, 502, status, code);
   }
 }
 
@@ -120,9 +120,9 @@ export function nangoClient(o: ClientOptions) {
       });
     } catch (e) {
       const m = (e as Error).message ?? '';
-      if (/internen Netz/.test(m)) throw new NangoError('Die Nango-Adresse liegt in einem internen Netz – unter Agentur → Integrationen → Nango „internes Netz“ erlauben oder die öffentliche Adresse eintragen.', 400, 0, 'private');
-      if (/zu groß/.test(m)) throw new NangoError('Die Antwort ist zu groß (Limit 1 MB) – Filter oder Seitengröße nutzen.', 502, 0, 'too_large');
-      throw new NangoError(/Zeitüberschreitung/.test(m) ? 'Nango hat nicht rechtzeitig geantwortet – bitte erneut versuchen.' : 'Nango ist nicht erreichbar – Adresse und Internetverbindung des Servers prüfen.', 504, 0, 'network');
+      if (/private network/i.test(m)) throw new NangoError('The Nango address is on a private network. Allow private network access under Agency → Integrations → Nango, or enter a public address.', 400, 0, 'private');
+      if (/size limit/i.test(m)) throw new NangoError('The response is too large (1 MB limit). Use filters or reduce the page size.', 502, 0, 'too_large');
+      throw new NangoError(/timed out/i.test(m) ? 'Nango did not respond in time. Please try again.' : 'Nango is unreachable. Check the address and server internet connection.', 504, 0, 'network');
     }
     const raw = await r.text();
     let data: any = null;
@@ -274,16 +274,16 @@ export const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 
 /** Validates and normalises the allow-list (German error messages). */
 export function cleanNangoAllow(v: unknown): AllowEntry[] {
-  if (!Array.isArray(v)) throw new Error('Freigaben müssen eine Liste sein');
-  if (v.length > 100) throw new Error('Höchstens 100 Freigaben');
+  if (!Array.isArray(v)) throw new Error("Permissions must be a list");
+  if (v.length > 100) throw new Error("At most 100 permissions");
   const out: AllowEntry[] = [];
   for (const x of v) {
     const integration = String(x?.integration ?? '').trim();
-    if (!INTEGRATION_RE.test(integration)) throw new Error(`Unbekannte Integration: ${integration.slice(0, 40)}`);
+    if (!INTEGRATION_RE.test(integration)) throw new Error(`Unknown integration: ${integration.slice(0, 40)}`);
     const methods = (Array.isArray(x?.methods) && x.methods.length ? x.methods : ['*']).map((m: unknown) => String(m).toUpperCase());
-    if (methods.some((m: string) => m !== '*' && !(METHODS as readonly string[]).includes(m))) throw new Error('Erlaubte Methoden: GET, POST, PUT, PATCH, DELETE oder *');
+    if (methods.some((m: string) => m !== '*' && !(METHODS as readonly string[]).includes(m))) throw new Error("Allowed methods: GET, POST, PUT, PATCH, DELETE or *");
     const path = String(x?.path ?? '').trim();
-    if (path && (!path.startsWith('/') || path.length > 300 || /[\s?#]/.test(path))) throw new Error(`Pfad-Muster ungültig: ${path.slice(0, 40)} (beginnt mit /, ohne Leerzeichen und ?)`);
+    if (path && (!path.startsWith('/') || path.length > 300 || /[\s?#]/.test(path))) throw new Error(`Invalid path pattern: ${path.slice(0, 40)} (starts with /, no spaces or ?)`);
     out.push({ integration, methods: methods.includes('*') ? ['*'] : [...new Set<string>(methods)], path });
   }
   return out;
@@ -304,17 +304,17 @@ const BLOCKED_HEADERS = /^(authorization|cookie|host|connection-id|provider-conf
 /** The API path for the proxy: starts with /, no scheme/host, no dot segments, no query (that goes into `query`). */
 export function cleanProxyPath(v: unknown): string {
   const p = String(v ?? '').trim();
-  if (!p) throw new Error('Pfad fehlt (z. B. /user)');
-  if (p.length > 1000) throw new Error('Pfad zu lang');
-  if (!PATH_CHARS.test(p)) throw new Error('Pfad ungültig – er beginnt mit / und enthält keine Leerzeichen, ? oder #');
-  if (p.split('/').some((s) => s === '..' || s === '.' || /^%2e/i.test(s))) throw new Error('Pfad ungültig (.. nicht erlaubt)');
-  if (p.startsWith('//')) throw new Error('Pfad ungültig');
+  if (!p) throw new Error("Path is missing (e.g. /user)");
+  if (p.length > 1000) throw new Error("Path too long");
+  if (!PATH_CHARS.test(p)) throw new Error("Invalid path; it starts with / and contains no spaces, ? or #");
+  if (p.split('/').some((s) => s === '..' || s === '.' || /^%2e/i.test(s))) throw new Error("Invalid path (.. not allowed)");
+  if (p.startsWith('//')) throw new Error("Invalid path");
   return p;
 }
 
 export function cleanMethod(v: unknown): string {
   const m = String(v ?? 'GET').trim().toUpperCase() || 'GET';
-  if (!(METHODS as readonly string[]).includes(m)) throw new Error('Methode muss GET, POST, PUT, PATCH oder DELETE sein');
+  if (!(METHODS as readonly string[]).includes(m)) throw new Error("Method must be GET, POST, PUT, PATCH or DELETE");
   return m;
 }
 
@@ -328,11 +328,11 @@ export function cleanQuery(v: unknown): Record<string, string> {
       try {
         src = JSON.parse(s);
       } catch {
-        throw new Error('Query als JSON ungültig');
+        throw new Error("Query is not valid JSON");
       }
     } else src = Object.fromEntries(new URLSearchParams(s.replace(/^\?/, '')));
   } else if (typeof v === 'object' && !Array.isArray(v)) src = v as Record<string, unknown>;
-  else throw new Error('Query muss ein Objekt sein');
+  else throw new Error("Query must be an object");
   const out: Record<string, string> = {};
   for (const [k, x] of Object.entries(src).slice(0, 50)) {
     if (!k || k.length > 100) continue;
@@ -345,13 +345,13 @@ export function cleanQuery(v: unknown): Record<string, string> {
 /** Extra headers for the API (Accept, versions …); credentials and hop headers are refused. */
 export function cleanHeaders(v: unknown): Record<string, string> {
   if (v === undefined || v === null || v === '') return {};
-  if (typeof v !== 'object' || Array.isArray(v)) throw new Error('Header müssen ein Objekt sein');
+  if (typeof v !== 'object' || Array.isArray(v)) throw new Error("Headers must be an object");
   const out: Record<string, string> = {};
   for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, 20)) {
-    if (!/^[A-Za-z0-9-]{1,60}$/.test(k)) throw new Error(`Header-Name ungültig: ${k.slice(0, 30)}`);
-    if (BLOCKED_HEADERS.test(k)) throw new Error(`Header ${k} ist nicht erlaubt – die Anmeldung übernimmt Nango`);
+    if (!/^[A-Za-z0-9-]{1,60}$/.test(k)) throw new Error(`Invalid header name: ${k.slice(0, 30)}`);
+    if (BLOCKED_HEADERS.test(k)) throw new Error(`Header ${k} is not allowed; Nango takes care of the sign-in`);
     const s = String(x ?? '');
-    if (/[\r\n]/.test(s) || s.length > 1000) throw new Error(`Header ${k}: Wert ungültig`);
+    if (/[\r\n]/.test(s) || s.length > 1000) throw new Error(`Header ${k}: invalid value`);
     out[k] = s;
   }
   return out;
@@ -364,9 +364,9 @@ export function cleanBaseUrl(v: unknown): string {
   try {
     u = new URL(s);
   } catch {
-    throw new Error('Adresse ungültig (z. B. https://api.nango.dev)');
+    throw new Error("Invalid address (e.g. https://api.nango.dev)");
   }
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('Nur http(s)-Adressen');
-  if (u.username || u.password || u.search || u.hash) throw new Error('Adresse ohne Zugangsdaten, ? oder #');
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error("Only http(s) addresses");
+  if (u.username || u.password || u.search || u.hash) throw new Error("Address without credentials, ? or #");
   return s;
 }

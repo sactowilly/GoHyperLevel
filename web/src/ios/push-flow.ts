@@ -39,22 +39,22 @@ export interface PushCopy {
 export function pushCopy(step: PushStep, ios: boolean): PushCopy {
   switch (step) {
     case 'needs-install':
-      return { title: 'Erst zum Home-Bildschirm hinzufügen', text: 'iPhone und iPad schicken Mitteilungen nur an Apps vom Home-Bildschirm: Teilen → „Zum Home-Bildschirm“, die App von dort öffnen und hier „Mitteilungen aktivieren“ tippen.', button: '' };
+      return { title: "Add to the home screen first", text: "iPhone and iPad only send notifications to apps on the home screen: Share → “Add to Home Screen”, open the app from there and tap “Turn on notifications” here.", button: '' };
     case 'ios-too-old':
-      return { title: 'Dafür braucht es iOS 16.4 oder neuer', text: 'Mitteilungen von Web-Apps gibt es auf iPhone und iPad ab iOS/iPadOS 16.4. Die App läuft auch ohne – Nachrichten siehst du dann beim Öffnen.', button: '' };
+      return { title: "This needs iOS 16.4 or newer", text: "iPhone and iPad have notifications for web apps from iOS/iPadOS 16.4. The app works without them too – you then see messages when you open it.", button: '' };
     case 'unsupported':
-      return { title: 'Dieser Browser kann das nicht', text: 'Dieser Browser unterstützt keine Push-Mitteilungen. Chrome, Edge, Firefox und Safari (installiert) können es.', button: '' };
+      return { title: "This browser cannot do that", text: "This browser does not support push notifications. Chrome, Edge, Firefox and Safari (installed) do.", button: '' };
     case 'blocked':
       return {
-        title: 'Mitteilungen sind blockiert',
-        text: ios ? 'Öffne die iOS-Einstellungen → Mitteilungen → diese App und erlaube Mitteilungen. Danach hier erneut öffnen.' : 'Erlaube Mitteilungen in den Website-Einstellungen des Browsers (Schloss-Symbol neben der Adresse).',
+        title: "Notifications are blocked",
+        text: ios ? "Open the iOS settings → Notifications → this app and allow notifications. Then open this page again." : "Allow notifications in the browser's site settings (the lock icon next to the address).",
         button: '',
       };
     case 'ready':
-      return { title: 'Mitteilungen aktivieren', text: 'Neue Nachrichten, Aufgaben und Zahlungen melden sich auf diesem Gerät – auch bei geschlossener App. Auf dem App-Symbol zeigt eine Zahl, was ungelesen ist.', button: 'Mitteilungen aktivieren' };
+      return { title: "Turn on notifications", text: "New messages, tasks and payments show up on this device – even when the app is closed. A number on the app icon shows what is unread.", button: "Turn on notifications" };
     case 'reconnect':
-      return { title: 'Gerät neu verbinden', text: 'Mitteilungen sind erlaubt, aber dieses Gerät ist bei HyperLevel nicht (mehr) angemeldet – das passiert nach einem Update von iOS oder wenn du dich mit einem anderen Konto angemeldet hast.', button: 'Gerät verbinden' };
+      return { title: "Reconnect the device", text: "Notifications are allowed, but this device is not (or no longer) registered with HyperLevel – that happens after an iOS update or when you signed in with another account.", button: "Connect device" };
     case 'on':
-      return { title: 'Mitteilungen sind an', text: 'Dieses Gerät bekommt Mitteilungen. Mit „Test senden“ siehst du, wie sie aussehen.', button: '' };
+      return { title: "Notifications are on", text: "This device gets notifications. “Send a test” shows what they look like.", button: '' };
   }
 }

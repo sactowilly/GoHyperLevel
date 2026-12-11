@@ -10,14 +10,14 @@ export type HealthSignal = (typeof HEALTH_SIGNALS)[number];
 export type Band = 'green' | 'yellow' | 'red';
 
 export const SIGNAL_LABELS: Record<HealthSignal, string> = {
-  open_tickets: 'Offene Tickets',
-  overdue_tickets: 'Überfällige Tickets (SLA)',
-  csat: 'Letzte Zufriedenheit (CSAT)',
-  nps: 'Letzter NPS',
-  activity: 'Tage seit letzter Aktivität',
-  overdue_invoices: 'Überfällige Rechnungen',
-  deals: 'Deal-Status',
-  engagement: 'E-Mail-Engagement (Öffnungen/Klicks)',
+  open_tickets: "Open tickets",
+  overdue_tickets: "Overdue tickets (SLA)",
+  csat: 'Latest satisfaction (CSAT)',
+  nps: 'Latest NPS',
+  activity: "Days since last activity",
+  overdue_invoices: "Overdue invoices",
+  deals: "Deal status",
+  engagement: "Email engagement (opens/clicks)",
 };
 
 export interface HealthConfig {
@@ -26,7 +26,7 @@ export interface HealthConfig {
   /** Score from which the light is green / yellow (below = red). */
   green: number;
   yellow: number;
-  /** A drop by this many points also counts as "gesunken" (besides a worse colour). */
+  /** A drop by this many points also counts as a decline (besides a worse color). */
   drop_points: number;
   /** After this many days without activity the activity signal is 0. */
   activity_days: number;
@@ -51,22 +51,22 @@ export function cleanHealthConfig(b: any, cur: HealthConfig): HealthConfig {
     for (const k of HEALTH_SIGNALS) {
       if (b.weights[k] === undefined) continue;
       const v = Math.round(num(b.weights[k], NaN));
-      if (!Number.isFinite(v) || v < 0 || v > 100) throw bad('Gewichte zwischen 0 und 100');
+      if (!Number.isFinite(v) || v < 0 || v > 100) throw bad("Weights between 0 and 100");
       out.weights[k] = v;
     }
   }
   const range = (k: 'green' | 'yellow' | 'drop_points' | 'activity_days', min: number, max: number, label: string) => {
     if (b[k] === undefined) return;
     const v = Math.round(num(b[k], NaN));
-    if (!Number.isFinite(v) || v < min || v > max) throw bad(`${label}: ${min} bis ${max}`);
+    if (!Number.isFinite(v) || v < min || v > max) throw bad(`${label}: ${min} to ${max}`);
     out[k] = v;
   };
-  range('green', 1, 100, 'Grün ab');
-  range('yellow', 0, 99, 'Gelb ab');
-  range('drop_points', 1, 100, 'Abfall in Punkten');
-  range('activity_days', 8, 3650, 'Tage ohne Aktivität');
-  if (out.yellow >= out.green) throw bad('„Gelb ab“ muss kleiner sein als „Grün ab“');
-  if (!HEALTH_SIGNALS.some((k) => out.weights[k] > 0)) throw bad('Mindestens ein Signal braucht ein Gewicht');
+  range('green', 1, 100, "Green from");
+  range('yellow', 0, 99, 'Amber from');
+  range('drop_points', 1, 100, 'Point decline');
+  range('activity_days', 8, 3650, 'Days without activity');
+  if (out.yellow >= out.green) throw bad("“Amber from” must be lower than “Green from”");
+  if (!HEALTH_SIGNALS.some((k) => out.weights[k] > 0)) throw bad("At least one signal needs a weight");
   return out;
 }
 

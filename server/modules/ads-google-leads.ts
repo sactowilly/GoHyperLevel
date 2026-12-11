@@ -41,7 +41,7 @@ export function mapGoogleLead(body: any): { input: Record<string, string>; custo
     const field = COLUMNS[id];
     if (field && !input[field]) input[field] = value;
     else {
-      const key = String(c?.column_name || id || 'antwort').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'antwort';
+      const key = String(c?.column_name || id || 'response').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'response';
       custom[key] = value;
     }
   }
@@ -83,7 +83,7 @@ export const adsGoogleLeadsModule: Module = {
     router.get('/api/ads/google-leads', 'location', (ctx) => status(ctx.locationId));
     /** Switches the source on and hands out a new key – shown once, to paste into Google Ads next to the URL. */
     router.post('/api/ads/google-leads/enable', 'location', (ctx) => {
-      if (ctx.scope === 'read') throw new HttpError(403, 'Dieser Schlüssel darf nur lesen');
+      if (ctx.scope === 'read') throw new HttpError(403, "This key is read-only");
       const key = token(18);
       const tags = Array.isArray(ctx.body?.tags) ? ctx.body.tags.map((t: unknown) => String(t).trim()).filter(Boolean).slice(0, 10) : DEFAULT_TAGS;
       db.run(
@@ -129,8 +129,8 @@ export const adsGoogleLeadsModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_google_lead_forms',
-        title: 'Google-Lead-Formulare: Status und letzte Leads',
-        description: 'Zeigt, ob Google-Ads-Lead-Formulare als Lead-Quelle verbunden sind (Webhook-URL, Tags) und die letzten 20 importierten Leads.',
+        title: 'Google lead forms: status and recent leads',
+        description: 'Shows whether Google Ads lead forms are connected as a lead source (webhook URL and tags), along with the 20 most recently imported leads.',
         inputSchema: { type: 'object', properties: { location_id: { type: 'string' } }, required: ['location_id'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         untrusted: true,

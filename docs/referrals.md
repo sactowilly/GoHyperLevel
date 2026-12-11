@@ -1,13 +1,11 @@
 # Provider sign-up links and partner links
 
 Wherever HyperLevel asks you to connect a third-party provider – an AI key, an email or SMS API, Stripe,
-Twilio, Composio, a Telegram bot and so on – it shows a small **"Konto anlegen ↗"** ("create account")
+Twilio, Composio, a Telegram bot and so on – it shows a small **"Create account ↗"**
 link next to the field, so you can open an account at that provider in one click.
 
 Some of these links can be **referral (partner) links**. If one is configured, it is clearly labelled
-with a **"Partner-Link"** chip whose tooltip says: *"Über diesen Link unterstützt du die Entwicklung von
-HyperLevel – für dich ändert sich nichts."* ("This link supports the development of HyperLevel – nothing changes
-for you."). If the partner link was set by the operator of the installation (not the maintainer), the
+with a **"Partner link"** chip whose tooltip says: *"This link supports the development of HyperLevel at no extra cost."* If the partner link was set by the operator of the installation (not the maintainer), the
 tooltip says so instead.
 
 Nothing is hidden: every link goes through a visible redirect, partner links are always labelled, and
@@ -32,14 +30,14 @@ For each provider the first match wins:
 
 | Order | Source | Where it is set |
 | --- | --- | --- |
-| 1 | Agency override | **Agentur → Partner-Links** (stored in `agency_settings`, key `referrals`) |
+| 1 | Agency override | **Agency → Partner links** (stored in `agency_settings`, key `referrals`) |
 | 2 | Environment | `PGHL_REFERRALS` – a JSON map `{ "<id>": "<url>" }` |
 | 3 | Maintainer defaults | `REFERRAL_DEFAULTS` in [`server/modules/referrals.ts`](../server/modules/referrals.ts) |
 | 4 | Plain sign-up page | the provider's normal sign-up URL from the catalogue |
 
 - An empty string `""` as override (agency or `PGHL_REFERRALS`) means **"use the plain sign-up page"**
   for that provider, even if a later layer has a partner link. In the admin page this is the per-provider
-  "Partner-Link" toggle.
+  "Partner link" toggle.
 - Only `https://` URLs with a normal host name are accepted (no `http:`, `javascript:`, IP addresses,
   ports or credentials). Invalid entries in `PGHL_REFERRALS` or the defaults are skipped; the admin page
   refuses them.
@@ -48,13 +46,13 @@ For each provider the first match wins:
 
 ## Replacing or disabling the links
 
-**In the app (admins):** *Agentur → Partner-Links* lists every provider with category filter and search,
+**In the app (admins):** *Agency → Partner links* lists every provider with category filter and search,
 the default link, an input for your own link, a toggle per provider, a global toggle and the click counts.
 
 - Global toggle off (`enabled: false`) → plain sign-up links everywhere.
 - Own link → replaces the default for that provider (it is then labelled as the operator's partner link).
 - Provider toggle off → plain sign-up link for that provider.
-- "Zähler zurücksetzen" sets all click counters to 0.
+- "Reset counters" sets all click counters to 0.
 
 **On the server:**
 
@@ -83,17 +81,17 @@ all entries are empty in this repository until the maintainer fills them in).
 
 | Category | Ids |
 | --- | --- |
-| KI-Modelle (AI models) | `openai`, `anthropic`, `gemini`, `openrouter`, `groq`, `deepseek`, `mistral`, `xai`, `together`, `fireworks`, `perplexity`, `cerebras`, `huggingface`, `ollama` (no link) |
-| KI-Medien (AI media) | `kie`, `fal`, `replicate`, `elevenlabs`, `stability`, `runway`, `luma` |
-| Daten & Recherche | `monid` (no public sign-up URL yet), `exa` |
-| Automatisierung | `composio`, `zapier`, `make`, `n8n` |
-| E-Mail | `resend`, `postmark`, `brevo`, `mailgun`, `aws_ses` |
-| SMS & Telefonie | `twilio`, `seven`, `vonage`, `plivo`, `bird` |
-| Kanäle | `telegram` (BotFather), `discord` (developer portal), `slack` (api.slack.com), `meta` (Meta for Developers) |
-| Zahlungen & Finanzen | `stripe`, `norman` |
-| Hosting & Daten | `hostinger`, `hetzner`, `supabase`, `lovable`, `google_cloud` |
-| Produktivität | `todoist`, `notion`, `google_workspace`, `microsoft365`, `calendly`, `canva`, `github` |
-| Marketing & Analyse | `postiz`, `posthog`, `bitly` |
+| AI models | `openai`, `anthropic`, `gemini`, `openrouter`, `groq`, `deepseek`, `mistral`, `xai`, `together`, `fireworks`, `perplexity`, `cerebras`, `huggingface`, `ollama` (no link) |
+| AI media | `kie`, `fal`, `replicate`, `elevenlabs`, `stability`, `runway`, `luma` |
+| Data & research | `monid` (no public sign-up URL yet), `exa` |
+| Automation | `composio`, `zapier`, `make`, `n8n` |
+| Email | `resend`, `postmark`, `brevo`, `mailgun`, `aws_ses` |
+| SMS & telephony | `twilio`, `seven`, `vonage`, `plivo`, `bird` |
+| Channels | `telegram` (BotFather), `discord` (developer portal), `slack` (api.slack.com), `meta` (Meta for Developers) |
+| Payments & finance | `stripe`, `norman` |
+| Hosting & data | `hostinger`, `hetzner`, `supabase`, `lovable`, `google_cloud` |
+| Productivity | `todoist`, `notion`, `google_workspace`, `microsoft365`, `calendly`, `canva`, `github` |
+| Marketing & analytics | `postiz`, `posthog`, `bitly` |
 
 ## For developers
 
@@ -102,7 +100,7 @@ Render the link next to any provider key field with one line:
 ```tsx
 import { SignupLink } from '../referrals';
 
-<Field label="kie.ai-Schlüssel" hint={<>Unter kie.ai → API Keys. <SignupLink id="kie" /></>}>
+<Field label="kie.ai API key" hint={<>Under kie.ai → API Keys. <SignupLink id="kie" /></>}>
 ```
 
 - `useReferrals()` (from `web/src/referrals.tsx`) loads `/api/referrals` once per page load and shares it.
@@ -110,7 +108,7 @@ import { SignupLink } from '../referrals';
   from data are fine. A few aliases are mapped (`ses` → `aws_ses`, `connector_<id>` → `<id>`,
   `google_sheets` → `google_workspace`).
 - It always renders `target="_blank" rel="noopener sponsored"` and, for partner links, the
-  "Partner-Link" chip.
+  "Partner link" chip.
 - Server side, other modules can call `app.services.signupLink(id)` → `{ id, name, url, is_referral } | null`.
 - New provider? Add it to `REFERRAL_PROVIDERS` (and an empty entry to `REFERRAL_DEFAULTS`) in
   `server/modules/referrals.ts`; ids are lowercase with underscores and must never change.

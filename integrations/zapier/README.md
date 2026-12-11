@@ -1,45 +1,44 @@
-# HyperLevel für Zapier
+# HyperLevel for Zapier
 
-Private Zapier-App (Zapier Platform CLI) für eine selbst gehostete HyperLevel-Installation. Nichts davon wird automatisch veröffentlicht – du entscheidest, ob und wann du `zapier push` ausführst.
+Private Zapier Platform CLI app for a self-hosted HyperLevel installation. The app is not published automatically; you choose whether and when to run `zapier push`.
 
-## Was drin ist
+## Included
 
-| Art | Inhalt |
+| Feature | Details |
 | --- | --- |
-| Verbindung | Adresse der Installation + API-Schlüssel (`pghl_…`, Einstellungen → API & Webhooks); Agentur-Schlüssel (`pghla_…`) mit Sub-Account-ID. Test: `GET /api/hooks/me` |
-| Sofort-Auslöser (REST-Hooks) | Neuer Kontakt, Kontakt geändert, Tag hinzugefügt, Neue Opportunity, Pipeline-Stufe geändert, Deal gewonnen, Deal verloren, Formular eingereicht, Termin gebucht, Termin abgesagt, Rechnung bezahlt, Produkt gekauft, Aufgabe erledigt, Nachricht empfangen, Anruf verpasst, Bewertung erhalten, Jedes Ereignis – mit optionalen Filtern (Tag, Pipeline, Stufe, Formular, Kalender, Produkt, Kanal) |
-| Aktionen | Kontakt anlegen/aktualisieren, Kontakt aktualisieren, Tag hinzufügen/entfernen, Opportunity anlegen, Opportunity verschieben, Aufgabe anlegen, Notiz hinzufügen, Nachricht senden, Rechnungsentwurf anlegen |
-| Suchen | Kontakt finden (auch „finden oder anlegen“), Opportunity finden |
+| Connection | Installation URL and API key (`pghl_…`; Settings → API & Webhooks). Agency keys (`pghla_…`) also work with a sub-account ID. Test: `GET /api/hooks/me`. |
+| Instant triggers (REST hooks) | Contact created or updated, tag added, opportunity created or stage changed, deal won or lost, form submitted, appointment booked or cancelled, invoice paid, product purchased, task completed, message received, missed call, review received, any event. Optional filters include tag, pipeline, stage, form, calendar, product, and channel. |
+| Actions | Create or update contacts, add or remove tags, create or move opportunities, create tasks, add notes, send messages, create invoice drafts. |
+| Searches | Find contacts (also used by “find or create”) and opportunities. |
 
-Zapier abonniert beim Einschalten eines Zaps `POST /api/hooks` mit seiner Ziel-URL und bestellt beim Ausschalten per `DELETE /api/hooks/<id>` ab. Die Abos und jede Zustellung siehst du in HyperLevel unter **Einstellungen → API & Webhooks** (Zustell-Protokoll). Beispieldaten für „Test trigger“ kommen aus `GET /api/hooks/triggers/<auslöser>/sample` (die letzten echten Ereignisse, sonst ein Muster).
+Zapier subscribes to events with `POST /api/hooks` and its destination URL, then unsubscribes with `DELETE /api/hooks/<id>` when a Zap is turned off. View subscriptions and delivery logs in HyperLevel under **Settings → API & Webhooks**. Test-trigger samples come from `GET /api/hooks/triggers/<trigger>/sample` (recent real events when available, otherwise a sample payload).
 
-## Hochladen (einmalig, als Agentur)
+## Install and publish privately
 
-```bash
-cd integrations/zapier
-npm install                 # nur hier, nicht im Hauptprojekt
-npx zapier login            # mit deinem Zapier-Konto
-npx zapier register "HyperLevel"   # legt die private App an (.zapierapprc)
-npm test                    # läuft auch ohne Installation (node --test)
-npx zapier push             # lädt Version 1.0.0 hoch – bleibt privat
+```sh
+npm install                 # only in this directory, not the main project
+npx zapier login            # use your Zapier account
+npx zapier register "HyperLevel"   # creates the private app (.zapierapprc)
+npm test                    # runs without installing Zapier CLI dependencies (node --test)
+npx zapier push             # uploads version 1.0.0; the app remains private
 ```
 
-Danach im Zapier-Editor die App „HyperLevel“ wählen, Adresse (z. B. `https://crm.example.com`) und API-Schlüssel eintragen.
+In the Zapier editor, select the **HyperLevel** app and enter the installation URL (for example, `https://crm.example.com`) and API key.
 
-- Mitglieder/Kunden einladen: `npx zapier users:add kunde@example.com 1.0.0` oder den Einladungslink aus <https://developer.zapier.com>.
-- Neue Version: `version` in `package.json` erhöhen, `npx zapier push`, dann `npx zapier promote <version>` und ggf. `npx zapier migrate <alt> <neu>`.
-- `zapier-platform-core`: Steht die Version in `package.json` nicht mehr zur Verfügung, die von `npx zapier init` vorgeschlagene eintragen – `index.js` liest die installierte Version selbst.
+- Invite members or customers with `npx zapier users:add customer@example.com 1.0.0`, or use the invitation link from <https://developer.zapier.com>.
+- To release a version, increment `version` in `package.json`, run `npx zapier push`, then `npx zapier promote <version>` and, if needed, `npx zapier migrate <old> <new>`.
+- If the `zapier-platform-core` version listed in `package.json` is no longer available, use the version suggested by `npx zapier init`; `index.js` reads the installed version automatically.
 
-## Aufbau
+## Files
 
+```text
+index.js             App definition (triggers, actions, searches, middleware)
+authentication.js    Connection: URL, API key, optional sub-account ID
+lib/definitions.js   Triggers and actions, checked against the server by repository tests
+lib/hooks.js         REST-hook triggers and hidden dropdown lists
+lib/creates.js       Actions → POST /api/hooks/actions/<key>
+lib/searches.js      Searches → GET /api/hooks/search/…
+test/app.test.js     Dependency-free node --test suite
 ```
-index.js            App-Definition (Auslöser, Aktionen, Suchen, Middleware)
-authentication.js   Verbindung: Adresse, API-Schlüssel, optional Sub-Account-ID
-lib/definitions.js  Auslöser/Aktionen wie auf dem Server (wird im Repo-Test gegen den Server geprüft)
-lib/hooks.js        REST-Hook-Auslöser + versteckte Auswahllisten (Pipelines, Stufen, Tags, Formulare, Kalender, Produkte)
-lib/creates.js      Aktionen → POST /api/hooks/actions/<aktion>
-lib/searches.js     Suchen → GET /api/hooks/search/…
-test/app.test.js    node --test, ohne Abhängigkeiten
-```
 
-Signatur der Zustellungen: `x-pghl-signature = sha256(secret + body)` – Zapier braucht sie nicht, eigene Empfänger können sie prüfen (das Secret steht in der Antwort von `POST /api/hooks`).
+Delivery signature: `x-pghl-signature = sha256(secret + body)`. Zapier does not need it, but custom receivers can verify it; the secret is returned by `POST /api/hooks`.

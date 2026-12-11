@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useLocale, setLocale, useT } from '../i18n';
+import { useT } from '../i18n';
 import { navigate, useFocusLayer } from '../ui';
 import { update, useLook } from '../theme/store';
 import { DEFAULT_GOAL, isSimple } from '../../../server/services/areas-model';
@@ -17,14 +17,13 @@ const readLast = (): string[] => {
 };
 
 /**
- * The quick menu behind the logo (top left): Einfach/Profi mode, light/dark/system design and language in one place, plus links to
+ * The quick menu behind the logo (top left): simple/pro mode and light/dark/system theme, plus links to
  * the full design settings and the Academy. "Profi" shows every area (goal "Alles"); "Einfach" restores the goals chosen last.
  * It opens in a portal at the button's position, so the sidebar's scroll box never clips it; a click outside closes it.
  */
 export function QuickMenu({ onClose, anchor }: { onClose: () => void; anchor?: DOMRect }) {
   const t = useT('simple');
   const look = useLook();
-  const locale = useLocale();
   const box = useRef<HTMLDivElement>(null);
   useFocusLayer(box, onClose, { first: true });
   useEffect(() => {
@@ -68,13 +67,6 @@ export function QuickMenu({ onClose, anchor }: { onClose: () => void; anchor?: D
           {seg(t('Hell'), look.prefs.mode === 'light', () => void update({ mode: 'light' }), look.locks.theme)}
           {seg(t('Dunkel'), look.prefs.mode === 'dark', () => void update({ mode: 'dark' }), look.locks.theme)}
           {seg(t('System'), look.prefs.mode !== 'light' && look.prefs.mode !== 'dark', () => void update({ mode: 'system' }), look.locks.theme)}
-        </div>
-      </div>
-      <div className="qm-row">
-        <span className="qm-label">{t('Sprache')}</span>
-        <div className="qm-segs" role="group">
-          {seg('Deutsch', locale === 'de', () => void setLocale('de'))}
-          {seg('English', locale === 'en', () => void setLocale('en'))}
         </div>
       </div>
       <div className="qm-links">

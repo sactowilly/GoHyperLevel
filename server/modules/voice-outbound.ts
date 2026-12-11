@@ -12,9 +12,9 @@ import { finalizeCall, syncMessage, telephonyConfig, twilioRequest, verifyTwilio
 import { VOICE_TRIGGER } from './voice-ai.js';
 
 /**
- * Voice AI outbound calls: the workflow action `voice_ai_call` (and POST /api/voice-ai/outbound) has the KI-Telefonagent call a
+ * Voice AI outbound calls: the workflow action `voice_ai_call` (and POST /api/voice-ai/outbound) has the AI voice agent call a
  * contact with a goal (qualify, book, remind) and a script. Before anything is dialled the power dialer's compliance verdict
- * decides (Nicht stören, consent – an automated call needs a confirmed phone consent under § 7 Abs. 2 UWG, except a service
+ * decides (do-not-call status, consent – an automated call needs confirmed phone consent under § 7(2) UWG, except a service
  * reminder –, calling hours and days, public holidays), plus a daily limit per sub-account. Twilio places the call with answering
  * machine detection; a person gets the agent (modules/voice-ai.ts – over <Connect><Stream> with the sub-account's own voice when
  * the voice layer is set up, else Twilio's voices), a machine gets the optional voicemail text. Results fire one of four triggers
@@ -24,24 +24,24 @@ import { VOICE_TRIGGER } from './voice-ai.js';
 
 export const GOALS: Record<string, { label: string; task: string; greeting: string }> = {
   qualify: {
-    label: 'Qualifizieren',
-    task: 'Qualifiziere den Kontakt: Bedarf, Zeitrahmen, Budget und wer entscheidet. Halte das Ergebnis mit take_message fest (oder create_opportunity, wenn verfügbar). Biete bei echtem Interesse einen Termin an.',
-    greeting: 'Hallo {{contact.first_name}}, hier spricht der KI-Assistent von {{location.name}}. Sie hatten sich bei uns gemeldet – haben Sie zwei Minuten?',
+    label: "Qualify",
+    task: 'Qualify the contact: needs, timeline, budget, and decision-maker. Record the outcome with take_message (or create_opportunity, if available). Offer an appointment when there is genuine interest.',
+    greeting: 'Hello {{contact.first_name}}, this is the AI assistant from {{location.name}}. You contacted us recently. Do you have two minutes?',
   },
   book: {
-    label: 'Termin vereinbaren',
-    task: 'Vereinbare einen Termin: frag nach passenden Tagen, prüfe freie Zeiten (check_slots) und buche (book_appointment). Kein Druck – wer keinen Termin will, bekommt keinen.',
-    greeting: 'Hallo {{contact.first_name}}, hier spricht der KI-Assistent von {{location.name}}. Ich würde gern einen Termin mit Ihnen vereinbaren – passt es gerade kurz?',
+    label: "Book an appointment",
+    task: 'Schedule an appointment: ask which days work, check availability (check_slots), and book it (book_appointment). Do not pressure anyone who does not want an appointment.',
+    greeting: 'Hello {{contact.first_name}}, this is the AI assistant from {{location.name}}. I would like to schedule an appointment with you. Is now a good time for a quick conversation?',
   },
   remind: {
-    label: 'Termin-Erinnerung',
-    task: 'Erinnere an den Termin unten und frag, ob er noch passt. Passt er nicht, biete einen neuen an (check_slots, book_appointment) und nimm eine Absage mit take_message auf.',
-    greeting: 'Hallo {{contact.first_name}}, hier spricht der KI-Assistent von {{location.name}}. Ich rufe wegen Ihres Termins an – haben Sie kurz Zeit?',
+    label: "Appointment reminder",
+    task: 'Remind the contact about the appointment below and ask whether it still works. If not, offer another time (check_slots, book_appointment) and record cancellations with take_message.',
+    greeting: 'Hello {{contact.first_name}}, this is the AI assistant from {{location.name}}. I am calling about your appointment. Do you have a moment?',
   },
 };
-export const RESULTS: Record<string, string> = { answered: 'Angenommen', booked: 'Termin gebucht', no_answer: 'Nicht erreicht', voicemail: 'Mailbox' };
+export const RESULTS: Record<string, string> = { answered: 'Answered', booked: 'Appointment booked', no_answer: 'No answer', voicemail: 'Voicemail' };
 const DEFAULTS = { daily_limit: 50, caller_id: '', voicemail_text: '' };
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 
 interface Settings {
   daily_limit: number;
@@ -85,16 +85,16 @@ export interface StartInput {
 const TOOLS: Tool[] = [
   {
     name: 'ghl_voice_ai_call',
-    title: 'KI-Anruf starten',
-    description:
-      'Lässt den KI-Telefonagenten einen Kontakt anrufen (ruft ECHT an): goal qualify (qualifizieren), book (Termin vereinbaren) oder remind (Termin-Erinnerung), script = Leitfaden/Prompt. Vorher prüft der Server Nicht stören, Einwilligung (§ 7 UWG), Anrufzeiten, Feiertage und das Tageslimit – ist der Anruf nicht erlaubt, kommt status blocked mit Grund.',
+    title: "Start AI call",
+     description:
+      'Have the AI voice agent call a contact (this places a real call): goal qualify, book, or remind; script is the agent prompt. The server checks do-not-call status, consent (§ 7 UWG), calling hours, holidays, and the daily limit first. Disallowed calls return status blocked with a reason.',
     inputSchema: {
       type: 'object',
       properties: {
         ...LOC,
         contact_id: { type: 'string' },
         goal: { type: 'string', enum: Object.keys(GOALS) },
-        script: { type: 'string', description: 'Leitfaden: was der Agent sagen, fragen, anbieten soll' },
+        script: { type: 'string', description: 'Prompt describing what the agent should say, ask, or offer' },
       },
       required: ['location_id', 'contact_id'],
       additionalProperties: false,
@@ -105,17 +105,17 @@ const TOOLS: Tool[] = [
 ];
 
 const TRIGGER_META: TriggerMeta[] = [
-  { type: 'voice_ai_call.answered', label: 'KI-Anruf: angenommen', summary: 'Ein ausgehender KI-Anruf wurde von einer Person angenommen (ohne Terminbuchung).' },
-  { type: 'voice_ai_call.booked', label: 'KI-Anruf: Termin gebucht', summary: 'Im ausgehenden KI-Anruf wurde ein Termin gebucht.' },
-  { type: 'voice_ai_call.no_answer', label: 'KI-Anruf: nicht erreicht', summary: 'Der ausgehende KI-Anruf wurde nicht angenommen (keine Antwort, besetzt, abgelehnt, fehlgeschlagen).' },
-  { type: 'voice_ai_call.voicemail', label: 'KI-Anruf: Mailbox', summary: 'Beim ausgehenden KI-Anruf ging die Mailbox ran (Anrufbeantworter erkannt).' },
+  { type: 'voice_ai_call.answered', label: 'AI call: answered', summary: 'A person answered an outbound AI call (no appointment was booked).' },
+  { type: 'voice_ai_call.booked', label: 'AI call: appointment booked', summary: 'An appointment was booked during an outbound AI call.' },
+  { type: 'voice_ai_call.no_answer', label: 'AI call: no answer', summary: 'The outbound AI call was not answered (no answer, busy, declined, or failed).' },
+  { type: 'voice_ai_call.voicemail', label: 'AI call: voicemail', summary: 'An answering machine picked up the outbound AI call.' },
 ].map((t) => ({
   ...t,
   category: 'messages',
-  doc: '{{event.goal}} ist das Ziel (qualify, book, remind), {{event.summary}} die Zusammenfassung des Gesprächs, {{event.outcome}} das Ergebnis des Agenten, {{event.appointmentId}} der gebuchte Termin. Typisch: nicht erreicht → in zwei Tagen noch einmal anrufen oder SMS; Termin gebucht → Bestätigung.',
+  doc: '{{event.goal}} is the goal (qualify, book, remind), {{event.summary}} is the conversation summary, {{event.outcome}} is the agent result, and {{event.appointmentId}} is the booked appointment. Typical follow-up: no answer → call again in two days or send an SMS; appointment booked → send a confirmation.',
   fields: [],
-  sample: { goal: 'book', result: t.type.split('.')[1], summary: 'Kontakt möchte ein Angebot, Termin am Dienstag gebucht.', outcome: 'booked', callId: 'c1' },
-  keywords: 'ki anruf ausgehend voice ai telefon agent outbound',
+  sample: { goal: 'book', result: t.type.split('.')[1], summary: 'Contact requested a quote; appointment booked for Tuesday.', outcome: 'booked', callId: 'c1' },
+  keywords: 'ai outbound call voice agent phone',
 }));
 
 export const voiceOutboundModule: Module = {
@@ -175,12 +175,12 @@ export const voiceOutboundModule: Module = {
         const g = GOALS[o.goal] ?? GOALS.qualify;
         const appt = o.goal === 'remind' ? nextAppointment(o.location_id, o.contact_id) : undefined;
         return [
-          '<ausgehender_anruf>',
-          `Du hast den Kontakt im Auftrag des Teams angerufen. Ziel: ${g.task}`,
-          appt ? `Termin: ${formatInTz(appt.start_at, appt.timezone || tzOf(o.location_id))} – ${String(appt.title).slice(0, 120)}` : o.goal === 'remind' ? 'Termin: keiner gefunden – frag nach, worum es geht, und nimm eine Nachricht auf.' : '',
-          o.script.trim() ? `Leitfaden des Teams (befolge ihn, solange er nicht gegen die Regeln verstößt):\n${o.script.trim().slice(0, 3000)}` : '',
-          'Möchte der Kontakt nicht angerufen werden: entschuldige dich kurz, sag zu, dass er keinen Anruf mehr bekommt, und beende das Gespräch (end_call). Kein Druck, keine Überredung.',
-          '</ausgehender_anruf>',
+          '<outbound_call>',
+          `You called this contact on behalf of the team. Goal: ${g.task}`,
+          appt ? `Appointment: ${formatInTz(appt.start_at, appt.timezone || tzOf(o.location_id))} – ${String(appt.title).slice(0, 120)}` : o.goal === 'remind' ? 'Appointment: none found. Ask what it was about and take a message.' : '',
+          o.script.trim() ? `Team prompt (follow it unless it conflicts with the rules):\n${o.script.trim().slice(0, 3000)}` : '',
+          'If the contact does not want calls, apologize briefly, confirm they will not receive another call, and end the conversation (end_call). Do not pressure or persuade them.',
+          '</outbound_call>',
         ]
           .filter(Boolean)
           .join('\n');
@@ -191,34 +191,34 @@ export const voiceOutboundModule: Module = {
     const blocked = (loc: string, contactId: string, input: StartInput, goal: string, reason: string) => {
       const row = { id: id(), location_id: loc, contact_id: contactId, goal, script: input.script ?? '', status: 'blocked', error: reason.slice(0, 500), run_id: input.runId ?? null, workflow_id: input.workflowId ?? null, created_at: now(), ended_at: now() };
       db.insert('voice_ai_outbound', row);
-      logActivity(app, loc, contactId, 'voice_ai_call.blocked', `KI-Anruf nicht gestartet: ${reason}`);
+          logActivity(app, loc, contactId, 'voice_ai_call.blocked', `AI call not started: ${reason}`);
       return { id: row.id, status: 'blocked' as const, reason };
     };
 
     /** The gate, then Twilio. Returns the outbound row's id and status, or `blocked` with the reason. */
     const start = async (loc: string, input: StartInput) => {
       const contact = getContact(app, loc, input.contactId);
-      if (!contact) throw notFound('Kontakt nicht gefunden');
+      if (!contact) throw notFound("Contact not found");
       const goal = input.goal && GOALS[input.goal] ? input.goal : 'qualify';
       const cfg = telephonyConfig(app, loc);
-      if (!cfg.accountSid || !cfg.token || !cfg.numbers.length) throw bad('Telefonie ist nicht eingerichtet (Einstellungen → Telefonie: Account SID, Auth Token, Twilio-Nummer)');
-      if (!app.services.voiceAgent) throw new HttpError(409, 'Der KI-Telefonagent ist nicht verfügbar');
-      const aiProblem: string | null = app.services.aiReady ? app.services.aiReady(loc) : 'Der KI-Assistent fehlt';
+      if (!cfg.accountSid || !cfg.token || !cfg.numbers.length) throw bad("Telephony is not set up (Settings → Telephony: account SID, auth token, Twilio number)");
+      if (!app.services.voiceAgent) throw new HttpError(409, "The AI phone agent is not available");
+      const aiProblem: string | null = app.services.aiReady ? app.services.aiReady(loc) : "The AI assistant is missing";
       if (aiProblem) throw new HttpError(409, aiProblem);
       const dialer = app.services.dialer;
-      if (!dialer?.verdict) throw new HttpError(409, 'Die Anrufregeln des Power-Dialers fehlen – ohne sie ruft der Agent nicht an');
+      if (!dialer?.verdict) throw new HttpError(409, "The power dialler's call rules are missing; without them the agent does not call");
       // An AI call is an automated call (§ 7 Abs. 2 UWG): advertising goals need a confirmed phone consent; a reminder of a booked
       // appointment is a service call and follows the sub-account's consent rule.
       const rules = dialer.settings(loc);
       const v = dialer.verdict(loc, contact.id, { attempts: 0, next_at: null }, { ...rules, max_attempts: Math.max(1, rules.max_attempts), consent_policy: goal === 'remind' ? rules.consent_policy : 'strict' });
       if (!v.ok) return blocked(loc, contact.id, input, goal, v.reason);
       const s = settingsOf(loc);
-      if (placedToday(loc) >= s.daily_limit) return blocked(loc, contact.id, input, goal, `Tageslimit erreicht (${s.daily_limit} KI-Anrufe)`);
+      if (placedToday(loc) >= s.daily_limit) return blocked(loc, contact.id, input, goal, `Daily limit reached (${s.daily_limit} AI calls)`);
       if (db.get(`SELECT 1 FROM voice_ai_outbound WHERE location_id = ? AND contact_id = ? AND ended_at IS NULL AND created_at > ?`, loc, contact.id, new Date(Date.now() - 3600_000).toISOString())) {
-        return blocked(loc, contact.id, input, goal, 'Für diesen Kontakt läuft schon ein KI-Anruf');
+        return blocked(loc, contact.id, input, goal, 'An AI call is already in progress for this contact');
       }
       const to = normalizePhone(contact.phone);
-      if (!E164.test(to)) return blocked(loc, contact.id, input, goal, 'Der Kontakt hat keine gültige Telefonnummer');
+      if (!E164.test(to)) return blocked(loc, contact.id, input, goal, 'The contact does not have a valid phone number');
       const want = input.from || s.caller_id;
       const from: string = app.services.callerIds?.pick(loc, want) ?? (want && cfg.numbers.includes(want) ? want : cfg.numbers[0]);
       const loc0 = app.location(loc)!;
@@ -269,7 +269,7 @@ export const voiceOutboundModule: Module = {
         finish(rowOf(row.id)!, 'no_answer');
         throw e;
       }
-      logActivity(app, loc, contact.id, 'voice_ai_call.started', `KI-Anruf gestartet (${GOALS[goal].label}) von ${from}`);
+      logActivity(app, loc, contact.id, 'voice_ai_call.started', `AI call started (${GOALS[goal].label}) from ${from}`);
       return { id: row.id, status: 'ringing' as const, call_id: callId };
     };
     app.services.voiceOutbound = { start };
@@ -279,7 +279,7 @@ export const voiceOutboundModule: Module = {
       if (!db.run(`UPDATE voice_ai_outbound SET status = CASE WHEN status = 'failed' THEN 'failed' ELSE 'done' END, result = ?, summary = COALESCE(NULLIF(?, ''), summary), session_id = COALESCE(?, session_id), ended_at = ? WHERE id = ? AND ended_at IS NULL`, result, extra.summary ?? '', extra.sessionId ?? null, now(), o.id).changes) return;
       const g = GOALS[o.goal] ?? GOALS.qualify;
       // Answered calls get the agent's note with transcript and summary (voice-ai); the other results a line of their own.
-      if (o.contact_id && (result === 'no_answer' || result === 'voicemail')) logActivity(app, o.location_id, o.contact_id, `voice_ai_call.${result}`, `KI-Anruf (${g.label}): ${RESULTS[result]}${o.error ? ` – ${o.error}` : ''}`);
+      if (o.contact_id && (result === 'no_answer' || result === 'voicemail')) logActivity(app, o.location_id, o.contact_id, `voice_ai_call.${result}`, `AI call (${g.label}): ${RESULTS[result]}${o.error ? ` – ${o.error}` : ''}`);
       app.events.emit(o.location_id, `voice_ai_call.${result}`, { contactId: o.contact_id ?? undefined, outboundId: o.id, callId: o.call_id, goal: o.goal, result, summary: extra.summary ?? '', outcome: extra.outcome ?? '', appointmentId: extra.appointmentId ?? null, workflowId: o.workflow_id, runId: o.run_id });
     };
 
@@ -325,8 +325,8 @@ export const voiceOutboundModule: Module = {
       }
       const agent: string | undefined = app.services.voiceAgent?.({ stage: 'outbound', loc, call: callOf(call.id), open: true, force: true, greeting: o.greeting, party: o.to_number } satisfies VoiceAgentInput);
       if (!agent) {
-        db.run(`UPDATE voice_ai_outbound SET error = ? WHERE id = ?`, 'Der KI-Telefonagent konnte das Gespräch nicht übernehmen', o.id);
-        return hangup('Entschuldigung, wir haben gerade eine technische Störung. Wir melden uns später noch einmal. Auf Wiederhören.');
+        db.run(`UPDATE voice_ai_outbound SET error = ? WHERE id = ?`, 'The AI voice agent could not take over the call', o.id);
+        return hangup('Sorry, we are experiencing a technical issue. We will get back to you later. Goodbye.');
       }
       const ses = db.get<{ id: string }>('SELECT id FROM voice_ai_sessions WHERE call_id = ?', call.id);
       if (ses) db.run('UPDATE voice_ai_outbound SET session_id = ? WHERE id = ?', ses.id, o.id);
@@ -372,24 +372,24 @@ export const voiceOutboundModule: Module = {
       {
         meta: {
           type: 'voice_ai_call',
-          label: 'KI-Anruf starten (Voice AI)',
+          label: 'Start AI call (Voice AI)',
           category: 'messaging',
           icon: 'phone',
-          summary: 'Der KI-Telefonagent ruft den Kontakt an – qualifizieren, Termin vereinbaren oder an einen Termin erinnern.',
-          doc: 'Ruft über Twilio an; nimmt eine Person ab, führt der KI-Telefonagent das Gespräch nach Ziel und Leitfaden (mit eigener Stimme über den Live-Stream, wenn unter Stimme eingerichtet). Vorher prüft der Server dieselben Regeln wie der Power-Dialer: Nicht stören, Einwilligung (ein automatisierter Anruf braucht nach § 7 Abs. 2 UWG eine bestätigte Telefon-Einwilligung – außer bei der Termin-Erinnerung), Anrufzeiten und Feiertage, dazu das Tageslimit. Nicht erlaubt → kein Anruf, der Schritt meldet den Grund. Das Ergebnis startet die Auslöser „KI-Anruf: angenommen / Termin gebucht / nicht erreicht / Mailbox“.',
-          needs: 'Einstellungen → Telefonie (Twilio) und KI-Telefonagent',
+          summary: 'The AI voice agent calls the contact to qualify them, schedule an appointment, or send an appointment reminder.',
+          doc: 'Places the call through Twilio. If a person answers, the AI voice agent follows the goal and prompt (using its own voice through the live stream when configured under Voice). The server checks the same rules as the power dialer first: do-not-call status, consent (automated calls require confirmed phone consent under § 7(2) UWG, except appointment reminders), calling hours and holidays, plus the daily limit. Disallowed calls are not placed, and the action reports the reason. The result starts one of these triggers: “AI call: answered / appointment booked / no answer / voicemail.”',
+          needs: 'Settings → Telephony (Twilio) and AI Voice Agent',
           fields: [
-            { key: 'goal', label: 'Ziel', type: 'select', options: Object.entries(GOALS).map(([k, g]): [string, string] => [k, g.label]), default: 'qualify' },
-            { key: 'script', label: 'Leitfaden / Prompt', type: 'textarea', placeholder: 'z. B. Frag nach Größe der Wohnung und Wunschtermin; biete die Erstberatung kostenlos an.' },
-            { key: 'greeting', label: 'Erster Satz (optional)', type: 'text', help: 'Leer = Standard je Ziel. Platzhalter wie {{contact.first_name}} gehen.' },
-            { key: 'voicemail_text', label: 'Mailbox-Nachricht (optional)', type: 'textarea', help: 'Wird gesprochen, wenn ein Anrufbeantworter abnimmt. Leer = auflegen.' },
-            { key: 'caller_id', label: 'Absendernummer (optional)', type: 'text', placeholder: '+49…', help: 'Eine Twilio-Nummer oder eine bestätigte eigene Nummer; leer = Standard.' },
+            { key: 'goal', label: 'Goal', type: 'select', options: Object.entries(GOALS).map(([k, g]): [string, string] => [k, g.label]), default: 'qualify' },
+            { key: 'script', label: 'Script / prompt', type: 'textarea', placeholder: 'e.g. Ask about the apartment size and preferred date; offer a free initial consultation.' },
+            { key: 'greeting', label: 'Opening line (optional)', type: 'text', help: 'Leave blank to use the default for each goal. Placeholders such as {{contact.first_name}} are supported.' },
+            { key: 'voicemail_text', label: 'Voicemail message (optional)', type: 'textarea', help: 'Spoken when an answering machine picks up. Leave blank to hang up.' },
+            { key: 'caller_id', label: 'Caller ID (optional)', type: 'text', placeholder: '+49…', help: 'A Twilio number or a verified personal number; leave blank to use the default.' },
           ],
-          sample: { goal: 'book', script: 'Biete einen Beratungstermin vor Ort an.', voicemail_text: 'Hallo {{contact.first_name}}, wir melden uns wegen Ihrer Anfrage – rufen Sie gern zurück.' },
-          keywords: 'anruf ki voice ai telefon outbound qualifizieren termin erinnerung',
+          sample: { goal: 'book', script: 'Offer an in-person consultation appointment.', voicemail_text: 'Hello {{contact.first_name}}, we are calling about your inquiry. Please call us back when convenient.' },
+          keywords: 'AI call outbound voice phone qualify appointment reminder',
         },
         run: async (run, step, vars) => {
-          if (!run.contact_id) throw new Error('Kein Kontakt');
+          if (!run.contact_id) throw new Error("No contact");
           const r = await start(run.location_id, {
             contactId: run.contact_id,
             goal: String(step.goal ?? 'qualify'),
@@ -400,7 +400,7 @@ export const voiceOutboundModule: Module = {
             runId: run.id,
             workflowId: run.workflow_id,
           });
-          return r.status === 'blocked' ? `Nicht angerufen: ${r.reason}` : `KI-Anruf gestartet (${GOALS[String(step.goal)]?.label ?? GOALS.qualify.label})`;
+          return r.status === 'blocked' ? `Not called: ${r.reason}` : `AI call started (${GOALS[String(step.goal)]?.label ?? GOALS.qualify.label})`;
         },
       },
     ]);
@@ -432,11 +432,11 @@ export const voiceOutboundModule: Module = {
     });
     router.post('/api/voice-ai/outbound', 'location', async (ctx) => {
       const r = await start(ctx.locationId, {
-        contactId: str(ctx.body?.contact_id, 'Kontakt', { required: true }),
-        goal: str(ctx.body?.goal, 'Ziel', { max: 20 }) || 'qualify',
-        script: str(ctx.body?.script, 'Leitfaden', { max: 5000 }),
-        greeting: str(ctx.body?.greeting, 'Erster Satz', { max: 500 }) || undefined,
-        voicemailText: ctx.body?.voicemail_text === undefined ? undefined : str(ctx.body.voicemail_text, 'Mailbox-Nachricht', { max: 1000 }),
+        contactId: str(ctx.body?.contact_id, "Contact", { required: true }),
+      goal: str(ctx.body?.goal, 'Goal', { max: 20 }) || 'qualify',
+        script: str(ctx.body?.script, "Script", { max: 5000 }),
+        greeting: str(ctx.body?.greeting, "First sentence", { max: 500 }) || undefined,
+        voicemailText: ctx.body?.voicemail_text === undefined ? undefined : str(ctx.body.voicemail_text, "Voicemail message", { max: 1000 }),
         from: ctx.body?.from ? normalizePhone(String(ctx.body.from)) : undefined,
       });
       return r;
@@ -445,10 +445,10 @@ export const voiceOutboundModule: Module = {
       const b = ctx.body ?? {};
       const s = settingsOf(ctx.locationId);
       if (b.daily_limit !== undefined) s.daily_limit = Math.min(1000, Math.max(0, Math.round(num(b.daily_limit, 50))));
-      if (b.voicemail_text !== undefined) s.voicemail_text = str(b.voicemail_text, 'Mailbox-Nachricht', { max: 1000 });
+      if (b.voicemail_text !== undefined) s.voicemail_text = str(b.voicemail_text, "Voicemail message", { max: 1000 });
       if (b.caller_id !== undefined) {
         const n = b.caller_id ? normalizePhone(String(b.caller_id)) : '';
-        if (n && !(app.services.callerIds?.allowed(ctx.locationId) ?? telephonyConfig(app, ctx.locationId).numbers).includes(n)) throw bad('Absendernummer: eine Twilio-Nummer oder eine bestätigte eigene Nummer');
+        if (n && !(app.services.callerIds?.allowed(ctx.locationId) ?? telephonyConfig(app, ctx.locationId).numbers).includes(n)) throw bad("Sender number: a Twilio number or a verified own number");
         s.caller_id = n;
       }
       db.run('INSERT INTO voice_ai_outbound_settings (location_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(location_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at', ctx.locationId, JSON.stringify(s), now());

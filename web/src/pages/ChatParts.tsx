@@ -340,8 +340,8 @@ export function Composer({ ch, threadId, people, groupMention, onPosted, onFocus
   };
 
   const slash: SlashItem[] = [
-    ...(can(session, 'contacts') ? [{ key: 'aufgabe', label: '/aufgabe', sub: t('Aufgabe anlegen – „… morgen @Person“'), insert: '/aufgabe ' }] : []),
-    ...(can(session, 'contacts') ? [{ key: 'kontakt', label: '/kontakt', sub: t('Kontakt als Karte teilen'), insert: '/kontakt ' }] : []),
+    ...(can(session, 'contacts') ? [{ key: 'aufgabe', label: '/task', sub: t('Aufgabe anlegen – „… morgen @Person“'), insert: '/task ' }] : []),
+    ...(can(session, 'contacts') ? [{ key: 'kontakt', label: '/contact', sub: t('Kontakt als Karte teilen'), insert: '/contact ' }] : []),
     { key: 'agent', label: '/agent', sub: t('HyperLevel Agent fragen'), insert: '/agent ' },
   ];
 
@@ -444,7 +444,7 @@ export function Composer({ ch, threadId, people, groupMention, onPosted, onFocus
               aria-selected="false"
               onClick={() => {
                 setChoices(null);
-                void send(`/kontakt id:${c.id}`);
+                void send(`/contact id:${c.id}`);
               }}
             >
               <b>{c.label}</b>

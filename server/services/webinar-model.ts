@@ -98,69 +98,69 @@ export interface WebinarInput {
 
 // --- defaults -------------------------------------------------------------------------------------
 
-export const DEFAULT_LABEL = 'Automatisiertes Webinar';
-export const DEFAULT_REPLAY_LABEL = 'Aufzeichnung';
+export const DEFAULT_LABEL = 'Automated webinar';
+export const DEFAULT_REPLAY_LABEL = 'Recording';
 /** Fixed text on every scripted chat message – not editable. */
-export const SCRIPTED_LABEL = 'Automatische Nachricht';
+export const SCRIPTED_LABEL = 'Automated message';
 
-export const DEFAULT_CONFIRMATION_SUBJECT = 'Du bist angemeldet: {{webinar.title}}';
-export const DEFAULT_CONFIRMATION_BODY = `Hallo {{contact.first_name|du}},
+export const DEFAULT_CONFIRMATION_SUBJECT = 'You are registered: {{webinar.title}}';
+export const DEFAULT_CONFIRMATION_BODY = `Hello {{contact.first_name}},
 
-du bist für das Webinar „{{webinar.title}}“ angemeldet.
+You are registered for the webinar "{{webinar.title}}".
 
-Termin: {{session.start_text}}
+Time: {{session.start_text}}
 
-Hier kommst du in den Webinar-Raum:
+Join the webinar room:
 {{join_url}}
 
-Zum Kalender hinzufügen:
+Add it to your calendar:
 {{ics_url}}
 
-Falls du nicht kannst, sag den Termin hier ab:
+If you cannot attend, cancel here:
 {{cancel_url}}
 
-Das ist ein automatisiertes Webinar: Das Video wird zum Termin abgespielt. Fragen, die du im Raum stellst, beantwortet dir unser Team anschließend per E-Mail.
+This is an automated webinar: the video plays at the scheduled time. Our team will reply to any questions you ask in the room by email afterward.
 
 {{location.name}}`;
 
-const REMINDER_BODY = (when: string) => `Hallo {{contact.first_name|du}},
+const REMINDER_BODY = (when: string) => `Hello {{contact.first_name}},
 
-${when} startet das Webinar „{{webinar.title}}“ ({{session.start_text}}).
+The webinar "{{webinar.title}}" starts ${when} ({{session.start_text}}).
 
-Hier geht es zum Webinar-Raum:
+Join the webinar room:
 {{join_url}}
 
 {{location.name}}`;
 
 export const DEFAULT_REMINDERS: ReminderDef[] = [
-  { key: '24h', offset_min: 1440, email: true, sms: false, subject: 'Morgen: {{webinar.title}}', body: REMINDER_BODY('Morgen'), sms_text: '{{webinar.title}} startet morgen, {{session.start_text}}. Raum: {{join_url}}' },
-  { key: '1h', offset_min: 60, email: true, sms: false, subject: 'In einer Stunde: {{webinar.title}}', body: REMINDER_BODY('In einer Stunde'), sms_text: '{{webinar.title}} startet in einer Stunde. Raum: {{join_url}}' },
-  { key: '15m', offset_min: 15, email: true, sms: false, subject: 'In 15 Minuten: {{webinar.title}}', body: REMINDER_BODY('In 15 Minuten'), sms_text: '{{webinar.title}} startet in 15 Minuten. Raum: {{join_url}}' },
-  { key: 'start', offset_min: 0, email: true, sms: false, subject: 'Es geht los: {{webinar.title}}', body: REMINDER_BODY('Jetzt'), sms_text: '{{webinar.title}} startet jetzt. Raum: {{join_url}}' },
+  { key: '24h', offset_min: 1440, email: true, sms: false, subject: 'Tomorrow: {{webinar.title}}', body: REMINDER_BODY("tomorrow"), sms_text: '{{webinar.title}} starts tomorrow at {{session.start_text}}. Join: {{join_url}}' },
+  { key: '1h', offset_min: 60, email: true, sms: false, subject: 'In one hour: {{webinar.title}}', body: REMINDER_BODY('in one hour'), sms_text: '{{webinar.title}} starts in one hour. Join: {{join_url}}' },
+  { key: '15m', offset_min: 15, email: true, sms: false, subject: 'In 15 minutes: {{webinar.title}}', body: REMINDER_BODY('in 15 minutes'), sms_text: '{{webinar.title}} starts in 15 minutes. Join: {{join_url}}' },
+  { key: 'start', offset_min: 0, email: true, sms: false, subject: 'Starting now: {{webinar.title}}', body: REMINDER_BODY('now'), sms_text: '{{webinar.title}} is starting now. Join: {{join_url}}' },
 ];
 
-export const DEFAULT_OFFER: OfferDef = { enabled: false, at_s: 0, title: '', text: '', button_text: 'Zum Angebot', target: { type: 'url', url: '' }, countdown_s: 0, show_in_replay: true };
+export const DEFAULT_OFFER: OfferDef = { enabled: false, at_s: 0, title: '', text: '', button_text: 'View offer', target: { type: 'url', url: '' }, countdown_s: 0, show_in_replay: true };
 
 export function defaultSettings(): WebinarSettings {
   return {
     registration: {
       headline: '',
-      button_text: 'Kostenlos anmelden',
-      consent_text: 'Ich bin einverstanden, dass meine Angaben zur Anmeldung zum Webinar verarbeitet werden und ich Erinnerungen per E-Mail erhalte. Diese Einwilligung kann ich jederzeit widerrufen.',
+      button_text: 'Register for free',
+      consent_text: 'I agree that my details will be processed to register me for the webinar and send me email reminders. I can withdraw this consent at any time.',
       ask_phone: false,
       phone_required: false,
-      sms_consent_text: 'Ich möchte zusätzlich per SMS an den Termin erinnert werden.',
-      thanks_text: 'Danke, du bist angemeldet! Die Bestätigung mit dem Link zum Webinar-Raum ist unterwegs.',
+      sms_consent_text: 'I would also like to receive an SMS reminder for this event.',
+      thanks_text: 'Thank you for registering! Your confirmation with the webinar room link is on its way.',
       redirect_url: '',
-      tags: ['webinar-angemeldet'],
+      tags: ['webinar-registered'],
       form_ids: [],
       notify_team: false,
     },
     room: {
       label: DEFAULT_LABEL,
       replay_label: DEFAULT_REPLAY_LABEL,
-      waiting_text: 'Das Webinar startet gleich. Es ist ein automatisiertes Webinar: Das Video wird zum Termin für alle Angemeldeten abgespielt.',
-      ended_text: 'Das Webinar ist beendet. Danke fürs Zuschauen!',
+      waiting_text: 'The webinar will start shortly. This is an automated webinar: the video plays at the scheduled time for all registered attendees.',
+      ended_text: 'The webinar has ended. Thank you for watching!',
       show_counter: false,
       questions: true,
       scripted_enabled: false,
@@ -182,13 +182,13 @@ const flag = (v: unknown, fallback: boolean) => (v === undefined || v === null ?
 function text(v: unknown, what: string, max: number, fallback = ''): string {
   if (v === undefined || v === null) return fallback;
   const s = String(v).replace(/\r\n/g, '\n').trim();
-  if (s.length > max) throw bad(`${what} ist zu lang (höchstens ${max} Zeichen)`);
+  if (s.length > max) throw bad(`${what} is too long (at most ${max} characters)`);
   return s;
 }
 function whole(v: unknown, what: string, min: number, max: number, fallback: number): number {
   if (v === undefined || v === null || v === '') return fallback;
   const n = Number(v);
-  if (!Number.isFinite(n) || n < min || n > max) throw bad(`${what}: Zahl von ${min} bis ${max} erwartet`);
+  if (!Number.isFinite(n) || n < min || n > max) throw bad(`${what}: a number from ${min} to ${max} expected`);
   return Math.round(n);
 }
 
@@ -201,68 +201,68 @@ export const LIVE_CLAIM = /(?:^|[^a-zäöüß])(?:live(?:[\s-]?stream)?|life[\s-
 export function honestText(v: unknown, what: string, max: number, fallback: string): string {
   const s = text(v, what, max, fallback);
   if (!s) return fallback;
-  if (LIVE_CLAIM.test(s)) throw bad(`${what}: Ein automatisiertes Webinar darf nicht als „live“ bezeichnet werden (irreführende Werbung, § 5 UWG). Nimm z. B. „Automatisiertes Webinar“ oder „Webinar“.`);
+  if (LIVE_CLAIM.test(s)) throw bad(`${what}: an automated webinar must not be called “live” (misleading advertising). Use e.g. “Automated webinar” or “Webinar”.`);
   return s;
 }
 
 const tags = (v: unknown, what: string): string[] => {
-  if (!Array.isArray(v)) throw bad(`${what}: Liste erwartet`);
+  if (!Array.isArray(v)) throw bad(`${what}: a list expected`);
   return [...new Set(v.map((t) => String(t).trim().slice(0, 60)).filter(Boolean))].slice(0, 20);
 };
 const ids = (v: unknown, what: string): string[] => {
-  if (!Array.isArray(v)) throw bad(`${what}: Liste erwartet`);
+  if (!Array.isArray(v)) throw bad(`${what}: a list expected`);
   return [...new Set(v.map((t) => String(t).trim()).filter((t) => /^[A-Za-z0-9_-]{6,40}$/.test(t)))].slice(0, 20);
 };
 
 export function cleanUrl(v: unknown, what: string, opts: { required?: boolean } = {}): string {
   const s = String(v ?? '').trim();
   if (!s) {
-    if (opts.required) throw bad(`${what} fehlt`);
+    if (opts.required) throw bad(`${what} is missing`);
     return '';
   }
-  if (s.length > 2000) throw bad(`${what} ist zu lang`);
+  if (s.length > 2000) throw bad(`${what} is too long`);
   let u: URL;
   try {
     u = new URL(s);
   } catch {
-    throw bad(`${what}: bitte eine vollständige Adresse mit https:// angeben`);
+    throw bad(`${what}: please give a full address with https://`);
   }
-  if (u.protocol !== 'https:') throw bad(`${what}: nur Adressen mit https:// sind erlaubt`);
-  if (u.username || u.password) throw bad(`${what}: Zugangsdaten gehören nicht in die Adresse`);
+  if (u.protocol !== 'https:') throw bad(`${what}: only addresses with https:// are allowed`);
+  if (u.username || u.password) throw bad(`${what}: credentials do not belong in the address`);
   return u.href;
 }
 
 function cleanPolls(v: unknown, durationS: number): PollDef[] {
-  if (!Array.isArray(v)) throw bad('Umfragen: Liste erwartet');
+  if (!Array.isArray(v)) throw bad("Polls: a list expected");
   return v.slice(0, 10).map((p, n) => {
-    if (!isObj(p)) throw bad(`Umfrage ${n + 1}: Objekt erwartet`);
+    if (!isObj(p)) throw bad(`Poll ${n + 1}: an object expected`);
     const options = (Array.isArray(p.options) ? p.options : []).map((o: unknown) => String(o ?? '').trim().slice(0, 120)).filter(Boolean).slice(0, 8);
-    const question = text(p.question, `Umfrage ${n + 1}: Frage`, 200);
-    if (!question) throw bad(`Umfrage ${n + 1}: Frage fehlt`);
-    if (options.length < 2) throw bad(`Umfrage ${n + 1}: mindestens zwei Antworten nötig`);
-    return { id: /^[A-Za-z0-9]{6,16}$/.test(String(p.id ?? '')) ? String(p.id) : newId(8), at_s: whole(p.at_s, `Umfrage ${n + 1}: Zeitpunkt`, 0, durationS > 0 ? durationS : 86_400, 0), question, options, multiple: flag(p.multiple, false), show_results: flag(p.show_results, true) };
+    const question = text(p.question, `Survey ${n + 1}: question`, 200);
+    if (!question) throw bad(`Poll ${n + 1}: question is missing`);
+    if (options.length < 2) throw bad(`Poll ${n + 1}: at least two answers needed`);
+    return { id: /^[A-Za-z0-9]{6,16}$/.test(String(p.id ?? '')) ? String(p.id) : newId(8), at_s: whole(p.at_s, `Poll ${n + 1}: time`, 0, durationS > 0 ? durationS : 86_400, 0), question, options, multiple: flag(p.multiple, false), show_results: flag(p.show_results, true) };
   });
 }
 
 function cleanScripted(v: unknown, durationS: number): ScriptedMessage[] {
-  if (!Array.isArray(v)) throw bad('Automatische Nachrichten: Liste erwartet');
+  if (!Array.isArray(v)) throw bad("Automatic messages: a list expected");
   return v
     .slice(0, 60)
     .map((m, n) => {
-      if (!isObj(m)) throw bad(`Nachricht ${n + 1}: Objekt erwartet`);
-      const body = text(m.text, `Nachricht ${n + 1}`, 300);
-      if (!body) throw bad(`Nachricht ${n + 1}: Text fehlt`);
-      return { id: /^[A-Za-z0-9]{6,16}$/.test(String(m.id ?? '')) ? String(m.id) : newId(8), at_s: whole(m.at_s, `Nachricht ${n + 1}: Zeitpunkt`, 0, durationS > 0 ? durationS : 86_400, 0), name: text(m.name, `Nachricht ${n + 1}: Name`, 40, 'Team') || 'Team', text: body };
+      if (!isObj(m)) throw bad(`Message ${n + 1}: an object expected`);
+      const body = text(m.text, `Message ${n + 1}`, 300);
+      if (!body) throw bad(`Message ${n + 1}: text is missing`);
+      return { id: /^[A-Za-z0-9]{6,16}$/.test(String(m.id ?? '')) ? String(m.id) : newId(8), at_s: whole(m.at_s, `Message ${n + 1}: time`, 0, durationS > 0 ? durationS : 86_400, 0), name: text(m.name, `Message ${n + 1}: name`, 40, 'Team') || 'Team', text: body };
     })
     .sort((a, b) => a.at_s - b.at_s);
 }
 
 function cleanReminders(v: unknown, base: ReminderDef[]): ReminderDef[] {
-  if (!Array.isArray(v)) throw bad('Erinnerungen: Liste erwartet');
+  if (!Array.isArray(v)) throw bad("Reminders: a list expected");
   const seen = new Set<string>();
   return v.slice(0, 8).map((r, n) => {
-    if (!isObj(r)) throw bad(`Erinnerung ${n + 1}: Objekt erwartet`);
-    const offset = whole(r.offset_min, `Erinnerung ${n + 1}: Minuten vor dem Start`, 0, 14 * 1440, 60);
+    if (!isObj(r)) throw bad(`Reminder ${n + 1}: an object expected`);
+    const offset = whole(r.offset_min, `Reminder ${n + 1}: minutes before start`, 0, 14 * 1440, 60);
     let key = String(r.key ?? '').replace(/[^\w-]/g, '').slice(0, 20) || `r${offset}`;
     while (seen.has(key)) key = `${key}x`;
     seen.add(key);
@@ -272,38 +272,38 @@ function cleanReminders(v: unknown, base: ReminderDef[]): ReminderDef[] {
       offset_min: offset,
       email: flag(r.email, true),
       sms: flag(r.sms, false),
-      subject: text(r.subject, `Erinnerung ${n + 1}: Betreff`, 200, prev.subject) || prev.subject,
-      body: text(r.body, `Erinnerung ${n + 1}: Text`, 5000, prev.body) || prev.body,
-      sms_text: text(r.sms_text, `Erinnerung ${n + 1}: SMS-Text`, 320, prev.sms_text) || prev.sms_text,
+      subject: text(r.subject, `Reminder ${n + 1}: subject`, 200, prev.subject) || prev.subject,
+      body: text(r.body, `Reminder ${n + 1}: text`, 5000, prev.body) || prev.body,
+      sms_text: text(r.sms_text, `Reminder ${n + 1}: text message`, 320, prev.sms_text) || prev.sms_text,
     };
   });
 }
 
 function cleanOffer(v: unknown, base: OfferDef, durationS: number): OfferDef {
   if (v === undefined) return base;
-  if (!isObj(v)) throw bad('Angebot: Objekt erwartet');
+  if (!isObj(v)) throw bad("Offer: an object expected");
   const out: OfferDef = JSON.parse(JSON.stringify(base));
   out.enabled = flag(v.enabled, out.enabled);
-  if (v.at_s !== undefined) out.at_s = whole(v.at_s, 'Angebot: Zeitpunkt', 0, durationS > 0 ? durationS : 86_400, out.at_s);
-  if (v.title !== undefined) out.title = text(v.title, 'Angebot: Titel', 120);
-  if (v.text !== undefined) out.text = text(v.text, 'Angebot: Text', 600);
-  if (v.button_text !== undefined) out.button_text = text(v.button_text, 'Angebot: Buttontext', 60, 'Zum Angebot') || 'Zum Angebot';
-  if (v.countdown_s !== undefined) out.countdown_s = whole(v.countdown_s, 'Angebot: Frist (Sekunden)', 0, 30 * 86_400, 0);
+  if (v.at_s !== undefined) out.at_s = whole(v.at_s, 'Offer: time', 0, durationS > 0 ? durationS : 86_400, out.at_s);
+  if (v.title !== undefined) out.title = text(v.title, "Offer: title", 120);
+  if (v.text !== undefined) out.text = text(v.text, "Offer: text", 600);
+  if (v.button_text !== undefined) out.button_text = text(v.button_text, "Offer: button text", 60, 'View offer') || 'View offer';
+  if (v.countdown_s !== undefined) out.countdown_s = whole(v.countdown_s, 'Offer: deadline (seconds)', 0, 30 * 86_400, 0);
   if (v.show_in_replay !== undefined) out.show_in_replay = flag(v.show_in_replay, true);
   if (v.target !== undefined) {
-    if (!isObj(v.target)) throw bad('Angebot: Ziel fehlt');
+    if (!isObj(v.target)) throw bad("Offer: target is missing");
     const t = v.target;
     if (t.type === 'product') out.target = { type: 'product', product_id: String(t.product_id ?? '').trim().slice(0, 100) };
     else if (t.type === 'form') out.target = { type: 'form', form_id: String(t.form_id ?? '').trim().slice(0, 100) };
-    else if (t.type === 'url') out.target = { type: 'url', url: cleanUrl(t.url, 'Angebot: Link') };
-    else throw bad('Angebot: Ziel muss ein Produkt, ein Formular oder ein Link sein');
+    else if (t.type === 'url') out.target = { type: 'url', url: cleanUrl(t.url, 'Offer: link') };
+    else throw bad("Offer: the target must be a product, a form or a link");
   }
   if (out.enabled) {
     const t = out.target;
-    if (t.type === 'product' && !t.product_id) throw bad('Angebot: bitte ein Produkt wählen');
-    if (t.type === 'form' && !t.form_id) throw bad('Angebot: bitte ein Formular wählen');
-    if (t.type === 'url' && !t.url) throw bad('Angebot: bitte einen Link angeben');
-    if (!out.title && !out.text) throw bad('Angebot: Titel oder Text fehlt');
+    if (t.type === 'product' && !t.product_id) throw bad("Offer: please choose a product");
+    if (t.type === 'form' && !t.form_id) throw bad("Offer: please choose a form");
+    if (t.type === 'url' && !t.url) throw bad("Offer: please give a link");
+    if (!out.title && !out.text) throw bad("Offer: title or text is missing");
   }
   return out;
 }
@@ -311,34 +311,34 @@ function cleanOffer(v: unknown, base: OfferDef, durationS: number): OfferDef {
 /** Validates the settings object on top of `base` (what was stored before). Unknown keys are dropped. */
 export function cleanSettings(input: unknown, base: WebinarSettings, durationS: number): WebinarSettings {
   if (input === undefined || input === null) return base;
-  if (!isObj(input)) throw bad('Einstellungen: Objekt erwartet');
+  if (!isObj(input)) throw bad("Settings: an object expected");
   const out: WebinarSettings = JSON.parse(JSON.stringify(base));
   const d = defaultSettings();
   if (input.registration !== undefined) {
     const r = input.registration;
-    if (!isObj(r)) throw bad('Anmeldung: Objekt erwartet');
+    if (!isObj(r)) throw bad("Registration: an object expected");
     const o = out.registration;
-    if (r.headline !== undefined) o.headline = honestText(r.headline, 'Überschrift', 160, '');
-    if (r.button_text !== undefined) o.button_text = text(r.button_text, 'Buttontext', 60, d.registration.button_text) || d.registration.button_text;
-    if (r.consent_text !== undefined) o.consent_text = text(r.consent_text, 'Einwilligungstext', 800, d.registration.consent_text) || d.registration.consent_text;
+    if (r.headline !== undefined) o.headline = honestText(r.headline, "Heading", 160, '');
+    if (r.button_text !== undefined) o.button_text = text(r.button_text, "Button text", 60, d.registration.button_text) || d.registration.button_text;
+    if (r.consent_text !== undefined) o.consent_text = text(r.consent_text, "Consent text", 800, d.registration.consent_text) || d.registration.consent_text;
     if (r.ask_phone !== undefined) o.ask_phone = flag(r.ask_phone, false);
     if (r.phone_required !== undefined) o.phone_required = flag(r.phone_required, false);
-    if (r.sms_consent_text !== undefined) o.sms_consent_text = text(r.sms_consent_text, 'SMS-Einwilligung', 400, d.registration.sms_consent_text) || d.registration.sms_consent_text;
-    if (r.thanks_text !== undefined) o.thanks_text = text(r.thanks_text, 'Dankestext', 600, d.registration.thanks_text) || d.registration.thanks_text;
-    if (r.redirect_url !== undefined) o.redirect_url = cleanUrl(r.redirect_url, 'Weiterleitung');
-    if (r.tags !== undefined) o.tags = tags(r.tags, 'Tags bei Anmeldung');
-    if (r.form_ids !== undefined) o.form_ids = ids(r.form_ids, 'Formulare');
+    if (r.sms_consent_text !== undefined) o.sms_consent_text = text(r.sms_consent_text, "SMS consent", 400, d.registration.sms_consent_text) || d.registration.sms_consent_text;
+    if (r.thanks_text !== undefined) o.thanks_text = text(r.thanks_text, "Thank-you text", 600, d.registration.thanks_text) || d.registration.thanks_text;
+    if (r.redirect_url !== undefined) o.redirect_url = cleanUrl(r.redirect_url, "Forwarding");
+    if (r.tags !== undefined) o.tags = tags(r.tags, 'Registration tags');
+    if (r.form_ids !== undefined) o.form_ids = ids(r.form_ids, "Forms");
     if (r.notify_team !== undefined) o.notify_team = flag(r.notify_team, false);
     if (o.phone_required) o.ask_phone = true;
   }
   if (input.room !== undefined) {
     const r = input.room;
-    if (!isObj(r)) throw bad('Raum: Objekt erwartet');
+    if (!isObj(r)) throw bad("Room: an object expected");
     const o = out.room;
-    if (r.label !== undefined) o.label = honestText(r.label, 'Bezeichnung des Raums', 60, DEFAULT_LABEL);
-    if (r.replay_label !== undefined) o.replay_label = honestText(r.replay_label, 'Bezeichnung der Aufzeichnung', 60, DEFAULT_REPLAY_LABEL);
-    if (r.waiting_text !== undefined) o.waiting_text = honestText(r.waiting_text, 'Text im Warteraum', 400, d.room.waiting_text);
-    if (r.ended_text !== undefined) o.ended_text = honestText(r.ended_text, 'Text nach dem Ende', 400, d.room.ended_text);
+    if (r.label !== undefined) o.label = honestText(r.label, 'Room label', 60, DEFAULT_LABEL);
+    if (r.replay_label !== undefined) o.replay_label = honestText(r.replay_label, 'Recording label', 60, DEFAULT_REPLAY_LABEL);
+    if (r.waiting_text !== undefined) o.waiting_text = honestText(r.waiting_text, 'Waiting room text', 400, d.room.waiting_text);
+    if (r.ended_text !== undefined) o.ended_text = honestText(r.ended_text, 'Post-session text', 400, d.room.ended_text);
     if (r.show_counter !== undefined) o.show_counter = flag(r.show_counter, false);
     if (r.questions !== undefined) o.questions = flag(r.questions, true);
     if (r.scripted_enabled !== undefined) o.scripted_enabled = flag(r.scripted_enabled, false);
@@ -348,20 +348,20 @@ export function cleanSettings(input: unknown, base: WebinarSettings, durationS: 
   if (input.offer !== undefined) out.offer = cleanOffer(input.offer, out.offer, durationS);
   if (input.reminders !== undefined) {
     const r = input.reminders;
-    if (!isObj(r)) throw bad('Erinnerungen: Objekt erwartet');
+    if (!isObj(r)) throw bad("Reminders: an object expected");
     if (r.items !== undefined) out.reminders.items = cleanReminders(r.items, out.reminders.items);
-    if (r.confirmation_subject !== undefined) out.reminders.confirmation_subject = text(r.confirmation_subject, 'Betreff der Bestätigung', 200, DEFAULT_CONFIRMATION_SUBJECT) || DEFAULT_CONFIRMATION_SUBJECT;
-    if (r.confirmation_body !== undefined) out.reminders.confirmation_body = text(r.confirmation_body, 'Text der Bestätigung', 5000, DEFAULT_CONFIRMATION_BODY) || DEFAULT_CONFIRMATION_BODY;
+    if (r.confirmation_subject !== undefined) out.reminders.confirmation_subject = text(r.confirmation_subject, "Confirmation subject", 200, DEFAULT_CONFIRMATION_SUBJECT) || DEFAULT_CONFIRMATION_SUBJECT;
+    if (r.confirmation_body !== undefined) out.reminders.confirmation_body = text(r.confirmation_body, "Confirmation text", 5000, DEFAULT_CONFIRMATION_BODY) || DEFAULT_CONFIRMATION_BODY;
   }
   if (input.replay !== undefined) {
     const r = input.replay;
-    if (!isObj(r)) throw bad('Aufzeichnung: Objekt erwartet');
+    if (!isObj(r)) throw bad("Recording: an object expected");
     if (r.enabled !== undefined) out.replay.enabled = flag(r.enabled, true);
-    if (r.hours !== undefined) out.replay.hours = whole(r.hours, 'Aufzeichnung: Stunden', 1, 24 * 365, 48);
+    if (r.hours !== undefined) out.replay.hours = whole(r.hours, 'Recording: hours', 1, 24 * 365, 48);
   }
   if (input.tags !== undefined) {
     const r = input.tags;
-    if (!isObj(r)) throw bad('Tags: Objekt erwartet');
+    if (!isObj(r)) throw bad("Tags: an object expected");
     for (const k of ['attended', 'missed', 'cta', 'purchased', 'replay'] as const) if (r[k] !== undefined) out.tags[k] = tags(r[k], `Tags (${k})`);
   }
   return out;
@@ -383,20 +383,20 @@ export function cleanWebinar(input: Record<string, any>, base?: WebinarInput): W
   const b: WebinarInput = base ?? { title: '', description: '', presenter_name: '', presenter_photo: '', video: NO_VIDEO, duration_s: 0, status: 'draft', schedule: DEFAULT_SCHEDULE, settings: defaultSettings() };
   const out: WebinarInput = JSON.parse(JSON.stringify(b));
   if (input.title !== undefined) {
-    out.title = text(input.title, 'Titel', 160);
-    if (!out.title) throw bad('Titel fehlt');
+    out.title = text(input.title, "Title", 160);
+    if (!out.title) throw bad("Title is missing");
   }
-  if (!out.title) throw bad('Titel fehlt');
-  if (input.description !== undefined) out.description = text(input.description, 'Beschreibung', 4000);
-  if (input.presenter_name !== undefined) out.presenter_name = text(input.presenter_name, 'Name des Vortragenden', 100);
-  if (input.presenter_photo !== undefined) out.presenter_photo = cleanUrl(input.presenter_photo, 'Foto', {});
-  if (input.duration_s !== undefined) out.duration_s = whole(input.duration_s, 'Dauer (Sekunden)', 0, 12 * 3600, 0);
-  if (input.duration_min !== undefined && input.duration_s === undefined) out.duration_s = whole(Number(input.duration_min) * 60, 'Dauer (Minuten)', 0, 12 * 3600, 0);
+  if (!out.title) throw bad("Title is missing");
+  if (input.description !== undefined) out.description = text(input.description, "Description", 4000);
+  if (input.presenter_name !== undefined) out.presenter_name = text(input.presenter_name, "Speaker name", 100);
+    if (input.presenter_photo !== undefined) out.presenter_photo = cleanUrl(input.presenter_photo, 'Photo', {});
+    if (input.duration_s !== undefined) out.duration_s = whole(input.duration_s, 'Duration (seconds)', 0, 12 * 3600, 0);
+  if (input.duration_min !== undefined && input.duration_s === undefined) out.duration_s = whole(Number(input.duration_min) * 60, "Duration (minutes)", 0, 12 * 3600, 0);
   if (input.video !== undefined) out.video = guard(() => cleanVideo(input.video));
   if (input.schedule !== undefined) out.schedule = guard(() => cleanSchedule(input.schedule, out.schedule));
   if (input.settings !== undefined) out.settings = cleanSettings(input.settings, out.settings, out.duration_s);
   if (input.status !== undefined) {
-    if (input.status !== 'draft' && input.status !== 'published') throw bad('Status: draft oder published');
+    if (input.status !== 'draft' && input.status !== 'published') throw bad("Status: draft or published");
     out.status = input.status;
   }
   // Moments in the video must lie inside it, whichever field changed.
@@ -409,13 +409,13 @@ export function cleanWebinar(input: Record<string, any>, base?: WebinarInput): W
   return out;
 }
 
-/** What is still missing before a webinar can be published (German sentences); empty = ready. */
+/** What is still missing before a webinar can be published; empty = ready. */
 export function publishProblems(w: Pick<WebinarInput, 'video' | 'duration_s' | 'schedule' | 'title'>): string[] {
   const out: string[] = [];
-  if (w.video.type === 'none') out.push('Eine Videoquelle fehlt');
-  if (!(w.duration_s > 0)) out.push('Die Dauer des Videos fehlt');
+  if (w.video.type === 'none') out.push('A video source is required');
+  if (!(w.duration_s > 0)) out.push('Video duration is required');
   const s = w.schedule;
-  if (!(s.fixed.enabled || s.dates.length || s.jit.enabled || s.ondemand.enabled)) out.push('Es ist kein Termin eingerichtet (feste Zeiten, Einzeltermine, „Just in time“ oder „Sofort starten“)');
+  if (!(s.fixed.enabled || s.dates.length || s.jit.enabled || s.ondemand.enabled)) out.push('No session is configured (fixed schedule, individual dates, just in time, or on demand)');
   return out;
 }
 

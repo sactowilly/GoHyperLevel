@@ -221,7 +221,7 @@ function norm(params: Param[]): SQLInputValue[] {
     if (typeof p === 'boolean') return p ? 1 : 0;
     // A plain object or array is never a column value. node:sqlite would take it for a bag of *named* parameters and fail
     // with "Unknown named parameter 'a'" – a request that sent `{"name": {"a": 1}}` would end in a 500 instead of a 400.
-    if (p !== null && typeof p === 'object' && !ArrayBuffer.isView(p)) throw new HttpError(400, 'Ungültiger Wert: erwartet wird Text oder eine Zahl');
+    if (p !== null && typeof p === 'object' && !ArrayBuffer.isView(p)) throw new HttpError(400, "Invalid value: text or a number expected");
     return p;
   });
 }

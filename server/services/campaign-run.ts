@@ -144,7 +144,7 @@ async function sendOne(app: App, campaign: any, c: Contact, variant: string): Pr
   if (campaign.channel === 'whatsapp') {
     const t = campaign.wa_template;
     const send: ((loc: string, i: any) => Promise<any>) | undefined = app.services.metaSend;
-    if (!t || !send) return { id: null, status: 'failed', error: 'WhatsApp ist nicht eingerichtet' };
+    if (!t || !send) return { id: null, status: 'failed', error: "WhatsApp is not set up" };
     const values = Object.fromEntries(Object.entries((t.values ?? {}) as Record<string, string>).map(([k, v]) => [k, render(String(v), vars)]));
     try {
       const m = await send(campaign.location_id, { contactId: c.id, channel: 'whatsapp', template: { name: t.name, language: t.language, values }, source });
@@ -169,7 +169,7 @@ async function sendOne(app: App, campaign: any, c: Contact, variant: string): Pr
 
 /** A recipient stays 'sending' only while its message is on the way; one older than this was left behind by a restart. */
 const SENDING_STALE_MS = 30 * 60_000;
-const SEND_INTERRUPTED = 'Versand unterbrochen (Neustart) – nicht noch einmal gesendet, um keine doppelte Nachricht zu riskieren';
+const SEND_INTERRUPTED = 'Sending interrupted (restart) — not sent again to avoid a duplicate message';
 
 /**
  * Sends the next batch of a campaign that is sending; returns how many went out. The size of the batch is the campaign's own speed
@@ -200,7 +200,7 @@ export async function sendBatch(app: App, campaign: any): Promise<number> {
     taken++;
     const c = getContact(app, campaign.location_id, r.contact_id);
     if (!c) {
-      app.db.run(`UPDATE campaign_recipients SET status = 'skipped', error = 'gelöscht' WHERE campaign_id = ? AND contact_id = ?`, campaign.id, r.contact_id);
+      app.db.run(`UPDATE campaign_recipients SET status = 'skipped', error = 'deleted' WHERE campaign_id = ? AND contact_id = ?`, campaign.id, r.contact_id);
       continue;
     }
     const m = await sendOne(app, campaign, c, r.variant ?? '');
@@ -239,7 +239,7 @@ export function releaseWinner(app: App, campaign: any, by: 'auto' | 'manual', ke
   const pick = pickWinner(stats, ab.metric);
   const winner = key && ab.variants.some((v) => v.key === key) ? key : pick.winner;
   const decidedBy = by === 'manual' ? 'manual' : pick.reason === 'no_data' ? 'fallback' : 'auto';
-  const reason = by === 'manual' ? 'von Hand gewählt' : pick.reason === 'no_data' ? 'keine Öffnungen oder Klicks – die Originalversion geht raus' : pick.reason === 'tie' ? 'Gleichstand – entschieden nach der nächsten Kennzahl' : 'beste Variante';
+  const reason = by === 'manual' ? 'selected manually' : pick.reason === 'no_data' ? 'no opens or clicks, so the original version will be sent' : pick.reason === 'tie' ? 'tie; the next metric decides' : 'best-performing variant';
   const next: AbConfig = { ...ab, phase: 'winner', winner, decided_at: now(), decided_by: decidedBy, decided_reason: reason, snapshot: stats };
   const held = app.db.all<{ contact_id: string }>(`SELECT contact_id FROM campaign_recipients WHERE campaign_id = ? AND status = 'held'`, campaign.id).map((r) => r.contact_id);
   const times = campaign.send_mode === 'sto' ? stoTimes(app, campaign.location_id, held) : new Map<string, string>();
@@ -260,7 +260,7 @@ export function createResend(app: App, parent: any): string | null {
   const cfg: ResendConfig = parent.resend;
   const left = nonOpenerIds(app, parent.id, parent.location_id);
   if (!left.length) {
-    app.db.run('UPDATE campaigns SET resend = ? WHERE id = ?', toSql({ ...cfg, status: 'skipped', note: 'Alle haben geöffnet oder geklickt – es gibt niemanden zu erinnern' }), parent.id);
+    app.db.run('UPDATE campaigns SET resend = ? WHERE id = ?', toSql({ ...cfg, status: 'skipped', note: 'Everyone opened or clicked; no one needs a reminder' }), parent.id);
     return null;
   }
   // The winner's content when the first campaign was an A/B test.

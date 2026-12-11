@@ -18,19 +18,19 @@ import { MoveMenu } from '../xr/MoveMenu';
 import { XrButton } from '../xr/XrButton';
 import type { Widget, WidgetType } from './types';
 
-const BP_NAME = { lg: 'Desktop', md: 'Tablet', sm: 'Handy' } as const;
+const BP_NAME = { lg: 'Desktop', md: 'Tablet', sm: "Phone" } as const;
 const WIDGET_MOVES = [
-  { id: 'top', label: 'Ganz nach oben' },
-  { id: 'up', label: 'Eine Zeile höher' },
-  { id: 'down', label: 'Eine Zeile tiefer' },
-  { id: 'left', label: 'Nach links' },
-  { id: 'right', label: 'Nach rechts' },
-  { id: 'wider', label: 'Breiter', hint: 'eine Spalte mehr' },
-  { id: 'narrower', label: 'Schmaler', hint: 'eine Spalte weniger' },
-  { id: 'taller', label: 'Höher', hint: 'eine Zeile mehr' },
-  { id: 'shorter', label: 'Niedriger', hint: 'eine Zeile weniger' },
+  { id: 'top', label: 'Move to top' },
+  { id: 'up', label: 'Move up one row' },
+  { id: 'down', label: 'Move down one row' },
+  { id: 'left', label: 'Move left' },
+  { id: 'right', label: 'Move right' },
+  { id: 'wider', label: 'Wider', hint: 'one more column' },
+  { id: 'narrower', label: 'Narrower', hint: 'one fewer column' },
+  { id: 'taller', label: 'Taller', hint: 'one more row' },
+  { id: 'shorter', label: 'Shorter', hint: 'one fewer row' },
 ];
-const WISHES = ['Zeig mir meine Pipeline und die Aufgaben von heute', 'Ein Diagramm mit dem Umsatz der letzten 90 Tage', 'Die letzten Gespräche und der Kalender nebeneinander'];
+const WISHES = ['Show my pipeline and today’s tasks', 'A chart of revenue for the last 90 days', 'Show recent conversations and the calendar side by side'];
 
 /** Does a freshly added widget need a choice before it shows anything (a page, an address, buttons …)? Then its settings open at once. */
 const needsSetup = (t: WidgetType) => t.fields.some((f) => !f.hidden && !f.default && (f.optionsFrom || f.type === 'url' || f.type === 'textarea' || f.type === 'list'));
@@ -106,7 +106,7 @@ export function BoardView({ id }: { id: string }) {
     return () => clearTimeout(t);
   }, [fresh]);
 
-  // Strg+Z / Strg+Umschalt+Z outside of text fields
+  // Ctrl+Z / Ctrl+Shift+Z outside text fields
   useEffect(() => {
     if (!canEdit) return;
     const k = (e: KeyboardEvent) => {
@@ -182,7 +182,7 @@ export function BoardView({ id }: { id: string }) {
   const remove = async (w: Widget) => {
     setSettings(null);
     const next = await patch([{ op: 'remove', id: w.id }], (b) => ({ ...b, spec: { ...b.spec, widgets: b.spec.widgets.filter((x) => x.id !== w.id) } }));
-    if (next) setSnack({ text: `„${titleOf(w)}“ entfernt`, n: Date.now() });
+    if (next) setSnack({ text: `“${titleOf(w)}” removed`, n: Date.now() });
   };
   const toggleHome = async (on: boolean) => {
     try {
@@ -205,7 +205,7 @@ export function BoardView({ id }: { id: string }) {
 
   if (error)
     return (
-      <Empty action={<Link to="boards" className="btn secondary">Zu allen Boards</Link>}>
+      <Empty action={<Link to="boards" className="btn secondary">All boards</Link>}>
         {error}
       </Empty>
     );
@@ -233,50 +233,50 @@ export function BoardView({ id }: { id: string }) {
             <Icon name={(board.icon || 'boards') as IconName} size={20} />
           </span>
           <h1>{board.name}</h1>
-          <span className={`bd-badge${board.scope === 'shared' ? ' tone-blue' : ''}`} title={board.scope === 'shared' ? 'Das Team sieht dieses Board' : 'Nur du siehst dieses Board'}>
-            {board.scope === 'shared' ? 'Team' : 'Persönlich'}
+          <span className={`bd-badge${board.scope === 'shared' ? ' tone-blue' : ''}`} title={board.scope === 'shared' ? 'The team can see this board' : 'Only you can see this board'}>
+            {board.scope === 'shared' ? 'Team' : 'Personal'}
           </span>
           {board.home && (
-            <span className="bd-badge tone-green" title="Deine Startseite">
-              <Icon name="house" size={12} /> Startseite
+            <span className="bd-badge tone-green" title="Your home page">
+              <Icon name="house" size={12} /> Start page
             </span>
           )}
           {!canEdit && (
-            <span className="bd-badge" title="Du darfst dieses Board ansehen, aber nicht ändern">
-              <Icon name="lock" size={12} /> Nur Ansicht
+            <span className="bd-badge" title="You can view this board but cannot edit it">
+              <Icon name="lock" size={12} /> View only
             </span>
           )}
         </div>
         <div className="bd-tools">
           {others.length > 0 && (
-            <span className="bd-viewers" title={`${others.map((v) => v.name).join(', ')} ${others.length === 1 ? 'sieht' : 'sehen'} gerade zu`}>
+            <span className="bd-viewers" title={`${others.map((v) => v.name).join(', ')} ${others.length === 1 ? 'is' : 'are'} viewing now`}>
               {others.slice(0, 4).map((v, i) => (
                 <i key={`${v.user_id}${i}`}>{initials(v.name)}</i>
               ))}
               {others.length > 4 && <i>+{others.length - 4}</i>}
             </span>
           )}
-          {!online && <span className="bd-badge tone-yellow">Verbindung wird neu aufgebaut …</span>}
+          {!online && <span className="bd-badge tone-yellow">Reconnecting …</span>}
           {canEdit && (
             <>
-              <button type="button" className="bd-iconbtn lg" onClick={() => void undo()} disabled={!board.can_undo} aria-label="Rückgängig (Strg+Z)" title="Rückgängig (Strg+Z)">
+              <button type="button" className="bd-iconbtn lg" onClick={() => void undo()} disabled={!board.can_undo} aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)">
                 <Icon name="undo" size={16} />
               </button>
-              <button type="button" className="bd-iconbtn lg" onClick={() => void redo()} disabled={!board.can_redo} aria-label="Wiederholen (Strg+Umschalt+Z)" title="Wiederholen (Strg+Umschalt+Z)">
+              <button type="button" className="bd-iconbtn lg" onClick={() => void redo()} disabled={!board.can_redo} aria-label="Redo (Ctrl+Shift+Z)" title="Redo (Ctrl+Shift+Z)">
                 <Icon name="redo" size={16} />
               </button>
             </>
           )}
           <XrButton kind="board" id={id} name={board.name} />
           <button type="button" className="btn secondary small" onClick={() => setShowHistory(true)} data-tour="board-history-btn">
-            <Icon name="history" size={14} /> Verlauf
+            <Icon name="history" size={14} /> History
           </button>
-          <button type="button" className="btn secondary small" onClick={() => setCfg(true)} aria-label="Board-Einstellungen" data-tour="board-config">
-            <Icon name="settings" size={14} /> <span className="bd-hide-s">Einstellungen</span>
+          <button type="button" className="btn secondary small" onClick={() => setCfg(true)} aria-label="Board settings" data-tour="board-config">
+            <Icon name="settings" size={14} /> <span className="bd-hide-s">Settings</span>
           </button>
           {canEdit && (
             <button type="button" className={`btn small${edit ? '' : ' secondary'}`} onClick={() => setEdit(!edit)} aria-pressed={edit} data-tour="board-edit">
-              <Icon name={edit ? 'check' : 'edit'} size={14} /> {edit ? 'Fertig' : 'Anpassen'}
+              <Icon name={edit ? 'check' : 'edit'} size={14} /> {edit ? "Done" : "Customise"}
             </button>
           )}
         </div>
@@ -286,7 +286,7 @@ export function BoardView({ id }: { id: string }) {
         <p className="bd-live" role="status">
           <Icon name="sparkles" size={14} />
           <span>
-            <b>{live.actor}</b> {live.via === 'agent' ? '(KI) ' : ''}hat das Board geändert: {live.summary}
+            <b>{live.actor}</b> {live.via === 'agent' ? '(AI) ' : ''}updated the board: {live.summary}
           </span>
         </p>
       )}
@@ -294,10 +294,10 @@ export function BoardView({ id }: { id: string }) {
       {edit && (
         <div className="bd-editbar" data-tour="board-editbar">
           <button type="button" className="btn small" onClick={() => setPicker(true)} data-tour="board-add">
-            <Icon name="plus" size={14} /> Widget hinzufügen
+            <Icon name="plus" size={14} /> Add widget
           </button>
           <span className="muted small bd-editbar-tip">
-            {bp === 'sm' ? 'Mit den Pfeilen sortierst du die Widgets.' : 'Am Griff ziehen, an der Ecke unten rechts die Größe ändern. Tastatur: Griff wählen, Leertaste, Pfeile (Umschalt = Größe), Leertaste.'} Du bearbeitest die Ansicht „{BP_NAME[bp]}“.
+            {bp === 'sm' ? 'Use the arrows to reorder widgets.' : 'Drag the handle to move a widget or the bottom-right corner to resize it. Keyboard: focus the handle, press Space, use the arrows (Shift resizes), then press Space again.'} You are editing the {BP_NAME[bp]} layout.
           </span>
           {custom && (
             <button
@@ -310,28 +310,28 @@ export function BoardView({ id }: { id: string }) {
                   toastError(e);
                 }
               }}
-              title="Die Anordnung wieder aus der Desktop-Ansicht ableiten"
+              title="Reset this layout to match the desktop layout"
             >
-              <Icon name="reset" size={14} /> {BP_NAME[bp]}-Anordnung zurücksetzen
+              <Icon name="reset" size={14} /> Reset {BP_NAME[bp]} layout
             </button>
           )}
         </div>
       )}
 
-      {/* Live-Zusammenarbeit: other people's cursors are placed relative to this grid (presence/client.ts) */}
+      {/* Live collaboration: other people's cursors are placed relative to this grid (presence/client.ts) */}
       <div ref={ref} className="bd-canvas" data-presence-surface="board">
         {empty ? (
           <div className="bd-empty" data-tour="board-empty">
             <Icon name="boards" size={30} />
-            <h2>Dieses Board ist noch leer</h2>
-            <p className="muted">Füge Widgets hinzu – oder sag dem Board unten, was du sehen willst.</p>
+            <h2>This board is empty</h2>
+            <p className="muted">Add widgets, or tell the board what you want to see below.</p>
             {canEdit && (
               <div className="bd-empty-actions">
                 <button type="button" className="btn" onClick={() => (setEdit(true), setPicker(true))}>
-                  <Icon name="plus" size={15} /> Widget hinzufügen
+                  <Icon name="plus" size={15} /> Add widget
                 </button>
                 <Link to="boards/vorlagen" className="btn secondary">
-                  <Icon name="template" size={15} /> Vorlagen ansehen
+                  <Icon name="template" size={15} /> Browse templates
                 </Link>
               </div>
             )}
@@ -339,7 +339,7 @@ export function BoardView({ id }: { id: string }) {
               <div className="chips bd-wishes">
                 {WISHES.map((w) => (
                   <button key={w} type="button" className="chip" onClick={() => setWish({ text: w, n: Date.now() })}>
-                    „{w}“
+                    “{w}”
                   </button>
                 ))}
               </div>
@@ -354,7 +354,7 @@ export function BoardView({ id }: { id: string }) {
             limits={limits}
             titleOf={titleOf}
             onCommit={commit}
-            render={(w, part) => <WidgetCard w={w} type={types.get(w.type)} data={data[w.id]} loading={loading} part={part} edit={edit} selected={settings === w.id} fresh={fresh === w.id} onSettings={() => setSettings(w.id)} onRemove={() => void remove(w)} onRefresh={() => void refresh([w.id])} moveMenu={bp !== 'sm' ? <MoveMenu what={`Widget „${titleOf(w)}“`} title="Widget verschieben oder anpassen" targets={WIDGET_MOVES} onMove={(a) => nudge(w, a)} /> : undefined} />}
+            render={(w, part) => <WidgetCard w={w} type={types.get(w.type)} data={data[w.id]} loading={loading} part={part} edit={edit} selected={settings === w.id} fresh={fresh === w.id} onSettings={() => setSettings(w.id)} onRemove={() => void remove(w)} onRefresh={() => void refresh([w.id])} moveMenu={bp !== 'sm' ? <MoveMenu what={`Widget “${titleOf(w)}”`} title="Move or resize widget" targets={WIDGET_MOVES} onMove={(a) => nudge(w, a)} /> : undefined} />}
           />
         )}
       </div>
@@ -370,7 +370,7 @@ export function BoardView({ id }: { id: string }) {
               await undo();
             }}
           >
-            <Icon name="undo" size={14} /> Rückgängig
+            <Icon name="undo" size={14} /> Undo
           </button>
         </div>
       )}

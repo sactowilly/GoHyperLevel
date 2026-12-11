@@ -59,27 +59,23 @@ export class SentenceSplitter {
   }
 }
 
-const FILLERS: Record<Lang, string[]> = {
-  de: ['Moment, ich schau nach …', 'Einen Augenblick, ich kümmere mich darum.', 'Alles klar, ich bin dran.', 'Gib mir einen Moment …', 'Mach ich – kurz Geduld.', 'Ich seh mir das gleich an.'],
-  en: ['One moment, let me check …', 'Right away – give me a second.', 'On it.', 'Let me look into that …', 'Certainly, just a moment.', 'I’m on it – one moment.'],
-};
+const FILLERS = ['One moment, let me check …', 'Right away – give me a second.', 'On it.', 'Let me look into that …', 'Certainly, just a moment.', 'I’m on it – one moment.'];
 let lastFiller = -1;
 
 /** A filler for a task that takes a moment – varied, never the same as the previous one. `pick` makes it testable. Pure apart from the last index. */
-export function filler(lang: Lang, pick: (n: number) => number = (n) => Math.floor(Math.random() * n)): string {
-  const list = FILLERS[lang] ?? FILLERS.de;
-  let i = pick(list.length) % list.length;
-  if (i === lastFiller) i = (i + 1) % list.length;
+export function filler(_lang: Lang, pick: (n: number) => number = (n) => Math.floor(Math.random() * n)): string {
+  let i = pick(FILLERS.length) % FILLERS.length;
+  if (i === lastFiller) i = (i + 1) % FILLERS.length;
   lastFiller = i;
-  return list[i];
+  return FILLERS[i];
 }
 
 /** "Erledigt: Rechnung an Anna" / "Das hat nicht geklappt: …" / "Ich brauche deine Bestätigung: …". Pure. */
 export function taskLine(status: 'done' | 'failed' | 'confirm' | 'stopped', label: string, lang: Lang, detail = ''): string {
-  const L = (de: string, en: string) => (lang === 'en' ? en : de);
+  void lang;
   const what = label.length > 80 ? `${label.slice(0, 79)}…` : label;
-  if (status === 'done') return L(`Erledigt: ${what}.`, `Done: ${what}.`) + (detail ? ` ${detail}` : '');
-  if (status === 'confirm') return L(`Für „${what}“ brauche ich deine Bestätigung – bitte tippe auf „Ausführen“.`, `“${what}” needs your confirmation – please tap “Run”.`);
-  if (status === 'stopped') return L(`Angehalten: ${what}.`, `Stopped: ${what}.`);
-  return L(`Das hat nicht geklappt: ${what}.`, `That did not work: ${what}.`) + (detail ? ` ${detail}` : '');
+  if (status === 'done') return `Done: ${what}.` + (detail ? ` ${detail}` : '');
+  if (status === 'confirm') return `“${what}” needs your confirmation – please tap “Run”.`;
+  if (status === 'stopped') return `Stopped: ${what}.`;
+  return `That did not work: ${what}.` + (detail ? ` ${detail}` : '');
 }

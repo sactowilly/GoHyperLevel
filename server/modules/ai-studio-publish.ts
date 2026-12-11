@@ -54,7 +54,7 @@ export const aiStudioPublishModule: Module = {
     const view = (s: any) => (s ? { published: true, slug: s.slug, domain: s.domain, url: publicUrl(s), files: s.files, bytes: s.bytes, published_at: s.published_at } : { published: false });
     const project = (ctx: Ctx) => {
       const p = db.get<any>('SELECT * FROM studio_projects WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!p) throw notFound('Projekt nicht gefunden');
+      if (!p) throw notFound("Project not found");
       return p;
     };
     const audit = (ctx: Ctx, action: string, summary: string, entityId: string) => {
@@ -71,24 +71,24 @@ export const aiStudioPublishModule: Module = {
     router.post('/api/ai-studio/projects/:id/publish', 'location', async (ctx) => {
       const p = project(ctx);
       const cur = db.get<any>('SELECT * FROM studio_sites WHERE project_id = ?', p.id);
-      let slug = ctx.body?.slug !== undefined && ctx.body.slug !== '' ? str(ctx.body.slug, 'Adresse', { max: 48 }).toLowerCase() : (cur?.slug ?? '');
+      let slug = ctx.body?.slug !== undefined && ctx.body.slug !== '' ? str(ctx.body.slug, "Address", { max: 48 }).toLowerCase() : (cur?.slug ?? '');
       if (!slug) {
         const base = slugOf(p.name).padEnd(3, '0');
         slug = db.get('SELECT 1 AS x FROM studio_sites WHERE slug = ?', base) ? `${base.slice(0, 40)}-${p.id.slice(-5).toLowerCase().replace(/[^a-z0-9]/g, '0')}` : base;
       }
-      if (!SLUG.test(slug)) throw bad('Adresse: 3–48 Zeichen, nur a–z, 0–9 und Bindestriche, nicht am Anfang oder Ende.');
-      if (db.get('SELECT 1 AS x FROM studio_sites WHERE slug = ? AND project_id != ?', slug, p.id)) throw new HttpError(409, 'Diese Adresse ist schon vergeben.');
+      if (!SLUG.test(slug)) throw bad("Address: 3–48 characters, only a–z, 0–9 and hyphens, not at the start or end.");
+      if (db.get('SELECT 1 AS x FROM studio_sites WHERE slug = ? AND project_id != ?', slug, p.id)) throw new HttpError(409, "This address is already taken.");
       let domain = cur?.domain ?? '';
       if (ctx.body?.domain !== undefined) {
         domain = normalizeDomain(ctx.body.domain);
         if (domain && domain !== cur?.domain) {
-          if (app.services.cloud?.enabled) throw bad('Eigene Domains für AI-Studio-Apps gibt es in der Cloud noch nicht – nutze die /apps/-Adresse.');
-          if (studioHas(domain, p.id) || (app.services.domainTaken as ((d: string, e?: object, c?: unknown) => boolean) | undefined)?.(domain, {}, { user: ctx.user, studioProject: p.id })) throw new HttpError(409, 'Diese Domain ist schon vergeben.');
+          if (app.services.cloud?.enabled) throw bad("Custom domains for AI Studio apps are not available in the cloud yet; use the /apps/ address.");
+          if (studioHas(domain, p.id) || (app.services.domainTaken as ((d: string, e?: object, c?: unknown) => boolean) | undefined)?.(domain, {}, { user: ctx.user, studioProject: p.id })) throw new HttpError(409, "This domain is already taken.");
         }
       }
       const b = await buildProject(new Workspace(app.config.dataDir, p.location_id, p.id), p.stack as Stack);
       db.run('UPDATE studio_projects SET build_status = ?, build_log = ?, built_at = ?, updated_at = ? WHERE id = ?', b.ok ? 'ok' : 'error', [...b.errors, ...b.log].join('\n').slice(0, 8000), now(), now(), p.id);
-      if (!b.ok) throw bad(`Build fehlgeschlagen – nichts veröffentlicht: ${b.errors.slice(0, 3).join(' · ')}`);
+      if (!b.ok) throw bad(`Build failed, nothing published: ${b.errors.slice(0, 3).join(' · ')}`);
       const dir = siteDir({ location_id: p.location_id, project_id: p.id });
       const dist = join(new Workspace(app.config.dataDir, p.location_id, p.id).root, 'dist');
       rmSync(`${dir}.tmp`, { recursive: true, force: true });
@@ -98,7 +98,7 @@ export const aiStudioPublishModule: Module = {
       const row = { project_id: p.id, location_id: p.location_id, slug, domain, files: countFiles(dir), bytes: b.bytes, published_by: ctx.user?.id ?? null, published_at: now() };
       db.run('DELETE FROM studio_sites WHERE project_id = ?', p.id);
       db.insert('studio_sites', row);
-      audit(ctx, cur ? 'ai_studio.republish' : 'ai_studio.publish', `AI-Studio-App „${p.name}“ veröffentlicht: ${publicUrl(row)}`, p.id);
+      audit(ctx, cur ? 'ai_studio.republish' : 'ai_studio.publish', `AI Studio app “${p.name}” published: ${publicUrl(row)}`, p.id);
       return view(row);
     });
 
@@ -115,7 +115,7 @@ export const aiStudioPublishModule: Module = {
     // --- the public, static side ------------------------------------------------------------------------------------
     const serve = (ctx: Ctx): RawResult => {
       const s = db.get<any>('SELECT * FROM studio_sites WHERE slug = ?', String(ctx.params.slug));
-      if (!s) throw notFound('Diese App ist nicht (mehr) veröffentlicht.');
+      if (!s) throw notFound("This app is no longer published.");
       const segs = DEPTH.map((k) => ctx.params[k]).filter((x): x is string => x !== undefined);
       if (segs.some((x) => !SEG.test(x))) throw notFound();
       const dir = siteDir(s);

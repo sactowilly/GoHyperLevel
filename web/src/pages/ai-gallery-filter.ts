@@ -9,11 +9,11 @@ export const SUB_PRESETS = new Set(['openai', 'anthropic']);
 export const PINNED = ['openrouter'];
 
 export const FILTERS: [string, string][] = [
-  ['eu', 'EU-Hosting'],
-  ['cheap', 'günstig'],
-  ['fast', 'schnell'],
-  ['local', 'lokal'],
-  ['sub', 'Abo-Anmeldung'],
+  ['eu', 'EU hosting'],
+  ['cheap', 'Low cost'],
+  ['fast', 'Fast'],
+  ['local', 'Local'],
+  ['sub', 'Subscription sign-in'],
 ];
 
 export const tagsOf = (p: any): Set<string> => new Set([...(p.tags ?? []), ...(p.eu ? ['eu'] : []), ...(p.local || p.group === 'local' ? ['local'] : []), ...(SUB_PRESETS.has(p.id) ? ['sub'] : [])]);

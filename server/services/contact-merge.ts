@@ -16,37 +16,37 @@ import type { PartSpec } from './undo-table.js';
  */
 
 export const MERGE_FIELDS: { key: string; label: string }[] = [
-  { key: 'first_name', label: 'Vorname' },
-  { key: 'last_name', label: 'Nachname' },
-  { key: 'email', label: 'E-Mail' },
-  { key: 'phone', label: 'Telefon' },
-  { key: 'company', label: 'Firma' },
-  { key: 'address', label: 'Adresse' },
-  { key: 'postal_code', label: 'PLZ' },
-  { key: 'city', label: 'Ort' },
-  { key: 'country', label: 'Land' },
+  { key: 'first_name', label: "First name" },
+  { key: 'last_name', label: "Last name" },
+  { key: 'email', label: 'Email' },
+  { key: 'phone', label: "Phone" },
+  { key: 'company', label: "Company" },
+  { key: 'address', label: "Address" },
+  { key: 'postal_code', label: "Postcode" },
+  { key: 'city', label: 'City' },
+  { key: 'country', label: "Country" },
   { key: 'website', label: 'Website' },
-  { key: 'source', label: 'Quelle' },
-  { key: 'date_of_birth', label: 'Geburtstag' },
-  { key: 'assigned_to', label: 'Zuständig' },
+  { key: 'source', label: "Source" },
+  { key: 'date_of_birth', label: "Birthday" },
+  { key: 'assigned_to', label: 'Owner' },
 ];
 
 /** What the person reads in the preview for the tables that matter to them; everything else is counted as "weitere Verknüpfungen". */
 export const TABLE_LABEL: Record<string, string> = {
   opportunities: 'Deals',
-  tasks: 'Aufgaben',
-  notes: 'Notizen',
-  messages: 'Nachrichten',
-  activities: 'Aktivitäten',
-  appointments: 'Termine',
-  invoices: 'Rechnungen',
-  contracts: 'Verträge',
+  tasks: "Tasks",
+  notes: "Notes",
+  messages: "Messages",
+  activities: 'Activities',
+  appointments: "Appointments",
+  invoices: "Invoices",
+  contracts: "Contracts",
   tickets: 'Tickets',
-  deal_quotes: 'Angebote',
-  calls: 'Anrufe',
-  form_submissions: 'Formular-Antworten',
-  consent_events: 'Einwilligungs-Nachweise',
-  sequence_enrollments: 'Sequenzen',
+  deal_quotes: "Quotes",
+  calls: "Calls",
+  form_submissions: 'Form responses',
+  consent_events: 'Consent records',
+  sequence_enrollments: 'Sequences',
 };
 
 /** Tables that are never touched: the journal itself and the duplicate assistant's own memory. */
@@ -259,13 +259,13 @@ function mergeAssociations(app: App, loc: string, keepId: string, fromId: string
 
 export function mergeContacts(app: App, loc: string, o: MergeInput): MergeResult {
   const { db } = app;
-  if (o.keepId === o.fromId) throw bad('Zweimal derselbe Kontakt');
+  if (o.keepId === o.fromId) throw bad("The same contact twice");
   const keep = getContact(app, loc, o.keepId);
   const from = getContact(app, loc, o.fromId);
-  if (!keep || !from) throw notFound('Kontakt nicht gefunden');
+  if (!keep || !from) throw notFound("Contact not found");
   const frozen = frozenInvoices(app, from.id);
   if (frozen && !o.confirmDetach) {
-    throw new HttpError(409, `Der zweite Kontakt hat ${frozen} festgeschriebene ${frozen === 1 ? 'Rechnung' : 'Rechnungen'}. Festgeschriebene Rechnungen lassen sich nicht auf einen anderen Kontakt umstellen – sie würden beim Zusammenführen die Verknüpfung zum Kontakt verlieren. Behalte lieber den Kontakt mit den Rechnungen (Rollen tauschen) oder bestätige das Lösen der Verknüpfung.`, { code: 'frozen_invoices', count: frozen });
+    throw new HttpError(409, `The second contact has ${frozen} finalised ${frozen === 1 ? "Invoice" : "Invoices"}. Finalised invoices cannot be moved to another contact; merging would lose their link to the contact. Keep the contact with the invoices instead (swap roles) or confirm unlinking.`, { code: 'frozen_invoices', count: frozen });
   }
   const picks = o.picks ?? {};
   const cmp = compareFields(keep, from);
@@ -310,7 +310,7 @@ export function mergeContacts(app: App, loc: string, o: MergeInput): MergeResult
     // number of the one that left may be exactly what the person picked.
     db.run('DELETE FROM contacts WHERE id = ? AND location_id = ?', from.id, loc);
     db.update('contacts', keep.id, { ...patch, updated_at: now() }, loc);
-    logActivity(app, loc, keep.id, 'contact.merged', `„${contactName(from)}“ zusammengeführt`, {
+    logActivity(app, loc, keep.id, 'contact.merged', `“${contactName(from)}” merged`, {
       from: { id: from.id, first_name: from.first_name, last_name: from.last_name, email: from.email, phone: from.phone, company: from.company, address: from.address, city: from.city, postal_code: from.postal_code, tags: from.tags, custom: from.custom, assigned_to: from.assigned_to, created_at: from.created_at },
       moved,
       user_id: o.userId ?? null,
@@ -319,7 +319,7 @@ export function mergeContacts(app: App, loc: string, o: MergeInput): MergeResult
   const contact = getContact(app, loc, keep.id)!;
   // "Nicht stören" is not announced as a change: the consent ledger of the second contact came along with its proof, a second
   // "revoked" entry would only clutter it (and an undo could not take it back) – but running sequences must stop.
-  if (patch.dnd) (app.services.sequences as { stopContact?: (l: string, c: string, r: string, o?: unknown) => void } | undefined)?.stopContact?.(loc, keep.id, 'unsubscribed', { detail: 'Nicht stören (zusammengeführt)' });
+  if (patch.dnd) (app.services.sequences as { stopContact?: (l: string, c: string, r: string, o?: unknown) => void } | undefined)?.stopContact?.(loc, keep.id, 'unsubscribed', { detail: 'Do not disturb (merged)' });
   app.events.emit(loc, 'contact.updated', { contactId: keep.id, contact, previous: keep, changed: ['merged', ...Object.keys(patch).filter((k) => k !== 'dnd')] });
   app.events.emit(loc, 'contact.merged', { contactId: keep.id, contact, fromId: from.id });
   return { contact, moved, other, dropped: counts.dropped, detached };

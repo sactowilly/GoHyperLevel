@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { chunks, googleEmail, googleIdentifiers, googlePhone, metaEmail, metaName, metaPhone, metaRow, metaZip, sha256, META_SCHEMA } from '../server/services/ads-hash.js';
-import { cleanSpec, reviewOf, tracking, validateSpec, withUtm, type AdSpec } from '../server/services/ads-manager.js';
+import { cleanSpec, reviewOf, tracking, validateSpec, withUtm, CTA_LABEL, type AdSpec } from '../server/services/ads-manager.js';
 import { adPayload, adsetPayload, campaignPayload, creativePayload, leadFormPayload, optimisation, targetingOf, targetsEu } from '../server/services/ads-meta.js';
 import { dailyCents, languageConstant, pmaxMutate, searchMutate, statusMutate } from '../server/services/ads-google.js';
 import { cleanRule, evaluate, metricValue } from '../server/services/ads-rules.js';
 import { mapLead } from '../server/services/ads-leads.js';
 
 const hex = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
+describe('ad interface copy', () => {
+  it('uses English labels for API call-to-action values', () => {
+    expect(CTA_LABEL).toMatchObject({ LEARN_MORE: 'Learn more', SIGN_UP: 'Sign up', GET_QUOTE: 'Get a quote', APPLY_NOW: 'Apply now', SUBSCRIBE: 'Subscribe', BOOK_TRAVEL: 'Book now', SHOP_NOW: 'Shop now', ORDER_NOW: 'Order now', GET_OFFER: 'Get offer' });
+  });
+});
+
 
 describe('audience hashing (normalisation + SHA-256 per platform spec)', () => {
   it('hashes with SHA-256 (hex, lower case)', () => {
@@ -102,7 +108,7 @@ describe('Meta payloads: campaign, ad set, creative, ad – all PAUSED', () => {
   it('ad set: optimisation per goal, budget in minor units, targeting, paused', () => {
     const p = adsetPayload(meta(), 'C1', ctx);
     expect(p).toMatchObject({
-      name: 'Sommer-Aktion – Anzeigengruppe',
+      name: 'Sommer-Aktion – Ad set',
       campaign_id: 'C1',
       status: 'PAUSED',
       billing_event: 'IMPRESSIONS',
@@ -169,7 +175,7 @@ describe('Meta payloads: campaign, ad set, creative, ad – all PAUSED', () => {
   });
 
   it('ad: paused, bound to ad set and creative', () => {
-    expect(adPayload(meta(), 'AS1', 'CR1')).toEqual({ name: 'Sommer-Aktion – Anzeige', adset_id: 'AS1', creative: { creative_id: 'CR1' }, status: 'PAUSED' });
+    expect(adPayload(meta(), 'AS1', 'CR1')).toEqual({ name: 'Sommer-Aktion – Ad', adset_id: 'AS1', creative: { creative_id: 'CR1' }, status: 'PAUSED' });
   });
 
   it('instant form payload: questions, privacy policy, thank-you page', () => {
@@ -178,7 +184,7 @@ describe('Meta payloads: campaign, ad set, creative, ad – all PAUSED', () => {
       name: 'Probestunde',
       locale: 'DE_DE',
       questions: [{ type: 'FULL_NAME' }, { type: 'EMAIL' }, { type: 'CUSTOM', key: 'erfahrung', label: 'Deine Erfahrung?' }],
-      privacy_policy: { url: 'https://example.org/datenschutz', link_text: 'Datenschutz' },
+      privacy_policy: { url: 'https://example.org/datenschutz', link_text: 'Privacy' },
       follow_up_action_url: 'https://example.org/danke',
       context_card: { title: 'Gratis testen', content: ['Trag dich ein.'] },
       thank_you_page: { title: 'Danke!', body: 'Wir melden uns.', button_type: 'VIEW_WEBSITE', website_url: 'https://example.org/danke' },
@@ -300,7 +306,7 @@ describe('spec, review and UTM', () => {
     expect(withUtm('https://example.org/p?x=1&utm_source=newsletter', { utm_source: 'facebook', utm_medium: 'paid_social' })).toBe('https://example.org/p?x=1&utm_source=newsletter&utm_medium=paid_social');
     const m = tracking(meta(), 'https://example.org/yoga');
     expect(m.urlTags).toContain('utm_campaign={{campaign.name}}');
-    expect(m.example).toBe('https://example.org/yoga?utm_source=facebook&utm_medium=paid_social&utm_campaign=Sommer-Aktion&utm_content=Sommer-Aktion+%E2%80%93+Anzeige&utm_term=Sommer-Aktion+%E2%80%93+Anzeigengruppe');
+    expect(m.example).toBe('https://example.org/yoga?utm_source=facebook&utm_medium=paid_social&utm_campaign=Sommer-Aktion&utm_content=Sommer-Aktion+%E2%80%93+Ad&utm_term=Sommer-Aktion+%E2%80%93+Ad+group');
     const g = tracking(google(), 'https://example.org/yoga?a=1');
     expect(g.trackingTemplate).toBe('{lpurl}&utm_source=google&utm_medium=cpc&utm_campaign={campaignid}&utm_term={keyword}');
     expect(tracking(google(), 'https://example.org/yoga').trackingTemplate!.startsWith('{lpurl}?')).toBe(true);
@@ -312,23 +318,23 @@ describe('spec, review and UTM', () => {
   it('validation: what blocks a publish', () => {
     const ok = { maxDailyCents: 50_000, hasPixel: false, hasPage: true, hasLeadForm: true, link: 'https://example.org/yoga' };
     expect(validateSpec(meta(), ok).errors).toEqual([]);
-    expect(validateSpec(meta({ budget: { type: 'daily', amount_cents: 60_000 } }), ok).errors.join()).toMatch(/Tageslimit/);
-    expect(validateSpec(meta({ budget: { type: 'lifetime', amount_cents: 10000 } }), ok).errors.join()).toMatch(/Enddatum/);
-    expect(validateSpec(meta(), { ...ok, hasPage: false }).errors.join()).toMatch(/Facebook-Seite/);
-    expect(validateSpec(meta(), { ...ok, hasLeadForm: false }).errors.join()).toMatch(/Sofortformular/);
-    expect(validateSpec(meta({ goal: 'conversions', kind: 'website' }), ok).errors.join()).toMatch(/Pixel/);
-    expect(validateSpec(meta({ goal: 'reach', kind: 'lead_form' }), ok).errors.join()).toMatch(/Reichweite/);
-    expect(validateSpec(meta({ audience: {} }), ok).errors.join()).toMatch(/Ort fehlt/);
-    expect(validateSpec(meta({ creative: { ...meta().creative, media: [] } }), ok).errors.join()).toMatch(/Bild oder Video/);
-    expect(validateSpec(meta(), { ...ok, link: '' }).errors.join()).toMatch(/Link fehlt/);
-    expect(validateSpec(meta({ creative: { ...meta().creative, headline: 'x'.repeat(60) } }), ok).warnings.join()).toMatch(/Überschrift/);
+    expect(validateSpec(meta({ budget: { type: 'daily', amount_cents: 60_000 } }), ok).errors.join()).toMatch(/daily limit/);
+    expect(validateSpec(meta({ budget: { type: 'lifetime', amount_cents: 10000 } }), ok).errors.join()).toMatch(/end date/);
+    expect(validateSpec(meta(), { ...ok, hasPage: false }).errors.join()).toMatch(/Facebook page/);
+    expect(validateSpec(meta(), { ...ok, hasLeadForm: false }).errors.join()).toMatch(/instant form/);
+    expect(validateSpec(meta({ goal: 'conversions', kind: 'website' }), ok).errors.join()).toMatch(/Meta pixel/);
+    expect(validateSpec(meta({ goal: 'reach', kind: 'lead_form' }), ok).errors.join()).toMatch(/Reach campaigns/);
+    expect(validateSpec(meta({ audience: {} }), ok).errors.join()).toMatch(/country or city/);
+    expect(validateSpec(meta({ creative: { ...meta().creative, media: [] } }), ok).errors.join()).toMatch(/Image or video/i);
+    expect(validateSpec(meta(), { ...ok, link: '' }).errors.join()).toMatch(/Link is required/);
+    expect(validateSpec(meta({ creative: { ...meta().creative, headline: 'x'.repeat(60) } }), ok).warnings.join()).toMatch(/truncates headlines/);
     // Google
     const g = { maxDailyCents: 50_000, hasPixel: false, link: 'https://example.org/yoga' };
     expect(validateSpec(google(), g).errors).toEqual([]);
-    expect(validateSpec(google({ goal: 'reach' }), g).errors.join()).toMatch(/nur bei Meta/);
-    expect(validateSpec(google({ creative: { headlines: ['a', 'b'], descriptions: ['x'] } }), g).errors.join()).toMatch(/3 Überschriften/);
-    expect(validateSpec(google({ creative: { headlines: ['x'.repeat(31), 'b', 'c'], descriptions: ['abc def', 'ghi jkl'] } }), g).errors.join()).toMatch(/30 Zeichen/);
-    expect(validateSpec(google({ kind: 'pmax', creative: { headlines: ['a', 'b', 'c'], descriptions: ['x', 'y'] } }), g).errors.join()).toMatch(/Querformat|lange Überschrift/);
+    expect(validateSpec(google({ goal: 'reach' }), g).errors.join()).toMatch(/available only on Meta/);
+    expect(validateSpec(google({ creative: { headlines: ['a', 'b'], descriptions: ['x'] } }), g).errors.join()).toMatch(/At least 3 headlines/);
+    expect(validateSpec(google({ creative: { headlines: ['x'.repeat(31), 'b', 'c'], descriptions: ['abc def', 'ghi jkl'] } }), g).errors.join()).toMatch(/longer than 30 characters/);
+    expect(validateSpec(google({ kind: 'pmax', creative: { headlines: ['a', 'b', 'c'], descriptions: ['x', 'y'] } }), g).errors.join()).toMatch(/landscape image|long headline/);
   });
 
   it('review: plain-language rows, the example link and "paused after publishing"', () => {
@@ -336,9 +342,9 @@ describe('spec, review and UTM', () => {
     const problems = validateSpec(spec, { maxDailyCents: 50_000, hasPage: true, hasLeadForm: true, link: 'https://example.org/yoga' });
     const r = reviewOf(spec, { accountName: 'Testkonto', currency: 'EUR', problems, link: 'https://example.org/yoga', mediaNames: ['bild.jpg'], audienceNames: ['Kunden'], leadFormName: 'Probestunde', hash: 'h' });
     expect(r).toMatchObject({ platform: 'meta', status_after: 'paused', ready: true, hash: 'h', headline: 'Sommer-Aktion' });
-    expect(r.rows.find((x) => x.label === 'Budget')!.value).toMatch(/20,00\s€ pro Tag/);
+    expect(r.rows.find((x) => x.label === 'Budget')!.value).toMatch(/€20\.00 per day/);
     expect(r.rows.find((x) => x.label === 'Tracking')!.value).toContain('utm_source=facebook');
-    expect(r.note).toMatch(/pausiert/);
+    expect(r.note).toMatch(/created paused/);
     expect(r.preview.media).toEqual(['bild.jpg']);
   });
 });
@@ -367,10 +373,10 @@ describe('rules: pause when CPL > X', () => {
   it('cleans rules and refuses nonsense', () => {
     const fail = (m: string) => new Error(m);
     expect(cleanRule({ metric: 'cpl', op: '>', value: 2500, window_days: 7, action: 'pause', min_spend_cents: 3000 }, fail)).toMatchObject({ metric: 'cpl', op: '>', value: 2500, window_days: 7, action: 'pause', platform: 'all', min_spend_cents: 3000 });
-    expect(() => cleanRule({ metric: 'foo', op: '>', value: 1 }, fail)).toThrow(/Kennzahl/);
-    expect(() => cleanRule({ metric: 'cpl', op: '=', value: 1 }, fail)).toThrow(/Bedingung/);
-    expect(() => cleanRule({ metric: 'cpl', op: '>', value: -1 }, fail)).toThrow(/Schwellenwert/);
-    expect(() => cleanRule({ metric: 'cpl', op: '>', value: 1, window_days: 90 }, fail)).toThrow(/Zeitraum/);
+    expect(() => cleanRule({ metric: 'foo', op: '>', value: 1 }, fail)).toThrow(/Metric/);
+    expect(() => cleanRule({ metric: 'cpl', op: '=', value: 1 }, fail)).toThrow(/Condition/);
+    expect(() => cleanRule({ metric: 'cpl', op: '>', value: -1 }, fail)).toThrow(/Threshold/);
+    expect(() => cleanRule({ metric: 'cpl', op: '>', value: 1, window_days: 90 }, fail)).toThrow(/Window/);
     // An action that would spend does not exist: unknown actions fall back to pause.
     expect(cleanRule({ metric: 'cpl', op: '>', value: 1, action: 'activate' }, fail).action).toBe('pause');
   });

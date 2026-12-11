@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp } from './helpers.js';
 import { fakeFfmpeg, fakeMp4, memberGet, memberJson, memberLogin, memberPost, urlsIn } from './creatordepth-helpers.js';
-import { signMedia } from '../server/services/course-video.js';
+import { langLabel, signMedia } from '../server/services/course-video.js';
 
 let t: Awaited<ReturnType<typeof startTestApp>>;
 const ff = fakeFfmpeg();
@@ -28,6 +28,16 @@ const page = async (cookie: string, l = lesson) => {
   return { status: r.status, html: await r.text(), headers: r.headers };
 };
 const mediaUrl = (html: string, file: string) => urlsIn(html, new RegExp(`(?:src|poster)="([^"]*${file.replace('.', '\\.')}[^"]*)"`))[0];
+
+describe('English subtitle language labels', () => {
+  it('uses English language names while keeping language codes intact', () => {
+    expect(langLabel('fr')).toBe('French');
+    expect(langLabel('es-MX')).toBe('Spanish');
+    expect(langLabel('tr')).toBe('Turkish');
+    expect(langLabel('de')).toBe('German');
+  });
+});
+
 const report = (cookie: string, body: Record<string, unknown>, headers: Record<string, string> = { 'x-course-player': '1' }, l = lesson) => memberJson(t, `${lessonUrl(l)}/playback`, body, cookie, headers);
 
 beforeAll(async () => {
@@ -93,7 +103,7 @@ describe('upload', () => {
     const fake = await t.api.post('/api/courses/videos', { name: 'fake.mp4', size: 40 });
     const r = await putChunk(fake.data.id, 0, Buffer.from('<html><script>alert(1)</script></html>'));
     expect(r.status).toBe(400);
-    expect((await r.json()).error).toMatch(/keine Videodatei/);
+    expect((await r.json()).error).toMatch(/not a video file/i);
     expect((await t.api.get(`/api/courses/videos/${fake.data.id}`)).status).toBe(404);
     process.env.PGHL_COURSE_VIDEO_MB = '1';
     try {
@@ -218,7 +228,7 @@ describe('resume, speed and completion at X % watched', () => {
     expect(t.app.db.get('SELECT cp.completed_at FROM course_progress cp JOIN course_enrollments e ON e.id = cp.enrollment_id WHERE e.contact_id = ? AND cp.lesson_id = ?', annaId, lesson.id)?.completed_at ?? null).toBeNull();
     const html = (await page(anna)).html;
     expect(html).not.toContain('Als erledigt markieren');
-    expect(html).toMatch(/Gesehen: \d+ % von 90 %/);
+    expect(html).toMatch(/Watched: \d+% of 90%/);
   });
 
   it('completes the lesson at 90 % – and not by a report that claims it all in a second', async () => {
@@ -237,7 +247,7 @@ describe('resume, speed and completion at X % watched', () => {
     await settle();
     expect(events.some((e) => e.type === 'lesson.completed' && e.data.lessonId === lesson.id && e.data.contactId === annaId)).toBe(true);
     const html = (await page(anna)).html;
-    expect(html).toContain('✓ Erledigt');
+    expect(html).toContain('✓ Completed');
     // the finished video starts from the beginning next time
     expect(html).toContain('&quot;resume&quot;:0');
   });
@@ -275,7 +285,7 @@ describe('captions', () => {
   it('writes AI captions through the speech-to-text connection when there is one – and says what is missing when there is not', async () => {
     const none = await t.api.post(`/api/courses/videos/${video.id}/captions/ai`, { language: 'de' });
     expect(none.status).toBe(409);
-    expect(none.data.error).toMatch(/KI-Anbieter/);
+    expect(none.data.error).toMatch(/AI provider/i);
     t.app.services.genmediaFetch = async (url: string) => {
       if (url.endsWith('/audio/transcriptions')) return new Response(JSON.stringify({ text: 'Das ist der erste Teil. Und das der zweite.' }), { status: 200, headers: { 'content-type': 'application/json' } });
       return new Response('{}', { status: 404 });
@@ -287,7 +297,7 @@ describe('captions', () => {
     expect(noFfmpeg.status).toBe(409);
     expect(noFfmpeg.data.error).toMatch(/ffmpeg/);
     ff.offline = false;
-    const started = await t.api.post(`/api/courses/videos/${video.id}/captions/ai`, { language: 'en' });
+    const started = await t.api.post(`/api/courses/videos/${video.id}/captions/ai`, {});
     expect(started.status).toBe(200);
     expect(started.data).toMatchObject({ started: true, ai_status: 'running' });
     await jobs();
@@ -322,7 +332,7 @@ describe('poster, HLS and other server work', () => {
     ff.offline = true;
     const no = await t.api.post(`/api/courses/videos/${video.id}/hls`, {});
     expect(no.status).toBe(409);
-    expect(no.data.error).toMatch(/MP4-Datei direkt/);
+    expect(no.data.error).toMatch(/MP4 file is served directly/i);
     ff.offline = false;
     expect((await memberGet(t, `/portal/${loc}/media/${video.id}/hls/master.m3u8?t=${encodeURIComponent(signMedia(t.app, video.id, annaId, loc))}`, anna)).status).toBe(404);
     const r = await t.api.post(`/api/courses/videos/${video.id}/hls`, {});

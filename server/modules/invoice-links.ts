@@ -17,9 +17,9 @@ const STATUSES = ['draft', 'sent', 'paid', 'overdue', 'cancelled'];
 const TOOLS: Tool[] = [
   {
     name: 'ghl_list_invoices',
-    title: 'Rechnungen auflisten',
+    title: 'List invoices',
     description:
-      'Rechnungen mit Kontakt, Positionen und Buchhaltungs-Verknüpfung. Agentur: alle Projekte, unsynced=true nur die noch nicht an Norman/Buchhaltung übergebenen (Status gesendet oder bezahlt). Mit location_id nur ein Projekt.',
+      'List invoices with contacts, line items, and accounting links. Agency access can list all projects; set unsynced=true to include only invoices not yet sent to Norman or accounting (status sent or paid). Provide location_id to list one project.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, unsynced: { type: 'boolean' }, status: { type: 'string' } } },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) =>
@@ -29,9 +29,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_link_invoice',
-    title: 'Rechnung mit Buchhaltung verknüpfen',
+    title: 'Link invoice to accounting',
     description:
-      'Speichert, wo die Rechnung in der Buchhaltung liegt: provider (norman|lexware|sevdesk|other), external_id, number (Rechnungsnummer dort), status (draft|sent|paid|overdue|cancelled), url. Nach dem Anlegen in Norman aufrufen und bei Statuswechsel (z. B. bezahlt) aktualisieren.',
+      'Save the invoice’s record in accounting: provider (norman|lexware|sevdesk|other), external_id, number (invoice number there), status (draft|sent|paid|overdue|cancelled), and url. Call after creating the invoice in Norman and whenever its status changes.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -77,16 +77,16 @@ export const invoiceLinksModule: Module = {
       const inv = db.get('SELECT id FROM invoices WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
       if (!inv) throw notFound();
       const b = ctx.body ?? {};
-      if (!PROVIDERS.includes(b.provider)) throw bad('provider: norman, lexware, sevdesk oder other');
-      if (b.status && !STATUSES.includes(b.status)) throw bad('Unbekannter Status');
+      if (!PROVIDERS.includes(b.provider)) throw bad("provider: norman, lexware, sevdesk or other");
+      if (b.status && !STATUSES.includes(b.status)) throw bad("Unknown status");
       const url = str(b.url, 'Link', { max: 500 });
-      if (url && !/^https:\/\//i.test(url)) throw bad('Link: bitte mit https:// angeben');
+      if (url && !/^https:\/\//i.test(url)) throw bad("Link: please start with https://");
       const row = {
         invoice_id: inv.id,
         location_id: ctx.locationId,
         provider: b.provider,
-        external_id: str(b.external_id, 'Externe ID', { max: 200 }),
-        number: str(b.number, 'Rechnungsnummer', { max: 100 }),
+        external_id: str(b.external_id, "External ID", { max: 200 }),
+        number: str(b.number, "Invoice number", { max: 100 }),
         status: b.status ?? '',
         url,
         synced_at: now(),

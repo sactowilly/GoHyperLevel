@@ -9,7 +9,7 @@ import { AiError, ZERO_USAGE, type SystemBlock, type Usage } from './anthropic.j
  * - Reasoning models (gpt-5 family, o-series) run with reasoning effort "low"; short replies don't need more.
  * - JSON answers use Structured Outputs (`text.format` = json_schema, strict when the schema allows it).
  * - `store: false`: OpenAI does not keep the conversation for later retrieval.
- * - Errors become German messages; usage is returned (also on refusals) so every call can be logged.
+ * - Errors are returned in English; usage is returned (also on refusals) so every call can be logged.
  */
 
 import { DEFAULT_EFFORT, effortFields, isEffortRejection, planEffort, type Effort, type EffortPlan } from './ai-effort.js';
@@ -19,10 +19,10 @@ export const MODELS_URL = 'https://api.openai.com/v1/models';
 
 /** Models offered in the picker (first = default). Any other model id can be typed in. */
 export const MODELS: { id: string; label: string }[] = [
-  { id: 'gpt-5-mini', label: 'GPT-5 mini – schnell & günstig (empfohlen)' },
-  { id: 'gpt-5.1', label: 'GPT-5.1 – am stärksten, teurer' },
-  { id: 'gpt-5-nano', label: 'GPT-5 nano – am günstigsten, einfacher' },
-  { id: 'gpt-4.1-mini', label: 'GPT-4.1 mini – ohne Nachdenken, sehr schnell (Chat, Telefon)' },
+  { id: 'gpt-5-mini', label: 'GPT-5 mini – fast and affordable (recommended)' },
+  { id: 'gpt-5.1', label: 'GPT-5.1 – most capable, higher cost' },
+  { id: 'gpt-5-nano', label: 'GPT-5 nano – most affordable, simpler' },
+  { id: 'gpt-4.1-mini', label: 'GPT-4.1 mini – no reasoning, very fast (chat, phone)' },
 ];
 export const DEFAULT_MODEL = MODELS[0].id;
 
@@ -66,7 +66,7 @@ export interface OpenAiRequest {
   /** JSON schema: the answer is constrained to it (Structured Outputs). */
   schema?: Record<string, unknown>;
   timeoutMs?: number;
-  /** Denkstufe (services/ai-effort.ts), default `xhigh`, lowered to what the model takes. */
+  /** Reasoning level (services/ai-effort.ts), default `xhigh`, lowered to what the model takes. */
   effort?: Effort;
   /** Werkstatt: never below "high", a rejection is an error. */
   strictEffort?: boolean;
@@ -79,7 +79,7 @@ export interface OpenAiResult {
   usage: Usage;
   ms: number;
   costMicros: number;
-  /** The Denkstufe that was asked for and what the model got (services/ai-effort.ts). */
+  /** The reasoning level requested and the value accepted by the model (services/ai-effort.ts). */
   effort?: EffortPlan;
 }
 
@@ -127,25 +127,25 @@ export function readUsage(u: any): Usage {
   return { input_tokens: Math.max(0, n(u?.input_tokens) - cached), output_tokens: n(u?.output_tokens), cache_read_tokens: cached, cache_write_tokens: 0 };
 }
 
-/** HTTP status (+ error code) from OpenAI → German message and the status we answer with. */
+/** HTTP status (+ error code) from OpenAI → English message and the status we answer with. */
 export function apiError(status: number, message: string, code = ''): AiError {
   const detail = message ? `: ${message.slice(0, 200)}` : '';
-  if (code === 'insufficient_quota') return new AiError('OpenAI-Konto hat kein Guthaben mehr (insufficient_quota). Bitte unter platform.openai.com → Billing prüfen.', 502, 'billing');
+  if (code === 'insufficient_quota') return new AiError('The OpenAI account has no quota remaining (insufficient_quota). Check Billing at platform.openai.com.', 502, 'billing');
   switch (status) {
     case 400:
-      return new AiError(`OpenAI hat die Anfrage abgelehnt${detail}`, 502, 'invalid_request');
+      return new AiError(`OpenAI rejected the request${detail}`, 502, 'invalid_request');
     case 401:
-      return new AiError('OpenAI-API-Schlüssel ist ungültig. Bitte unter Einstellungen → KI-Assistent prüfen.', 502, 'auth');
+      return new AiError('The OpenAI API key is invalid. Check Settings → AI assistant.', 502, 'auth');
     case 403:
-      return new AiError('Dieser OpenAI-Schlüssel darf das gewählte Modell nicht nutzen (Projekt- oder Organisationsrechte prüfen).', 502, 'permission');
+      return new AiError('This OpenAI key cannot use the selected model. Check project or organization permissions.', 502, 'permission');
     case 404:
-      return new AiError('Das gewählte OpenAI-Modell ist für diesen Schlüssel nicht verfügbar.', 502, 'not_found');
+      return new AiError('The selected OpenAI model is not available to this key.', 502, 'not_found');
     case 413:
-      return new AiError('Die Anfrage an die KI ist zu groß – bitte Wissen kürzen.', 502, 'too_large');
+      return new AiError('The AI request is too large. Reduce the knowledge content and try again.', 502, 'too_large');
     case 429:
-      return new AiError('Zu viele Anfragen bei OpenAI – bitte kurz warten und erneut versuchen.', 429, 'rate_limit');
+      return new AiError('Too many requests to OpenAI. Wait briefly and try again.', 429, 'rate_limit');
     default:
-      return status >= 500 ? new AiError('OpenAI hat gerade ein Problem – bitte später erneut versuchen.', 503, 'server') : new AiError(`Fehler von OpenAI (${status})${detail}`, 502, 'api_error');
+      return status >= 500 ? new AiError('OpenAI is experiencing a problem. Try again later.', 503, 'server') : new AiError(`OpenAI error (${status})${detail}`, 502, 'api_error');
   }
 }
 
@@ -169,7 +169,7 @@ function outputOf(data: any): { text: string; refusal: string } {
   return { text: text.trim(), refusal: refusal.trim() };
 }
 
-/** One Responses API call with one retry on server errors, German errors and usage on every outcome. */
+/** One Responses API call with one retry on server errors, English errors and usage on every outcome. */
 export async function callOpenAi(req: OpenAiRequest, fetchImpl: FetchLike = (u, i) => fetch(u, i)): Promise<OpenAiResult> {
   const started = Date.now();
   let skipEffort = false;
@@ -181,7 +181,7 @@ export async function callOpenAi(req: OpenAiRequest, fetchImpl: FetchLike = (u, 
       r = await fetchImpl(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${req.apiKey}` }, body: JSON.stringify(body), signal: AbortSignal.timeout(req.timeoutMs ?? 60_000) });
     } catch (e) {
       const timeout = (e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError';
-      throw new AiError(timeout ? 'Die KI hat nicht rechtzeitig geantwortet – bitte erneut versuchen.' : 'OpenAI ist nicht erreichbar – bitte Internetverbindung des Servers prüfen.', 504, timeout ? 'timeout' : 'network', ZERO_USAGE, req.model);
+      throw new AiError(timeout ? 'The AI did not respond in time. Try again.' : 'OpenAI is unreachable. Check the server internet connection.', 504, timeout ? 'timeout' : 'network', ZERO_USAGE, req.model);
     }
     const raw = await r.text();
     let data: any = null;
@@ -202,21 +202,21 @@ export async function callOpenAi(req: OpenAiRequest, fetchImpl: FetchLike = (u, 
           skipEffort = true;
           continue;
         }
-        throw new AiError(`OpenAI: Das Modell „${req.model}“ nimmt die Denkstufe „${plan.applied}“ nicht an (${msg.slice(0, 160)}). Bitte ein anderes Modell wählen oder die Denkstufe unter Einstellungen → KI-Anbieter → Denkstufe ändern.`, 400, 'effort_rejected', ZERO_USAGE, req.model);
+        throw new AiError(`OpenAI: Model “${req.model}” does not accept the “${plan.applied}” reasoning level (${msg.slice(0, 160)}). Choose another model or change the reasoning level under Settings → AI providers → Reasoning level.`, 400, 'effort_rejected', ZERO_USAGE, req.model);
       }
       const e = apiError(r.status, msg, String(data?.error?.code ?? ''));
       e.model = req.model;
       throw e;
     }
-    if (!data || !Array.isArray(data.output)) throw new AiError('Unerwartete Antwort von OpenAI.', 502, 'bad_response', ZERO_USAGE, req.model);
+    if (!data || !Array.isArray(data.output)) throw new AiError('Unexpected response from OpenAI.', 502, 'bad_response', ZERO_USAGE, req.model);
     const usage = readUsage(data.usage);
     const model = String(data.model || req.model);
     const { text, refusal } = outputOf(data);
     const incomplete = data.status === 'incomplete' ? String(data.incomplete_details?.reason ?? 'incomplete') : '';
     const stopReason = refusal ? 'refusal' : incomplete || String(data.status ?? 'completed');
-    if (refusal || incomplete === 'content_filter') throw new AiError('Die KI hat diese Anfrage aus Sicherheitsgründen abgelehnt.', 422, 'refusal', usage, model);
-    if (!text) throw new AiError(incomplete === 'max_output_tokens' ? 'Die Antwort der KI wurde abgeschnitten – bitte erneut versuchen.' : 'Die KI hat keinen Text geliefert.', 502, 'empty', usage, model);
-    if (incomplete === 'max_output_tokens' && req.schema) throw new AiError('Die Antwort der KI wurde abgeschnitten – bitte erneut versuchen.', 502, 'empty', usage, model);
+    if (refusal || incomplete === 'content_filter') throw new AiError('The AI declined this request for safety reasons.', 422, 'refusal', usage, model);
+    if (!text) throw new AiError(incomplete === 'max_output_tokens' ? 'The AI response was truncated. Try again.' : 'The AI returned no text.', 502, 'empty', usage, model);
+    if (incomplete === 'max_output_tokens' && req.schema) throw new AiError('The AI response was truncated. Try again.', 502, 'empty', usage, model);
     return { text, model, stopReason, usage, ms: Date.now() - started, costMicros: costMicros(model, usage), effort: planOf() };
   }
 }
@@ -227,7 +227,7 @@ export async function checkKey(apiKey: string, model: string, fetchImpl: FetchLi
   try {
     r = await fetchImpl(`${MODELS_URL}/${encodeURIComponent(model)}`, { method: 'GET', headers: { authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(15_000) });
   } catch {
-    throw new AiError('OpenAI ist nicht erreichbar – bitte Internetverbindung des Servers prüfen.', 504, 'network');
+    throw new AiError('OpenAI is unreachable. Check the server internet connection.', 504, 'network');
   }
   const data: any = await r.json().catch(() => null);
   if (!r.ok) throw apiError(r.status, String(data?.error?.message ?? ''), String(data?.error?.code ?? ''));

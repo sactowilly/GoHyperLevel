@@ -86,16 +86,16 @@ async function request(label: string, fetcher: typeof fetch, token: TokenFn, url
         signal: AbortSignal.timeout(20_000),
       });
     } catch (e) {
-      throw new ProviderError(`${label} nicht erreichbar: ${(e as Error).message}`, 0);
+      throw new ProviderError(`${label} not reachable: ${(e as Error).message}`, 0);
     }
     if (r.status === 401 && attempt === 0) continue;
     const json: Json = r.status === 204 ? {} : await r.json().catch(() => ({}));
     if (r.ok || allow.includes(r.status)) return { status: r.status, json };
-    const msg = String(json?.error?.message ?? json?.error_description ?? `Fehler ${r.status}`).slice(0, 300);
-    if (r.status === 412) throw new PreconditionFailed(`${label}: Termin wurde dort inzwischen geändert`, 412);
+    const msg = String(json?.error?.message ?? json?.error_description ?? `Error ${r.status}`).slice(0, 300);
+    if (r.status === 412) throw new PreconditionFailed(`${label}: the appointment has changed there since the last sync`, 412);
     throw new ProviderError(`${label}: ${msg}`, r.status);
   }
-  throw new ProviderError(`${label}: Anmeldung abgelehnt`, 401);
+  throw new ProviderError(`${label}: authorization was declined`, 401);
 }
 
 // --- Google ------------------------------------------------------------------------
@@ -150,7 +150,7 @@ export function fromGoogleEvent(ev: Json): ExtEvent {
 const EVENT_FIELDS = 'id,status,start,end,updated,etag,extendedProperties';
 
 export function googleCalendar(fetcher: typeof fetch, token: TokenFn): CalendarApi {
-  const req = (url: string, init?: Parameters<typeof request>[4], allow?: number[]) => request('Google Kalender', fetcher, token, url, init, allow);
+  const req = (url: string, init?: Parameters<typeof request>[4], allow?: number[]) => request("Google Calendar", fetcher, token, url, init, allow);
   const cal = (id: string) => `${GOOGLE}/calendars/${encodeURIComponent(id)}`;
   return {
     async listCalendars() {
@@ -173,7 +173,7 @@ export function googleCalendar(fetcher: typeof fetch, token: TokenFn): CalendarA
         const b = Math.min(a + 60 * 864e5, Date.parse(to));
         const { json } = await req(`${GOOGLE}/freeBusy`, { method: 'POST', body: { timeMin: new Date(a).toISOString(), timeMax: new Date(b).toISOString(), items: ids.slice(0, 50).map((id) => ({ id })) } });
         const cals = Object.values(json.calendars ?? {}) as Json[];
-        if (cals.length && cals.every((c) => c.errors?.length)) throw new ProviderError(`Google Kalender: ${cals[0].errors[0]?.reason ?? 'Kalender nicht lesbar'}`, 400);
+        if (cals.length && cals.every((c) => c.errors?.length)) throw new ProviderError(`Google Calendar: ${cals[0].errors[0]?.reason ?? 'Calendar is not readable'}`, 400);
         for (const c of cals) for (const x of c.busy ?? []) if (iso(x.start) && iso(x.end)) out.push({ start_at: iso(x.start), end_at: iso(x.end) });
       }
       return out;
@@ -219,7 +219,7 @@ export function googleCalendar(fetcher: typeof fetch, token: TokenFn): CalendarA
         if (json.nextSyncToken) return { events, cursor: String(json.nextSyncToken), reset };
         break;
       }
-      throw new ProviderError('Google Kalender: keine Änderungsmarke erhalten', 500);
+      throw new ProviderError('Google Calendar did not return a sync token', 500);
     },
   };
 }
@@ -277,7 +277,7 @@ export function fromGraphEvent(ev: Json): ExtEvent {
 const graphLink = (u: unknown) => (typeof u === 'string' && u.startsWith(`${GRAPH}/`) ? u : '');
 
 export function graphCalendar(fetcher: typeof fetch, token: TokenFn): CalendarApi {
-  const req = (url: string, init?: Parameters<typeof request>[4], allow?: number[]) => request('Outlook-Kalender', fetcher, token, url, { ...init, headers: { ...UTC, ...(init?.headers ?? {}) } }, allow);
+  const req = (url: string, init?: Parameters<typeof request>[4], allow?: number[]) => request("Outlook calendar", fetcher, token, url, { ...init, headers: { ...UTC, ...(init?.headers ?? {}) } }, allow);
   const expand = `$expand=${encodeURIComponent(`singleValueExtendedProperties($filter=id eq '${GRAPH_PROP}')`)}`;
   return {
     async listCalendars() {
@@ -340,7 +340,7 @@ export function graphCalendar(fetcher: typeof fetch, token: TokenFn): CalendarAp
         if (delta) return { events, cursor: delta, reset };
         break;
       }
-      throw new ProviderError('Outlook-Kalender: kein Delta-Link erhalten', 500);
+      throw new ProviderError('Outlook Calendar did not return a delta link', 500);
     },
   };
 }

@@ -1,18 +1,18 @@
 import { createHash } from 'node:crypto';
 
 /**
- * Feature flags with staged rollout: Aus → Privat (chosen users) → Sub-Accounts (chosen ones) → Prozent
+ * Feature flags with staged rollout: Off → Private (chosen users) → Sub-Accounts (chosen ones) → Percent
  * (a stable share of sub-accounts) → Alle. Each stage includes the ones before it: a flag at "percent" is
  * also on for the listed users and sub-accounts. Pure decision logic; the module keeps the table.
  */
 
 export type FlagStage = 'off' | 'private' | 'location' | 'percent' | 'all';
 export const FLAG_STAGES: [FlagStage, string][] = [
-  ['off', 'Aus'],
-  ['private', 'Privat (ausgewählte Nutzer)'],
-  ['location', 'Sub-Accounts (ausgewählte)'],
-  ['percent', 'Prozent der Sub-Accounts'],
-  ['all', 'Alle'],
+  ['off', "Off"],
+  ['private', 'Private (selected users)'],
+  ['location', 'Selected sub-accounts'],
+  ['percent', 'Percentage of sub-accounts'],
+  ['all', "All"],
 ];
 
 export interface FlagRow {

@@ -46,7 +46,7 @@ describe('O-1: sign-up pre-hijack', () => {
     expect(page.status).toBe(200);
     expect(page.text).toContain('name="password"');
     expect(page.text).toContain('name="password2"');
-    expect(page.text).toMatch(/Ein Passwort, das vorher im Anmeldeformular eingegeben wurde, gilt nicht/);
+    expect(page.text).toMatch(/A password entered before email verification does not count/);
     // without a password of their own nothing happens
     const bare = await victim.form(link, {});
     expect(bare.status).toBe(400);
@@ -57,7 +57,7 @@ describe('O-1: sign-up pre-hijack', () => {
     // The link was claimed: the attacker's browser (it sent the form) can no longer use it …
     const reuse = await attacker.form(link, {});
     expect(reuse.status).toBe(410);
-    expect(reuse.text).toContain('schon benutzt');
+    expect(reuse.text).toContain('Link already used');
     expect((await attacker.get(link)).status).toBe(410);
     // … and is not the browser that gets logged in after the payment.
     const done = await pay(victim, go);
@@ -102,7 +102,7 @@ describe('O-1: sign-up pre-hijack', () => {
   it('never provisions a sign-up whose address was not verified, even with a completed payment', async () => {
     await kit.signUp({ company: 'Unbestaetigt GmbH', email: 'unbestaetigt@firma.de' });
     const row = t.app.db.get<any>(`SELECT id FROM cloud_signups WHERE email = 'unbestaetigt@firma.de'`);
-    await expect(t.app.services.cloudCompleteSignup({ id: 'cs_forged_1', status: 'complete', metadata: { cloud_signup_id: row.id } })).rejects.toThrow(/nicht bestätigt/);
+    await expect(t.app.services.cloudCompleteSignup({ id: 'cs_forged_1', status: 'complete', metadata: { cloud_signup_id: row.id } })).rejects.toThrow(/not been confirmed/);
     expect(t.app.db.get(`SELECT 1 AS x FROM users WHERE email = 'unbestaetigt@firma.de'`)).toBeUndefined();
   });
 
@@ -146,12 +146,12 @@ describe('public form uploads and the plan’s media storage', () => {
     t.app.db.insert('course_videos', { id: 'vid-quota-1', location_id: c.loc, name: 'Kurs.mp4', file: 'vid-quota-1.mp4', size: 4600 * MB, received: 4600 * MB, status: 'complete', created_at: new Date().toISOString() });
     expect((await send('zwei@besucher.de')).status).toBe(200);
     const told = () => t.app.db.all<any>(`SELECT title FROM push_log WHERE kind = 'storage' AND location_id = ? AND user_id = ?`, c.loc, c.userId).map((x) => x.title as string);
-    expect(told()).toEqual([expect.stringMatching(/Medien-Speicher deines Tarifs ist zu 90 % belegt/)]);
+    expect(told()).toEqual([expect.stringMatching(/Your plan.?s media storage is 90% full/)]);
     // almost full: the next upload would pass the plan
     t.app.db.run('UPDATE course_videos SET size = ? WHERE id = ?', 5000 * MB - 500 * 1024, 'vid-quota-1');
     const refused = await send('drei@besucher.de');
     expect(refused.status).toBe(413);
     expect(t.app.db.get(`SELECT 1 AS x FROM contacts WHERE email = 'drei@besucher.de'`)).toBeUndefined();
-    expect(told()).toEqual([expect.stringMatching(/zu 90 % belegt/), expect.stringMatching(/Medien-Speicher deines Tarifs ist voll/)]);
+    expect(told()).toEqual([expect.stringMatching(/Your plan/), expect.stringMatching(/Your plan.?s media storage is full/)]);
   });
 });

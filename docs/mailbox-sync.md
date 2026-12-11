@@ -11,7 +11,7 @@ provider.)
 - **Answer from HyperLevel through your own mailbox**, in the same thread (Gmail `threadId` + `In-Reply-To`/`References`,
   Graph `createReply`), with signature, attachments, a draft or **scheduled send**.
 - **Push** where possible (Gmail → Cloud Pub/Sub, Graph change notifications), otherwise a poll every 3 minutes.
-- **Workflow e-mails** can optionally go out through a connected mailbox (provider *Verbundenes Postfach*).
+- **Workflow emails** can optionally go out through a connected mailbox (provider *Connected mailbox*).
 - **MCP tools** `ghl_mailbox_list`, `ghl_mail_search`, `ghl_mail_draft`, `ghl_mail_send` for the HyperLevel Agent, Claude and Codex.
 
 Contents: [Setup](#setup-for-the-agency-once) · [Connecting](#connecting-a-mailbox) · [How the sync works](#how-the-sync-works) ·
@@ -21,7 +21,7 @@ Contents: [Setup](#setup-for-the-agency-once) · [Connecting](#connecting-a-mail
 
 ## Setup for the agency (once)
 
-The mailbox connection reuses the agency's Google and Microsoft OAuth apps (**Agentur → Integrationen → Einrichtung →
+The mailbox connection reuses the agency's Google and Microsoft OAuth apps (**Agency → Integrations → Setup →
 Google & Microsoft (OAuth)**, or `PGHL_GOOGLE_CLIENT_ID/SECRET`, `PGHL_MS_CLIENT_ID/SECRET/TENANT`). If calendar sync
 already works, **the redirect URIs are already registered** – mail uses the same ones. What you add:
 
@@ -74,22 +74,22 @@ for read-only access `Mail.Read`). `offline_access`, `openid`, `email` are there
 
 ## Connecting a mailbox
 
-**Einstellungen → E-Mail & SMS → Postfach verbinden (Gmail / Outlook).** Choose
+**Settings → Email & SMS → Connect mailbox (Gmail / Outlook).** Choose
 
 - the **provider** (Gmail / Google Workspace, Outlook / Microsoft 365; for Outlook optionally the address of a
   **shared mailbox** your account can open),
-- **for whom:** *Dieser Sub-Account* (the whole team of that sub-account works in it; needs the settings area) or
-  *Nur für mich* (a **personal** mailbox only you can use),
+- **for whom:** *This sub-account* (the whole team of that sub-account works in it; needs the settings area) or
+  *Only me* (a **personal** mailbox only you can use),
 - the **access level** (full, read only, send only).
 
-You are sent to Google/Microsoft, consent, and come back; the first import runs in the background ("wird importiert").
+You are sent to Google/Microsoft, consent, and come back; the first import runs in the background ("Importing").
 Several mailboxes per sub-account are fine, also several personal ones. The same account connected again keeps the
 mailbox and all its settings (only the tokens are replaced).
 
 | | Sub-account mailbox | Personal mailbox |
 | --- | --- | --- |
 | Mail is filed in | always that sub-account | the sub-accounts your **rules** point to (first matching rule wins; optional default sub-account; everything else is **not imported**) |
-| Who can use it | everyone with *Konversationen* in the sub-account (read, answer, archive, label); *Einstellungen* to manage | only the owner, only in the browser or the app – **never through an API key, agency key or MCP** |
+| Who can use it | everyone with *Conversations* in the sub-account (read, answer, archive, label); *Settings* to manage | only the owner, only in the browser or the app – **never through an API key, agency key or MCP** |
 | Rules may target | – | only sub-accounts the owner may use (checked when saving *and* on every sync) |
 
 A personal mailbox imports **nothing** until you add a rule or a default sub-account – so private mail never lands in the
@@ -98,13 +98,13 @@ sub-account's CRM data), but only the owner can change it at the provider.
 
 ### Settings per mailbox
 
-*Einstellungen* on the mailbox card: name, signature, **sync window** (30 days to a year, default 90), the **folder /
+*Settings* on the mailbox card: name, signature, **sync window** (30 days to a year, default 90), the **folder /
 label picker**, sender filter (all senders, or only contacts that already exist), skipping Gmail's Promotions and Social
-categories, whether new inbound mail may start workflows, **Öffnungen und Klicks verfolgen** (off by default – see below), the
-routing rules, push status, and *Alles neu einlesen*.
+categories, whether new inbound mail may start workflows, **Track opens and clicks** (off by default – see below), the
+routing rules, push status, and *Re-read all mail*.
 Changing the folders or enlarging the window triggers a fresh read (known mail is recognised; nothing is duplicated).
 
-- Gmail: system labels *Posteingang, Gesendet, Entwürfe*, your own labels, and *Alle E-Mails* (everything except Spam and
+- Gmail: system labels *Inbox, Sent, Drafts*, your own labels, and *All Mail* (everything except Spam and
   Trash). Default: Inbox, Sent, Drafts.
 - Outlook: the well-known folders (Inbox, Sent Items, Drafts, Archive) and your folders directly under Inbox. Default:
   Inbox, Sent Items, Drafts, Archive. Categories are the labels.
@@ -139,12 +139,12 @@ Spam / Junk and Trash / Deleted Items are never imported.
   recipients.
 
 Failures: network and provider trouble back off (3 minutes, doubling, up to an hour; `Retry-After` is respected). A revoked
-or expired grant stops the mailbox and shows **neu verbinden**; the background job leaves it alone until reconnected.
+or expired grant stops the mailbox and shows **Reconnect**; the background job leaves it alone until reconnected.
 
 ## Sending and drafts
 
-From a conversation: **Per Postfach antworten** (mailbox picker, To/Cc/Bcc, subject, text, attachments, signature, *Später
-senden*, *Als Entwurf speichern*). The answer
+From a conversation: **Reply from mailbox** (mailbox picker, To/Cc/Bcc, subject, text, attachments, signature, *Send later*,
+*Save as draft*). The answer
 
 - stays in the thread: Gmail gets `threadId`, `In-Reply-To` and `References` of the mail answered (and a `Re:` subject);
   Outlook uses `createReply` on the message (so Outlook keeps its conversation);
@@ -161,7 +161,7 @@ or restarted – after 30 minutes in *sending* it is marked failed with that not
 and delete work in HyperLevel and show up in Gmail/Outlook, and drafts written there appear here (an edit in Gmail gives the
 draft a new message id – the mapping follows).
 
-**Open and click tracking (opt-in).** With *Öffnungen und Klicks verfolgen* switched on for the mailbox, mail sent from HyperLevel
+**Open and click tracking (opt-in).** With *Track opens and clicks* switched on for the mailbox, mail sent from HyperLevel
 through it (new mail, replies, scheduled sends) carries the same pixel and tracked links as campaign mail; the reply composer
 has a switch to send a single mail untracked. Off by default, because tracking 1:1 mail may need the recipient's consent. Only
 people count – Apple Mail, image proxies and link scanners are recognised and shown as "+N maschinell". Not tracked: drafts,
@@ -173,7 +173,7 @@ received attachments are streamed from the provider on demand and always served 
 
 ### E-mails of the sub-account through a mailbox
 
-*Einstellungen → E-Mail & SMS → Anbieter → Verbundenes Postfach*, choose one of the sub-account's mailboxes. Workflows,
+*Settings → Email & SMS → Provider → Connected mailbox*, choose one of the sub-account's mailboxes. Workflows,
 campaigns and plain messages from the inbox then go through it (so they appear in its *Sent* folder). Unsubscribe footer
 and tracking stay as they are. Gmail and Microsoft have their own sending limits (Gmail about 500 recipients a day for
 free accounts, 2 000 for Workspace; Exchange Online 10 000 recipients a day, 30 a minute) – a mailbox is no bulk sender;
@@ -188,16 +188,16 @@ shows up in seconds.
 
 1. In the Google Cloud project: create a **Pub/Sub topic**, e.g. `projects/my-project/topics/gmail-push`, and give the
    Google account **`gmail-api-push@system.gserviceaccount.com`** the role *Pub/Sub Publisher* on it.
-2. Create a **push subscription** on that topic with the endpoint from *Agentur → Integrationen → Einrichtung → Postfach-Sync:
+2. Create a **push subscription** on that topic with the endpoint from *Agency → Integrations → Setup → Mailbox sync:
    Push* (`https://…/hooks/mailbox/gmail?key=…`).
 3. Recommended: enable **authentication** on the subscription with a service account (give Pub/Sub's service agent the role
    *Service Account Token Creator* on it) and an audience (default: the endpoint URL without the key). Enter the
    **service account** (and a custom audience, if you set one) in the card. HyperLevel then verifies the Google-signed OpenID
    token on every call: signature (Google's published keys), issuer, expiry, **audience**, verified e-mail =
    the pinned **service account**. Without a service account only the shared secret in the URL is checked (constant-time
-   comparison; rotate it with *Schlüssel erneuern*).
-4. Enter the **topic** in the card and save. Every Gmail mailbox then starts a `users.watch` (also via *Einstellungen → Push
-   (neu) einrichten*); HyperLevel renews it before the seven days are over.
+   comparison; rotate it with *Rotate key*).
+4. Enter the **topic** in the card and save. Every Gmail mailbox then starts a `users.watch` (also via *Settings → Set up
+   push again*); HyperLevel renews it before the seven days are over.
 
 A push is only a hint ("something changed", the history id); the sync itself reads through the API. Unknown addresses,
 duplicate deliveries and unreadable bodies are acknowledged and ignored.
@@ -222,7 +222,7 @@ What that means for you:
 
 | Option | When it fits | Review? | Catch |
 | --- | --- | --- | --- |
-| **Your own agency app in "Testing" with test users** | you and your team/clients (up to 100 test users you list) | none | **Refresh tokens expire after 7 days** in testing mode – connect again weekly (the card shows *neu verbinden*) |
+| **Your own agency app in "Testing" with test users** | you and your team/clients (up to 100 test users you list) | none | **Refresh tokens expire after 7 days** in testing mode – connect again weekly (the card shows *Reconnect*) |
 | **Internal app (Google Workspace)** | everyone is in one Workspace organisation; set the consent screen's user type to *Internal* | none | only accounts of that organisation; tokens do not expire |
 | **Production, verified** | many external customers connect their Gmail | verification **and** CASA | cost, time, yearly re-assessment |
 | **Send only** (`gmail.send`, access level *Send only*) | you only need to send through Gmail (workflow e-mails) | sensitive-scope verification, no CASA | no sync, no reading |
@@ -255,7 +255,7 @@ The client secret of the app expires (at most 24 months) – create a new one be
 - The OAuth flow uses PKCE (S256) and a signed `state` that expires after 10 minutes, is bound to the browser session and
   can be used once. Connecting needs a browser login; keys and MCP cannot connect or disconnect mailboxes.
 - Sub-account isolation: every route filters by the sub-account; a mailbox of one sub-account is invisible to the others
-  (also in the tenant-isolation test). Areas: managing = *Einstellungen*, working in the inbox = *Konversationen*.
+  (also in the tenant-isolation test). Areas: managing = *Settings*, working in the inbox = *Conversations*.
 - Personal mailboxes are only usable by their owner in a session or the app.
 - The Pub/Sub token and Graph `clientState` checks are described above; the webhooks reveal nothing and acknowledge
   unusable bodies.
@@ -274,9 +274,9 @@ Routes (sub-account scoped, `x-location-id`; the *area* decides who may call the
 
 | Area | Route |
 | --- | --- |
-| Einstellungen | `GET /api/mailboxes` (mailboxes, providers, push readiness), `POST /api/mailboxes/connect` `{provider, scope: location\|user, access: full\|readonly\|send, name?, shared_address?, mailbox_id?}` → `{url}`, `PATCH /api/mailboxes/:id` `{name, enabled, window_days, folders[], rules[], default_location_id, contact_policy: all\|known, skip_promotions, trigger_workflows, signature}`, `DELETE /api/mailboxes/:id`, `POST /api/mailboxes/:id/sync` `{full?}`, `GET /api/mailboxes/:id/folders`, `POST /api/mailboxes/:id/push` `{enable}` |
-| Agentur | `GET/PUT /api/agency/mailbox-push` `{gmail_topic, audience, service_account, rotate_secret}` |
-| Konversationen | `GET /api/mail/mailboxes`, `GET/POST /api/mail/mailboxes/:id/labels`, `GET /api/mail/conversations/:id`, `POST /api/mail/conversations/:id/archive` `{archive, mailbox_id?}`, `POST …/labels` `{add[], remove[]}`, `POST …/reply`, `POST /api/mail/send`, `GET/POST /api/mail/drafts`, `PUT/DELETE /api/mail/drafts/:id`, `POST /api/mail/drafts/:id/send`, `GET /api/mail/scheduled`, `DELETE /api/mail/scheduled/:id`, `GET /api/mail/search?q&mailbox_id&folder&unread&label&limit&remote=1`, `GET /api/mail/attachments/:messageId/:index?mailbox=` |
+| Settings | `GET /api/mailboxes` (mailboxes, providers, push readiness), `POST /api/mailboxes/connect` `{provider, scope: location\|user, access: full\|readonly\|send, name?, shared_address?, mailbox_id?}` → `{url}`, `PATCH /api/mailboxes/:id` `{name, enabled, window_days, folders[], rules[], default_location_id, contact_policy: all\|known, skip_promotions, trigger_workflows, signature}`, `DELETE /api/mailboxes/:id`, `POST /api/mailboxes/:id/sync` `{full?}`, `GET /api/mailboxes/:id/folders`, `POST /api/mailboxes/:id/push` `{enable}` |
+| Agency | `GET/PUT /api/agency/mailbox-push` `{gmail_topic, audience, service_account, rotate_secret}` |
+| Conversations | `GET /api/mail/mailboxes`, `GET/POST /api/mail/mailboxes/:id/labels`, `GET /api/mail/conversations/:id`, `POST /api/mail/conversations/:id/archive` `{archive, mailbox_id?}`, `POST …/labels` `{add[], remove[]}`, `POST …/reply`, `POST /api/mail/send`, `GET/POST /api/mail/drafts`, `PUT/DELETE /api/mail/drafts/:id`, `POST /api/mail/drafts/:id/send`, `GET /api/mail/scheduled`, `DELETE /api/mail/scheduled/:id`, `GET /api/mail/search?q&mailbox_id&folder&unread&label&limit&remote=1`, `GET /api/mail/attachments/:messageId/:index?mailbox=` |
 | Public | `GET /oauth/<google\|microsoft>/callback` (shared with calendar and Business Profile), `POST /hooks/mailbox/gmail`, `POST /hooks/mailbox/graph` and `/hooks/mailbox/graph/lifecycle` |
 | Inbox hooks | `GET /api/conversations?mailbox=<id\|any>&folder=inbox\|archive\|sent\|drafts\|all&label=<id>` filters by mailbox; rows carry `mail: {folder, labels, label_names, mailboxes}`; `GET /api/conversations/:id/messages` adds `mail` (folder, labels, flags, attachments with download URLs) to each message |
 | Mobile app | `GET /api/mobile/mailboxes`, `POST /api/mobile/conversations/:id/mail-reply` `{body, subject?, mailbox_id?, send_at?, signature?}` |
@@ -294,16 +294,16 @@ MCP tools (every tool is a relay onto these routes, so rights and the audit log 
 
 | Symptom | Cause / fix |
 | --- | --- |
-| "Die Agentur hat noch keine Google-App hinterlegt" | enter the OAuth app under *Agentur → Integrationen* |
+| "The agency has not configured a Google app yet" | enter the OAuth app under *Agency → Integrations* |
 | Google: *Access blocked* / "app not verified" | the account is not a **test user** of the app (Testing), or the app is *Internal* and the account is not in the organisation |
 | Google: reconnect needed every week | the app is in *Testing*: refresh tokens expire after 7 days – use *Internal*, or publish and verify |
 | Google: `Gmail API has not been used in project … or it is disabled` | enable the **Gmail API** in the Cloud project |
 | Microsoft: "Need admin approval" | a tenant admin has to consent, see above |
-| Outlook shared mailbox: "Kein Zugriff auf das gemeinsame Postfach" | the account needs Full Access / Send As on it |
-| Mailbox shows **neu verbinden** | the grant was revoked or expired (password change, admin, 7-day testing limit): *Neu verbinden* on the card |
+| Outlook shared mailbox: "No access to the shared mailbox" | the account needs Full Access / Send As on it |
+| Mailbox shows **Reconnect** | the grant was revoked or expired (password change, admin, 7-day testing limit): *Reconnect* on the card |
 | Mail does not arrive in seconds | no push configured → polled every 3 minutes; see the push card |
 | Nothing is imported from a personal mailbox | add a routing rule or a default sub-account |
-| "Es gibt nichts zu archivieren" | the mail is in a mailbox you may not change (personal mailbox of someone else, read-only access) |
+| "There is nothing to archive" | the mail is in a mailbox you may not change (personal mailbox of someone else, read-only access) |
 | Mail missing | outside the sync window, in a folder/label that is not selected, in Spam/Trash, or in Gmail's Promotions/Social (switch that off in the settings) |
 
 ## For developers

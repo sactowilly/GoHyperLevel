@@ -20,7 +20,7 @@ export const creatorMobileModule: Module = {
       const want = String(ctx.query.get('location') ?? '').trim() || 'all';
       const visible = visibleLocations(app, ctx);
       const list = want === 'all' ? visible : visible.filter((l) => l.id === want);
-      if (want !== 'all' && !list.length) throw new HttpError(403, 'Kein Zugriff auf diesen Sub-Account');
+      if (want !== 'all' && !list.length) throw new HttpError(403, "No access to this sub-account");
       const out: { loc: { id: string; name: string }; value: T }[] = [];
       let first: HttpError | undefined;
       for (const loc of list) {
@@ -40,7 +40,7 @@ export const creatorMobileModule: Module = {
     /** Counters for the home screen: an area the user lacks counts as zero; a sub-account they cannot open is still an error. */
     router.get('/api/mobile/creator/overview', 'user', async (ctx) => {
       const want = String(ctx.query.get('location') ?? '').trim();
-      if (want && want !== 'all' && !visibleLocations(app, ctx).some((l) => l.id === want)) throw new HttpError(403, 'Kein Zugriff auf diesen Sub-Account');
+      if (want && want !== 'all' && !visibleLocations(app, ctx).some((l) => l.id === want)) throw new HttpError(403, "No access to this sub-account");
       const lenient = <T>(p: Promise<T[]>) =>
         p.catch((e) => {
           if (e instanceof HttpError && e.status < 500) return [] as T[];

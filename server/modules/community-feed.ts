@@ -134,7 +134,7 @@ export const communityFeedModule: Module = {
     };
     const mine = (uid: string, g: { id: string }, contactId: string | null): VideoUpload => {
       const up = db.get<VideoUpload>(`SELECT * FROM community_videos WHERE id = ? AND group_id = ? AND status = 'complete' AND COALESCE(contact_id, '') = ?`, uid, g.id, contactId ?? '');
-      if (!up) throw bad('Video: Der Upload ist nicht fertig oder gehört nicht zu dir');
+      if (!up) throw bad("Video: the upload is not finished or does not belong to you");
       return up;
     };
 
@@ -147,10 +147,10 @@ export const communityFeedModule: Module = {
       const poll = cleanPoll(src.poll);
       const upload = String(src.video_upload ?? '').trim();
       const link = cleanVideoLink(src.video_url);
-      if (upload && link) throw bad('Video: entweder Link oder Datei');
+      if (upload && link) throw bad("Video: either a link or a file");
       const file = upload ? mine(upload, g as any, contactId) : undefined;
       const video: PostVideo | null = file ? { kind: 'upload', upload_id: file.id, name: file.name } : link;
-      if (video?.kind === 'upload' && !extSettings(app, g.id).video.upload) throw bad('Videos hochladen ist in dieser Gruppe ausgeschaltet – bitte einen Link einfügen.');
+      if (video?.kind === 'upload' && !extSettings(app, g.id).video.upload) throw bad("Video uploads are turned off in this group; please paste a link.");
       const gif = cleanGifUrl(src.gif_url, { ownHost: ownHost() });
       return { poll, video, gif };
     };
@@ -164,19 +164,19 @@ export const communityFeedModule: Module = {
       const base = Math.max(poll.voters, 1);
       const action = `${kit.postHref(p, g, post.id)}/vote`;
       const results = poll.options.map((o) => `<div class="o${o.mine ? ' mine' : ''}"><i style="width:${Math.round((o.votes / base) * 100)}%"></i><span>${escapeHtml(o.text)}${o.mine ? ' ✓' : ''}</span><span class="n">${o.votes} · ${Math.round((o.votes / base) * 100)} %</span></div>`).join('');
-      const form = `<form method="post" action="${action}">${kit.tokenInput(m)}${poll.options.map((o) => `<label class="o"><span><input type="${poll.multi ? 'checkbox' : 'radio'}" name="option" value="${escapeHtml(o.id)}"${o.mine ? ' checked' : ''}${poll.multi ? '' : ' required'}>${escapeHtml(o.text)}</span></label>`).join('')}<button class="btn" style="margin-top:6px">${poll.voted ? 'Antwort ändern' : 'Abstimmen'}</button></form>`;
-      const foot = `${poll.voters} ${poll.voters === 1 ? 'Stimme' : 'Stimmen'}${poll.multi ? ' · Mehrfachauswahl' : ''}${poll.closes_at ? ` · ${poll.closed ? 'beendet' : `endet in ${untilText(poll.closes_at)}`}` : ''}`;
-      return `<div class="cm-poll"><h3>📊 ${escapeHtml(poll.question)}</h3>${showResults ? results : ''}${showResults && !poll.closed ? `<details style="margin-top:8px"><summary class="cm-link" style="min-height:40px;display:flex;align-items:center">${poll.voted ? 'Antwort ändern' : 'Abstimmen'}</summary>${form}</details>` : showResults ? '' : form}<div class="ft">${escapeHtml(foot)}</div></div>`;
+      const form = `<form method="post" action="${action}">${kit.tokenInput(m)}${poll.options.map((o) => `<label class="o"><span><input type="${poll.multi ? 'checkbox' : 'radio'}" name="option" value="${escapeHtml(o.id)}"${o.mine ? ' checked' : ''}${poll.multi ? '' : ' required'}>${escapeHtml(o.text)}</span></label>`).join('')}<button class="btn" style="margin-top:6px">${poll.voted ? 'Change vote' : 'Vote'}</button></form>`;
+      const foot = `${poll.voters} ${poll.voters === 1 ? "Vote" : "Votes"}${poll.multi ? ' · Multiple answers allowed' : ''}${poll.closes_at ? ` · ${poll.closed ? 'closed' : `ends in ${untilText(poll.closes_at)}`}` : ''}`;
+      return `<div class="cm-poll"><h3>📊 ${escapeHtml(poll.question)}</h3>${showResults ? results : ''}${showResults && !poll.closed ? `<details style="margin-top:8px"><summary class="cm-link" style="min-height:40px;display:flex;align-items:center">${poll.voted ? 'Change vote' : 'Vote'}</summary>${form}</details>` : showResults ? '' : form}<div class="ft">${escapeHtml(foot)}</div></div>`;
     };
 
     const hook: PostExtrasHook = {
       fields(_p, _m, g, d) {
-        const opts = [0, 1, 2, 3, 4, 5].map((i) => `<input type="text" name="poll_option" maxlength="80" placeholder="Antwort ${i + 1}${i < 2 ? '' : ' (optional)'}" value="${escapeHtml(String(Array.isArray(d.poll_option) ? (d.poll_option[i] ?? '') : i === 0 ? (d.poll_option ?? '') : ''))}" aria-label="Antwort ${i + 1}">`).join('');
+        const opts = [0, 1, 2, 3, 4, 5].map((i) => `<input type="text" name="poll_option" maxlength="80" placeholder="Option ${i + 1}${i < 2 ? '' : ' (optional)'}" value="${escapeHtml(String(Array.isArray(d.poll_option) ? (d.poll_option[i] ?? '') : i === 0 ? (d.poll_option ?? '') : ''))}" aria-label="Option ${i + 1}">`).join('');
         const ext = extSettings(app, g.id);
         return `<div class="cm-extras">
-<details class="cm-extra"${d.poll_question ? ' open' : ''}><summary>📊 Umfrage hinzufügen</summary><div class="in"><input type="text" name="poll_question" maxlength="200" placeholder="Deine Frage" value="${escapeHtml(String(d.poll_question ?? ''))}" aria-label="Frage der Umfrage">${opts}<label class="cm-pick"><input type="checkbox" name="poll_multi" value="1"${d.poll_multi ? ' checked' : ''}> Mehrere Antworten erlauben</label><label class="cm-hint" for="pd">Endet nach</label><select id="pd" name="poll_days" aria-label="Dauer der Umfrage"><option value="0">offen, ohne Ende</option><option value="1">1 Tag</option><option value="3">3 Tagen</option><option value="7">7 Tagen</option></select></div></details>
-<details class="cm-extra"${d.video_url ? ' open' : ''}><summary>▶ Video hinzufügen</summary><div class="in"><input type="text" name="video_url" maxlength="500" placeholder="YouTube-, Vimeo-, Loom- oder MP4-Link" value="${escapeHtml(String(d.video_url ?? ''))}" aria-label="Video-Link">${ext.video.upload ? '<label class="cm-pick cm-btn" data-video-pick hidden>Datei hochladen<input type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/ogg" hidden></label><input type="hidden" name="video_upload" value=""><div class="cm-hint" data-video-state></div>' : ''}</div></details>
-<details class="cm-extra"${d.gif_url ? ' open' : ''}><summary>GIF hinzufügen</summary><div class="in"><input type="text" name="gif_url" maxlength="500" placeholder="Link zu einem GIF (Giphy, Tenor, Imgur)" value="${escapeHtml(String(d.gif_url ?? ''))}" aria-label="GIF-Link"><span class="cm-hint">Am einfachsten: auf giphy.com das GIF öffnen und den Link der Seite einfügen.</span></div></details></div>`;
+<details class="cm-extra"${d.poll_question ? ' open' : ''}><summary>📊 Add a poll</summary><div class="in"><input type="text" name="poll_question" maxlength="200" placeholder="Your question" value="${escapeHtml(String(d.poll_question ?? ''))}" aria-label="Poll question">${opts}<label class="cm-pick"><input type="checkbox" name="poll_multi" value="1"${d.poll_multi ? ' checked' : ''}> Allow multiple answers</label><label class="cm-hint" for="pd">Ends after</label><select id="pd" name="poll_days" aria-label="Poll duration"><option value="0">Never</option><option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option></select></div></details>
+<details class="cm-extra"${d.video_url ? ' open' : ''}><summary>▶ Add a video</summary><div class="in"><input type="text" name="video_url" maxlength="500" placeholder="YouTube, Vimeo, Loom, or MP4 link" value="${escapeHtml(String(d.video_url ?? ''))}" aria-label="Video link">${ext.video.upload ? '<label class="cm-pick cm-btn" data-video-pick hidden>Upload file<input type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/ogg" hidden></label><input type="hidden" name="video_upload" value=""><div class="cm-hint" data-video-state></div>' : ''}</div></details>
+<details class="cm-extra"${d.gif_url ? ' open' : ''}><summary>Add a GIF</summary><div class="in"><input type="text" name="gif_url" maxlength="500" placeholder="GIF link (Giphy, Tenor, Imgur)" value="${escapeHtml(String(d.gif_url ?? ''))}" aria-label="GIF link"><span class="cm-hint">The easiest way: open a GIF on giphy.com and paste the page URL.</span></div></details></div>`;
       },
       fromForm(ctx, g, m) {
         const b = ctx.body ?? {};
@@ -200,7 +200,7 @@ export const communityFeedModule: Module = {
         const tags: string[] = [];
         if (poll) {
           const v = pollOf(app, post.id, m.contact.id)!;
-          tags.push(`<span class="cm-tag">📊 Umfrage · ${v.voters} ${v.voters === 1 ? 'Stimme' : 'Stimmen'}${v.closed ? ' · beendet' : ''}</span>`);
+          tags.push(`<span class="cm-tag">📊 Poll · ${v.voters} ${v.voters === 1 ? "vote" : "votes"}${v.closed ? ' · closed' : ''}</span>`);
         }
         if (ext?.video) tags.push('<span class="cm-tag">▶ Video</span>');
         void p;
@@ -228,7 +228,7 @@ export const communityFeedModule: Module = {
     ui.postExtras.push(hook);
 
     ui.feedFilters.push(() => [
-      { key: 'polls', label: '📊 Umfragen', where: 'id IN (SELECT post_id FROM community_polls)' },
+      { key: 'polls', label: '📊 Polls', where: 'id IN (SELECT post_id FROM community_polls)' },
       { key: 'videos', label: '▶ Videos', where: "id IN (SELECT post_id FROM community_post_ext WHERE video != '')" },
       { key: 'pinned', label: 'Angeheftet', where: 'pinned = 1' },
     ]);
@@ -239,7 +239,7 @@ export const communityFeedModule: Module = {
         const kit = kitOf(app);
         try {
           const poll = db.get<{ id: string }>('SELECT id FROM community_polls WHERE post_id = ?', post.id);
-          if (!poll) throw notFound('Umfrage nicht gefunden');
+          if (!poll) throw notFound("Poll not found");
           castVote(app, poll.id, m.contact.id, kit.formAll(ctx, 'option'));
         } catch (e) {
           if (e instanceof HttpError) return kit.errorPage(p, m, e.message, e.status);
@@ -261,7 +261,7 @@ export const communityFeedModule: Module = {
     router.post('/portal/:p/community/g/:group/video/upload', 'public', (ctx) =>
       kitOf(app).withGroup(ctx, (_p, m, g) => {
         const kit = kitOf(app);
-        if (!extSettings(app, g.id).video.upload) return json({ error: 'Hochladen ist in dieser Gruppe ausgeschaltet' }, 403);
+        if (!extSettings(app, g.id).video.upload) return json({ error: "Uploading is turned off in this group" }, 403);
         try {
           const up = startVideoUpload(app, g as any, m.contact.id, String(ctx.body?.name ?? ''), Math.round(Number(ctx.body?.size)));
           return json({ id: up.id, chunk_size: CHUNK, size: up.size, received: 0 });
@@ -277,13 +277,13 @@ export const communityFeedModule: Module = {
       const kit = kitOf(app);
       const p = kit.portal.resolve(ctx.params.p);
       const m = p && kit.portal.memberOf(ctx, p);
-      if (!p || !m) return json({ error: 'Nicht angemeldet' }, 401);
+      if (!p || !m) return json({ error: "Not signed in" }, 401);
       // Raw bodies have no form token: the header carries it, and must come from our own pages.
-      if (ctx.req.headers['x-community-csrf'] !== kit.csrf(m)) return json({ error: 'Die Seite war zu lange offen. Bitte neu laden.' }, 403);
+      if (ctx.req.headers['x-community-csrf'] !== kit.csrf(m)) return json({ error: "The page was open for too long. Please reload." }, 403);
       const g = parseJson(db.get<any>('SELECT * FROM community_groups WHERE location_id = ? AND slug = ?', p.locationId, ctx.params.group), ['access', 'settings']);
-      if (!g || groupAccess(app, g, m.contact) !== 'ok') return json({ error: 'Kein Zugang' }, 403);
+      if (!g || groupAccess(app, g, m.contact) !== 'ok') return json({ error: "No access" }, 403);
       const up = db.get<VideoUpload>('SELECT * FROM community_videos WHERE id = ? AND group_id = ? AND contact_id = ?', ctx.params.uid, g.id, m.contact.id);
-      if (!up) return json({ error: 'Upload nicht gefunden' }, 404);
+      if (!up) return json({ error: "Upload not found" }, 404);
       try {
         return json(appendVideoChunk(app, up, Number(ctx.query.get('offset') ?? up.received), ctx.rawBuffer ?? Buffer.alloc(0)));
       } catch (e) {
@@ -294,14 +294,14 @@ export const communityFeedModule: Module = {
     // From the team: same thing through the API.
     router.post('/api/community/groups/:id/video/upload', 'location', (ctx) => {
       const g = getGroup(app, ctx.locationId, ctx.params.id);
-      if (!g) throw notFound('Gruppe nicht gefunden');
+      if (!g) throw notFound("Group not found");
       const up = startVideoUpload(app, g as any, null, String(ctx.body?.name ?? ''), Math.round(Number(ctx.body?.size)));
       return { id: up.id, chunk_size: CHUNK, size: up.size, received: 0 };
     });
     router.put('/api/community/groups/:id/video/upload/:uid', 'location', (ctx) => {
       const g = getGroup(app, ctx.locationId, ctx.params.id);
       const up = g && db.get<VideoUpload>('SELECT * FROM community_videos WHERE id = ? AND group_id = ? AND contact_id IS NULL', ctx.params.uid, g.id);
-      if (!up) throw notFound('Upload nicht gefunden');
+      if (!up) throw notFound("Upload not found");
       return appendVideoChunk(app, up, Number(ctx.query.get('offset') ?? up.received), ctx.rawBuffer ?? Buffer.alloc(0));
     });
 
@@ -320,7 +320,7 @@ export const communityFeedModule: Module = {
       kitOf(app).withMember(ctx, (p, m) => {
         const up = db.get<VideoUpload>(`SELECT * FROM community_videos WHERE id = ? AND location_id = ? AND status = 'complete'`, ctx.params.id, p.locationId);
         const g = up && parseJson(db.get<any>('SELECT * FROM community_groups WHERE id = ?', up.group_id), ['access', 'settings']);
-        if (!up || !g || groupAccess(app, g, m.contact) !== 'ok' || !videoExists(app, up)) return kitOf(app).errorPage(p, m, 'Das Video gibt es nicht (mehr) oder du hast keinen Zugang.', 404);
+        if (!up || !g || groupAccess(app, g, m.contact) !== 'ok' || !videoExists(app, up)) return kitOf(app).errorPage(p, m, 'This video is unavailable or you do not have access to it.', 404);
         return stream(videoPath(app, up), ctx, MIME[extOf(up.file)] ?? 'video/mp4');
       }),
     );

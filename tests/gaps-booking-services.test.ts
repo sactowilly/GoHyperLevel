@@ -84,7 +84,7 @@ describe('service menu', () => {
     expect(ok.status, JSON.stringify(ok.data)).toBe(200);
     expect(ok.data).toMatchObject({ status: 'confirmed', hosts: ['Ben Bart'] });
     const appt = t.app.db.get<any>(`SELECT * FROM appointments WHERE calendar_id = ? AND start_at = ?`, ids.cut, start);
-    expect(appt).toMatchObject({ assignee_id: ids.ben, source: 'Leistungsmenü' });
+    expect(appt).toMatchObject({ assignee_id: ids.ben, source: 'Service menu' });
     // Ben is busy at 09:00 now – his slots skip it, Anna's still have it.
     const benSlots = (await pub(`/api/public/service-menus/${slug}/slots?calendar_id=${ids.cut}&host_id=${ids.ben}&from=2026-11-03&days=1`)).data.days[0].slots;
     const annaSlots = (await pub(`/api/public/service-menus/${slug}/slots?calendar_id=${ids.cut}&host_id=${ids.anna}&from=2026-11-03&days=1`)).data.days[0].slots;
@@ -134,11 +134,11 @@ describe('conditional booking questions', () => {
     // Asked: required.
     expect(() => validateAnswers(qs, { kind: 'Ja, neu', park: false })).toThrow('Wie hast du uns gefunden?');
     expect(() => validateAnswers(qs, { kind: 'Nein', park: true })).toThrow('Kennzeichen');
-    expect(validateAnswers(qs, { kind: 'Ja, neu', source: 'Empfehlung', park: true, plate: 'B-XY 1' }).map((a) => a.value)).toEqual(['Ja, neu', 'Empfehlung', 'Ja', 'B-XY 1']);
+    expect(validateAnswers(qs, { kind: 'Ja, neu', source: 'Empfehlung', park: true, plate: 'B-XY 1' }).map((a) => a.value)).toEqual(['Ja, neu', 'Empfehlung', 'Yes', 'B-XY 1']);
     // A condition on a later or a text question, or with an unknown answer, is refused.
-    expect(() => checkConditions([cleanQuestion({ id: 'aaaa', label: 'A', type: 'text', show_if: { id: 'bbbb', values: ['x'] } }), cleanQuestion({ id: 'bbbb', label: 'B', type: 'choice', options: ['x', 'y'] })])).toThrow('frühere');
-    expect(() => checkConditions([cleanQuestion({ id: 'aaaa', label: 'A', type: 'text' }), cleanQuestion({ id: 'bbbb', label: 'B', type: 'text', show_if: { id: 'aaaa', values: ['x'] } })])).toThrow('frühere');
-    expect(() => checkConditions([cleanQuestion({ id: 'aaaa', label: 'A', type: 'choice', options: ['x', 'y'] }), cleanQuestion({ id: 'bbbb', label: 'B', type: 'text', show_if: { id: 'aaaa', values: ['z'] } })])).toThrow('nicht gibt');
+    expect(() => checkConditions([cleanQuestion({ id: 'aaaa', label: 'A', type: 'text', show_if: { id: 'bbbb', values: ['x'] } }), cleanQuestion({ id: 'bbbb', label: 'B', type: 'choice', options: ['x', 'y'] })])).toThrow('earlier choice or yes/no question');
+    expect(() => checkConditions([cleanQuestion({ id: 'aaaa', label: 'A', type: 'text' }), cleanQuestion({ id: 'bbbb', label: 'B', type: 'text', show_if: { id: 'aaaa', values: ['x'] } })])).toThrow('earlier choice or yes/no question');
+    expect(() => checkConditions([cleanQuestion({ id: 'aaaa', label: 'A', type: 'choice', options: ['x', 'y'] }), cleanQuestion({ id: 'bbbb', label: 'B', type: 'text', show_if: { id: 'aaaa', values: ['z'] } })])).toThrow('does not exist');
   });
 
   it('the booking page and the public booking follow the condition', async () => {
@@ -174,15 +174,15 @@ describe('guests per booking', () => {
     // Plain calendar without guests: a guest list is refused.
     await t.api.put(`/api/team-calendars/${cal.id}`, { config: { policy_text: 'Absage bis 24 Std.' } });
     const s0 = await slots();
-    expect((await t.api.post(`/api/public/team-calendars/${cal.slug}/book`, { start: s0[0], first_name: 'Ute', email: 'ute@example.com', consent: true, guests: ['gast@example.com'] })).data.error).toContain('keine Gäste');
+    expect((await t.api.post(`/api/public/team-calendars/${cal.slug}/book`, { start: s0[0], first_name: 'Ute', email: 'ute@example.com', consent: true, guests: ['gast@example.com'] })).data.error).toContain('Guests are not intended');
     // Two guests allowed.
     const put = await t.api.put(`/api/team-calendars/${cal.id}`, { config: { guests_max: 2 } });
     expect(put.status, JSON.stringify(put.data)).toBe(200);
     expect((await t.api.get(`/api/team-calendars/${cal.id}`)).data.config.guests_max).toBe(2);
     const page = await (await t.api.raw(`/book/${cal.slug}`)).text();
     expect(page).toContain('id="f-guests"');
-    expect(page).toContain('Bis zu 2 Personen');
-    expect((await t.api.post(`/api/public/team-calendars/${cal.slug}/book`, { start: s0[0], first_name: 'Ute', email: 'ute@example.com', consent: true, guests: ['a@example.com', 'b@example.com', 'c@example.com'] })).data.error).toContain('Höchstens 2');
+    expect(page).toContain('Up to 2 people will receive an invitation');
+    expect((await t.api.post(`/api/public/team-calendars/${cal.slug}/book`, { start: s0[0], first_name: 'Ute', email: 'ute@example.com', consent: true, guests: ['a@example.com', 'b@example.com', 'c@example.com'] })).data.error).toContain('At most 2');
     expect((await t.api.post(`/api/public/team-calendars/${cal.slug}/book`, { start: s0[0], first_name: 'Ute', email: 'ute@example.com', consent: true, guests: ['kaputt'] })).status).toBe(400);
     const ok = await t.api.post(`/api/public/team-calendars/${cal.slug}/book`, { start: s0[0], first_name: 'Ute', email: 'ute@example.com', consent: true, guests: ['Partner@Example.com', 'ute@example.com', 'partner@example.com'] });
     expect(ok.status, JSON.stringify(ok.data)).toBe(200);
@@ -210,7 +210,9 @@ describe('several meeting lengths in one calendar', () => {
     expect((await t.api.get(`/api/team-calendars/${cal.id}`)).data.config.durations).toEqual([60, 90]);
     expect((await t.api.put(`/api/team-calendars/${cal.id}`, { config: { payment: { mode: 'full', amount_cents: 5000 } } })).status).toBe(400);
     const html = await (await t.api.raw(`/book/${cal.slug}`)).text();
-    expect(html).toContain('30 / 60 / 90 Minuten');
+    expect(html).toContain('30 minutes');
+    expect(html).toContain('60 minutes');
+    expect(html).toContain('90 minutes');
     expect(html).toContain('name="duration" value="90"');
     const day = async (d?: number) => (await t.api.get(`/api/public/team-calendars/${cal.slug}/slots?from=2026-11-06&days=1${d ? `&duration=${d}` : ''}`)).data.days[0].slots as string[];
     const s30 = await day();
@@ -235,12 +237,12 @@ describe('several appointments in one booking', () => {
   it('books all chosen times or none, within the limit', async () => {
     const cal = (await t.api.post('/api/calendars', { name: 'Paket 3 Sitzungen', duration: 60, interval: 60, min_notice: 0, max_days: 30, availability: every, settings: { confirmation_email: false, notify_team: false, reminder_hours: 0 } })).data;
     const many = (body: Record<string, unknown>) => t.api.post(`/api/public/team-calendars/${cal.slug}/book-many`, { first_name: 'Mona', email: 'mona@example.com', consent: true, ...body });
-    expect((await many({ starts: ['2026-11-09T08:00:00Z', '2026-11-10T08:00:00Z'] })).data.error).toContain('nur eine Zeit');
+    expect((await many({ starts: ['2026-11-09T08:00:00Z', '2026-11-10T08:00:00Z'] })).data.error).toContain('only one time per booking');
     expect((await t.api.put(`/api/team-calendars/${cal.id}`, { config: { multi_max: 3 } })).status).toBe(200);
-    expect(await (await t.api.raw(`/book/${cal.slug}`)).text()).toContain('Weitere Zeit hinzufügen');
+    expect(await (await t.api.raw(`/book/${cal.slug}`)).text()).toContain('Add another time');
     expect((await many({ starts: ['2026-11-09T08:00:00Z'] })).status).toBe(400);
-    expect((await many({ starts: ['2026-11-09T08:00:00Z', '2026-11-10T08:00:00Z', '2026-11-11T08:00:00Z', '2026-11-12T08:00:00Z'] })).data.error).toContain('Höchstens 3');
-    expect((await many({ starts: ['2026-11-09T08:00:00Z', '2026-11-09T08:30:00Z'] })).data.error).toContain('überschneiden');
+    expect((await many({ starts: ['2026-11-09T08:00:00Z', '2026-11-10T08:00:00Z', '2026-11-11T08:00:00Z', '2026-11-12T08:00:00Z'] })).data.error).toContain('At most 3 appointments');
+    expect((await many({ starts: ['2026-11-09T08:00:00Z', '2026-11-09T08:30:00Z'] })).data.error).toContain('times overlap');
     const ok = await many({ starts: ['2026-11-10T08:00:00Z', '2026-11-09T08:00:00Z'] });
     expect(ok.status, JSON.stringify(ok.data)).toBe(200);
     expect(ok.data.appointments.map((a: any) => a.start_at)).toEqual(['2026-11-09T08:00:00.000Z', '2026-11-10T08:00:00.000Z']);

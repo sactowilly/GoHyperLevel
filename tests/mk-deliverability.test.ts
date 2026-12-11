@@ -143,7 +143,7 @@ describe('list hygiene', () => {
     expect(t.app.db.get<any>('SELECT dnd FROM contacts WHERE id = ?', three).dnd).toBe(1);
     expect(t.app.db.get<any>('SELECT dnd FROM contacts WHERE id = ?', two).dnd).toBe(0);
     const log = t.app.db.all<any>(`SELECT summary FROM activities WHERE contact_id = ? AND type = 'contact.dnd'`, three);
-    expect(log[0].summary).toContain('Soft Bounce');
+    expect(log[0].summary).toContain('soft bounce');
     expect((await t.api.post('/api/deliverability/hygiene/suppress', {})).data.suppressed).toBe(0);
   });
 
@@ -174,7 +174,7 @@ describe('list hygiene', () => {
     expect(r.status).toBe(200);
     expect(r.data).toMatchObject({ months: 6, count: 1, tagged: 0 });
     const seg = (await t.api.get(`/api/segments/${r.data.segment_id}`)).data;
-    expect(seg.name).toBe('Sunset: lange nicht geöffnet');
+    expect(seg.name).toBe('Sunset: no recent opens');
     expect(seg.definition.items[0]).toMatchObject({ type: 'engagement', state: 'inactive', days: 180, min_received: 3 });
     expect((await t.api.get(`/api/segments/${seg.id}/contacts`)).data.contacts.map((c: any) => c.id)).toEqual([ids[0]]);
     // asking again updates the same segment (and can tag the people)
@@ -251,9 +251,9 @@ describe('address checks', () => {
     expect(issues.find((i: any) => i.email === 'weg@keinmx.de').issues[0].code).toBe('no_mx');
     // Tagging the failed ones for a clean-up.
     const tagged = (await t.api.post('/api/email-validation/tag', {})).data;
-    expect(tagged.tag).toBe('E-Mail prüfen');
-    expect((await t.api.get(`/api/contacts/${nomx}`)).data.tags).toContain('E-Mail prüfen');
-    expect((await t.api.get(`/api/contacts/${good}`)).data.tags).not.toContain('E-Mail prüfen');
+    expect(tagged.tag).toBe('Check email');
+    expect((await t.api.get(`/api/contacts/${nomx}`)).data.tags).toContain('Check email');
+    expect((await t.api.get(`/api/contacts/${good}`)).data.tags).not.toContain('Check email');
     // A changed address is checked again.
     await t.api.patch(`/api/contacts/${nomx}`, { email: 'jetzt@firma.de' });
     expect((await t.api.post('/api/email-validation/scan', {})).data.checked).toBeGreaterThanOrEqual(1);
@@ -287,7 +287,7 @@ describe('address checks', () => {
     expect(mails.map((m) => m.to).sort()).toEqual(['info@kunde.example', 'ok1@kunde.example', 'wegwerf@yopmail.com']);
     const rec = (await t.api.get(`/api/campaigns/${c.id}/recipients`)).data.find((r: any) => r.contact_id === bad);
     expect(rec).toMatchObject({ status: 'skipped' });
-    expect(rec.error).toContain('E-Mail-Adresse ungültig');
+    expect(rec.error).toContain('Invalid email address');
 
     // Disposable and role addresses are only skipped when the sub-account says so.
     await t.api.put('/api/deliverability/settings', { validation: { exclude_disposable: true, exclude_role: true } });

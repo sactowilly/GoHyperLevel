@@ -91,20 +91,20 @@ export const adsModule: Module = {
       if (platform === 'meta') {
         if (b.ad_account_id !== undefined) {
           c.ad_account_id = digits(b.ad_account_id);
-          if (c.ad_account_id && !/^\d{5,25}$/.test(c.ad_account_id)) throw bad('Werbekonto-ID: nur Ziffern (act_123… geht auch)');
+          if (c.ad_account_id && !/^\d{5,25}$/.test(c.ad_account_id)) throw bad("Ad account ID: digits only (act_123… also works)");
         }
         if (b.pixel_id !== undefined) {
           c.pixel_id = digits(b.pixel_id);
-          if (c.pixel_id && !/^\d{5,25}$/.test(c.pixel_id)) throw bad('Pixel-/Dataset-ID: nur Ziffern');
+          if (c.pixel_id && !/^\d{5,25}$/.test(c.pixel_id)) throw bad("Pixel/dataset ID: digits only");
         }
         if (b.capi_enabled !== undefined) c.capi_enabled = !!b.capi_enabled;
         if (b.capi_only_meta_leads !== undefined) c.capi_only_meta_leads = !!b.capi_only_meta_leads;
-        if (b.test_event_code !== undefined) c.test_event_code = str(b.test_event_code, 'Test-Code', { max: 40 });
+        if (b.test_event_code !== undefined) c.test_event_code = str(b.test_event_code, "Test code", { max: 40 });
       } else {
         for (const k of ['customer_id', 'login_customer_id']) {
           if (b[k] === undefined) continue;
           c[k] = digits(b[k]);
-          if (c[k] && !/^\d{10}$/.test(c[k])) throw bad('Kunden-ID: 10 Ziffern (123-456-7890)');
+          if (c[k] && !/^\d{10}$/.test(c[k])) throw bad("Customer ID: 10 digits (123-456-7890)");
         }
       }
       if (b.api_version !== undefined) c.api_version = str(b.api_version, 'API-Version', { max: 10 });
@@ -114,7 +114,7 @@ export const adsModule: Module = {
     router.get('/api/ads/accounts', 'location', (ctx) => PLATFORMS.map((p) => out(ctx.locationId, p)));
     router.put('/api/ads/accounts/:platform', 'location', (ctx) => {
       const platform = ctx.params.platform as Platform;
-      if (!PLATFORMS.includes(platform)) throw bad('Unbekannte Plattform');
+      if (!PLATFORMS.includes(platform)) throw bad("Unknown platform");
       const cur = account(ctx.locationId, platform);
       const b = ctx.body ?? {};
       const config = cleanConfig(platform, b, cur?.config ?? {});
@@ -123,7 +123,7 @@ export const adsModule: Module = {
         const v = str(b[k], k, { max: 2000 });
         if (v && v !== MASK) secrets[k] = v;
       }
-      if (config.capi_enabled && !config.pixel_id) throw bad('Für die Conversions API fehlt die Pixel-/Dataset-ID');
+      if (config.capi_enabled && !config.pixel_id) throw bad("The pixel/dataset ID for the Conversions API is missing");
       db.run(
         `INSERT INTO ads_accounts (location_id, platform, config, secrets, enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT(location_id, platform) DO UPDATE SET config = excluded.config, secrets = excluded.secrets, enabled = excluded.enabled, updated_at = excluded.updated_at`,
@@ -142,7 +142,7 @@ export const adsModule: Module = {
 
     async function pull(locationId: string, platform: Platform, since: string, until: string): Promise<AdsDay[]> {
       const a = account(locationId, platform);
-      if (!connected(platform, a)) throw new AdsError('Noch nicht vollständig verbunden');
+      if (!connected(platform, a)) throw new AdsError('The account is not fully connected yet');
       if (platform === 'meta') return fetchMetaInsights(fetcher(), { token: a!.secrets.token, adAccountId: a!.config.ad_account_id, since, until, version: a!.config.api_version });
       const g = gcreds(locationId);
       const accessToken = await googleAccessToken(fetcher(), { client_id: g.clientId, client_secret: g.clientSecret, refresh_token: g.refreshToken });
@@ -167,7 +167,7 @@ export const adsModule: Module = {
         });
         return { rows: rows.length, campaigns: new Set(rows.map((r) => r.campaign_id)).size };
       } catch (e) {
-        const msg = e instanceof AdsError ? e.message : `Abruf fehlgeschlagen: ${(e as Error).message}`;
+        const msg = e instanceof AdsError ? e.message : `Data retrieval failed: ${(e as Error).message}`;
         db.run('UPDATE ads_accounts SET last_sync_at = ?, last_error = ? WHERE location_id = ? AND platform = ?', now(), msg.slice(0, 500), locationId, platform);
         throw new HttpError(502, msg);
       }
@@ -176,7 +176,7 @@ export const adsModule: Module = {
 
     router.post('/api/ads/accounts/:platform/test', 'location', async (ctx) => {
       const platform = ctx.params.platform as Platform;
-      if (!PLATFORMS.includes(platform)) throw bad('Unbekannte Plattform');
+      if (!PLATFORMS.includes(platform)) throw bad("Unknown platform");
       try {
         const rows = await pull(ctx.locationId, platform, ymd(ctx.locationId, 6), ymd(ctx.locationId, 0));
         return { ok: true, campaigns: new Set(rows.map((r) => r.campaign_id)).size, rows: rows.length };
@@ -186,7 +186,7 @@ export const adsModule: Module = {
     });
     router.post('/api/ads/sync', 'location', async (ctx) => {
       const list = ctx.body?.platform ? [ctx.body.platform as Platform] : PLATFORMS.filter((p) => connected(p, account(ctx.locationId, p)));
-      if (!list.length) throw bad('Noch kein Werbekonto verbunden');
+      if (!list.length) throw bad("No ad account connected yet");
       const result: Record<string, unknown> = {};
       for (const p of list) result[p] = await sync(ctx.locationId, p, ctx.body?.days ? num(ctx.body.days, 7) : undefined);
       return result;
@@ -273,7 +273,7 @@ export const adsModule: Module = {
       const ok = (s: string | null) => (s && /^\d{4}-\d\d-\d\d$/.test(s) ? s : '');
       const to = ok(ctx.query.get('to')) || ymd(ctx.locationId, 0);
       const from = ok(ctx.query.get('from')) || ymd(ctx.locationId, 29);
-      if (from > to) throw bad('„Von“ liegt nach „Bis“');
+      if (from > to) throw bad("“From” is after “To”");
       return buildReport(ctx.locationId, from, to, ctx.query.get('model') === 'last' ? 'last' : 'first');
     });
 
@@ -303,7 +303,7 @@ export const adsModule: Module = {
       // Hashed e-mail, phone and name go to Meta only with the contact's marketing consent (ledger channel "Tracking", purpose
       // "Marketing" – the cookie banner writes it), like the Google Ads offline conversions; no consent module = no consent.
       if (!marketingConsent(locationId, contactId)) {
-        db.insert('ads_capi_log', { id: id(), location_id: locationId, event_name: ev.name, event_id: ev.eventId, contact_id: contactId, status: 'blocked', error: 'Keine Einwilligung (Marketing) – nicht gesendet', created_at: now() });
+        db.insert('ads_capi_log', { id: id(), location_id: locationId, event_name: ev.name, event_id: ev.eventId, contact_id: contactId, status: 'blocked', error: "No consent (marketing); not sent", created_at: now() });
         return;
       }
       const logId = id();

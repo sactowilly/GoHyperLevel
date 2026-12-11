@@ -23,17 +23,17 @@ const bodyIds = (body: any): string[] => (Array.isArray(body?.ids) ? [...new Set
 const TOOLS: Tool[] = [
   {
     name: 'ghl_workflow_folders',
-    title: 'Workflow-Ordner auflisten',
-    description: 'Ordner der Workflows (verschachtelt über parent_id) mit Anzahl Workflows; ghl_workflow_bulk verschiebt Workflows hinein.',
+    title: 'List workflow folders',
+    description: 'Lists workflow folders (nested with parent_id) and their workflow counts. Use ghl_workflow_bulk to move workflows into folders.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: (call, a) => call.api('GET', '/api/workflow-folders', { location: a.location_id }),
   },
   {
     name: 'ghl_workflow_bulk',
-    title: 'Mehrere Workflows verschieben, aktivieren, pausieren, löschen',
+    title: 'Move, activate, pause, or delete workflows in bulk',
     description:
-      'Massenaktion für Workflows (IDs aus der Workflow-Liste). action: move (folder_id oder leer = ohne Ordner; folder_name legt den Ordner bei Bedarf an), activate, pause, draft, delete. Aktivieren prüft jeden Workflow wie von Hand; was die Prüfung nicht besteht, steht in failed. Jede Änderung ist rückgängig machbar.',
+      'Bulk action for workflows (IDs from the workflow list). action: move (folder_id, or empty to remove from a folder; folder_name creates a folder if needed), activate, pause, draft, or delete. Activation validates each workflow as it would when done individually; validation failures appear in failed. Every change can be undone.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -96,10 +96,10 @@ export const workflowFoldersModule: Module = {
     const parentOk = (loc: string, self: string | null, parent: string | null) => {
       if (!parent) return null;
       const all = foldersOf(loc);
-      if (!all.has(parent)) throw bad('Übergeordneter Ordner nicht gefunden');
+      if (!all.has(parent)) throw bad("Parent folder not found");
       const chain = ancestors(all, parent);
-      if (self && chain.includes(self)) throw bad('Ein Ordner kann nicht in sich selbst liegen');
-      if (chain.length >= MAX_DEPTH) throw bad(`Höchstens ${MAX_DEPTH} Ebenen`);
+      if (self && chain.includes(self)) throw bad("A folder cannot be inside itself");
+      if (chain.length >= MAX_DEPTH) throw bad(`At most ${MAX_DEPTH} levels`);
       return parent;
     };
 
@@ -113,7 +113,7 @@ export const workflowFoldersModule: Module = {
     router.post('/api/workflow-folders', 'location', (ctx) => {
       const name = str(ctx.body?.name, 'Name', { required: true, max: 80 });
       const parent = parentOk(ctx.locationId, null, ctx.body?.parent_id ? String(ctx.body.parent_id) : null);
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM workflow_folders WHERE location_id = ?', ctx.locationId)!.n >= 300) throw bad('Höchstens 300 Ordner');
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM workflow_folders WHERE location_id = ?', ctx.locationId)!.n >= 300) throw bad("At most 300 folders");
       const pos = db.get<{ p: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS p FROM workflow_folders WHERE location_id = ?', ctx.locationId)!.p;
       const row = { id: id(), location_id: ctx.locationId, name, parent_id: parent, position: pos, created_at: now() };
       db.insert('workflow_folders', row);
@@ -121,7 +121,7 @@ export const workflowFoldersModule: Module = {
     });
     router.patch('/api/workflow-folders/:id', 'location', (ctx) => {
       const f = folder(ctx.locationId, ctx.params.id);
-      if (!f) throw notFound('Ordner nicht gefunden');
+      if (!f) throw notFound("Folder not found");
       const patch: Record<string, unknown> = {};
       if (ctx.body?.name !== undefined) patch.name = str(ctx.body.name, 'Name', { required: true, max: 80 });
       if (ctx.body?.parent_id !== undefined) patch.parent_id = parentOk(ctx.locationId, f.id, ctx.body.parent_id ? String(ctx.body.parent_id) : null);
@@ -132,7 +132,7 @@ export const workflowFoldersModule: Module = {
     // Deleting a folder keeps its workflows and sub-folders: they move up to the folder's parent.
     router.delete('/api/workflow-folders/:id', 'location', (ctx) => {
       const f = folder(ctx.locationId, ctx.params.id);
-      if (!f) throw notFound('Ordner nicht gefunden');
+      if (!f) throw notFound("Folder not found");
       db.tx(() => {
         db.run('UPDATE workflows SET folder_id = ? WHERE folder_id = ? AND location_id = ?', f.parent_id, f.id, ctx.locationId);
         db.run('UPDATE workflow_folders SET parent_id = ? WHERE parent_id = ? AND location_id = ?', f.parent_id, f.id, ctx.locationId);
@@ -143,14 +143,14 @@ export const workflowFoldersModule: Module = {
 
     router.post('/api/workflows/bulk', 'location', async (ctx) => {
       const action = String(ctx.body?.action ?? '') as Action;
-      if (!ACTIONS.includes(action)) throw bad(`Unbekannte Aktion (${ACTIONS.join(', ')})`);
+      if (!ACTIONS.includes(action)) throw bad(`Unknown action (${ACTIONS.join(', ')})`);
       const ids = bodyIds(ctx.body);
-      if (!ids.length) throw bad('ids: die gewählten Workflows angeben');
+      if (!ids.length) throw bad("ids: give the chosen workflows");
       const own = db.all<{ id: string; name: string }>(`SELECT id, name FROM workflows WHERE location_id = ? AND id IN (${ids.map(() => '?').join(',')})`, ctx.locationId, ...ids);
-      if (own.length !== ids.length) throw bad('Unbekannter Workflow');
+      if (own.length !== ids.length) throw bad("Unknown workflow");
       if (action === 'move') {
         const fid = ctx.body?.folder_id ? String(ctx.body.folder_id) : null;
-        if (fid && !folder(ctx.locationId, fid)) throw bad('Ordner nicht gefunden');
+        if (fid && !folder(ctx.locationId, fid)) throw bad("Folder not found");
         const n = db.run(`UPDATE workflows SET folder_id = ? WHERE location_id = ? AND id IN (${ids.map(() => '?').join(',')})`, fid, ctx.locationId, ...ids).changes;
         return { count: n, failed: [] };
       }

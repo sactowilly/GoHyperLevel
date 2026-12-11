@@ -140,7 +140,7 @@ export function rangeOf(from: string | null, to: string | null, today: string, a
 
 /** Where a visit came from, as one short word for the source table. */
 export function sourceWord(source: string, medium: string): string {
-  if (!source || source === 'direct') return 'direkt';
-  if (medium === 'organic') return `${source} (Suche)`;
+  if (!source || source === 'direct') return 'direct';
+  if (medium === 'organic') return `${source} (search)`;
   return source;
 }

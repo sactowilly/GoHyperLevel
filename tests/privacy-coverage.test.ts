@@ -16,9 +16,9 @@ const TAG = 'Zorblax';
 const RETAINED_WITH_DATA = ['acc_entries', 'contracts', 'hr_employees', 'inv_articles', 'invoice_audit', 'invoices'];
 /** Tables whose rows a module exports under its own heading. */
 const EXPORT_ALIAS: Record<string, string> = {
-  community_dm_threads: 'Community-Direktnachrichten',
-  community_blocks: 'Community-Blockierungen',
-  community_dm_reports: 'Community-Meldungen (Nachrichten)',
+  community_dm_threads: 'Community direct messages',
+  community_blocks: 'Community blocks',
+  community_dm_reports: 'Community reports (messages)',
 };
 let t: Awaited<ReturnType<typeof startTestApp>>;
 let loc = '';
@@ -145,11 +145,11 @@ function mentions(only?: string[]): Record<string, string> {
 describe('DSGVO erasure of a contact used everywhere', () => {
   it('exports the community direct messages and blocks with the rest (Art. 15)', async () => {
     const out = (await t.api.get(`/api/contacts/${c}/privacy-export`)).data;
-    const threads = out.data['Community-Direktnachrichten'];
+    const threads = out.data['Community direct messages'];
     expect(threads?.length).toBe(2); // with the team (seed) and with the other member
-    const withMember = threads.find((x: any) => x.nachrichten.some((m: any) => m.von === 'ich'));
+    const withMember = threads.find((x: any) => x.nachrichten.some((m: any) => m.von === 'me'));
     expect(withMember.nachrichten.map((m: any) => m.text)).toEqual([expect.stringContaining('ruf mich an'), 'Gern, bis morgen!']);
-    expect(out.data['Community-Blockierungen']).toHaveLength(1);
+    expect(out.data['Community blocks']).toHaveLength(1);
   });
 
   it('the DSGVO-Auskunft covers every table that points at a contact', async () => {
@@ -161,7 +161,7 @@ describe('DSGVO erasure of a contact used everywhere', () => {
   it('erases the contact', async () => {
     // Direct messages are kept by member id (no foreign key): the person's words and the other member's bell entry about them.
     expect(Object.keys(mentions(['community_dm_messages', 'community_notifications']))).toEqual(['community_dm_messages', 'community_notifications']);
-    // The audit log and the timeline of the linked company name the person ("Termin … – Zorblax ZorblaxLast", "Kontakt „…“ verknüpft").
+    // The audit log and the timeline of the linked company name the person ("Appointment … – Zorblax ZorblaxLast", "Contact “…“ linked").
     expect(Object.keys(mentions(['audit_log', 'record_activities']))).toEqual(['audit_log', 'record_activities']);
     // Payload samples of REST hooks (Zapier/Make) and of inbound web hooks carry the person's data.
     expect(Object.keys(mentions(['rest_hook_samples', 'inbound_webhook_captures']))).toEqual(['rest_hook_samples', 'inbound_webhook_captures']);
@@ -194,8 +194,8 @@ describe('DSGVO erasure of a contact used everywhere', () => {
   it('leaves no name, e-mail or phone number in the audit log or in the timelines of other records', () => {
     expect(mentions(['audit_log', 'activities', 'record_activities'])).toEqual({});
     // The entries themselves stay – what happened, not who it was about.
-    expect(t.app.db.get(`SELECT summary FROM record_activities WHERE object_key = 'company' AND type = 'association.added' AND location_id = ?`, loc)).toEqual({ summary: 'Kontakt „[gelöscht]“ verknüpft' });
-    expect(count('audit_log', `action = 'appointments.create' AND summary = '[gelöscht]'`)).toBe(1);
+    expect(t.app.db.get(`SELECT summary FROM record_activities WHERE object_key = 'company' AND type = 'association.added' AND location_id = ?`, loc)).toEqual({ summary: 'Contact “[deleted]” linked' });
+    expect(count('audit_log', `action = 'appointments.create' AND summary = '[deleted]'`)).toBe(1);
   });
 
   it('removes the community conversations of the person, and the other side\'s bell entries about them', () => {

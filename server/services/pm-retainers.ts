@@ -54,13 +54,13 @@ export interface PeriodRow extends PeriodResult {
 
 const retainerRow = (app: App, loc: string, rid: string): RetainerRow => {
   const r = app.db.get<RetainerRow>('SELECT * FROM pm_retainers WHERE id = ? AND location_id = ?', String(rid ?? ''), loc);
-  if (!r) throw notFound('Retainer nicht gefunden');
+  if (!r) throw notFound("Retainer not found");
   return r;
 };
 
 const num = (v: unknown, label: string, min: number, max: number): number => {
   const n = Number(v);
-  if (v === '' || v === null || v === undefined || !Number.isFinite(n) || n < min || n > max) throw bad(`${label}: Zahl zwischen ${min} und ${max}`);
+  if (v === '' || v === null || v === undefined || !Number.isFinite(n) || n < min || n > max) throw bad(`${label}: a number between ${min} and ${max}`);
   return n;
 };
 const centsOf = (v: unknown, label: string) => Math.round(num(v, label, 0, 100_000_000_00));
@@ -73,41 +73,41 @@ function cleanRetainer(app: App, loc: string, b: any, cur?: RetainerRow) {
   if (b.project_id !== undefined) out.project_id = b.project_id ? getProject(app, loc, String(b.project_id)).id : null;
   if (b.contact_id !== undefined) {
     out.contact_id = b.contact_id ? String(b.contact_id) : null;
-    if (out.contact_id && !app.db.get('SELECT 1 AS x FROM contacts WHERE id = ? AND location_id = ?', out.contact_id, loc)) throw bad('Kontakt nicht gefunden');
+    if (out.contact_id && !app.db.get('SELECT 1 AS x FROM contacts WHERE id = ? AND location_id = ?', out.contact_id, loc)) throw bad("Contact not found");
   }
-  if (b.hours_per_month !== undefined || !cur) out.hours_per_month = round2(num(b.hours_per_month, 'Stunden pro Monat', 0.25, 744));
-  if (b.price_cents !== undefined || !cur) out.price_cents = centsOf(b.price_cents, 'Preis pro Monat');
-  if (b.overage_rate_cents !== undefined) out.overage_rate_cents = centsOf(b.overage_rate_cents || 0, 'Satz für Mehrstunden');
+  if (b.hours_per_month !== undefined || !cur) out.hours_per_month = round2(num(b.hours_per_month, "Hours per month", 0.25, 744));
+  if (b.price_cents !== undefined || !cur) out.price_cents = centsOf(b.price_cents, "Price per month");
+  if (b.overage_rate_cents !== undefined) out.overage_rate_cents = centsOf(b.overage_rate_cents || 0, 'Overage rate');
   if (b.rollover !== undefined) {
-    if (!(ROLLOVERS as readonly string[]).includes(b.rollover)) throw bad('Übertrag: none, capped oder unlimited');
+    if (!(ROLLOVERS as readonly string[]).includes(b.rollover)) throw bad("Carry-over: none, capped or unlimited");
     out.rollover = b.rollover;
   }
-  if (b.rollover_max_hours !== undefined) out.rollover_max_hours = round2(num(b.rollover_max_hours || 0, 'Höchster Übertrag', 0, 10_000));
+  if (b.rollover_max_hours !== undefined) out.rollover_max_hours = round2(num(b.rollover_max_hours || 0, 'Maximum rollover hours', 0, 10_000));
   if (b.start_month !== undefined || !cur) {
     const m = b.start_month ? String(b.start_month) : thisMonth(app, loc);
-    if (!isMonth(m)) throw bad('Startmonat als JJJJ-MM');
+    if (!isMonth(m)) throw bad("Start month as YYYY-MM");
     out.start_month = m;
   }
   if (b.end_month !== undefined) {
     out.end_month = b.end_month ? String(b.end_month) : null;
-    if (out.end_month && !isMonth(out.end_month)) throw bad('Endmonat als JJJJ-MM');
+    if (out.end_month && !isMonth(out.end_month)) throw bad("End month as YYYY-MM");
   }
   if (b.status !== undefined) {
-    if (!['active', 'ended'].includes(b.status)) throw bad('Status: active oder ended');
+    if (!['active', 'ended'].includes(b.status)) throw bad("Status: active or ended");
     out.status = b.status;
   }
   if (b.auto_close !== undefined) out.auto_close = b.auto_close ? 1 : 0;
   if (b.tax_rate !== undefined) out.tax_rate = b.tax_rate === null || b.tax_rate === '' ? null : num(b.tax_rate, 'Steuersatz', 0, 100);
-  if (b.notes !== undefined) out.notes = str(b.notes, 'Hinweise', { max: 2000 });
+  if (b.notes !== undefined) out.notes = str(b.notes, "Notes", { max: 2000 });
   const next = { ...cur, ...out } as RetainerRow;
-  if (next.end_month && next.end_month < next.start_month) throw bad('Der Endmonat liegt vor dem Startmonat');
-  if (next.rollover === 'capped' && !(next.rollover_max_hours > 0)) throw bad('Für „Übertrag bis zu N Stunden“ bitte N angeben');
+  if (next.end_month && next.end_month < next.start_month) throw bad("The end month is before the start month");
+  if (next.rollover === 'capped' && !(next.rollover_max_hours > 0)) throw bad("For “carry over up to N hours”, please give N");
   // The invoice needs a customer: the contact, or the customer of the project.
   if (!next.contact_id && next.project_id) {
     const p = getProject(app, loc, next.project_id);
     out.contact_id = projectContact(app, loc, p);
   }
-  if (!next.contact_id && !out.contact_id) throw bad('Kunde fehlt: Kontakt wählen oder ein Projekt mit Kunde');
+  if (!next.contact_id && !out.contact_id) throw bad("Customer is missing: choose a contact or a project with a customer");
   return out;
 }
 
@@ -135,7 +135,7 @@ export function createRetainer(app: App, loc: string, b: any, actor: Actor): Ret
     created_at: t,
     updated_at: t,
   };
-  if (row.project_id && app.db.get(`SELECT 1 AS x FROM pm_retainers WHERE location_id = ? AND project_id = ? AND status = 'active'`, loc, row.project_id)) throw bad('Für dieses Projekt läuft schon ein Retainer');
+  if (row.project_id && app.db.get(`SELECT 1 AS x FROM pm_retainers WHERE location_id = ? AND project_id = ? AND status = 'active'`, loc, row.project_id)) throw bad("A retainer is already running for this project");
   app.db.insert('pm_retainers', row);
   return row;
 }
@@ -143,14 +143,14 @@ export function createRetainer(app: App, loc: string, b: any, actor: Actor): Ret
 export function updateRetainer(app: App, loc: string, rid: string, b: any): RetainerRow {
   const cur = retainerRow(app, loc, rid);
   const clean = cleanRetainer(app, loc, b, cur);
-  if (clean.start_month && clean.start_month !== cur.start_month && validPeriods(app, loc, cur.id).length) throw bad('Der Startmonat lässt sich nach dem ersten abgeschlossenen Monat nicht mehr ändern');
+  if (clean.start_month && clean.start_month !== cur.start_month && validPeriods(app, loc, cur.id).length) throw bad("The start month cannot be changed after the first closed month");
   if (Object.keys(clean).length) app.db.update('pm_retainers', cur.id, { ...clean, updated_at: now() }, loc);
   return retainerRow(app, loc, cur.id);
 }
 
 export function deleteRetainer(app: App, loc: string, rid: string) {
   const r = retainerRow(app, loc, rid);
-  if (app.db.get('SELECT 1 AS x FROM pm_retainer_periods WHERE retainer_id = ?', r.id)) throw new HttpError(409, 'Dieser Retainer hat abgeschlossene Monate – bitte beenden statt löschen');
+  if (app.db.get('SELECT 1 AS x FROM pm_retainer_periods WHERE retainer_id = ?', r.id)) throw new HttpError(409, "This retainer has closed months; please end it instead of deleting");
   app.db.run('DELETE FROM pm_retainers WHERE id = ? AND location_id = ?', r.id, loc);
   return { ok: true };
 }
@@ -259,16 +259,16 @@ export interface CloseResult {
 export function closeMonth(app: App, loc: string, rid: string, b: { month?: string; include_unapproved?: boolean }, actor: Actor): CloseResult {
   const r = retainerRow(app, loc, rid);
   const next = nextMonth(app, loc, r);
-  if (!next.month) throw new HttpError(409, 'Für diesen Retainer ist kein Monat mehr offen');
+  if (!next.month) throw new HttpError(409, "No month is open for this retainer any more");
   const month = b.month ? String(b.month) : next.month;
-  if (!isMonth(month)) throw bad('Monat als JJJJ-MM');
-  if (month !== next.month) throw new HttpError(409, `Monate werden der Reihe nach abgeschlossen – zuerst ${monthLabel(next.month)}`);
-  if (!next.due) throw new HttpError(409, `${monthLabel(month)} ist noch nicht vorbei`);
+  if (!isMonth(month)) throw bad("Month as YYYY-MM");
+  if (month !== next.month) throw new HttpError(409, `Months are closed in order; first ${monthLabel(next.month)}`);
+  if (!next.due) throw new HttpError(409, `${monthLabel(month)} is not over yet`);
   const contactId = r.contact_id ?? (r.project_id ? projectContact(app, loc, getProject(app, loc, r.project_id)) : null);
-  if (!contactId) throw bad('Der Retainer hat keinen Kunden – bitte einen Kontakt hinterlegen');
+  if (!contactId) throw bad("The retainer has no customer; please add a contact");
   const settings = getSettings(app, loc);
   const preview = previewMonth(app, loc, r, month);
-  if (preview.unapproved_hours > 0 && !b.include_unapproved) throw new HttpError(409, `In ${preview.label} sind noch ${String(preview.unapproved_hours).replace('.', ',')} Std. nicht freigegeben – erst freigeben oder ausdrücklich mitnehmen`);
+  if (preview.unapproved_hours > 0 && !b.include_unapproved) throw new HttpError(409, `In ${preview.label}, ${String(preview.unapproved_hours).replace('.', ',')} hrs are not approved yet; approve them first or take them along explicitly`);
   const all = periodsOf(app, loc, r.id);
   const valid = validPeriods(app, loc, r.id);
   const freed = all.filter((p) => p.month === month && p.invoice_id && !valid.includes(p)).map((p) => p.invoice_id!);
@@ -317,7 +317,7 @@ export function closeMonth(app: App, loc: string, rid: string, b: { month?: stri
     app.db.run('DELETE FROM invoices WHERE id = ? AND location_id = ?', invoice.id, loc);
     throw e;
   }
-  app.services.audit?.({ action: 'pm.retainer.close', actor: actor.name, userId: actor.id, locationId: loc, entityId: r.id, summary: `Retainer „${r.name}“ ${preview.label}: ${preview.used_hours} Std. genutzt, ${preview.overage_hours} Std. Mehrstunden, Übertrag ${preview.carry_out_hours} Std.` });
+  app.services.audit?.({ action: 'pm.retainer.close', actor: actor.name, userId: actor.id, locationId: loc, entityId: r.id, summary: `Retainer “${r.name}” ${preview.label}: ${preview.used_hours} hours used, ${preview.overage_hours} hours overage, ${preview.carry_out_hours} hours rolled over.` });
   app.events.emit(loc, 'retainer.closed', { contactId, retainerId: r.id, month, invoiceId: invoice.id, used_hours: preview.used_hours, overage_hours: preview.overage_hours, carry_out_hours: preview.carry_out_hours });
   return { period: row, invoice: { id: invoice.id, total_cents: invoice.total_cents, subtotal_cents: invoice.subtotal_cents, status: invoice.status, contact_id: invoice.contact_id } };
 }
@@ -396,7 +396,7 @@ export const getRetainer = (app: App, loc: string, rid: string) => retainerOut(a
 export function previewRetainer(app: App, loc: string, rid: string, month?: string) {
   const r = retainerRow(app, loc, rid);
   const m = month || nextMonth(app, loc, r).month || thisMonth(app, loc);
-  if (!isMonth(m)) throw bad('Monat als JJJJ-MM');
+  if (!isMonth(m)) throw bad("Month as YYYY-MM");
   return previewMonth(app, loc, r, m);
 }
 

@@ -101,7 +101,7 @@ describe('provider settings', () => {
     respond = () => ({ status: 401, json: { error: { message: 'Incorrect API key provided', code: 'invalid_api_key' } } });
     const bad = await t.api.post('/api/ai/provider/test', { openai_key: 'sk-wrongwrongwrongwrongwrong' });
     expect(bad.status).toBe(502);
-    expect(bad.data.error).toContain('OpenAI-API-Schlüssel ist ungültig');
+    expect(bad.data.error).toContain('The OpenAI API key is invalid');
   });
 });
 
@@ -149,10 +149,10 @@ describe('aiRun with OpenAI', () => {
     expect((await t.api.get(`/api/contacts/${c.id}`)).data.custom.anrede).toBe('Liebe Frau Klein');
   });
 
-  it('errors are German, logged with their usage, and the monthly limit still applies', async () => {
+  it('errors are English, logged with their usage, and the monthly limit still applies', async () => {
     respond = () => ({ status: 429, json: { error: { message: 'You exceeded your current quota', code: 'insufficient_quota' } } });
     const q = await t.api.post('/api/ai/suggest', { conversation_id: convId });
-    expect(q.data.error).toContain('Guthaben');
+    expect(q.data.error).toContain('no quota remaining');
     respond = () => ({ status: 200, json: { status: 'completed', model: 'gpt-5-mini', output: [{ type: 'message', role: 'assistant', content: [{ type: 'refusal', refusal: 'Nein.' }] }], usage: { input_tokens: 100, output_tokens: 10 } } });
     const ref = await t.api.post('/api/ai/suggest', { conversation_id: convId });
     expect(ref.status).toBe(422);
@@ -199,7 +199,7 @@ describe('provider switch and agency default', () => {
     await t.api.put('/api/agency/ai-provider', { openai_key: null });
     const none = await t.api.post('/api/ai/suggest', { conversation_id: convId });
     expect(none.status).toBe(409);
-    expect(none.data.error).toContain('OpenAI-API-Schlüssel');
+    expect(none.data.error).toContain("OpenAI API key");
     expect(t.app.services.aiReady(t.api.location)).toContain('OpenAI');
     process.env.PGHL_OPENAI_API_KEY = 'sk-env-abcdefghijklmnopqrstuvwxyz0';
     try {

@@ -47,12 +47,12 @@ class RepositoryTest {
         assertEquals(now, c.fetchedAt)
         assertEquals(c.data, repo.cached(DataRequest.Tasks("all", "today"))!!.data)
         assertEquals(listOf("tasks/all/today"), cache.keys("tasks/"))
-        server.enqueue(json("""{"error":"Serverfehler (500)"}""", 500))
+        server.enqueue(json("""{"error":"Server error (500)"}""", 500))
         try {
             repo.refresh(DataRequest.Tasks("all", "today")); fail()
         } catch (_: ApiException.Http) {
         }
-        assertEquals("Serverfehler (500)", repo.error(DataRequest.Tasks("all", "today"))!!.message)
+        assertEquals("Server error (500)", repo.error(DataRequest.Tasks("all", "today"))!!.message)
         // the old data stays for the widget
         assertNotNull(repo.cached(DataRequest.Tasks("all", "today")))
         // a fresh value is served from the cache
@@ -88,7 +88,7 @@ class RepositoryTest {
     }
 
     @Test fun revokedTokenExpiresTheSessionAndStopsTheRefresh() = runBlocking {
-        server.enqueue(json("""{"error":"Dieses Gerät ist abgemeldet"}""", 401))
+        server.enqueue(json("""{"error":"This device has been signed out"}""", 401))
         server.enqueue(json(fixture("summary.json")))
         val r = repo.refreshAll(listOf(DataRequest.Me, DataRequest.SummaryOf("all")))
         assertTrue(r.unauthorized)

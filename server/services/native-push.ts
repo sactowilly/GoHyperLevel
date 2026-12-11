@@ -37,16 +37,16 @@ export interface NativeTransport {
 
 /** Titles without any content – what the lock screen shows by default. */
 export const GENERIC_TITLES: Record<string, string> = {
-  messages: 'Neue Nachricht',
-  chat: 'Neue Nachricht',
-  tasks: 'Neue Aufgabe',
-  uptime: 'Website-Status geändert',
-  payments: 'Neue Zahlung',
-  feedback: 'Neue Antwort',
-  canvas: 'Neue Erwähnung',
-  test: 'Test-Benachrichtigung',
+  messages: "New message",
+  chat: "New message",
+  tasks: "New task",
+  uptime: 'Website status changed',
+  payments: 'New payment',
+  feedback: 'New reply',
+  canvas: 'New mention',
+  test: 'Test notification',
 };
-export const DEFAULT_TITLE = 'Neue Nachricht';
+export const DEFAULT_TITLE = "New message";
 
 const plain = (v: unknown, max: number) =>
   String(v ?? '')
@@ -131,7 +131,7 @@ export function fcmSender(sa: ServiceAccount, fetchFn: FetchLike = fetch as unkn
       signal: AbortSignal.timeout(15_000),
     });
     const j = JSON.parse((await r.text()) || '{}');
-    if (r.status !== 200 || !j.access_token) throw new Error(`FCM-Anmeldung fehlgeschlagen (${r.status})`);
+    if (r.status !== 200 || !j.access_token) throw new Error(`FCM sign-in failed (${r.status})`);
     cached = { token: j.access_token, exp: t + Number(j.expires_in ?? 3600) };
     return cached.token;
   }
@@ -260,7 +260,7 @@ export function transportFromEnv(env: NodeJS.ProcessEnv = process.env): NativeTr
   return {
     async send(target, msg) {
       const fn = target.provider === 'fcm' ? loadFcm() : loadApns();
-      if (!fn) return { ok: false, error: `${target.provider.toUpperCase()} ist nicht eingerichtet` };
+      if (!fn) return { ok: false, error: `${target.provider.toUpperCase()} is not set up` };
       try {
         return await fn(target.token, msg);
       } catch (e) {

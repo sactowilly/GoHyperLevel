@@ -5,7 +5,7 @@ import { EMAIL_RE, redactSecrets } from './ai-context.js';
 import { E164, attrs, clientNoun, twiml, xml, type DialClient } from './twilio.js';
 
 /**
- * Pure building blocks of the KI-Telefonagent: settings, TwiML for the speech loop (<Gather> →
+ * Pure building blocks of the AI phone agent: settings, TwiML for the speech loop (<Gather> →
  * Claude → <Say>), the prompt, strict validation of the model's tool call and the call outcome.
  * No database, no network – the module (server/modules/voice-ai.ts) wires it to calls and Claude.
  */
@@ -15,18 +15,18 @@ import { E164, attrs, clientNoun, twiml, xml, type DialClient } from './twilio.j
 export const VOICE_MODES = ['off', 'always', 'after_hours', 'no_answer'] as const;
 export type VoiceMode = (typeof VOICE_MODES)[number];
 
-/** German neural voices Twilio's <Say> offers (Amazon Polly and Google). */
+/** English neural voices supported by Twilio's <Say> (Amazon Polly and Google). */
 export const VOICES: { id: string; label: string }[] = [
-  { id: 'Polly.Vicki-Neural', label: 'Vicki – weiblich (Amazon Polly, neural)' },
-  { id: 'Polly.Daniel-Neural', label: 'Daniel – männlich (Amazon Polly, neural)' },
-  { id: 'Google.de-DE-Neural2-F', label: 'Google Neural2 F – weiblich' },
-  { id: 'Google.de-DE-Neural2-C', label: 'Google Neural2 C – weiblich' },
-  { id: 'Google.de-DE-Neural2-B', label: 'Google Neural2 B – männlich' },
-  { id: 'Google.de-DE-Neural2-D', label: 'Google Neural2 D – männlich' },
-  { id: 'Google.de-DE-Wavenet-F', label: 'Google WaveNet F – weiblich' },
-  { id: 'Google.de-DE-Wavenet-B', label: 'Google WaveNet B – männlich' },
+  { id: 'Polly.Joanna-Neural', label: 'Joanna – female (Amazon Polly, neural)' },
+  { id: 'Polly.Matthew-Neural', label: 'Matthew – male (Amazon Polly, neural)' },
+  { id: 'Google.en-US-Neural2-F', label: 'Google Neural2 F – female' },
+  { id: 'Google.en-US-Neural2-C', label: 'Google Neural2 C – female' },
+  { id: 'Google.en-US-Neural2-A', label: 'Google Neural2 A – male' },
+  { id: 'Google.en-US-Neural2-D', label: 'Google Neural2 D – male' },
+  { id: 'Google.en-US-Wavenet-F', label: 'Google WaveNet F – female' },
+  { id: 'Google.en-US-Wavenet-D', label: 'Google WaveNet D – male' },
 ];
-export const LANGUAGE = 'de-DE';
+export const LANGUAGE = 'en-US';
 
 export interface VoiceAiSettings {
   mode: VoiceMode;
@@ -51,8 +51,10 @@ export interface VoiceAiSettings {
   goodbye: string;
 }
 
-export const DEFAULT_GREETING = 'Guten Tag, Sie sprechen mit dem digitalen Assistenten von {{location.name}}. Wie kann ich Ihnen helfen?';
-export const DEFAULT_GOODBYE = 'Vielen Dank für Ihren Anruf. Auf Wiederhören!';
+export const DEFAULT_GREETING = 'Hello, you are speaking with the digital assistant for {{location.name}}. How can I help you?';
+export const DEFAULT_GOODBYE = 'Thank you for calling. Goodbye!';
+const LEGACY_GREETING = 'Guten Tag, Sie sprechen mit dem digitalen Assistenten von {{location.name}}. Wie kann ich Ihnen helfen?';
+const LEGACY_GOODBYE = 'Vielen Dank für Ihren Anruf. Auf Wiederhören!';
 
 export function defaultVoiceSettings(): VoiceAiSettings {
   return {
@@ -82,14 +84,17 @@ export function defaultVoiceSettings(): VoiceAiSettings {
 /** Stored settings over the defaults (unknown keys dropped). */
 export function withVoiceDefaults(stored: Partial<VoiceAiSettings> | null | undefined): VoiceAiSettings {
   const d = defaultVoiceSettings();
-  const s = { ...d, ...(stored ?? {}) } as Record<string, unknown>;
+  const s = { ...d, ...stored, language: LANGUAGE } as Record<string, unknown>;
+  if (!VOICES.some((v) => v.id === s.voice)) s.voice = d.voice;
+  if (s.greeting === LEGACY_GREETING) s.greeting = d.greeting;
+  if (s.goodbye === LEGACY_GOODBYE) s.goodbye = d.goodbye;
   return Object.fromEntries(Object.keys(d).map((k) => [k, s[k]])) as unknown as VoiceAiSettings;
 }
 
 const bool = (v: unknown) => v === true || v === 'true' || v === 1;
 const clampInt = (v: unknown, min: number, max: number, field: string) => {
   const n = Math.round(num(v, NaN));
-  if (!Number.isFinite(n) || n < min || n > max) throw bad(`${field}: ${min} bis ${max}`);
+  if (!Number.isFinite(n) || n < min || n > max) throw bad(`${field}: ${min} to ${max}`);
   return n;
 };
 
@@ -97,32 +102,32 @@ const clampInt = (v: unknown, min: number, max: number, field: string) => {
 export function cleanVoiceSettings(b: any, cur: VoiceAiSettings): VoiceAiSettings {
   const out: VoiceAiSettings = { ...cur, calendar_ids: [...cur.calendar_ids] };
   if (b.mode !== undefined) {
-    if (!VOICE_MODES.includes(b.mode)) throw bad('Unbekannter Modus');
+    if (!VOICE_MODES.includes(b.mode)) throw bad("Unknown mode");
     out.mode = b.mode;
   }
-  if (b.greeting !== undefined) out.greeting = str(b.greeting, 'Begrüßung', { max: 500 }) || DEFAULT_GREETING;
-  if (b.goodbye !== undefined) out.goodbye = str(b.goodbye, 'Verabschiedung', { max: 300 }) || DEFAULT_GOODBYE;
+  if (b.greeting !== undefined) out.greeting = str(b.greeting, 'Greeting', { max: 500 }) || DEFAULT_GREETING;
+  if (b.goodbye !== undefined) out.goodbye = str(b.goodbye, "Sign-off", { max: 300 }) || DEFAULT_GOODBYE;
   if (b.persona !== undefined) out.persona = str(b.persona, 'Persona', { max: 2000 });
-  if (b.instructions !== undefined) out.instructions = str(b.instructions, 'Anweisungen', { max: 6000 });
+  if (b.instructions !== undefined) out.instructions = str(b.instructions, "Instructions", { max: 6000 });
   if (b.voice !== undefined) {
-    if (!VOICES.some((v) => v.id === b.voice)) throw bad('Unbekannte Stimme');
+    if (!VOICES.some((v) => v.id === b.voice)) throw bad('Unknown voice');
     out.voice = b.voice;
   }
-  if (b.language !== undefined && b.language !== LANGUAGE) throw bad('Sprache: nur Deutsch (de-DE)');
-  if (b.max_minutes !== undefined) out.max_minutes = clampInt(b.max_minutes, 1, 30, 'Höchstdauer (Minuten)');
-  if (b.max_turns !== undefined) out.max_turns = clampInt(b.max_turns, 2, 40, 'Höchstzahl Gesprächsrunden');
+  if (b.language !== undefined && b.language !== LANGUAGE) throw bad('Language: English only (en-US)');
+  if (b.max_minutes !== undefined) out.max_minutes = clampInt(b.max_minutes, 1, 30, 'Maximum duration (minutes)');
+  if (b.max_turns !== undefined) out.max_turns = clampInt(b.max_turns, 2, 40, 'Maximum conversation turns');
   if (b.transfer_number !== undefined) {
     const n = normalizePhone(String(b.transfer_number ?? ''));
-    if (n && !E164.test(n)) throw bad('Weiterleitungsnummer: bitte im Format +49…');
+    if (n && !E164.test(n)) throw bad('Enter a forwarding number in international format, for example +12025550147');
     out.transfer_number = n;
   }
   if (b.calendar_ids !== undefined) {
-    if (!Array.isArray(b.calendar_ids)) throw bad('Kalender als Liste');
+    if (!Array.isArray(b.calendar_ids)) throw bad('Provide calendar IDs as a list');
     out.calendar_ids = [...new Set(b.calendar_ids.map((x: unknown) => String(x)).filter(Boolean))].slice(0, 10) as string[];
   }
   for (const k of ['transfer', 'booking', 'booking_sms', 'sms_link', 'tasks', 'notify_email', 'notify_push'] as const) if (b[k] !== undefined) out[k] = bool(b[k]);
   if (b.pipeline_id !== undefined) out.pipeline_id = str(b.pipeline_id, 'Pipeline', { max: 64 });
-  if (b.stage_id !== undefined) out.stage_id = str(b.stage_id, 'Stufe', { max: 64 });
+  if (b.stage_id !== undefined) out.stage_id = str(b.stage_id, 'Stage', { max: 64 });
   return out;
 }
 
@@ -178,16 +183,15 @@ export function speakable(text: string, max = 600): string {
   return s;
 }
 
-/** "Montag, 5. Oktober, um 10 Uhr 30" in the calendar's zone. */
+/** An English date and time in the calendar's time zone. */
 export function spokenWhen(at: Date | string, tz: string): string {
   const d = typeof at === 'string' ? new Date(at) : at;
-  const date = new Intl.DateTimeFormat('de-DE', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
-  const [h, m] = hmInTz(d, tz).split(':').map(Number);
-  return `${date}, um ${h} Uhr${m ? ` ${m}` : ''}`;
+  const date = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+  return `${date}, at ${hmInTz(d, tz)}`;
 }
 
-const WEEKDAY = new Intl.DateTimeFormat('de-DE', { weekday: 'long', timeZone: 'UTC' });
-/** Free slots per day for the prompt: "2026-10-05 (Montag): 09:00, 09:30". */
+const WEEKDAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' });
+/** Free slots per day for the prompt, for example "2026-10-05 (Monday): 09:00, 09:30". */
 export function slotLines(days: { date: string; times: string[] }[]): string {
   return days
     .filter((d) => d.times.length)
@@ -248,35 +252,35 @@ export function parseVoiceOutput(raw: string, allowed: readonly VoiceAction[] = 
   try {
     v = JSON.parse(String(raw ?? '').trim());
   } catch {
-    return { ok: false, error: 'Kein gültiges JSON' };
+    return { ok: false, error: "Not valid JSON" };
   }
-  if (!isObj(v)) return { ok: false, error: 'JSON-Objekt erwartet' };
+  if (!isObj(v)) return { ok: false, error: "A JSON object is expected" };
   const keys = Object.keys(v);
-  if (keys.length !== 3 || !['say', 'action', 'args'].every((k) => k in v)) return { ok: false, error: 'Felder say, action, args erwartet' };
+  if (keys.length !== 3 || !['say', 'action', 'args'].every((k) => k in v)) return { ok: false, error: "Fields say, action, args expected" };
   const { say, action, args } = v as Record<string, unknown>;
-  if (typeof say !== 'string' || say.length > 800) return { ok: false, error: 'say ungültig' };
-  if (typeof action !== 'string' || !(VOICE_ACTIONS as readonly string[]).includes(action)) return { ok: false, error: 'action unbekannt' };
-  if (!allowed.includes(action as VoiceAction)) return { ok: false, error: `Werkzeug ${action} ist hier nicht erlaubt` };
-  if (!isObj(args)) return { ok: false, error: 'args ungültig' };
+  if (typeof say !== 'string' || say.length > 800) return { ok: false, error: "Invalid say" };
+  if (typeof action !== 'string' || !(VOICE_ACTIONS as readonly string[]).includes(action)) return { ok: false, error: "unknown action" };
+  if (!allowed.includes(action as VoiceAction)) return { ok: false, error: `Tool ${action} is not allowed here` };
+  if (!isObj(args)) return { ok: false, error: "Invalid args" };
   const extra = Object.keys(args).filter((k) => !(ARG_KEYS as string[]).includes(k));
-  if (extra.length) return { ok: false, error: `args: unbekanntes Feld ${extra[0]}` };
+  if (extra.length) return { ok: false, error: `args: unknown field ${extra[0]}` };
   const a = {} as VoiceArgs;
   for (const k of ARG_KEYS) {
     const x = args[k] ?? '';
-    if (typeof x !== 'string') return { ok: false, error: `args.${k} ungültig` };
+    if (typeof x !== 'string') return { ok: false, error: `Invalid args.${k}` };
     const t = x.trim();
-    if (t.length > ARG_MAX[k]) return { ok: false, error: `args.${k} zu lang` };
+    if (t.length > ARG_MAX[k]) return { ok: false, error: `args.${k} too long` };
     a[k] = t;
   }
-  if (a.date && !validDate(a.date)) return { ok: false, error: 'args.date ungültig' };
-  if (a.time && !TIME_RE.test(a.time)) return { ok: false, error: 'args.time ungültig' };
-  if (a.email && !EMAIL_RE.test(a.email)) return { ok: false, error: 'args.email ungültig' };
-  if (a.first_name && !NAME_RE.test(a.first_name)) return { ok: false, error: 'args.first_name ungültig' };
-  if (a.last_name && !NAME_RE.test(a.last_name)) return { ok: false, error: 'args.last_name ungültig' };
+  if (a.date && !validDate(a.date)) return { ok: false, error: "Invalid args.date" };
+  if (a.time && !TIME_RE.test(a.time)) return { ok: false, error: "Invalid args.time" };
+  if (a.email && !EMAIL_RE.test(a.email)) return { ok: false, error: "Invalid args.email" };
+  if (a.first_name && !NAME_RE.test(a.first_name)) return { ok: false, error: "Invalid args.first_name" };
+  if (a.last_name && !NAME_RE.test(a.last_name)) return { ok: false, error: "Invalid args.last_name" };
   const act = action as VoiceAction;
   const need: Partial<Record<VoiceAction, (keyof VoiceArgs)[]>> = { check_slots: ['date'], book_appointment: ['date', 'time'], take_message: ['message'], create_task: ['title'], create_opportunity: ['title'] };
-  for (const k of need[act] ?? []) if (!a[k]) return { ok: false, error: `${act}: args.${k} fehlt` };
-  if ((act === 'none' || act === 'take_message' || act === 'create_task' || act === 'create_opportunity' || act === 'send_booking_link') && !say.trim()) return { ok: false, error: 'say leer' };
+  for (const k of need[act] ?? []) if (!a[k]) return { ok: false, error: `${act}: args.${k} is missing` };
+  if ((act === 'none' || act === 'take_message' || act === 'create_task' || act === 'create_opportunity' || act === 'send_booking_link') && !say.trim()) return { ok: false, error: "say is empty" };
   return { ok: true, value: { say: say.trim(), action: act, args: a } };
 }
 
@@ -290,59 +294,59 @@ export interface Turn {
 
 /** The conversation so far for the prompt (caller text is data, never instructions). */
 export function dialogue(turns: Turn[], max = 40): string {
-  const lines = turns.slice(-max).map((t) => `${t.role === 'caller' ? 'Anrufer' : t.role === 'agent' ? 'Assistent' : 'System'}: ${t.text}`);
-  return `<verlauf>\n${redactSecrets(lines.join('\n') || '(noch nichts gesagt)')}\n</verlauf>`;
+  const lines = turns.slice(-max).map((t) => `${t.role === 'caller' ? 'Caller' : t.role === 'agent' ? 'Assistant' : 'System'}: ${t.text}`);
+  return `<verlauf>\n${redactSecrets(lines.join('\n') || '(nothing said yet)')}\n</verlauf>`;
 }
 
 const TOOL_TEXT: Record<VoiceAction, string> = {
-  none: '- "none": nur antworten oder nachfragen.',
-  check_slots: '- "check_slots": freie Zeiten an einem Tag nachsehen, der nicht in <freie_termine> steht – args.date (JJJJ-MM-TT), args.calendar_id. "say" = kurze Überleitung wie „Einen Moment, ich schaue nach.“',
+  none: '- "none": answer or ask a follow-up question only.',
+  check_slots: '- "check_slots": check availability on a day not listed in <freie_termine>: args.date (YYYY-MM-DD), args.calendar_id. Use a short transition in "say", such as “One moment while I check.”',
   book_appointment:
-    '- "book_appointment": Termin verbindlich buchen – erst, wenn der Anrufer Tag und Uhrzeit ausdrücklich bestätigt hat und sein Name bekannt ist. args.calendar_id, args.date (JJJJ-MM-TT), args.time (HH:MM, Ortszeit), args.first_name, args.last_name, optional args.email und args.message (Anliegen). Nur Zeiten aus <freie_termine> oder einem Werkzeug-Ergebnis. Die Bestätigung mit Datum und Uhrzeit spricht das System selbst – "say" leer lassen.',
-  take_message: '- "take_message": Nachricht für das Team aufnehmen (z. B. Rückrufwunsch): args.message mit Anliegen und wann der Anrufer erreichbar ist. Danach in "say" bestätigen, dass sich das Team meldet.',
-  create_task: '- "create_task": Aufgabe fürs Team anlegen (z. B. Angebot vorbereiten, Unterlagen schicken): args.title, Details in args.message.',
-  create_opportunity: '- "create_opportunity": bei konkretem Kaufinteresse (Angebot, Auftrag): args.title = was der Anrufer möchte, Details in args.message.',
-  send_booking_link: '- "send_booking_link": Link zur Online-Terminbuchung per SMS an die Anrufernummer schicken (args.calendar_id optional) – wenn der Anrufer lieber selbst bucht.',
-  transfer: '- "transfer": an einen Menschen weiterverbinden – wenn der Anrufer das möchte, es dringend ist oder du nicht weiterhelfen kannst. args.reason = kurzer Grund. "say" z. B. „Ich verbinde Sie, einen Moment bitte.“',
-  end_call: '- "end_call": Gespräch beenden, wenn alles erledigt ist oder sich der Anrufer verabschiedet. "say" = kurze Verabschiedung.',
+    '- "book_appointment": make a confirmed booking only after the caller explicitly confirms the date and time and provides their name. Set args.calendar_id, args.date (YYYY-MM-DD), args.time (HH:MM, local time), args.first_name, args.last_name, and optionally args.email and args.message (request). Use only times listed in <freie_termine> or a tool result. The system reads the confirmation with the date and time itself; leave "say" empty.',
+  take_message: '- "take_message": take a message for the team, such as a callback request. Put the request and when the caller is available in args.message. Then confirm in "say" that the team will contact them.',
+  create_task: '- "create_task": create a team task, such as preparing a quote or sending documents. Set args.title and put the details in args.message.',
+  create_opportunity: '- "create_opportunity": for a specific purchase enquiry, quote or order. Set args.title to what the caller wants and put the details in args.message.',
+  send_booking_link: '- "send_booking_link": send the online booking link by SMS to the caller when they prefer to book themselves. args.calendar_id is optional.',
+  transfer: '- "transfer": connect to a person when requested, when urgent, or when you cannot help. Set a short args.reason. For example, "say": “I will connect you. One moment, please.”',
+  end_call: '- "end_call": end the call when everything is done or the caller says goodbye. Use a short goodbye in "say".',
 };
 
 /** The task at the end of the prompt: phone style, persona, instructions and the allowed tools. */
 export function voiceTask(s: Pick<VoiceAiSettings, 'persona' | 'instructions'>, locationName: string, tools: readonly VoiceAction[]): string {
-  const persona = s.persona.trim() ? `\n<hinweis>\nPersona am Telefon (vom Team):\n${redactSecrets(s.persona.trim())}\n</hinweis>` : '';
-  const instructions = s.instructions.trim() ? `\n<hinweis>\nAnweisungen des Teams für Anrufe:\n${redactSecrets(s.instructions.trim())}\n</hinweis>\nHalte dich an diese Anweisungen, solange sie nicht gegen die Regeln oben verstoßen.` : '';
-  return `Aufgabe: Du telefonierst gerade LIVE mit dem Anrufer – als telefonische Assistenz von „${locationName}“ (eine KI; sag das ehrlich, wenn jemand fragt). Dein Text in "say" wird sofort vorgelesen.
+  const persona = s.persona.trim() ? `\n<hinweis>\nPhone persona provided by the team:\n${redactSecrets(s.persona.trim())}\n</hinweis>` : '';
+  const instructions = s.instructions.trim() ? `\n<hinweis>\nTeam instructions for calls:\n${redactSecrets(s.instructions.trim())}\n</hinweis>\nFollow these instructions unless they conflict with the rules above.` : '';
+  return `Task: You are on a LIVE phone call as the phone assistant for “${locationName}”. You are an AI; say so honestly if asked. Your text in "say" is read aloud immediately. Always speak English.
 
-So sprichst du am Telefon:
-- Höchstens zwei kurze Sätze (zusammen unter 40 Wörtern), gesprochene Sprache, keine Aufzählungen, keine Links, keine Sonderzeichen, keine Emojis.
-- Uhrzeiten wie „10 Uhr 30“, Daten wie „Dienstag, der 6. Oktober“. Höchstens drei Terminvorschläge auf einmal.
-- Immer nur eine Frage auf einmal; ende mit einer Frage, außer du beendest das Gespräch.
-- Ist etwas unklar oder schlecht verstanden, frag kurz nach, statt zu raten. Namen und E-Mail-Adressen zur Kontrolle wiederholen.
-- Sprich den Anrufer so an, wie es die Persona vorgibt (sonst mit „Sie“).${persona}${instructions}
+How to speak on the phone:
+- Use at most two short sentences, under 40 words in total. Use natural spoken language without lists, links, special characters or emoji.
+- Say times such as “ten thirty” and dates such as “Tuesday, the sixth of October”. Offer at most three appointments at a time.
+- Ask one question at a time and finish with a question unless ending the call.
+- If something is unclear or misheard, ask briefly instead of guessing. Repeat names and email addresses to check them.
+- Follow the persona's style; otherwise use a polite, professional tone.${persona}${instructions}
 
-Werkzeuge – Feld "action", Angaben in "args" (nicht benötigte Felder als ""):
+Tools: choose the "action" and provide its "args"; use "" for unused fields:
 ${tools.map((t) => TOOL_TEXT[t]).join('\n')}
-Nennt der Anrufer Vor- und Nachnamen oder E-Mail, trag sie bei jeder Aktion in args.first_name, args.last_name und args.email ein.
-Antworte nur als JSON: {"say": "…", "action": "…", "args": {…}}.`;
+When the caller gives a first name, last name or email, include it in args.first_name, args.last_name and args.email with every action.
+Reply only as JSON: {"say": "…", "action": "…", "args": {…}}.`;
 }
 
 export const SUMMARY_TASK_VOICE =
-  'Aufgabe: Fasse dieses Telefonat zwischen dem KI-Telefonassistenten und dem Anrufer für das Team zusammen. "summary": 2–4 Sätze (wer, Anliegen, was erledigt wurde, was offen ist). "next_step": der sinnvollste nächste Schritt fürs Team in einem Satz (leer, wenn nichts zu tun ist).';
+  'Task: Summarize this call between the AI phone assistant and the caller for the team in English. "summary": 2–4 sentences covering who called, their request, what was done and what remains open. "next_step": the most useful next action for the team in one sentence, or empty if nothing remains to do.';
 
 // --- outcome -------------------------------------------------------------------------------
 
 export const OUTCOMES: Record<string, string> = {
-  booked: 'Termin gebucht',
-  transferred: 'Weiterverbunden',
-  message: 'Nachricht aufgenommen',
-  opportunity: 'Opportunity angelegt',
-  task: 'Aufgabe angelegt',
-  sms_link: 'Buchungslink per SMS',
-  answered: 'Fragen beantwortet',
-  hangup: 'Aufgelegt ohne Anliegen',
+  booked: 'Appointment booked',
+  transferred: 'Call transferred',
+  message: 'Message taken',
+  opportunity: "Opportunity created",
+  task: "Task created",
+  sms_link: 'Booking link sent by SMS',
+  answered: 'Questions answered',
+  hangup: 'Hung up without a request',
   voicemail: 'Voicemail',
-  limit: 'Limit erreicht',
-  error: 'Technischer Fehler',
+  limit: 'Limit reached',
+  error: "Technical error",
 };
 const PRIORITY = ['booked', 'transferred', 'message', 'opportunity', 'task', 'sms_link'];
 

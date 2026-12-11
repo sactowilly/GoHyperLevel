@@ -26,9 +26,9 @@ export const RECEIPT_MIMES = /^(application\/pdf|image\/(png|jpeg|webp|heic)|tex
 const TOOLS: Tool[] = [
   {
     name: 'ghl_receipt_status',
-    title: 'Belegstatus',
+    title: 'Receipt status',
     description:
-      'Belegeingang der Buchhaltung: Anzahl je Status (inbox = neu, review = ausgelesen, wartet auf Prüfung, booked = gebucht, discarded) und die jüngsten Belege. Mit receipt_id ein einzelner Beleg (Lieferant, Beträge, Konto, gebuchte Buchung). Optional status filtert die Liste.',
+      'Accounting receipt inbox: counts by status (inbox = new, review = extracted or waiting for review, booked, discarded) and the latest receipts. Pass receipt_id to view a single receipt (supplier, amounts, account, and posted entry). The optional status filters the list.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, receipt_id: { type: 'string' }, status: { type: 'string', enum: ['inbox', 'review', 'booked', 'discarded'] } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -50,13 +50,13 @@ const safeName = (n: string) => String(n || 'beleg').replace(/[\\/\r\n"<>:|?*\u0
 /** Archives bytes as a document: type and content are checked, the SHA-256 is recorded, the file is written once. */
 export function archiveDocument(app: App, locationId: string, f: { name: string; mime: string; data: Buffer }, user: { id: string | null }, source = 'receipt') {
   const mime = f.mime.toLowerCase();
-  if (!RECEIPT_MIMES.test(mime)) throw bad('Nur PDF, Fotos (JPG, PNG, WebP, HEIC) und XML-Rechnungen (XRechnung, ZUGFeRD) werden angenommen');
-  if (!f.data.length) throw bad('Die Datei ist leer');
-  if (f.data.length > MAX_BYTES) throw bad('Datei größer als 8 MB');
+  if (!RECEIPT_MIMES.test(mime)) throw bad("Only PDF, photos (JPG, PNG, WebP, HEIC) and XML invoices (XRechnung, ZUGFeRD) are accepted");
+  if (!f.data.length) throw bad("The file is empty");
+  if (f.data.length > MAX_BYTES) throw bad("File larger than 8 MB");
   if (XML_TYPES.has(mime)) {
     const head = f.data.subarray(0, 2048).toString('utf8');
-    if (!/^\s*(<\?xml|<)/.test(head) || /<!ENTITY/i.test(f.data.toString('utf8', 0, Math.min(f.data.length, 20000)))) throw bad('Die XML-Datei ist keine gültige Rechnung');
-  } else if (!contentMatches(mime, f.data)) throw bad('Dateiinhalt passt nicht zum Dateityp');
+    if (!/^\s*(<\?xml|<)/.test(head) || /<!ENTITY/i.test(f.data.toString('utf8', 0, Math.min(f.data.length, 20000)))) throw bad("The XML file is not a valid invoice");
+  } else if (!contentMatches(mime, f.data)) throw bad("The file content does not match the file type");
   const sha = createHash('sha256').update(f.data).digest('hex');
   const dup = app.db.get<{ id: string }>('SELECT id FROM acc_documents WHERE location_id = ? AND sha256 = ? LIMIT 1', locationId, sha);
   if (dup) return { document: app.db.get<any>('SELECT * FROM acc_documents WHERE id = ?', dup.id)!, duplicate: true };
@@ -69,8 +69,8 @@ export function archiveDocument(app: App, locationId: string, f: { name: string;
 
 const parseDataUrl = (v: unknown): { mime: string; data: Buffer } => {
   const m = String(v ?? '').match(/^data:([\w/+.-]+);base64,([A-Za-z0-9+/=\s]+)$/);
-  if (!m) throw bad('Erwarte eine data:-URL (Base64)');
-  if (m[2].length > MAX_BYTES * 1.4) throw bad('Datei größer als 8 MB');
+  if (!m) throw bad("A data: URL (Base64) is expected");
+  if (m[2].length > MAX_BYTES * 1.4) throw bad("File larger than 8 MB");
   return { mime: m[1], data: Buffer.from(m[2], 'base64') };
 };
 
@@ -167,9 +167,9 @@ export const receiptsModule: Module = {
     async function extract(loc: string, receiptId: string, opts: { force?: boolean; ai?: boolean } = {}): Promise<Extraction | { unavailable: string }> {
       const r = db.get<ReceiptRow>('SELECT * FROM acc_receipts WHERE id = ? AND location_id = ?', receiptId, loc);
       const d = r && docRow(loc, r.document_id);
-      if (!r || !d) throw notFound('Beleg nicht gefunden');
+      if (!r || !d) throw notFound("Document not found");
       const path = docPath(app, d);
-      if (!existsSync(path)) throw new HttpError(410, 'Die archivierte Datei fehlt auf dem Server');
+      if (!existsSync(path)) throw new HttpError(410, "The archived file is missing on the server");
       const data = readFileSync(path);
       let ex: Extraction | null = null;
       if (XML_TYPES.has(d.mime)) ex = parseEInvoice(data.toString('utf8'));
@@ -183,12 +183,12 @@ export const receiptsModule: Module = {
         return ex;
       }
       if (XML_TYPES.has(d.mime)) {
-        db.run('UPDATE acc_receipts SET extraction = ?, updated_at = ? WHERE id = ?', JSON.stringify({ method: 'manual', status: 'failed', warnings: ['Die XML-Datei ist keine bekannte E-Rechnung (XRechnung/ZUGFeRD).'] }), now(), receiptId);
-        return { unavailable: 'Die XML-Datei ist keine bekannte E-Rechnung – bitte von Hand eintragen.' };
+        db.run('UPDATE acc_receipts SET extraction = ?, updated_at = ? WHERE id = ?', JSON.stringify({ method: 'manual', status: 'failed', warnings: ['This XML file is not a supported e-invoice (XRechnung/ZUGFeRD).'] }), now(), receiptId);
+        return { unavailable: 'This XML file is not a supported e-invoice. Enter the details manually.' };
       }
       if (opts.ai === false) {
-        db.run('UPDATE acc_receipts SET extraction = ?, updated_at = ? WHERE id = ?', JSON.stringify({ method: 'manual', status: 'manual', note: 'Automatisches Auslesen ist ausgeschaltet.' }), now(), receiptId);
-        return { unavailable: 'Automatisches Auslesen ist ausgeschaltet (Einstellungen).' };
+        db.run('UPDATE acc_receipts SET extraction = ?, updated_at = ? WHERE id = ?', JSON.stringify({ method: 'manual', status: 'manual', note: 'Automatic extraction is disabled.' }), now(), receiptId);
+        return { unavailable: 'Automatic extraction is disabled in Settings.' };
       }
       const ai = await extractWithAi(app, loc, { mime: d.mime, data, name: d.name }, [...chartMap(app, loc).values()]);
       if (ai.extraction) {
@@ -196,7 +196,7 @@ export const receiptsModule: Module = {
         return ai.extraction;
       }
       db.run('UPDATE acc_receipts SET extraction = ?, updated_at = ? WHERE id = ?', JSON.stringify({ method: 'manual', status: 'manual', warnings: [], note: ai.unavailable }), now(), receiptId);
-      return { unavailable: ai.unavailable ?? 'Nicht lesbar' };
+      return { unavailable: ai.unavailable ?? 'Unreadable' };
     }
 
     const background = (loc: string, receiptId: string, ai: boolean) => {
@@ -228,7 +228,7 @@ export const receiptsModule: Module = {
         updated_at: now(),
       };
       db.insert('acc_receipts', row);
-      trail(app, loc, { id: o.user.id, name: o.from || 'Beleg-Eingang' }, 'receipt.archive', null, `${document.name} (${document.sha256.slice(0, 12)}…)${duplicate ? ' – Dublette der Datei' : ''}`);
+      trail(app, loc, { id: o.user.id, name: o.from || 'Receipt inbox' }, 'receipt.archive', null, `${document.name} (${document.sha256.slice(0, 12)}…)${duplicate ? ' – Duplicate file' : ''}`);
       const xmlish = XML_TYPES.has(document.mime) || document.mime === 'application/pdf';
       const settings = getSettings(app, loc);
       // E-invoices are exact and free: read right away (a PDF without XML inside waits for the AI like a photo).
@@ -267,7 +267,7 @@ export const receiptsModule: Module = {
     });
     router.get('/api/accounting/receipts/:id', 'location', (ctx) => {
       const r = db.get<ReceiptRow>('SELECT * FROM acc_receipts WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!r) throw notFound('Beleg nicht gefunden');
+      if (!r) throw notFound("Document not found");
       const d = docRow(ctx.locationId, r.document_id);
       const entry = r.entry_id ? getEntry(app, ctx.locationId, r.entry_id) : undefined;
       return { ...receiptOut(r), document: d && { id: d.id, name: d.name, mime: d.mime, size: d.size, sha256: d.sha256, created_at: d.created_at, url: `/api/accounting/documents/${d.id}` }, entry: entry && { id: entry.id, number: entry.number, date: entry.date } };
@@ -278,26 +278,26 @@ export const receiptsModule: Module = {
       const b = ctx.body ?? {};
       const url = parseDataUrl(b.data);
       const a = actor(ctx);
-      const out = createReceipt(ctx.locationId, { name: str(b.name, 'Dateiname', { required: true, max: 200 }), mime: url.mime, data: url.data }, { source: b.source === 'mobile' ? 'mobile' : 'upload', user: a, note: str(b.note, 'Notiz', { max: 500 }) });
+      const out = createReceipt(ctx.locationId, { name: str(b.name, "File name", { required: true, max: 200 }), mime: url.mime, data: url.data }, { source: b.source === 'mobile' ? 'mobile' : 'upload', user: a, note: str(b.note, "Note", { max: 500 }) });
       return out;
     });
 
     router.patch('/api/accounting/receipts/:id', 'location', (ctx) => {
       const r = db.get<ReceiptRow>('SELECT * FROM acc_receipts WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!r) throw notFound('Beleg nicht gefunden');
-      if (r.status === 'booked') throw bad('Der Beleg ist gebucht – bitte die Buchung stornieren, um ihn zu ändern');
-      if (r.status === 'discarded') throw bad('Der Beleg wurde verworfen');
+      if (!r) throw notFound("Document not found");
+      if (r.status === 'booked') throw bad("The document is booked; please reverse the booking to change it");
+      if (r.status === 'discarded') throw bad("The document was discarded");
       const b = ctx.body ?? {};
       const patch: Record<string, any> = { updated_at: now() };
       for (const k of ['supplier', 'supplier_vat_id', 'invoice_no', 'iban', 'note']) if (b[k] !== undefined) patch[k] = str(b[k], k, { max: k === 'note' ? 500 : 200 });
       if (patch.supplier !== undefined) patch.supplier_key = supplierKey(patch.supplier);
-      for (const k of ['invoice_date', 'due_date'] as const) if (b[k] !== undefined) patch[k] = b[k] ? cleanDate(b[k], k === 'invoice_date' ? 'Rechnungsdatum' : 'Fälligkeit') : null;
+      for (const k of ['invoice_date', 'due_date'] as const) if (b[k] !== undefined) patch[k] = b[k] ? cleanDate(b[k], k === 'invoice_date' ? "Invoice date" : "Due date") : null;
       for (const k of ['net_cents', 'vat_cents', 'gross_cents'] as const) {
         if (b[k] === undefined) continue;
         if (b[k] === null || b[k] === '') patch[k] = null;
         else {
           const n = Math.round(num(b[k], NaN));
-          if (!Number.isFinite(n) || n < 0 || n > 99_999_999_999) throw bad('Betrag ungültig');
+          if (!Number.isFinite(n) || n < 0 || n > 99_999_999_999) throw bad("Invalid amount");
           patch[k] = n;
         }
       }
@@ -306,16 +306,16 @@ export const receiptsModule: Module = {
       if (b.currency !== undefined) patch.currency = /^[A-Z]{3}$/.test(String(b.currency)) ? String(b.currency) : 'EUR';
       if (b.account !== undefined) {
         const acc = b.account ? chartMap(app, ctx.locationId).get(String(b.account)) : undefined;
-        if (b.account && (!acc || !acc.active)) throw bad(`Konto ${String(b.account)} gibt es nicht`);
+        if (b.account && (!acc || !acc.active)) throw bad(`Account ${String(b.account)} does not exist`);
         patch.account = b.account ? String(b.account) : '';
       }
       if (b.payment !== undefined) {
-        if (!['open', 'bank', 'cash', 'private'].includes(b.payment)) throw bad('Zahlung: open, bank, cash oder private');
+        if (!['open', 'bank', 'cash', 'private'].includes(b.payment)) throw bad("Payment: open, bank, cash or private");
         patch.payment = b.payment;
       }
       if (b.contact_id !== undefined) patch.contact_id = b.contact_id ? String(b.contact_id) : null;
       if (b.lines !== undefined) {
-        if (!Array.isArray(b.lines) || b.lines.length > 20) throw bad('Positionen: höchstens 20');
+        if (!Array.isArray(b.lines) || b.lines.length > 20) throw bad("Line items: at most 20");
         patch.lines = JSON.stringify(b.lines.map((l: any) => ({ net_cents: Math.max(0, Math.round(num(l?.net_cents, 0))), vat_rate: num(l?.vat_rate, 0), vat_cents: Math.max(0, Math.round(num(l?.vat_cents, 0))), ...(l?.account ? { account: String(l.account) } : {}) })));
       } else if (['net_cents', 'vat_cents', 'gross_cents', 'vat_rate'].some((k) => b[k] !== undefined)) {
         // One line follows the totals.
@@ -332,19 +332,19 @@ export const receiptsModule: Module = {
 
     router.post('/api/accounting/receipts/:id/extract', 'location', async (ctx) => {
       const r = db.get<ReceiptRow>('SELECT * FROM acc_receipts WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!r) throw notFound('Beleg nicht gefunden');
-      if (r.status === 'booked' || r.status === 'discarded') throw bad('Dieser Beleg ist abgeschlossen');
+      if (!r) throw notFound("Document not found");
+      if (r.status === 'booked' || r.status === 'discarded') throw bad("This document is closed");
       const out = await extract(ctx.locationId, r.id, { force: ctx.body?.overwrite === true });
       return { ...('unavailable' in out ? { ok: false, message: out.unavailable } : { ok: true, method: out.method, warnings: out.warnings }), receipt: receiptOut(db.get<ReceiptRow>('SELECT * FROM acc_receipts WHERE id = ?', r.id)!) };
     });
 
     router.post('/api/accounting/receipts/:id/discard', 'location', (ctx) => {
       const r = db.get<ReceiptRow>('SELECT * FROM acc_receipts WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!r) throw notFound('Beleg nicht gefunden');
-      if (r.status === 'booked') throw bad('Gebuchte Belege lassen sich nicht verwerfen – bitte die Buchung stornieren');
+      if (!r) throw notFound("Document not found");
+      if (r.status === 'booked') throw bad("Booked documents cannot be discarded; please reverse the booking");
       // The file and its hash stay archived; the receipt only leaves the inbox.
-      db.run(`UPDATE acc_receipts SET status = 'discarded', note = ?, updated_at = ? WHERE id = ?`, str(ctx.body?.reason, 'Grund', { max: 300 }) || r.note, now(), r.id);
-      trail(app, ctx.locationId, actor(ctx), 'receipt.discard', null, `${r.supplier || r.id}: ${str(ctx.body?.reason, 'Grund', { max: 200 })}`);
+      db.run(`UPDATE acc_receipts SET status = 'discarded', note = ?, updated_at = ? WHERE id = ?`, str(ctx.body?.reason, "Reason", { max: 300 }) || r.note, now(), r.id);
+      trail(app, ctx.locationId, actor(ctx), 'receipt.discard', null, `${r.supplier || r.id}: ${str(ctx.body?.reason, "Reason", { max: 200 })}`);
       return { ok: true };
     });
 
@@ -352,42 +352,42 @@ export const receiptsModule: Module = {
     router.post('/api/accounting/receipts/:id/book', 'location', (ctx) => {
       const settings = requireEnabled(app, ctx.locationId);
       const r = db.get<ReceiptRow>('SELECT * FROM acc_receipts WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!r) throw notFound('Beleg nicht gefunden');
-      if (r.status === 'booked') throw bad('Dieser Beleg ist schon gebucht');
-      if (r.status === 'discarded') throw bad('Dieser Beleg wurde verworfen');
+      if (!r) throw notFound("Document not found");
+      if (r.status === 'booked') throw bad("This document is already booked");
+      if (r.status === 'discarded') throw bad("This document was discarded");
       const b = ctx.body ?? {};
       const chart = chartMap(app, ctx.locationId);
       const accountNo = String(b.account ?? r.account ?? '').trim();
       const expense = chart.get(accountNo);
-      if (!expense || !expense.active) throw bad('Bitte ein Konto wählen (Aufwand oder Anlage)');
-      if (expense.type !== 'expense' && expense.type !== 'asset') throw bad(`Konto ${accountNo} ist kein Aufwands- oder Anlagekonto`);
-      if (!r.invoice_date) throw bad('Rechnungsdatum fehlt');
-      const docDate = cleanDate(r.invoice_date, 'Rechnungsdatum');
+      if (!expense || !expense.active) throw bad("Please choose an account (expense or asset)");
+      if (expense.type !== 'expense' && expense.type !== 'asset') throw bad(`Account ${accountNo} is not an expense or asset account`);
+      if (!r.invoice_date) throw bad("Invoice date is missing");
+      const docDate = cleanDate(r.invoice_date, "Invoice date");
       const payment = String(b.payment ?? r.payment ?? 'open');
       const counter = { open: settings.mapping.payable, bank: settings.mapping.bank, cash: settings.mapping.cash, private: settings.mapping.private_deposit }[payment];
-      if (!counter) throw bad('Zahlung: open, bank, cash oder private');
+      if (!counter) throw bad("Payment: open, bank, cash or private");
       const rc = !!r.reverse_charge;
       const lines: (ReceiptLine & { account?: string })[] = json(r.lines, []);
       const use: (ReceiptLine & { account?: string })[] = lines.length ? lines : r.net_cents !== null ? [{ net_cents: r.net_cents, vat_rate: r.vat_rate ?? 0, vat_cents: r.vat_cents ?? 0 }] : r.gross_cents ? [{ net_cents: r.gross_cents, vat_rate: 0, vat_cents: 0 }] : [];
-      if (!use.length || !use.some((l) => l.net_cents > 0)) throw bad('Betrag fehlt');
-      if (r.currency !== 'EUR') throw bad(`Der Beleg ist in ${r.currency} – bitte erst den Eurobetrag eintragen`);
+      if (!use.length || !use.some((l) => l.net_cents > 0)) throw bad("Amount is missing");
+      if (r.currency !== 'EUR') throw bad(`The document is in ${r.currency}; please enter the euro amount first`);
       const credit = !!r.credit_note;
       const postings: PostingIn[] = use.filter((l) => l.net_cents > 0).map((l) => {
         const code: TaxCode = rc ? 'rc19' : (() => { try { return codeForRate(l.vat_rate, 'input'); } catch { return 'vst0'; } })();
-        if (!rc && ![0, 7, 19].includes(l.vat_rate)) throw bad(`Steuersatz ${l.vat_rate} % wird nicht unterstützt (19, 7 oder 0) – bitte als Buchung von Hand erfassen`);
+        if (!rc && ![0, 7, 19].includes(l.vat_rate)) throw bad(`Tax rate ${l.vat_rate} % is not supported (19, 7 or 0); please record it as a manual booking`);
         const lineAcc = l.account && chart.get(l.account)?.active ? l.account : accountNo;
         const gross = rc ? l.net_cents : l.net_cents + l.vat_cents;
         // Credit note from the supplier: the same posting the other way round.
         // Net and tax as the supplier printed them (rounding included); reverse charge computes its own tax from the net.
-        return { debit: credit ? counter : lineAcc, credit: credit ? lineAcc : counter, amount_cents: gross, ...(rc ? {} : { net_cents: l.net_cents, tax_cents: l.vat_cents }), tax_code: code, text: `${r.supplier || 'Beleg'} ${r.invoice_no}`.trim() };
+        return { debit: credit ? counter : lineAcc, credit: credit ? lineAcc : counter, amount_cents: gross, ...(rc ? {} : { net_cents: l.net_cents, tax_cents: l.vat_cents }), tax_code: code, text: `${r.supplier || 'Receipt'} ${r.invoice_no}`.trim() };
       });
       const a = actor(ctx);
-      const date = b.date ? cleanDate(b.date, 'Buchungsdatum') : bookingDate(app, ctx.locationId, docDate);
+      const date = b.date ? cleanDate(b.date, 'Posting date') : bookingDate(app, ctx.locationId, docDate);
       const { entry } = postEntry(app, ctx.locationId, {
         date,
         doc_date: docDate,
         due_date: r.due_date,
-        text: `${r.supplier || 'Beleg'}${r.invoice_no ? `: ${r.invoice_no}` : ''}`,
+        text: `${r.supplier || 'Receipt'}${r.invoice_no ? `: ${r.invoice_no}` : ''}`,
         doc_ref: r.invoice_no || `BELEG-${r.id.slice(0, 8)}`,
         source: 'receipt',
         source_id: r.id,
@@ -409,7 +409,7 @@ export const receiptsModule: Module = {
     router.get('/api/accounting/documents/:id', 'location', (ctx) => {
       const d = docRow(ctx.locationId, ctx.params.id);
       const path = d && docPath(app, d);
-      if (!d || !path || !existsSync(path)) throw notFound('Beleg nicht gefunden');
+      if (!d || !path || !existsSync(path)) throw notFound("Document not found");
       const inline = d.mime === 'application/pdf' || IMAGE.test(d.mime);
       return {
         __raw: true,
@@ -427,7 +427,7 @@ export const receiptsModule: Module = {
     });
     router.get('/api/accounting/documents/:id/verify', 'location', (ctx) => {
       const d = docRow(ctx.locationId, ctx.params.id);
-      if (!d) throw notFound('Beleg nicht gefunden');
+      if (!d) throw notFound("Document not found");
       const path = docPath(app, d);
       const ok = existsSync(path) && createHash('sha256').update(readFileSync(path)).digest('hex') === d.sha256;
       return { id: d.id, name: d.name, sha256: d.sha256, ok, missing: !existsSync(path) };
@@ -454,7 +454,7 @@ export const receiptsModule: Module = {
     router.post('/api/accounting/inbound/rotate', 'location', (ctx) => {
       const key = token(18);
       setReceiptKey(app, ctx.locationId, key);
-      trail(app, ctx.locationId, actor(ctx), 'inbound.rotate', null, 'Schlüssel für die Beleg-Weiterleitung erneuert');
+      trail(app, ctx.locationId, actor(ctx), 'inbound.rotate', null, 'Rotated the receipt forwarding key');
       return { url: `${app.baseUrl()}/hooks/${ctx.locationId}/receipts?key=${key}` };
     });
     // Mail-forwarding services (Cloudflare Email Workers, Make, Zapier, n8n) post the attachments here as JSON.
@@ -474,16 +474,16 @@ export const receiptsModule: Module = {
     router.post('/hooks/:loc/receipts', 'public', (ctx) => {
       const loc = ctx.params.loc;
       const real = inboundKey(loc);
-      if (!real || !app.location(loc) || !safeEqual(ctx.query.get('key'), real)) throw new HttpError(401, 'Falscher Schlüssel');
+      if (!real || !app.location(loc) || !safeEqual(ctx.query.get('key'), real)) throw new HttpError(401, "Wrong key");
       const settings = getSettings(app, loc);
-      if (!settings.enabled) throw new HttpError(409, 'Die Buchhaltung ist nicht eingerichtet');
+      if (!settings.enabled) throw new HttpError(409, "Accounting is not set up");
       const b = ctx.body ?? {};
       const rawFrom = String(b.from ?? b.sender ?? b.From ?? '');
       const from = (rawFrom.match(/<([^>]+)>/)?.[1] ?? rawFrom).trim().toLowerCase();
       const allowed = settings.receipts.allowed_senders;
-      if (allowed.length && !allowed.some((s) => (s.startsWith('@') ? from.endsWith(s) : from === s))) throw new HttpError(403, 'Absender nicht freigegeben');
+      if (allowed.length && !allowed.some((s) => (s.startsWith('@') ? from.endsWith(s) : from === s))) throw new HttpError(403, "Sender not approved");
       const atts: any[] = Array.isArray(b.attachments) ? b.attachments : Array.isArray(b.files) ? b.files : [];
-      if (!atts.length) throw bad('Keine Anhänge');
+      if (!atts.length) throw bad("No attachments");
       const created: string[] = [];
       const skipped: string[] = [];
       for (const att of atts.slice(0, 10)) {
@@ -504,13 +504,13 @@ export const receiptsModule: Module = {
           continue;
         }
         try {
-          const out = createReceipt(loc, { name, mime, data }, { source: 'email', user: { id: null }, from: from || 'E-Mail', note: String(b.subject ?? '').slice(0, 200) });
+          const out = createReceipt(loc, { name, mime, data }, { source: 'email', user: { id: null }, from: from || 'Email', note: String(b.subject ?? '').slice(0, 200) });
           if (!out.duplicate) created.push(out.receipt.id);
         } catch (e) {
           skipped.push(`${name}: ${(e as Error).message}`);
         }
       }
-      app.services.audit?.({ action: 'accounting.receipt.inbound', locationId: loc, actor: from || 'E-Mail', summary: `${created.length} ${created.length === 1 ? 'Beleg' : 'Belege'} per E-Mail, ${skipped.length} übersprungen`.slice(0, 200) });
+      app.services.audit?.({ action: 'accounting.receipt.inbound', locationId: loc, actor: from || 'E-mail', summary: `${created.length} ${created.length === 1 ? 'receipt' : 'receipts'} by e-mail, ${skipped.length} skipped`.slice(0, 200) });
       return { ok: true, created: created.length, skipped };
     });
   },

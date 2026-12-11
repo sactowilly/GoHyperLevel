@@ -62,7 +62,7 @@ describe('abandoned checkout', () => {
     expect(events[0].data.checkoutId).toBe(`cs_test_${n}`);
     expect(await tagsOf(c.id)).toContain('warenkorbabbruch');
     const activity = (await t.api.get(`/api/contacts/${c.id}`)).data.activities.map((a: any) => a.summary).join('\n');
-    expect(activity).toContain('Checkout abgebrochen: Online-Kurs');
+    expect(activity).toContain('Checkout abandoned: Online-Kurs');
   });
 
   it('uses the short link of the product page in the recovery link', async () => {
@@ -95,7 +95,7 @@ describe('abandoned checkout', () => {
     expect(events).toHaveLength(1);
     const made = t.app.db.get<any>('SELECT * FROM contacts WHERE email = ?', 'neu@x.example');
     expect(made).toMatchObject({ first_name: 'Nora', last_name: 'Neu' });
-    expect(made.source).toContain('abgebrochen');
+    expect(made.source).toContain('abandoned checkout');
     await t.api.put('/api/deliverability/settings', { abandoned: { create_contacts: false } });
   });
 
@@ -135,7 +135,7 @@ describe('abandoned checkout', () => {
   });
 });
 
-describe('Warenkorbabbruch-Serie (recipe)', () => {
+describe('Abandoned cart follow-up recipe', () => {
   it('sends three mails with the recovery link and stops when the product is bought', async () => {
     const wf = (await t.api.post('/api/workflows', { recipe: 'abandoned_checkout' })).data;
     await t.api.patch(`/api/workflows/${wf.id}`, { status: 'active' });
@@ -147,7 +147,7 @@ describe('Warenkorbabbruch-Serie (recipe)', () => {
     // mail 1 right away, with the link back to the product
     expect(mails).toHaveLength(1);
     expect(mails[0].to).toBe('serie@kunde.example');
-    expect(mails[0].subject).toBe('Du hast etwas vergessen, serie');
+    expect(mails[0].subject).toBe('You left something behind, serie');
     // the button goes through click tracking; its target is the buy page
     expect(t.app.db.all<{ url: string }>('SELECT url FROM tracked_links WHERE contact_id = ?', c.id).map((l) => l.url)).toContain('http://localhost/buy/online-kurs');
     expect(mails[0].html).toContain('Online-Kurs');
@@ -160,7 +160,7 @@ describe('Warenkorbabbruch-Serie (recipe)', () => {
     due();
     await t.app.tick();
     expect(mails).toHaveLength(2);
-    expect(mails[1].subject).toBe('Noch Fragen zu „Online-Kurs“?');
+    expect(mails[1].subject).toBe('Questions about “Online-Kurs”?');
 
     // the contact buys: the tag goes, the goal ends the series, no third mail
     t.app.events.emit(loc, 'product.purchased', { contactId: c.id, productId: product });
@@ -175,7 +175,7 @@ describe('Warenkorbabbruch-Serie (recipe)', () => {
   });
 
   it('runs to the end – three mails and the tag removed – when the contact does not buy', async () => {
-    const wf = t.app.db.get<any>(`SELECT id FROM workflows WHERE location_id = ? AND name = 'Warenkorbabbruch-Serie'`, loc);
+    const wf = t.app.db.get<any>(`SELECT id FROM workflows WHERE location_id = ? AND name = 'Abandoned cart follow-up'`, loc);
     const c = await contact('ganz@kunde.example');
     mails.length = 0;
     await hook(expired({ customer_details: { email: 'ganz@kunde.example' } }));
@@ -183,13 +183,13 @@ describe('Warenkorbabbruch-Serie (recipe)', () => {
       t.app.db.run(`UPDATE workflow_runs SET next_run_at = ? WHERE workflow_id = ? AND contact_id = ? AND status = 'waiting'`, new Date(Date.now() - 1000).toISOString(), wf.id, c.id);
       await t.app.tick();
     }
-    expect(mails.map((m) => m.subject)).toEqual(['Du hast etwas vergessen, ganz', 'Noch Fragen zu „Online-Kurs“?', 'Letzte Erinnerung: „Online-Kurs“']);
+    expect(mails.map((m) => m.subject)).toEqual(['You left something behind, ganz', 'Questions about “Online-Kurs”?', 'Last reminder: “Online-Kurs”']);
     expect(await tagsOf(c.id)).not.toContain('warenkorbabbruch');
     expect(t.app.db.get<any>('SELECT status FROM workflow_runs WHERE workflow_id = ? AND contact_id = ?', wf.id, c.id).status).toBe('completed');
   });
 
   it('can start again after the next abandoned checkout', async () => {
-    const wf = t.app.db.get<any>(`SELECT id FROM workflows WHERE location_id = ? AND name = 'Warenkorbabbruch-Serie'`, loc);
+    const wf = t.app.db.get<any>(`SELECT id FROM workflows WHERE location_id = ? AND name = 'Abandoned cart follow-up'`, loc);
     const c = t.app.db.get<any>(`SELECT id FROM contacts WHERE email = 'ganz@kunde.example'`);
     mails.length = 0;
     await hook(expired({ customer_details: { email: 'ganz@kunde.example' } }));
@@ -205,7 +205,7 @@ describe('Warenkorbabbruch-Serie (recipe)', () => {
     expect(mails).toHaveLength(0);
     const m = t.app.db.get<any>(`SELECT status, error FROM messages WHERE contact_id = ? AND channel = 'email'`, c.id);
     expect(m.status).toBe('failed');
-    expect(m.error).toContain('Einwilligung');
+    expect(m.error).toContain('consent');
     // with a consent it goes
     const ok = await contact('mit@kunde.example', { consent: true });
     await hook(expired({ customer_details: { email: 'mit@kunde.example' } }));
@@ -228,7 +228,7 @@ describe('Warenkorbabbruch-Serie (recipe)', () => {
   it('shows up in the workflow catalogue with its description', async () => {
     const cat = (await t.api.get('/api/workflow-catalog?kind=triggers&q=warenkorb')).data;
     const trig = cat.triggers.find((x: any) => x.type === 'checkout.abandoned');
-    expect(trig).toMatchObject({ label: 'Checkout abgebrochen (Warenkorbabbruch)', category: 'payments' });
+    expect(trig).toMatchObject({ label: 'Checkout abandoned (abandoned cart)', category: 'payments' });
     expect(trig.doc).toContain('checkout.session.expired');
     expect(trig.fields.map((f: any) => f.key)).toEqual(['product_id']);
   });

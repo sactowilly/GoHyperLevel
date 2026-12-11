@@ -5,7 +5,7 @@ import './theme/theme.css';
 import { api, currentLocation, name, setLocation } from './api';
 import { BASE, ConfirmHost, Toasts, navigate, useFocusLayer, useRoute } from './ui';
 // UI language (docs/translating.md): German texts are the message ids; the English catalogs are chunks of their own.
-import { useLocale, useT, type TFn } from './i18n';
+import { setFormattingRegion, useLocale, useT, type TFn } from './i18n';
 import { startSignedIn, startSignedOut } from './i18n/session';
 // Shell, login and dashboard are in the first download; every other page is its own chunk (lazy.tsx).
 import { Deferred, Later, PageSuspense, lazyPages, preload, whenIdle } from './lazy';
@@ -138,75 +138,75 @@ type NavItem = [string, IconName, string, string];
 const NAV: (['group', string] | NavItem)[] = [
   ['dashboard', 'dashboard', 'Dashboard', 'dashboard'],
   ['boards', 'boards', 'Boards', 'dashboard'],
-  ['workspace', 'workspace', 'Arbeitsfläche', 'dashboard'],
-  ['reports', 'reports', 'Berichte', 'dashboard'],
-  ['project', 'project', 'Projekt', 'dashboard'],
-  ['conversations', 'conversations', 'Konversationen', 'conversations'],
-  ['calls', 'phone', 'Anrufe', 'conversations'],
-  ['calendars', 'calendars', 'Kalender', 'calendars'],
-  ['contacts', 'contacts', 'Kontakte', 'contacts'],
-  ['companies', 'company', 'Firmen', 'contacts'],
-  ['objects', 'objects', 'Objekte', 'contacts'],
+  ['workspace', 'workspace', "Workspace", 'dashboard'],
+  ['reports', 'reports', "Reports", 'dashboard'],
+  ['project', 'project', "Project", 'dashboard'],
+  ['conversations', 'conversations', "Conversations", 'conversations'],
+  ['calls', 'phone', "Calls", 'conversations'],
+  ['calendars', 'calendars', "Calendars", 'calendars'],
+  ['contacts', 'contacts', "Contacts", 'contacts'],
+  ['companies', 'company', "Companies", 'contacts'],
+  ['objects', 'objects', "Objects", 'contacts'],
   ['opportunities', 'opportunities', 'Opportunities', 'opportunities'],
-  ['sales', 'trophy', 'Vertrieb', 'opportunities'],
-  ['tasks', 'tasks', 'Aufgaben', 'tasks'],
-  ['pm', 'gantt', 'Projektplanung', 'tasks'],
-  ['time', 'schedule', 'Zeiterfassung', 'tasks'],
+  ['sales', 'trophy', "Sales", 'opportunities'],
+  ['tasks', 'tasks', "Tasks", 'tasks'],
+  ['pm', 'gantt', "Project planning", 'tasks'],
+  ['time', 'schedule', "Time tracking", 'tasks'],
   ['canvas', 'canvas', 'Canvas', 'canvas'],
   ['wiki', 'wiki', 'Wiki', 'wiki'],
   ['office', 'office', 'Office', 'office'],
-  ['team-chat', 'teamchat', 'Team-Chat', 'teamchat'],
+  ['team-chat', 'teamchat', "Team chat", 'teamchat'],
   ['group', 'Service'],
   ['tickets', 'ticket', 'Tickets', 'helpdesk'],
-  ['help-center', 'kb', 'Wissensdatenbank', 'helpdesk'],
-  ['surveys', 'survey', 'Umfragen', 'helpdesk'],
+  ['help-center', 'kb', "Knowledge base", 'helpdesk'],
+  ['surveys', 'survey', "Surveys", 'helpdesk'],
   ['group', 'Marketing'],
-  ['campaigns', 'campaigns', 'Kampagnen', 'campaigns'],
-  ['workflows', 'workflows', 'Automationen', 'workflows'],
+  ['campaigns', 'campaigns', "Campaigns", 'campaigns'],
+  ['workflows', 'workflows', "Automations", 'workflows'],
   ['social', 'social', 'Social Planner', 'social'],
-  ['video-studio', 'studio', 'Video-Studio', 'social'],
-  ['ki-studio', 'sparkles', 'KI-Studio', 'social'],
+  ['video-studio', 'studio', "Video studio", 'social'],
+  ['ki-studio', 'sparkles', "AI studio", 'social'],
   ['attribution', 'attribution', 'Attribution', 'dashboard'],
-  ['ads', 'ads', 'Anzeigen', 'campaigns'],
-  ['lead-scoring', 'gauge', 'Lead-Scoring', 'contacts'],
-  ['webinars', 'webinar', 'Webinare', 'funnels'],
-  ['comment-dm', 'instagram', 'Kommentar-zu-DM', 'social'],
-  ['group', 'Seiten'],
-  ['funnels', 'funnels', 'Funnels & Websites', 'funnels'],
+  ['ads', 'ads', "Ads", 'campaigns'],
+  ['lead-scoring', 'gauge', "Lead scoring", 'contacts'],
+  ['webinars', 'webinar', "Webinars", 'funnels'],
+  ['comment-dm', 'instagram', "Comment to DM", 'social'],
+  ['group', "Pages"],
+  ['funnels', 'funnels', "Funnels & websites", 'funnels'],
   // Beta pill: areas/info.ts AREA_BADGE. Einfach-Modus: under "Mehr" until used (areas-model.ts promotes it).
   ['ai-studio', 'sparkles', 'AI Studio', 'funnels'],
-  ['forms', 'forms', 'Formulare & Umfragen', 'forms'],
-  ['courses', 'courses', 'Kurse', 'courses'],
-  ['quizzes', 'award', 'Quiz & Zertifikate', 'courses'],
+  ['forms', 'forms', "Forms & surveys", 'forms'],
+  ['courses', 'courses', "Courses", 'courses'],
+  ['quizzes', 'award', "Quizzes & certificates", 'courses'],
   ['community', 'community', 'Community', 'courses'],
-  ['group', 'Umsatz'],
-  ['invoices', 'invoices', 'Rechnungen & Angebote', 'payments'],
-  ['contracts', 'contracts', 'Verträge', 'payments'],
-  ['products', 'products', 'Produkte', 'payments'],
-  ['shop', 'cart', 'Online-Shop', 'payments'],
-  ['gift-cards', 'gift', 'Gutscheine', 'payments'],
-  ['payment-plans', 'repeat', 'Ratenzahlung', 'payments'],
-  ['dunning', 'push', 'Mahnwesen', 'payments'],
+  ['group', "Revenue"],
+  ['invoices', 'invoices', "Invoices & quotes", 'payments'],
+  ['contracts', 'contracts', "Contracts", 'payments'],
+  ['products', 'products', "Products", 'payments'],
+  ['shop', 'cart', "Online store", 'payments'],
+  ['gift-cards', 'gift', "Gift cards", 'payments'],
+  ['payment-plans', 'repeat', "Payment plans", 'payments'],
+  ['dunning', 'push', "Dunning", 'payments'],
   ['sepa', 'bank', 'SEPA', 'payments'],
   ['affiliates', 'affiliates', 'Affiliates', 'payments'],
-  ['calc', 'calculator', 'Gewinnrechner', 'payments'],
-  ['profit', 'trendUp', 'Rentabilität', 'payments'],
-  ['reviews', 'reviews', 'Bewertungen', 'reviews'],
-  ['group', 'Back-Office'],
-  ['accounting', 'ledger', 'Buchhaltung', 'accounting'],
-  ['inventory', 'warehouse', 'Lager & Einkauf', 'inventory'],
+  ['calc', 'calculator', "Profit calculator", 'payments'],
+  ['profit', 'trendUp', "Profitability", 'payments'],
+  ['reviews', 'reviews', "Reviews", 'reviews'],
+  ['group', "Back office"],
+  ['accounting', 'ledger', "Accounting", 'accounting'],
+  ['inventory', 'warehouse', "Inventory & purchasing", 'inventory'],
   // 'hr' = Personal for HR staff (area granted explicitly) and "Mein Bereich" for every employee/manager (see can()).
   ['personal', 'hr', 'Personal', 'hr'],
   ['group', ''],
-  ['agents', 'bot', 'KI-Agenten', '*'],
+  ['agents', 'bot', "AI agents", '*'],
   // The labels are literals (the menu tests parse this list); tests/werkstatt.test.ts keeps them equal to NAMES.
-  ['werkstatt', 'hammer', 'Werkstatt', '*'],
-  ['marktplatz', 'store', 'Marktplatz', '*'],
+  ['werkstatt', 'hammer', "Workshop", '*'],
+  ['marktplatz', 'store', "Marketplace", '*'],
   ['apps', 'apps', 'Apps', 'settings'],
-  ['umzug', 'umzug', 'Umzug', 'settings'],
-  ['academy', 'academy', 'Akademie', '*'],
-  ['trash', 'trash', 'Papierkorb', '*'],
-  ['settings', 'settings', 'Einstellungen', 'settings'],
+  ['umzug', 'umzug', "Switch over", 'settings'],
+  ['academy', 'academy', "Academy", '*'],
+  ['trash', 'trash', "Trash", '*'],
+  ['settings', 'settings', "Settings", 'settings'],
 ];
 const NAV_ITEMS = NAV.filter((n): n is NavItem => n[0] !== 'group');
 registerNav(NAV);
@@ -542,6 +542,8 @@ function App() {
       const me = await api.get('/api/me');
       let loc = takeLocParam(me.locations) ?? currentLocation();
       if (!me.locations.some((l: any) => l.id === loc)) loc = me.locations[0]?.id ?? '';
+      const activeLocation = me.locations.find((l: any) => l.id === loc);
+      setFormattingRegion(activeLocation?.country_code, activeLocation?.currency_code);
       setLocation(loc);
       void loadBranding(true);
       void loadAppearance();
@@ -579,6 +581,8 @@ function App() {
     reload: load,
     switchLocation: (id, page) => {
       setLocation(id);
+      const nextLocation = state.session!.locations.find((l) => l.id === id);
+      setFormattingRegion(nextLocation?.country_code, nextLocation?.currency_code);
       if (state.session!.user.role !== 'admin') void loadBranding(true);
       setState((s) => ({ ...s, session: { ...s.session!, locationId: id, saas: null, hr: null } }));
       void loadSaasAccount().then((saas) => setState((s) => (s.session?.locationId === id ? { ...s, session: { ...s.session, saas } } : s)));

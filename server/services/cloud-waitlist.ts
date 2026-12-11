@@ -2,7 +2,7 @@ import { escapeHtml as h } from '../core/template.js';
 import type { PlanKey } from './cloud.js';
 
 /**
- * Cloud waitlist mode, the pure parts: when the mode is on, the texts of the waitlist form (German and English, shared by the
+ * Cloud waitlist mode, the pure parts: when the mode is on, the English texts of the waitlist form, shared by the
  * landing page, /cloud and /start), the check of a submission and the form's HTML. The module (modules/cloud-waitlist.ts) stores,
  * forwards, rate-limits and gates the signup routes; docs/cloud.md#waitlist-mode.
  *
@@ -75,46 +75,46 @@ export interface WaitlistText {
 
 export const WL_TEXT: Record<WlLang, WaitlistText> = {
   de: {
-    h2: 'Cloud: auf die Warteliste',
-    lead: 'Die gehostete {b} Cloud ist in Vorbereitung. Noch kann niemand ein Konto anlegen, Zahlungsdaten eingeben oder etwas bezahlen. Trag dich ein – wir melden uns, sobald sie startet.',
-    selfLead: 'Du willst nicht warten? Selbst gehostet ist {b} schon heute kostenlos, mit allen Funktionen.',
+    h2: 'Cloud: join the waitlist',
+    lead: 'The hosted {b} cloud is being prepared. Nobody can create an account, enter payment details or pay for it yet. Join the list – we will let you know as soon as it launches.',
+    selfLead: "Don't want to wait? Self-hosted, {b} is free today, with every feature.",
     name: 'Name (optional)',
-    firstName: 'Vorname',
-    email: 'E-Mail',
-    plan: 'Welcher Tarif interessiert dich? (optional)',
-    planAny: 'Noch unsicher',
-    plans: { solo: 'Cloud Solo', team: 'Cloud Team & Company', agency: 'Cloud Agentur' },
-    consent: 'Ja, informiert mich per E-Mail, sobald die Cloud startet. Gespeichert werden nur die Angaben aus diesem Formular; austragen kann ich mich jederzeit.',
-    privacyPrefix: 'Mehr dazu in der',
-    privacy: 'Datenschutzerklärung',
-    submit: 'Auf die Warteliste',
-    note: 'Kein Newsletter, keine Werbung – nur eine Nachricht zum Start. Diese Seite setzt keine Cookies.',
-    ok: 'Danke! Wir melden uns, sobald die Cloud startet.',
-    doi: 'Bitte bestätige noch deine E-Mail-Adresse über den Link in der E-Mail, die wir dir gerade geschickt haben.',
+    firstName: "First name",
+    email: 'Email',
+    plan: 'Which plan interests you? (optional)',
+    planAny: 'Not sure yet',
+    plans: { solo: 'Cloud Solo', team: 'Cloud Team & Company', agency: 'Cloud Agency' },
+    consent: 'Yes, e-mail me as soon as the cloud launches. Only the details in this form are stored; I can unsubscribe at any time.',
+    privacyPrefix: 'More in the',
+    privacy: 'privacy policy',
+    submit: 'Join the waitlist',
+    note: 'No newsletter, no marketing – just one message at launch. This page sets no cookies.',
+    ok: "Thanks! We'll be in touch as soon as the cloud launches.",
+    doi: 'Please confirm your email address with the link in the email we just sent you.',
     errors: {
-      email: 'Bitte gib eine gültige E-Mail-Adresse an.',
-      consent: 'Bitte setz den Haken bei der Einwilligung – ohne ihn dürfen wir dich nicht benachrichtigen.',
-      name: 'Bitte gib deinen Vornamen an.',
-      stale: 'Das ging zu schnell oder die Seite ist veraltet – bitte noch einmal absenden.',
-      rate: 'Zu viele Versuche von hier – bitte versuche es später noch einmal.',
-      closed: 'Die Warteliste ist gerade nicht aktiv.',
-      error: 'Das hat nicht geklappt – bitte versuche es später noch einmal.',
+      email: 'Please enter a valid email address.',
+      consent: 'Please tick the consent box; without it we cannot notify you.',
+      name: 'Please enter your first name.',
+      stale: "That was too quick or the page is out of date; please submit it again.",
+      rate: 'Too many attempts from here. Please try again later.',
+      closed: 'The waitlist is not active right now.',
+      error: "That did not work; please try again later.",
     },
-    soon: 'Bald verfügbar',
-    planned: 'voraussichtlich',
-    join: 'Auf die Warteliste',
-    selfCta: 'Kostenlos selbst hosten',
-    hp: 'Bitte leer lassen',
+    soon: 'Coming soon',
+    planned: 'planned',
+    join: 'Join the waitlist',
+    selfCta: 'Self-host for free',
+    hp: 'Leave this empty',
     page: {
-      title: 'Warteliste',
-      h1: 'Die Cloud startet bald',
-      lead: 'Wir bereiten die gehostete {b} Cloud gerade vor. Konten können noch nicht angelegt werden, und es wird nichts berechnet. Trag dich auf die Warteliste ein – wir melden uns, sobald sie startet.',
-      sideH: 'Heute schon loslegen',
-      side: 'Selbst gehostet ist {b} kostenlos: alle Funktionen, dein Server, deine Daten (Open Source, AGPL-3.0).',
-      login: 'Schon ein Konto?',
-      account: 'Zur Anmeldung',
+      title: 'Waitlist',
+      h1: 'The cloud is coming soon',
+      lead: 'We are preparing the hosted {b} cloud. Accounts cannot be created yet, and nothing is charged. Join the waitlist – we will let you know as soon as it launches.',
+      sideH: 'Get going today',
+      side: 'Self-hosted, {b} is free: every feature, your server, your data (open source, AGPL-3.0).',
+      login: 'Already have an account?',
+      account: 'Sign in',
     },
-    refused: 'Die Cloud ist noch nicht verfügbar: Neue Konten, Sub-Accounts und Zahlungen sind gesperrt. Trag dich auf die Warteliste ein – oder hoste {b} kostenlos selbst.',
+    refused: 'The cloud is not available yet: new accounts, sub-accounts and payments are blocked. Join the waitlist or self-host {b} for free.',
   },
   en: {
     h2: 'Cloud: join the waitlist',
@@ -167,7 +167,7 @@ export function wlText(lang: WlLang, brand: string): WaitlistText {
   return fill(WL_TEXT[lang]) as WaitlistText;
 }
 
-export const wlLang = (v: unknown): WlLang => (v === 'en' ? 'en' : 'de');
+export const wlLang = (_v: unknown): WlLang => 'en';
 export const wlPlan = (v: unknown): WlPlan | '' => (WL_PLANS.includes(v as WlPlan) ? (v as WlPlan) : '');
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
@@ -202,7 +202,7 @@ export function parseWaitlist(body: Record<string, unknown>, o: { needName?: boo
 export const isBot = (body: Record<string, unknown>) => !!String(body.website ?? '').trim() || !!String(body._hp ?? '').trim();
 
 /** Pages the form may send the visitor back to (no open redirect): the landing pages and the cloud pages. */
-export const WL_BACK = ['/', '/de', '/cloud', '/start'] as const;
+export const WL_BACK = ['/', '/cloud', '/start'] as const;
 export const safeBack = (v: unknown): string => (WL_BACK as readonly string[]).includes(String(v ?? '')) ? String(v) : '/';
 /** Where a form post lands afterwards: the page it came from, with the result, scrolled to the form. */
 export function backUrl(back: string, state: WlState, lang: WlLang): string {

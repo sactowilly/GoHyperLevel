@@ -4,11 +4,11 @@ import { now } from '../core/util.js';
 import type { Tool } from './mcp.js';
 
 /**
- * Provider sign-up links ("Konto anlegen") next to every place where HyperLevel asks for a third-party
+ * Provider sign-up links ("Create account") next to every place where HyperLevel asks for a third-party
  * key or account. A link may be a referral (partner) link of the maintainer – always labelled in
  * the UI, and replaceable or switchable off by every self-hoster:
  *
- *   1. Agentur → Partner-Links (agency_settings key `referrals`: { enabled, links: { id: url | "" } },
+ *   1. Agency → Partner links (agency_settings key `referrals`: { enabled, links: { id: url | "" } },
  *      "" = plain sign-up link)
  *   2. env PGHL_REFERRALS (JSON map { id: url | "" })
  *   3. REFERRAL_DEFAULTS below
@@ -30,109 +30,109 @@ export interface ReferralProvider {
 
 const P = (id: string, name: string, category: string, signup: string | null): ReferralProvider => ({ id, name, category, signup });
 
-export const REFERRAL_CATEGORIES = ['KI-Modelle', 'KI-Medien', 'Daten & Recherche', 'Automatisierung', 'E-Mail', 'SMS & Telefonie', 'Kanäle', 'Zahlungen & Finanzen', 'Hosting & Daten', 'Produktivität', 'Marketing & Analyse'] as const;
+export const REFERRAL_CATEGORIES = ['AI models', 'AI media', 'Data & research', 'Automation', 'Email', 'SMS & telephony', 'Channels', 'Payments & finance', 'Hosting & data', 'Productivity', 'Marketing & analytics'] as const;
 
 /** Every provider HyperLevel (or a feature branch) asks the user to connect. Ids are stable – UI and links use them. */
 export const REFERRAL_PROVIDERS: ReferralProvider[] = [
   // AI models (KI-Assistent, BYOK presets of the agent)
-  P('openai', 'OpenAI', 'KI-Modelle', 'https://platform.openai.com/signup'),
-  P('anthropic', 'Anthropic (Claude)', 'KI-Modelle', 'https://console.anthropic.com/'),
-  P('gemini', 'Google Gemini (AI Studio)', 'KI-Modelle', 'https://aistudio.google.com/apikey'),
-  P('openrouter', 'OpenRouter', 'KI-Modelle', 'https://openrouter.ai/'),
-  P('groq', 'Groq', 'KI-Modelle', 'https://console.groq.com/'),
-  P('deepseek', 'DeepSeek', 'KI-Modelle', 'https://platform.deepseek.com/'),
-  P('mistral', 'Mistral AI', 'KI-Modelle', 'https://console.mistral.ai/'),
-  P('xai', 'xAI (Grok)', 'KI-Modelle', 'https://console.x.ai/'),
-  P('together', 'Together AI', 'KI-Modelle', 'https://api.together.ai/'),
-  P('fireworks', 'Fireworks AI', 'KI-Modelle', 'https://fireworks.ai/'),
-  P('perplexity', 'Perplexity API', 'KI-Modelle', 'https://www.perplexity.ai/settings/api'),
-  P('cerebras', 'Cerebras', 'KI-Modelle', 'https://cloud.cerebras.ai/'),
-  P('huggingface', 'Hugging Face', 'KI-Modelle', 'https://huggingface.co/join'),
-  P('requesty', 'Requesty', 'KI-Modelle', 'https://app.requesty.ai/sign-up'),
-  P('vercel', 'Vercel AI Gateway', 'KI-Modelle', 'https://vercel.com/ai-gateway'),
-  P('nebius', 'Nebius Token Factory', 'KI-Modelle', 'https://tokenfactory.nebius.com/'),
-  P('novita', 'Novita AI', 'KI-Modelle', 'https://novita.ai/'),
-  P('hyperbolic', 'Hyperbolic', 'KI-Modelle', 'https://app.hyperbolic.ai/'),
-  P('sambanova', 'SambaNova Cloud', 'KI-Modelle', 'https://cloud.sambanova.ai/'),
-  P('featherless', 'Featherless', 'KI-Modelle', 'https://featherless.ai/register'),
-  P('venice', 'Venice', 'KI-Modelle', 'https://venice.ai/'),
-  P('moonshot', 'Moonshot AI (Kimi)', 'KI-Modelle', 'https://platform.kimi.ai/console/api-keys'),
-  P('zai', 'Zhipu GLM (Z.ai)', 'KI-Modelle', 'https://z.ai/model-api'),
-  P('qwen', 'Alibaba Qwen (Model Studio)', 'KI-Modelle', 'https://modelstudio.console.alibabacloud.com/'),
-  P('minimax', 'MiniMax', 'KI-Modelle', 'https://platform.minimax.io/'),
-  P('cohere', 'Cohere', 'KI-Modelle', 'https://dashboard.cohere.com/welcome/register'),
-  P('ai21', 'AI21 (Jamba)', 'KI-Modelle', 'https://docs.ai21.com/docs/create-api-key'),
-  P('ionos', 'IONOS AI Model Hub (EU-Hosting)', 'KI-Modelle', 'https://cloud.ionos.com/'),
-  P('stackit', 'STACKIT AI Model Serving (EU-Hosting)', 'KI-Modelle', 'https://portal.stackit.cloud/'),
-  P('ovh', 'OVHcloud AI Endpoints (EU-Hosting)', 'KI-Modelle', 'https://www.ovhcloud.com/en/public-cloud/ai-endpoints/'),
-  P('scaleway', 'Scaleway Generative APIs (EU-Hosting)', 'KI-Modelle', 'https://console.scaleway.com/register'),
-  P('ollama', 'Ollama (lokal)', 'KI-Modelle', null),
+  P('openai', 'OpenAI', 'AI models', 'https://platform.openai.com/signup'),
+  P('anthropic', 'Anthropic (Claude)', 'AI models', 'https://console.anthropic.com/'),
+  P('gemini', 'Google Gemini (AI Studio)', 'AI models', 'https://aistudio.google.com/apikey'),
+  P('openrouter', 'OpenRouter', 'AI models', 'https://openrouter.ai/'),
+  P('groq', 'Groq', 'AI models', 'https://console.groq.com/'),
+  P('deepseek', 'DeepSeek', 'AI models', 'https://platform.deepseek.com/'),
+  P('mistral', 'Mistral AI', 'AI models', 'https://console.mistral.ai/'),
+  P('xai', 'xAI (Grok)', 'AI models', 'https://console.x.ai/'),
+  P('together', 'Together AI', 'AI models', 'https://api.together.ai/'),
+  P('fireworks', 'Fireworks AI', 'AI models', 'https://fireworks.ai/'),
+  P('perplexity', 'Perplexity API', 'AI models', 'https://www.perplexity.ai/settings/api'),
+  P('cerebras', 'Cerebras', 'AI models', 'https://cloud.cerebras.ai/'),
+  P('huggingface', 'Hugging Face', 'AI models', 'https://huggingface.co/join'),
+  P('requesty', 'Requesty', 'AI models', 'https://app.requesty.ai/sign-up'),
+  P('vercel', 'Vercel AI Gateway', 'AI models', 'https://vercel.com/ai-gateway'),
+  P('nebius', 'Nebius Token Factory', 'AI models', 'https://tokenfactory.nebius.com/'),
+  P('novita', 'Novita AI', 'AI models', 'https://novita.ai/'),
+  P('hyperbolic', 'Hyperbolic', 'AI models', 'https://app.hyperbolic.ai/'),
+  P('sambanova', 'SambaNova Cloud', 'AI models', 'https://cloud.sambanova.ai/'),
+  P('featherless', 'Featherless', 'AI models', 'https://featherless.ai/register'),
+  P('venice', 'Venice', 'AI models', 'https://venice.ai/'),
+  P('moonshot', 'Moonshot AI (Kimi)', 'AI models', 'https://platform.kimi.ai/console/api-keys'),
+  P('zai', 'Zhipu GLM (Z.ai)', 'AI models', 'https://z.ai/model-api'),
+  P('qwen', 'Alibaba Qwen (Model Studio)', 'AI models', 'https://modelstudio.console.alibabacloud.com/'),
+  P('minimax', 'MiniMax', 'AI models', 'https://platform.minimax.io/'),
+  P('cohere', 'Cohere', 'AI models', 'https://dashboard.cohere.com/welcome/register'),
+  P('ai21', 'AI21 (Jamba)', 'AI models', 'https://docs.ai21.com/docs/create-api-key'),
+  P('ionos', 'IONOS AI Model Hub (EU-Hosting)', 'AI models', 'https://cloud.ionos.com/'),
+  P('stackit', 'STACKIT AI Model Serving (EU-Hosting)', 'AI models', 'https://portal.stackit.cloud/'),
+  P('ovh', 'OVHcloud AI Endpoints (EU-Hosting)', 'AI models', 'https://www.ovhcloud.com/en/public-cloud/ai-endpoints/'),
+  P('scaleway', 'Scaleway Generative APIs (EU-Hosting)', 'AI models', 'https://console.scaleway.com/register'),
+  P('ollama', 'Ollama (local)', 'AI models', null),
   // AI media (images, video, voice)
-  P('kie', 'kie.ai', 'KI-Medien', 'https://kie.ai/'),
-  P('fal', 'fal.ai', 'KI-Medien', 'https://fal.ai/dashboard'),
-  P('replicate', 'Replicate', 'KI-Medien', 'https://replicate.com/signin'),
-  P('elevenlabs', 'ElevenLabs', 'KI-Medien', 'https://elevenlabs.io/app/sign-up'),
-  P('stability', 'Stability AI', 'KI-Medien', 'https://platform.stability.ai/'),
-  P('runway', 'Runway', 'KI-Medien', 'https://dev.runwayml.com/'),
-  P('luma', 'Luma AI', 'KI-Medien', 'https://lumalabs.ai/api'),
+  P('kie', 'kie.ai', 'AI media', 'https://kie.ai/'),
+  P('fal', 'fal.ai', 'AI media', 'https://fal.ai/dashboard'),
+  P('replicate', 'Replicate', 'AI media', 'https://replicate.com/signin'),
+  P('elevenlabs', 'ElevenLabs', 'AI media', 'https://elevenlabs.io/app/sign-up'),
+  P('stability', 'Stability AI', 'AI media', 'https://platform.stability.ai/'),
+  P('runway', 'Runway', 'AI media', 'https://dev.runwayml.com/'),
+  P('luma', 'Luma AI', 'AI media', 'https://lumalabs.ai/api'),
   // Data & research
-  P('monid', 'Monid', 'Daten & Recherche', null),
-  P('exa', 'Exa', 'Daten & Recherche', 'https://dashboard.exa.ai/'),
+  P('monid', 'Monid', 'Data & research', null),
+  P('exa', 'Exa', 'Data & research', 'https://dashboard.exa.ai/'),
   // Automation
-  P('composio', 'Composio', 'Automatisierung', 'https://platform.composio.dev/'),
-  P('zapier', 'Zapier', 'Automatisierung', 'https://zapier.com/sign-up'),
-  P('make', 'Make', 'Automatisierung', 'https://www.make.com/en/register'),
-  P('n8n', 'n8n Cloud', 'Automatisierung', 'https://app.n8n.cloud/register'),
-  P('nango', 'Nango', 'Automatisierung', 'https://app.nango.dev/signup'),
+  P('composio', 'Composio', 'Automation', 'https://platform.composio.dev/'),
+  P('zapier', 'Zapier', 'Automation', 'https://zapier.com/sign-up'),
+  P('make', 'Make', 'Automation', 'https://www.make.com/en/register'),
+  P('n8n', 'n8n Cloud', 'Automation', 'https://app.n8n.cloud/register'),
+  P('nango', 'Nango', 'Automation', 'https://app.nango.dev/signup'),
   // Email
-  P('resend', 'Resend', 'E-Mail', 'https://resend.com/signup'),
-  P('postmark', 'Postmark', 'E-Mail', 'https://account.postmarkapp.com/sign_up'),
-  P('brevo', 'Brevo', 'E-Mail', 'https://onboarding.brevo.com/account/register'),
-  P('mailgun', 'Mailgun', 'E-Mail', 'https://signup.mailgun.com/new/signup'),
-  P('aws_ses', 'Amazon SES (AWS)', 'E-Mail', 'https://portal.aws.amazon.com/billing/signup'),
+  P('resend', 'Resend', 'Email', 'https://resend.com/signup'),
+  P('postmark', 'Postmark', 'Email', 'https://account.postmarkapp.com/sign_up'),
+  P('brevo', 'Brevo', 'Email', 'https://onboarding.brevo.com/account/register'),
+  P('mailgun', 'Mailgun', 'Email', 'https://signup.mailgun.com/new/signup'),
+  P('aws_ses', 'Amazon SES (AWS)', 'Email', 'https://portal.aws.amazon.com/billing/signup'),
   // SMS & telephony
-  P('twilio', 'Twilio', 'SMS & Telefonie', 'https://www.twilio.com/try-twilio'),
-  P('seven', 'seven.io', 'SMS & Telefonie', 'https://app.seven.io/signup'),
-  P('vonage', 'Vonage', 'SMS & Telefonie', 'https://dashboard.nexmo.com/sign-up'),
-  P('plivo', 'Plivo', 'SMS & Telefonie', 'https://console.plivo.com/accounts/register/'),
-  P('bird', 'Bird (MessageBird)', 'SMS & Telefonie', 'https://bird.com/'),
+  P('twilio', 'Twilio', 'SMS & telephony', 'https://www.twilio.com/try-twilio'),
+  P('seven', 'seven.io', 'SMS & telephony', 'https://app.seven.io/signup'),
+  P('vonage', 'Vonage', 'SMS & telephony', 'https://dashboard.nexmo.com/sign-up'),
+  P('plivo', 'Plivo', 'SMS & telephony', 'https://console.plivo.com/accounts/register/'),
+  P('bird', 'Bird (MessageBird)', 'SMS & telephony', 'https://bird.com/'),
   // Channels (developer portals)
-  P('telegram', 'Telegram (BotFather)', 'Kanäle', 'https://t.me/BotFather'),
-  P('discord', 'Discord Developer Portal', 'Kanäle', 'https://discord.com/developers/applications'),
-  P('slack', 'Slack API', 'Kanäle', 'https://api.slack.com/apps'),
-  P('meta', 'Meta for Developers', 'Kanäle', 'https://developers.facebook.com/'),
+  P('telegram', 'Telegram (BotFather)', "Channels", 'https://t.me/BotFather'),
+  P('discord', 'Discord Developer Portal', "Channels", 'https://discord.com/developers/applications'),
+  P('slack', 'Slack API', "Channels", 'https://api.slack.com/apps'),
+  P('meta', 'Meta for Developers', "Channels", 'https://developers.facebook.com/'),
   // Payments & finance
-  P('stripe', 'Stripe', 'Zahlungen & Finanzen', 'https://dashboard.stripe.com/register'),
-  P('norman', 'Norman Finance', 'Zahlungen & Finanzen', 'https://norman.finance/'),
+  P('stripe', 'Stripe', 'Payments & finance', 'https://dashboard.stripe.com/register'),
+  P('norman', 'Norman Finance', 'Payments & finance', 'https://norman.finance/'),
   // Hosting & data
-  P('hostinger', 'Hostinger', 'Hosting & Daten', 'https://www.hostinger.com/vps-hosting'),
-  P('hetzner', 'Hetzner', 'Hosting & Daten', 'https://accounts.hetzner.com/signUp'),
-  P('supabase', 'Supabase', 'Hosting & Daten', 'https://supabase.com/dashboard/sign-up'),
-  P('lovable', 'Lovable', 'Hosting & Daten', 'https://lovable.dev/'),
-  P('google_cloud', 'Google Cloud', 'Hosting & Daten', 'https://console.cloud.google.com/'),
-  P('cloudflare', 'Cloudflare', 'Hosting & Daten', 'https://dash.cloudflare.com/sign-up'),
-  P('sentry', 'Sentry', 'Hosting & Daten', 'https://sentry.io/signup/'),
+  P('hostinger', 'Hostinger', 'Hosting & data', 'https://www.hostinger.com/vps-hosting'),
+  P('hetzner', 'Hetzner', 'Hosting & data', 'https://accounts.hetzner.com/signUp'),
+  P('supabase', 'Supabase', 'Hosting & data', 'https://supabase.com/dashboard/sign-up'),
+  P('lovable', 'Lovable', 'Hosting & data', 'https://lovable.dev/'),
+  P('google_cloud', 'Google Cloud', 'Hosting & data', 'https://console.cloud.google.com/'),
+  P('cloudflare', 'Cloudflare', 'Hosting & data', 'https://dash.cloudflare.com/sign-up'),
+  P('sentry', 'Sentry', 'Hosting & data', 'https://sentry.io/signup/'),
   // Productivity
-  P('todoist', 'Todoist', 'Produktivität', 'https://todoist.com/auth/signup'),
-  P('notion', 'Notion', 'Produktivität', 'https://www.notion.so/signup'),
-  P('google_workspace', 'Google Workspace', 'Produktivität', 'https://workspace.google.com/'),
-  P('microsoft365', 'Microsoft 365', 'Produktivität', 'https://www.microsoft.com/microsoft-365/business'),
-  P('calendly', 'Calendly', 'Produktivität', 'https://calendly.com/signup'),
-  P('canva', 'Canva', 'Produktivität', 'https://www.canva.com/signup'),
-  P('github', 'GitHub', 'Produktivität', 'https://github.com/signup'),
-  P('linear', 'Linear', 'Produktivität', 'https://linear.app/signup'),
-  P('atlassian', 'Atlassian (Jira & Confluence)', 'Produktivität', 'https://www.atlassian.com/try'),
+  P('todoist', 'Todoist', 'Productivity', 'https://todoist.com/auth/signup'),
+  P('notion', 'Notion', 'Productivity', 'https://www.notion.so/signup'),
+  P('google_workspace', 'Google Workspace', 'Productivity', 'https://workspace.google.com/'),
+  P('microsoft365', 'Microsoft 365', 'Productivity', 'https://www.microsoft.com/microsoft-365/business'),
+  P('calendly', 'Calendly', 'Productivity', 'https://calendly.com/signup'),
+  P('canva', 'Canva', 'Productivity', 'https://www.canva.com/signup'),
+  P('github', 'GitHub', 'Productivity', 'https://github.com/signup'),
+  P('linear', 'Linear', 'Productivity', 'https://linear.app/signup'),
+  P('atlassian', 'Atlassian (Jira & Confluence)', 'Productivity', 'https://www.atlassian.com/try'),
   // Marketing & analytics
-  P('postiz', 'Postiz', 'Marketing & Analyse', 'https://postiz.com/'),
-  P('posthog', 'PostHog', 'Marketing & Analyse', 'https://app.posthog.com/signup'),
-  P('bitly', 'Bitly', 'Marketing & Analyse', 'https://bitly.com/a/sign_up'),
+  P('postiz', 'Postiz', 'Marketing & analytics', 'https://postiz.com/'),
+  P('posthog', 'PostHog', 'Marketing & analytics', 'https://app.posthog.com/signup'),
+  P('bitly', 'Bitly', 'Marketing & analytics', 'https://bitly.com/a/sign_up'),
 ];
 
 /**
  * ═══ MAINTAINER'S PARTNER LINKS ═══════════════════════════════════════════════════════════════
  * Referral links of the HyperLevel maintainer. Clicking one supports the development of HyperLevel and
  * changes nothing for the person signing up. Empty = the plain sign-up link is used.
- * Self-hosters: replace them under Agentur → Partner-Links, with PGHL_REFERRALS, or switch all of
+ * Self-hosters: replace them under Agency → Partner links, with PGHL_REFERRALS, or switch all of
  * them off with PGHL_REFERRALS_DISABLED=1 (see docs/referrals.md). Only https URLs are used.
  * ═════════════════════════════════════════════════════════════════════════════════════════════
  */
@@ -267,7 +267,7 @@ export interface ResolveOptions {
   disabled?: boolean;
 }
 
-/** Where a provider's "Konto anlegen" goes: agency override → env → defaults → plain sign-up URL. */
+/** Where a provider's "Create account" goes: agency override → env → defaults → plain sign-up URL. */
 export function resolveLink(p: ReferralProvider, o: ResolveOptions = {}): ResolvedLink {
   const plain: ResolvedLink = { url: p.signup, is_referral: false, source: p.signup ? 'signup' : null };
   if (o.disabled || o.agency?.enabled === false) return plain;
@@ -337,23 +337,23 @@ export function patchConfig(prev: ReferralConfig, body: unknown): ReferralConfig
   const b = body && typeof body === 'object' ? (body as Record<string, any>) : {};
   let enabled = prev.enabled;
   if (b.enabled !== undefined) {
-    if (typeof b.enabled !== 'boolean') throw bad('„enabled“ muss true oder false sein');
+    if (typeof b.enabled !== 'boolean') throw bad("“enabled” must be true or false");
     enabled = b.enabled;
   }
   let links = prev.links;
   if (b.links !== undefined) {
-    if (!b.links || typeof b.links !== 'object' || Array.isArray(b.links)) throw bad('„links“ muss ein Objekt sein');
+    if (!b.links || typeof b.links !== 'object' || Array.isArray(b.links)) throw bad("“links” must be an object");
     links = {};
     for (const [k, v] of Object.entries(b.links as Record<string, unknown>)) {
       const p = BY_ID.get(k);
-      if (!p) throw bad(`Unbekannter Anbieter: ${k.slice(0, 40)}`);
+      if (!p) throw bad(`Unknown provider: ${k.slice(0, 40)}`);
       if (v === null || v === undefined) continue;
       if (v === '') {
         links[k] = '';
         continue;
       }
       const url = safeHttpsUrl(v);
-      if (!url) throw bad(`${p.name}: nur https-Links sind erlaubt`);
+      if (!url) throw bad(`${p.name}: only https links are allowed`);
       links[k] = url;
     }
   }
@@ -412,7 +412,7 @@ export const referralsModule: Module = {
     router.get('/go/:provider', 'public', (ctx): RawResult => {
       const p = referralProvider(ctx.params.provider);
       const r = p ? resolve(p) : null;
-      if (!p || !r?.url) return { __raw: true, status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }, body: 'Unbekannter Anbieter' };
+      if (!p || !r?.url) return { __raw: true, status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }, body: "Unknown provider" };
       db.run(
         `INSERT INTO referral_clicks (provider, clicks, partner_clicks, last_click_on) VALUES (?, 1, ?, ?)
          ON CONFLICT(provider) DO UPDATE SET clicks = clicks + 1, partner_clicks = partner_clicks + excluded.partner_clicks, last_click_on = excluded.last_click_on`,
@@ -423,7 +423,7 @@ export const referralsModule: Module = {
       return { __raw: true, status: 302, headers: { location: r.url, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow' }, body: '' };
     });
 
-    // --- for every logged-in user: what the "Konto anlegen" links show ------------------------
+    // --- for every logged-in user: what the "Create account" links show ------------------------
     router.get('/api/referrals', 'user', () => {
       // `sponsor` says whose partner link it is: the maintainer's default or one the operator set.
       const out: Record<string, { name: string; url: string; is_referral: boolean; sponsor?: 'gohigh' | 'operator' }> = {};
@@ -483,17 +483,17 @@ export const referralsModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_provider_signup_link',
-        title: 'Anmelde-Link eines Anbieters',
-        description: `Link „Konto anlegen“ für einen Anbieter, den der Nutzer für eine Integration braucht (z. B. KI-Schlüssel, E-Mail/SMS-Versand, Zahlungen). Gibt die Weiterleitung /go/<id> zurück. is_referral=true heißt: Partner-Link (sponsor gohigh = Maintainer von HyperLevel, operator = Betreiber dieser Installation) – beim Empfehlen offen als Partner-Link kennzeichnen. Anbieter-IDs: ${REFERRAL_PROVIDERS.map((p) => p.id).join(', ')}.`,
-        inputSchema: { type: 'object', properties: { provider: { type: 'string', description: 'Anbieter-ID oder Name, z. B. kie, fal, openai, twilio, resend, stripe' } }, required: ['provider'], additionalProperties: false },
+        title: 'Provider sign-up link',
+        description: `Get a sign-up link for a provider needed by an integration, such as an AI API key, email or SMS delivery, or payments. Returns the /go/<id> redirect. is_referral=true means this is a partner link (sponsor gohigh = HyperLevel maintainer; operator = this installation's operator). Clearly label it as a partner link when recommending it. Provider IDs: ${REFERRAL_PROVIDERS.map((p) => p.id).join(', ')}.`,
+        inputSchema: { type: 'object', properties: { provider: { type: 'string', description: 'Provider ID or name, for example kie, fal, openai, twilio, resend, stripe' } }, required: ['provider'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         run: async (_call, a) => {
           const q = String(a.provider ?? '').trim().toLowerCase();
           const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
           const p = referralProvider(q) ?? REFERRAL_PROVIDERS.find((x) => norm(x.name) === norm(q) || (norm(q).length >= 3 && norm(x.name).startsWith(norm(q))));
-          if (!p) throw bad(`Unbekannter Anbieter „${q.slice(0, 40)}“ – bekannt: ${REFERRAL_PROVIDERS.map((x) => x.id).join(', ')}`);
+          if (!p) throw bad(`Unknown provider “${q.slice(0, 40)}”; known: ${REFERRAL_PROVIDERS.map((x) => x.id).join(', ')}`);
           const r = resolve(p);
-          if (!r.url) throw bad(`Für ${p.name} ist kein Anmelde-Link hinterlegt`);
+          if (!r.url) throw bad(`No sign-up link is stored for ${p.name}`);
           return {
             provider: p.id,
             name: p.name,
@@ -501,12 +501,12 @@ export const referralsModule: Module = {
             url: `${app.baseUrl()}/go/${p.id}`,
             is_referral: r.is_referral,
             ...(r.is_referral ? { sponsor: r.source === 'default' ? 'gohigh' : 'operator' } : {}),
-            label: r.is_referral ? 'Partner-Link' : 'Anmelde-Link',
+            label: r.is_referral ? "Partner link" : 'Sign-up link',
             note: !r.is_referral
-              ? 'Normaler Anmelde-Link des Anbieters.'
+            ? 'The provider’s standard sign-up link.'
               : r.source === 'default'
-                ? 'Partner-Link: Über diesen Link unterstützt der Nutzer die Entwicklung von HyperLevel – für ihn ändert sich nichts. Bitte als Partner-Link kennzeichnen.'
-                : 'Partner-Link des Betreibers dieser Installation – für den Nutzer ändert sich nichts. Bitte als Partner-Link kennzeichnen.',
+                ? 'Partner link: The user’s sign-up supports HyperLevel development at no extra cost. Clearly label it as a partner link.'
+                : 'Partner link from this installation’s operator. The user pays no extra cost. Clearly label it as a partner link.',
           };
         },
       },

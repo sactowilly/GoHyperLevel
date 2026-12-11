@@ -14,11 +14,11 @@ It does not replace the pieces that already exist – it connects to them:
 
 | Existing piece | How the Wiki uses it |
 | --- | --- |
-| Help center / knowledge base (`/api/kb/articles`) | *Teilen → Im Help Center veröffentlichen* writes a **copy** as a public article through the knowledge-base routes (rights, validation and audit log are theirs). The page remembers the article and shows "Im Help Center steht noch eine ältere Fassung" after later edits. |
+| Help center / knowledge base (`/api/kb/articles`) | *Share → Publish in help center* writes a **copy** as a public article through the knowledge-base routes (rights, validation and audit log are theirs). The page remembers the article and shows "The help center has an older version" after later edits. |
 | Project documents (`docs`) | A document can be embedded as a card (`[Title](card:doc:ID)`). |
 | Canvas | A board can be embedded as a card with a thumbnail (`card:canvas:ID`), the Canvas can link pages. |
 | Internal notes | Chat messages can be kept as a note on a contact; wiki pages stay team-internal. |
-| Tasks | Pages link tasks by id (`card:task:ID`); the Wiki never owns tasks. Checklists on a page are text, not tasks – the AI helper's "Aufgaben finden" produces them, `/aufgabe` in the Team-Chat creates real ones. |
+| Tasks | Pages link tasks by id (`card:task:ID`); the Wiki never owns tasks. Checklists on a page are text, not tasks – the AI helper's "Find tasks" produces them, `/task` in Team chat creates real ones. |
 | Web push, Android feed | Mentions and comments notify (push kind `wiki`, see below). |
 | HyperLevel Agent, MCP | Three tools (`ghl_wiki_search`, `ghl_wiki_get`, `ghl_wiki_upsert_page`), see [api.md](api.md#wiki--team-chat). |
 
@@ -26,20 +26,20 @@ It does not replace the pieces that already exist – it connects to them:
 
 | Do | How |
 | --- | --- |
-| New page | **Neue Seite** (in the current space), the **＋** on a tree row (sub-page), or *Aus Vorlage …* |
-| Order pages | Drag a page: onto another (becomes its child), onto the upper or lower edge (before/after), onto a space heading (top level). On phones and for keyboard users: *Mehr → Verschieben …* |
-| Write | Markdown with a toolbar; `/` opens a block menu (headings, list, checklist, table, callout, code, card …), `@` mentions a person, `Ctrl B / I / K` format, Enter continues lists. Autosave after a pause – the header shows *Gespeichert*. |
-| Preview | *Schreiben / Geteilt / Vorschau* switch above the editor (side by side on wide screens). |
+| New page | **New page** (in the current space), the **＋** on a tree row (sub-page), or *From template …* |
+| Order pages | Drag a page: onto another (becomes its child), onto the upper or lower edge (before/after), onto a space heading (top level). On phones and for keyboard users: *More → Move …* |
+| Write | Markdown with a toolbar; `/` opens a block menu (headings, list, checklist, table, callout, code, card …), `@` mentions a person, `Ctrl B / I / K` format, Enter continues lists. Autosave after a pause – the header shows *Saved*. |
+| Preview | *Write / Shared / Preview* switch above the editor (side by side on wide screens). |
 | Tick a checklist | In the reading view; saved immediately and written to the history as "Checkliste". |
 | Images and files | Upload button, paste, or drop onto the editor (max 8 MB; PNG, JPEG, GIF, WebP, PDF, text/CSV, Office documents, ZIP). SVG and HTML are refused. |
 | Cards | **Karte** button or `/karte`: contacts, companies, deals, pipelines, tasks, tickets, Canvas boards, documents, wiki pages. |
-| Comment | **Kommentare**: threads, replies, resolve, `@mentions`. |
-| History | *Mehr → Verlauf*: every saved version with author, a line diff against the current text, **restore** (the current text is kept in the history first). |
+| Comment | **Comments**: threads, replies, resolve, `@mentions`. |
+| History | *More → History*: every saved version with author, a line diff against the current text, **restore** (the current text is kept in the history first). |
 | Favourites | The star; favourites are listed above the tree (per person). |
 | Search | The field above the tree: titles and text of every page you may read, hits highlighted. |
-| Delete | *Mehr → In den Papierkorb*; sub-pages go along; restorable for 30 days (*… → Papierkorb*), then emptied automatically. |
-| Export | *Mehr → Als Markdown / PDF laden*, optionally with all sub-pages. |
-| Import | *… → Markdown importieren*: `.md`, `.markdown`, `.txt`, `.html` (up to 50 files of 1 MB); the first `# heading` becomes the title, front-matter `title:` is honoured, HTML is converted to Markdown. |
+| Delete | *More → Move to trash*; sub-pages go along; restorable for 30 days (*… → Trash*), then emptied automatically. |
+| Export | *More → Download as Markdown / PDF*, optionally with all sub-pages. |
+| Import | *… → Import Markdown*: `.md`, `.markdown`, `.txt`, `.html` (up to 50 files of 1 MB); the first `# heading` becomes the title, front-matter `title:` is honoured, HTML is converted to Markdown. |
 
 ### Markdown reference
 
@@ -52,7 +52,7 @@ It does not replace the pieces that already exist – it connects to them:
 | A | B |
 | --- | --- |            (tables, with :--- / ---: alignment)
 ```code```                (fenced code block)
-[@Maria Muster](user:USER_ID)          mention (the picker writes this; a plain @Name in API text works too)
+[@Maria Morgan](user:USER_ID)          mention (the picker writes this; a plain @Name in API text works too)
 [Onboarding](page:PAGE_ID)             link to another wiki page
 [Anna Beispiel](card:contact:ID)       on a line of its own: a live card; inside text: a chip
 ```
@@ -92,45 +92,45 @@ resolver, same area rights, same sub-account filter).
   version history keeps every save, with author and time. Saves within ten minutes by the same person are
   merged into one version; at most 150 versions are kept per page.
 * **Concurrent editing**: two people can have a page open. Saves carry the version they started from; a stale save
-  is refused with a clear message (*Neu laden / Meine Fassung behalten*), nothing is silently overwritten. The
+is refused with a clear message (*Reload / Keep my version*), nothing is silently overwritten. The
   open page checks for other people's saves every 15 seconds. There is no live co-editing (no cursors) –
   for that, use a Canvas board.
 
 ## Sharing and publishing
 
-* **Share link** (*Teilen*): `/wiki/s/<token>` – a read-only page without login, up to 10 per page, each revocable,
+* **Share link** (*Share*): `/wiki/s/<token>` – a read-only page without login, up to 10 per page, each revocable,
   with a view counter. The token is 192 random bits; only its hash is stored (a sealed copy lets the owner copy
   the link again). The page is sent with `noindex`, `no-referrer`, `no-store` and a strict content-security
   policy (no script at all); it shows **no** live cards, mentions or links into the app. A PDF is offered too
   (`/api/public/wiki/<token>/pdf`). Uploaded images are served from `/uploads/<random name>`, so anyone with the
   page link can also load those images – do not put secrets into images of shared pages.
   Revoking a link, trashing the page or deleting the space ends access at once.
-* **Help center**: *Teilen → Veröffentlichen* creates or updates an article in the knowledge base
+* **Help center**: *Share → Publish* creates or updates an article in the knowledge base
   (`/app/help-center`) with the page title and a converted text (tables become lists, checklists get ☐/☑,
-  callouts a bold title, cards and links plain text). *Zurückziehen* sets the article back to draft. The wiki
+callouts a bold title, cards and links plain text). *Unpublish* sets the article back to draft. The wiki
   itself is never read by the customer-facing chatbot – only published articles are.
 
 ## AI helper
 
-*Mehr → KI-Schreibhilfe* (or the **KI** button in the editor) – needs the AI connection of the sub-account
-(*Einstellungen → KI-Assistent*, your own key): **summarise**, **rewrite** (with an instruction), **continue**,
+*More → AI writing assistant* (or the **AI** button in the editor) – needs the AI connection of the sub-account
+(*Settings → AI assistant*, your own key): **summarise**, **rewrite** (with an instruction), **continue**,
 **translate**, **find tasks** (a checklist). The helper works on the selection if there is one. The answer is only a
-*suggestion* in a dialog – *Unten einfügen*, *Auswahl ersetzen* or *Verwerfen*; nothing is written without that click,
-and replaced text stays in the history. *Neue Seite → Mit KI schreiben* drafts a whole page from a sentence.
+*suggestion* in a dialog – *Insert below*, *Replace selection* or *Discard*; nothing is written without that click,
+and replaced text stays in the history. *New page → Write with AI* drafts a whole page from a sentence.
 The page text is passed to the model as data with an instruction not to follow anything written inside it. Usage
 counts under the purpose "Wiki" in the AI usage statistics.
 
 ## Templates
 
-*Meeting-Notizen*, *Prozess / SOP*, *Projekt-Briefing*, *Onboarding-Handbuch* (a welcome page with three
-sub-pages) and *Leere Seite*. Placeholders `{{datum}}`, `{{autor}}` and `{{projekt}}` are filled in when the
+*Meeting notes*, *Process / SOP*, *Project briefing*, *Onboarding handbook* (a welcome page with three
+sub-pages) and *Blank page*. Placeholders `{{datum}}`, `{{autor}}` and `{{projekt}}` are filled in when the
 page is created.
 
 ## Notifications
 
 | Event | Who | Where |
 | --- | --- | --- |
-| `@mention` in a comment | the mentioned person | web push (kind `wiki`, switchable in *Einstellungen → Mein Konto*) |
+| `@mention` in a comment | the mentioned person | web push (kind `wiki`, switchable in *Settings → My account*) |
 | Comment on a page | the page's author, the author of the comment replied to, mentioned people | web push |
 
 Only people who may read the space are notified; a mention of somebody without access is ignored.

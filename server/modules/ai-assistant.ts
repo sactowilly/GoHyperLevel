@@ -39,7 +39,7 @@ import type { Tool } from './mcp.js';
 import { getProfile } from './projects.js';
 
 /**
- * KI-Assistent (Conversation AI) per sub-account, on the Claude API with the customer's own key:
+ * AI assistant (Conversation AI) per sub-account, on the Claude API with the customer's own key:
  * reply suggestions and summaries in Konversationen, an optional live-chat bot (off / outside
  * business hours / always) with handoff to the team and lead capture, AI drafts for inbound mail
  * (never sent automatically), a workflow action and an MCP tool. Every call is logged with tokens
@@ -57,21 +57,22 @@ interface AltProvider {
 }
 
 export const PURPOSES: Record<string, string> = {
-  suggest: 'Antwortvorschlag',
-  summary: 'Zusammenfassung',
-  chat_bot: 'Live-Chat-Bot',
-  email_draft: 'E-Mail-Entwurf',
-  workflow: 'Workflow',
-  workflow_builder: 'KI-Workflow-Builder',
+  suggest: 'Reply suggestion',
+  summary: "Summary",
+  chat_bot: 'Live chat bot',
+  email_draft: 'Email draft',
+  workflow: "workflow",
+  workflow_builder: 'Workflow builder',
   mcp: 'MCP',
-  test: 'Verbindungstest',
-  voice_agent: 'KI-Telefonagent',
-  video_recycle: 'Video-Recycling',
-  mobile_capture: 'App-Diktat',
+  test: 'Connection test',
+  voice_agent: "AI phone agent",
+  video_recycle: 'Video repurposing',
+  mobile_capture: 'App dictation',
   canvas: 'Canvas',
-  review_reply: 'Bewertungsantwort',
-  snapshot_translate: 'Snapshot-Übersetzung',
+  review_reply: 'Review response',
+  snapshot_translate: 'Snapshot translation',
 };
+// Stable source identifiers are kept for existing rows and filters.
 const BOT_SOURCE = 'KI-Assistent';
 const DRAFT_SOURCE = 'KI-Entwurf';
 const BOT_HOURLY_CAP = 120;
@@ -81,13 +82,13 @@ const KEY_RE = /^sk-ant-[A-Za-z0-9_-]{20,}$/;
 const TOOLS: Tool[] = [
   {
     name: 'ghl_ai_suggest_reply',
-    title: 'KI-Antwortvorschlag',
+    title: 'AI reply suggestion',
     description:
-      'Schreibt mit dem KI-Assistenten des Projekts einen Antwortvorschlag für eine Konversation (wird NICHT gesendet). conversation_id oder contact_id angeben; channel email|sms|chat (sonst wie die letzte Nachricht); instruction = optionaler Hinweis, z. B. „Termin nächste Woche anbieten“. Kostet Tokens und zählt aufs Monatslimit des Projekts.',
+      'Creates an AI reply suggestion for a conversation (it is not sent). Provide conversation_id or contact_id; channel email|sms|chat (defaults to the latest message); instruction is an optional hint, e.g. "Offer an appointment next week". Uses tokens and counts toward the project monthly limit.',
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
+        location_id: { type: 'string', description: 'Sub-account or project ID (from ghl_list_projects)' },
         conversation_id: { type: 'string' },
         contact_id: { type: 'string' },
         channel: { type: 'string', enum: ['email', 'sms', 'chat'] },
@@ -215,10 +216,10 @@ export const aiAssistantModule: Module = {
     /** One AI call: enabled + key + budget checks, the request, and a log row whatever happens. */
     const runAi = async (input: RunInput) => {
       const { settings } = load(input.locationId);
-      if (!settings.enabled) throw new HttpError(409, 'Der KI-Assistent ist aus (Einstellungen → KI-Assistent).');
+      if (!settings.enabled) throw new HttpError(409, "The AI assistant is off (Settings → AI assistant).");
       const alt = altProvider(input.locationId, input.purpose, input.userId);
       const apiKey = alt ? alt.apiKey : keyFor(input.locationId);
-      if (!apiKey) throw new HttpError(409, `Kein ${alt ? alt.label : 'Anthropic'}-API-Schlüssel hinterlegt (Einstellungen → KI-Assistent).`);
+      if (!apiKey) throw new HttpError(409, `No ${alt ? alt.label : 'Anthropic'} API key saved (Settings → AI assistant).`);
       const model = alt ? alt.model : settings.model;
       const base = { locationId: input.locationId, purpose: input.purpose, contactId: input.contactId, conversationId: input.conversationId, userId: input.userId };
       const used = usageSince(input.locationId, monthStart(tzOf(input.locationId)));
@@ -266,8 +267,8 @@ export const aiAssistantModule: Module = {
     /** Why no AI call would go through right now (off, no key, budget used up), or null – checked before taking a phone call. */
     app.services.aiReady = (locId: string): string | null => {
       const { settings } = load(locId);
-      if (!settings.enabled) return 'Der KI-Assistent ist aus.';
-      if (!hasKey(locId)) return `Kein ${altProvider(locId)?.label ?? 'Anthropic'}-API-Schlüssel hinterlegt.`;
+      if (!settings.enabled) return "The AI assistant is off.";
+      if (!hasKey(locId)) return `No ${altProvider(locId)?.label ?? 'Anthropic'} API key added.`;
       const used = usageSince(locId, monthStart(tzOf(locId)));
       return budgetProblem(settings, { cost_micros: used.cost, tokens: used.tokens });
     };
@@ -329,12 +330,12 @@ export const aiAssistantModule: Module = {
       if (b.conversation_id) conv = db.get('SELECT * FROM conversations WHERE id = ? AND location_id = ?', String(b.conversation_id), locId);
       else if (b.contact_id) {
         conv = db.get('SELECT * FROM conversations WHERE contact_id = ? AND location_id = ?', String(b.contact_id), locId);
-        if (!conv && !getContact(app, locId, String(b.contact_id))) throw notFound('Kontakt nicht gefunden');
-      } else throw bad('conversation_id oder contact_id fehlt');
-      if (b.conversation_id && !conv) throw notFound('Konversation nicht gefunden');
+        if (!conv && !getContact(app, locId, String(b.contact_id))) throw notFound("Contact not found");
+      } else throw bad("conversation_id or contact_id is missing");
+      if (b.conversation_id && !conv) throw notFound("Conversation not found");
       const contactId = conv?.contact_id ?? String(b.contact_id);
       const contact = getContact(app, locId, contactId);
-      if (!contact) throw notFound('Kontakt nicht gefunden');
+      if (!contact) throw notFound("Contact not found");
       const messages = conv ? db.all('SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at', conv.id) : [];
       return { conv, contact, messages };
     };
@@ -364,7 +365,7 @@ export const aiAssistantModule: Module = {
       const { settings } = load(locId);
       const lastIn = [...messages].reverse().find((m) => m.direction === 'in');
       const channel = ['email', 'sms', 'chat'].includes(b.channel) ? b.channel : lastIn?.channel === 'chat' || lastIn?.channel === 'sms' ? lastIn.channel : contact.email ? 'email' : 'sms';
-      const hint = str(b.instruction, 'Hinweis', { max: 500 });
+      const hint = str(b.instruction, "Note", { max: 500 });
       const loc = app.location(locId)!;
       const r = await runAi({
         locationId: locId,
@@ -396,7 +397,7 @@ export const aiAssistantModule: Module = {
         try {
           hint = `…${openSecret(app, sealed).slice(-4)}`;
         } catch {
-          hint = '(nicht lesbar – bitte neu eintragen)';
+          hint = '(Unreadable; please enter it again)';
         }
       }
       const tz = tzOf(locId);
@@ -432,19 +433,19 @@ export const aiAssistantModule: Module = {
       const next = cleanSettings(b, cur.settings);
       if (next.pipeline_id) {
         const p = getPipeline(app, ctx.locationId, next.pipeline_id);
-        if (!p) throw bad('Pipeline nicht gefunden');
-        if (next.stage_id && !p.stages.some((s: any) => s.id === next.stage_id)) throw bad('Stufe nicht gefunden');
+        if (!p) throw bad("Pipeline not found");
+        if (next.stage_id && !p.stages.some((s: any) => s.id === next.stage_id)) throw bad("Stage not found");
       } else next.stage_id = '';
-      if (next.create_opportunity && !next.pipeline_id) throw bad('Für Opportunities bitte eine Pipeline wählen');
+      if (next.create_opportunity && !next.pipeline_id) throw bad("Please choose a pipeline for opportunities");
       let sealed = cur.sealed;
       if (b.api_key === null || b.clear_key === true) sealed = null;
       else if (b.api_key) {
-        const k = str(b.api_key, 'API-Schlüssel', { max: 300 });
-        if (!KEY_RE.test(k)) throw bad('Das sieht nicht nach einem Anthropic-API-Schlüssel aus (beginnt mit sk-ant-).');
+        const k = str(b.api_key, 'API key', { max: 300 });
+        if (!KEY_RE.test(k)) throw bad("That does not look like an Anthropic API key (starts with sk-ant-).");
         sealed = sealSecret(app, k);
       }
       const alt = altProvider(ctx.locationId);
-      if (next.enabled && (alt ? !alt.apiKey : !sealed && !envKey())) throw bad(`Zum Einschalten bitte zuerst einen ${alt ? 'OpenAI-' : ''}API-Schlüssel eintragen.`);
+      if (next.enabled && (alt ? !alt.apiKey : !sealed && !envKey())) throw bad(`To turn it on, please enter a ${alt ? 'OpenAI-' : ''}API key first.`);
       db.run(
         'INSERT INTO ai_settings (location_id, data, api_key, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(location_id) DO UPDATE SET data = excluded.data, api_key = excluded.api_key, updated_at = excluded.updated_at',
         ctx.locationId,
@@ -457,10 +458,10 @@ export const aiAssistantModule: Module = {
     /** Checks the key (typed or stored) against the Models API – costs no tokens. */
     router.post('/api/ai/test', 'location', async (ctx) => {
       const { settings } = load(ctx.locationId);
-      const typed = str(ctx.body?.api_key, 'API-Schlüssel', { max: 300 });
-      if (typed && !KEY_RE.test(typed)) throw bad('Das sieht nicht nach einem Anthropic-API-Schlüssel aus (beginnt mit sk-ant-).');
+      const typed = str(ctx.body?.api_key, 'API key', { max: 300 });
+      if (typed && !KEY_RE.test(typed)) throw bad("That does not look like an Anthropic API key (starts with sk-ant-).");
       const key = typed || keyFor(ctx.locationId);
-      if (!key) throw bad('Bitte zuerst einen API-Schlüssel eintragen.');
+      if (!key) throw bad("Please enter an API key first.");
       const model = MODELS.some((m) => m.id === ctx.body?.model) ? String(ctx.body.model) : settings.model;
       const t = Date.now();
       try {
@@ -503,8 +504,8 @@ export const aiAssistantModule: Module = {
       return suggest(ctx.locationId, ctx.body ?? {}, purpose, ctx.user?.id ?? null);
     });
     router.post('/api/ai/summarize', 'location', async (ctx) => {
-      const { conv, contact, messages } = thread(ctx.locationId, { conversation_id: str(ctx.body?.conversation_id, 'Konversation', { required: true }) });
-      if (!messages.length) throw bad('Noch keine Nachrichten zum Zusammenfassen');
+      const { conv, contact, messages } = thread(ctx.locationId, { conversation_id: str(ctx.body?.conversation_id, "Conversation", { required: true }) });
+      if (!messages.length) throw bad("No messages to summarise yet");
       const { settings } = load(ctx.locationId);
       const r = await runAi({
         locationId: ctx.locationId,
@@ -516,14 +517,14 @@ export const aiAssistantModule: Module = {
         userId: ctx.user?.id ?? null,
       });
       const parsed = parseSummary(r.text);
-      if (!parsed.ok) throw new HttpError(502, `Die Zusammenfassung der KI war unbrauchbar (${parsed.error}) – bitte erneut versuchen.`);
+      if (!parsed.ok) throw new HttpError(502, `The AI's summary was unusable (${parsed.error}); please try again.`);
       stateOf(ctx.locationId, conv.id);
       db.run('UPDATE ai_conversations SET summary = ?, next_step = ?, summary_at = ?, updated_at = ? WHERE conversation_id = ?', parsed.value.summary, parsed.value.next_step, now(), now(), conv.id);
       return { ...parsed.value, summary_at: now() };
     });
     const convOut = (locId: string, convId: string) => {
       const conv = db.get('SELECT id FROM conversations WHERE id = ? AND location_id = ?', convId, locId);
-      if (!conv) throw notFound('Konversation nicht gefunden');
+      if (!conv) throw notFound("Conversation not found");
       const { settings } = load(locId);
       const s = db.get('SELECT * FROM ai_conversations WHERE conversation_id = ?', convId);
       return {
@@ -544,7 +545,7 @@ export const aiAssistantModule: Module = {
     router.patch('/api/ai/conversations/:id', 'location', (ctx) => {
       convOut(ctx.locationId, ctx.params.id);
       const status = ctx.body?.bot_status;
-      if (!['active', 'paused'].includes(status)) throw bad('bot_status: active oder paused');
+      if (!['active', 'paused'].includes(status)) throw bad("bot_status: active or paused");
       stateOf(ctx.locationId, ctx.params.id);
       if (status === 'active') db.run(`UPDATE ai_conversations SET bot_status = 'active', handoff_reason = '', handoff_at = NULL, bot_replies = 0, updated_at = ? WHERE conversation_id = ?`, now(), ctx.params.id);
       else db.run(`UPDATE ai_conversations SET bot_status = 'paused', updated_at = ? WHERE conversation_id = ?`, now(), ctx.params.id);
@@ -557,19 +558,22 @@ export const aiAssistantModule: Module = {
     const handoff = async (locId: string, conv: any, contact: Contact, reason: string, s: AiSettings, lastText: string) => {
       db.run(`UPDATE ai_conversations SET bot_status = 'handoff', handoff_reason = ?, handoff_at = ?, updated_at = ? WHERE conversation_id = ?`, reason.slice(0, 300), now(), now(), conv.id);
       await botSay(locId, contact.id, s.handoff_message);
-      logActivity(app, locId, contact.id, 'ai.handoff', `KI-Assistent hat an das Team übergeben: ${reason}`);
+      logActivity(app, locId, contact.id, 'ai.handoff', `The AI assistant handed the conversation to the team: ${reason}`);
       void notifyTeam(
         app,
         locId,
-        `Chat-Übergabe: ${contactName(contact)}`,
-        `Der KI-Assistent hat ein Gespräch im Website-Chat an euch übergeben.\nGrund: ${reason}\n\nLetzte Nachricht:\n${lastText.slice(0, 1000)}\n\nAntworten: ${app.baseUrl()}/app/conversations/${conv.id}`,
+        `Chat handoff: ${contactName(contact)}`,
+        `The AI assistant handed a website chat conversation to your team.\nReason: ${reason}\n\nLatest message:\n${lastText.slice(0, 1000)}\n\nReply: ${app.baseUrl()}/app/conversations/${conv.id}`,
       ).catch(() => undefined);
       app.events.emit(locId, 'ai.handoff', { contactId: contact.id, conversationId: conv.id, reason });
     };
 
     const captureLead = (locId: string, contact: Contact, lead: BotLead) => {
       const patch: Record<string, string> = {};
-      const placeholder = !contact.first_name || contact.first_name === 'Website-Besucher';
+      const placeholder =
+        !contact.first_name ||
+        contact.first_name === 'Website-Besucher' ||
+        (contact.first_name === 'Website' && contact.last_name === 'visitor');
       if (lead.first_name && placeholder) patch.first_name = lead.first_name;
       if (lead.last_name && !contact.last_name && (placeholder || lead.first_name.toLowerCase() === contact.first_name.toLowerCase())) patch.last_name = lead.last_name;
       if (lead.email && !contact.email) {
@@ -580,15 +584,15 @@ export const aiAssistantModule: Module = {
       if (lead.phone && !contact.phone) patch.phone = lead.phone;
       if (!Object.keys(patch).length) return contact;
       const { contact: updated } = upsertContact(app, locId, { id: contact.id, ...patch }, { source: 'Live-Chat', publicInput: true });
-      const labels: Record<string, string> = { first_name: 'Vorname', last_name: 'Nachname', email: 'E-Mail', phone: 'Telefon' };
-      logActivity(app, locId, contact.id, 'ai.lead', `KI-Assistent hat Kontaktdaten ergänzt: ${Object.keys(patch).map((k) => labels[k]).join(', ')}`);
+      const labels: Record<string, string> = { first_name: "First name", last_name: "Last name", email: 'Email', phone: "Phone" };
+      logActivity(app, locId, contact.id, 'ai.lead', `The AI assistant added contact details: ${Object.keys(patch).map((k) => labels[k]).join(', ')}`);
       return updated;
     };
 
     const buyingIntent = async (locId: string, conv: any, contact: Contact, out: BotOutput, s: AiSettings) => {
       const st = stateOf(locId, conv.id);
       if (st.opportunity_id || st.task_id) return;
-      const what = out.intent_summary || 'Kaufinteresse im Website-Chat';
+      const what = out.intent_summary || 'Buying interest in website chat';
       let oppId: string | null = null;
       let taskId: string | null = null;
       if (s.create_opportunity && s.pipeline_id) {
@@ -604,12 +608,12 @@ export const aiAssistantModule: Module = {
       }
       if (s.create_task) {
         taskId = id();
-        db.insert('tasks', { id: taskId, location_id: locId, contact_id: contact.id, title: `Chat-Lead nachfassen: ${what}`.slice(0, 200), description: 'Vom KI-Assistenten erkannt: Kaufinteresse im Website-Chat.', due_at: now(), assigned_to: null, done: 0, created_at: now() });
+        db.insert('tasks', { id: taskId, location_id: locId, contact_id: contact.id, title: `Follow up on chat lead: ${what}`.slice(0, 200), description: 'Buying interest detected by the AI assistant in website chat.', due_at: now(), assigned_to: null, done: 0, created_at: now() });
       }
       if (!oppId && !taskId) return;
       db.run('UPDATE ai_conversations SET opportunity_id = ?, task_id = ?, updated_at = ? WHERE conversation_id = ?', oppId, taskId, now(), conv.id);
-      logActivity(app, locId, contact.id, 'ai.intent', `KI-Assistent hat Kaufinteresse erkannt: ${what}`);
-      void notifyTeam(app, locId, `Kaufinteresse im Chat: ${contactName(contact)}`, `${what}\n\n${oppId ? 'Opportunity angelegt. ' : ''}${taskId ? 'Aufgabe angelegt.' : ''}\n\n${app.baseUrl()}/app/conversations/${conv.id}`).catch(() => undefined);
+      logActivity(app, locId, contact.id, 'ai.intent', `The AI assistant detected buying interest: ${what}`);
+      void notifyTeam(app, locId, `Buying interest in chat: ${contactName(contact)}`, `${what}\n\n${oppId ? 'Opportunity created. ' : ''}${taskId ? 'Task created.' : ''}\n\n${app.baseUrl()}/app/conversations/${conv.id}`).catch(() => undefined);
     };
 
     /** Answers the newest chat message of a conversation, or hands it to the team. */
@@ -631,7 +635,7 @@ export const aiAssistantModule: Module = {
       if (!contact) return;
       db.run('UPDATE ai_conversations SET answered_until = ?, updated_at = ? WHERE conversation_id = ?', pending[pending.length - 1].created_at, now(), convId);
       const recentReplies = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM messages WHERE location_id = ? AND source = ? AND created_at > ?`, locId, BOT_SOURCE, new Date(Date.now() - 3600_000).toISOString())!.n;
-      const pre = recentReplies >= BOT_HOURLY_CAP ? 'Zu viele Bot-Antworten in dieser Stunde' : handoffBefore(lastText, { keywords: settings.handoff_keywords, botReplies: st.bot_replies, maxReplies: settings.max_bot_replies });
+      const pre = recentReplies >= BOT_HOURLY_CAP ? 'Too many bot replies this hour' : handoffBefore(lastText, { keywords: settings.handoff_keywords, botReplies: st.bot_replies, maxReplies: settings.max_bot_replies });
       if (pre) return handoff(locId, conv, contact, pre, settings, lastText);
       let raw: string;
       let pick: { calendar_id: string; date: string } | undefined;
@@ -647,10 +651,10 @@ export const aiAssistantModule: Module = {
         raw = r.text;
         pick = (r as { pick?: { calendar_id: string; date: string } }).pick;
       } catch (e) {
-        return handoff(locId, conv, contact, `KI nicht verfügbar: ${(e as Error).message}`, settings, lastText);
+        return handoff(locId, conv, contact, `AI unavailable: ${(e as Error).message}`, settings, lastText);
       }
       const parsed = parseBotOutput(raw);
-      if (!parsed.ok) return handoff(locId, conv, contact, `KI-Antwort unbrauchbar (${parsed.error})`, settings, lastText);
+      if (!parsed.ok) return handoff(locId, conv, contact, `AI response unusable (${parsed.error})`, settings, lastText);
       const out = parsed.value;
       if (settings.lead_capture) contact = captureLead(locId, contact, out.lead);
       if (out.buying_intent) await buyingIntent(locId, conv, contact, out, settings);
@@ -715,15 +719,15 @@ export const aiAssistantModule: Module = {
       else if (m.channel === 'email' && m.source === 'eingehend') await emailDraft(e.locationId, m);
     });
 
-    // --- workflow action "KI-Text erzeugen" -----------------------------------------------------
+    // --- workflow action: generate AI text ------------------------------------------------------
     app.services.workflowActions = {
       ...(app.services.workflowActions ?? {}),
       ai_text: async (run: any, step: any, vars: Record<string, any>) => {
         const locId = run.location_id;
         const prompt = render(String(step.prompt ?? ''), vars).trim();
-        if (!prompt) throw new Error('Prompt fehlt');
+        if (!prompt) throw new Error("Prompt is missing");
         const contact = getContact(app, locId, run.contact_id);
-        if (!contact) throw new Error('Kontakt nicht gefunden');
+        if (!contact) throw new Error("Contact not found");
         const conv = db.get('SELECT id FROM conversations WHERE location_id = ? AND contact_id = ?', locId, contact.id);
         const messages = conv ? db.all('SELECT * FROM messages WHERE conversation_id = ? ORDER BY created_at', conv.id) : [];
         const { settings } = load(locId);
@@ -742,19 +746,19 @@ export const aiAssistantModule: Module = {
             db.update('contacts', contact.id, { custom: { ...c.custom, [field.slice(7)]: text }, updated_at: now() });
           } else if ((CONTACT_FIELDS as readonly string[]).includes(field) && !['assigned_to', 'date_of_birth', 'email', 'phone'].includes(field)) {
             db.update('contacts', contact.id, { [field]: text.slice(0, 500), updated_at: now() });
-          } else throw new Error(`Feld ${field || '(leer)'} geht hier nicht`);
+          } else throw new Error(`Field ${field || "(empty)"} does not work here`);
           return `${field} = ${short}`;
         }
         if (target === 'email_draft') {
           const cid = conv?.id ?? getOrCreateConversation(app, locId, contact.id);
           db.insert('messages', { id: id(), location_id: locId, conversation_id: cid, contact_id: contact.id, channel: 'email', direction: 'out', subject: render(String(step.subject ?? ''), vars).slice(0, 300), body: text, status: 'draft', error: '', source: DRAFT_SOURCE, user_id: null, created_at: now() });
-          return `E-Mail-Entwurf angelegt: ${short}`;
+          return `Email draft created: ${short}`;
         }
         if (target === 'note') {
           db.insert('notes', { id: id(), location_id: locId, contact_id: contact.id, body: text, user_id: null, created_at: now() });
-          return `Notiz angelegt: ${short}`;
+          return `Note created: ${short}`;
         }
-        throw new Error('Ziel unbekannt');
+        throw new Error("Unknown target");
       },
     };
   },

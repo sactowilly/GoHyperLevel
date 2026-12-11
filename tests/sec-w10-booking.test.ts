@@ -54,7 +54,7 @@ describe('guest invitations', () => {
     expect(m.text).toContain('Paarberatung');
     expect(m.text).toContain('Praxis Süd');
     // The calendar file travels with the mail instead of a link that carries the manage token.
-    expect(m.attachments?.[0]?.filename).toBe('termin.ics');
+    expect(m.attachments?.[0]?.filename).toBe('appointment.ics');
     expect(m.attachments[0].content).toContain('BEGIN:VCALENDAR');
     expect(m.attachments[0].content).toContain(`UID:${r.data.id}@private-ghl`);
   });

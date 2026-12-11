@@ -1,11 +1,9 @@
-**English** · [Deutsch](README.de.md)
-
 # HyperLevel documentation
 
 Everything about running, using and extending HyperLevel – the open-source business OS your AI agents run on.
 New here? Start with the [quick start](../README.md#quick-start) or try the [live demo](https://demo.gohyperlevel.com/demo).
 
-Pages marked **(DE)** are only available in German for now – translations are welcome ([how to contribute](../CONTRIBUTING.md)).
+The app interface defaults to English in this fork. Some German terms remain in stable compatibility identifiers, test data, and region-specific legal or export formats; see the [English coverage report](english-coverage.md) for the audit scope and remaining limits.
 
 ## Get started
 
@@ -59,11 +57,11 @@ Pages marked **(DE)** are only available in German for now – translations are 
 
 - [Backups, alerts & status page](backups.md) · [Incident runbook](incident-runbook.md) · [Performance & sizing](performance.md)
 - [Security](security.md) · [Security review, October 2026](security-review-2026-10.md) · [Sign-in, SSO & passkeys](auth.md)
-- [Switch-over importers (Umzug)](umzug.md)
+- [Switch-over importers](umzug.md)
 
 ## Customize & extend
 
-- [Appearance & themes](theming.md) · [UI language & translating](translating.md) · [Werkstatt, plugins & Marktplatz](werkstatt.md)
+- [Appearance & themes](theming.md) · [UI language & translating](translating.md) · [Workshop, plugins & marketplace](werkstatt.md)
 
 ## Run your company on HyperLevel
 
@@ -72,4 +70,4 @@ Pages marked **(DE)** are only available in German for now – translations are 
 ## Project
 
 - [Roadmap](roadmap.md) · [Changelog](../CHANGELOG.md) · [Contributing](../CONTRIBUTING.md) · [Security policy](../SECURITY.md)
-- Questions and ideas: [GitHub Discussions](https://github.com/BAISESYSTEMS/GoHyperLevel/discussions)
+- Questions and ideas: [GitHub Discussions](https://github.com/sactowilly/GoHyperLevel/discussions)

@@ -8,12 +8,12 @@ The first use is the **appointment picker**.
 
 ## Website chat: tap a time, booked
 
-With *KI-Assistent → Live-Chat-Bot → Termine buchen* switched on ([AI books appointments](booking.md#ai-books-appointments)), the
+With *AI Assistant → Live Chat Bot → Book appointments* switched on ([AI books appointments](booking.md#ai-books-appointments)), the
 bot looks up free times when a visitor asks for an appointment. Its answer then carries a picker:
 
 - the free times of the day it looked up (or the next free days) as chips,
 - name and e-mail fields, but only when the visitor has not given them yet,
-- a **Termin buchen** button.
+- a **Book appointment** button.
 
 When the visitor taps a time, the chat asks the server whether it is still free (A2UI 1.0 `callAgentFunction`) and says so under
 the chips. The button books through exactly the same rules as the bot (released calendars only, no paid calendars, limits per
@@ -24,7 +24,7 @@ tap books nothing.
 ## Assistant: free times as a picker
 
 When the HyperLevel Agent looks up free times (`ghl_booking_slots`), its tool card shows the same picker. Tapping a time and
-**Diesen Termin nehmen** sends "Bitte buche den Termin am … im Kalender …" as your next message; the agent then books with
+**Use this time** sends "Please book the appointment at … in the … calendar" as your next message; the agent then books with
 `ghl_book_appointment` under its safety level. The model keeps reading the plain result – the picker costs no context.
 
 ## For developers

@@ -42,15 +42,15 @@ describe('JOSE: ID token verification', () => {
     const good = signJwt(base(), rsa.privateKey, { alg: 'RS256', kid: 'r1' });
     const [h, , s] = good.split('.');
     const forged = `${h}.${Buffer.from(JSON.stringify(base({ sub: 'admin' }))).toString('base64url')}.${s}`;
-    await expect(verifyIdToken(forged, cache, 'u', expect0)).rejects.toThrow(/Signatur/);
+    await expect(verifyIdToken(forged, cache, 'u', expect0)).rejects.toThrow(/signature/i);
     const none = `${Buffer.from(JSON.stringify({ alg: 'none' })).toString('base64url')}.${Buffer.from(JSON.stringify(base())).toString('base64url')}.`;
-    await expect(verifyIdToken(none, cache, 'u', expect0)).rejects.toThrow(/nicht erlaubt/);
+    await expect(verifyIdToken(none, cache, 'u', expect0)).rejects.toThrow(/not allowed/);
     const hs = `${Buffer.from(JSON.stringify({ alg: 'HS256', kid: 'r1' })).toString('base64url')}.${Buffer.from(JSON.stringify(base())).toString('base64url')}.c2ln`;
-    await expect(verifyIdToken(hs, cache, 'u', expect0)).rejects.toThrow(/nicht erlaubt/);
+    await expect(verifyIdToken(hs, cache, 'u', expect0)).rejects.toThrow(/not allowed/);
     // An ES256 header pointing at the RSA key must not verify.
     const mixed = signJwt(base(), ec.privateKey, { alg: 'ES256', kid: 'r1' });
-    await expect(verifyIdToken(mixed, cache, 'u', expect0)).rejects.toThrow(/Signatur|kid/);
-    expect(() => decodeJwt('a.b')).toThrow(/JWT-Format/);
+    await expect(verifyIdToken(mixed, cache, 'u', expect0)).rejects.toThrow(/signature|kid/i);
+    expect(() => decodeJwt('a.b')).toThrow(/JWT format/);
     expect(verifyJws(decodeJwt(good), ecJwk)).toBe(false);
   });
 
@@ -59,11 +59,11 @@ describe('JOSE: ID token verification', () => {
     expect(() => checkIdTokenClaims(base({ aud: 'other' }), expect0)).toThrow(/aud/);
     expect(() => checkIdTokenClaims(base({ aud: ['client-1', 'other'] }), expect0)).toThrow(/azp/);
     expect(() => checkIdTokenClaims(base({ aud: ['client-1', 'other'], azp: 'client-1' }), expect0)).not.toThrow();
-    expect(() => checkIdTokenClaims(base({ exp: nowS() - 120 }), expect0)).toThrow(/abgelaufen/);
+    expect(() => checkIdTokenClaims(base({ exp: nowS() - 120 }), expect0)).toThrow(/has expired/);
     expect(() => checkIdTokenClaims(base({ exp: nowS() - 30 }), expect0)).not.toThrow(); // within leeway
-    expect(() => checkIdTokenClaims(base({ iat: nowS() + 3600 }), expect0)).toThrow(/Zukunft/);
-    expect(() => checkIdTokenClaims(base({ iat: nowS() - 3600 }), expect0)).toThrow(/zu alt/);
-    expect(() => checkIdTokenClaims(base({ nbf: nowS() + 3600 }), expect0)).toThrow(/noch nicht/);
+    expect(() => checkIdTokenClaims(base({ iat: nowS() + 3600 }), expect0)).toThrow(/issue date in the future/);
+    expect(() => checkIdTokenClaims(base({ iat: nowS() - 3600 }), expect0)).toThrow(/too old/);
+    expect(() => checkIdTokenClaims(base({ nbf: nowS() + 3600 }), expect0)).toThrow(/not valid yet/);
     expect(() => checkIdTokenClaims(base({ sub: '' }), expect0)).toThrow(/sub/);
     expect(() => checkIdTokenClaims(base({ nonce: 'replayed' }), expect0)).toThrow(/nonce/);
     expect(() => checkIdTokenClaims(base({ nonce: undefined }), expect0)).toThrow(/nonce/);
@@ -113,7 +113,7 @@ describe('OIDC helpers', () => {
     const doc = { issuer: 'https://idp.test', authorization_endpoint: 'https://idp.test/a', token_endpoint: 'https://idp.test/t', jwks_uri: 'https://idp.test/k' };
     expect(parseDiscovery(doc, 'https://idp.test/').issuer).toBe('https://idp.test');
     expect(() => parseDiscovery({ ...doc, issuer: 'https://evil.test' }, 'https://idp.test')).toThrow(/Issuer/);
-    expect(() => parseDiscovery({ ...doc, token_endpoint: 'http://idp.test/t' }, 'https://idp.test')).toThrow(/https/);
+    expect(() => parseDiscovery({ ...doc, token_endpoint: 'http://idp.test/t' }, 'https://idp.test')).toThrow(/HTTPS/);
     expect(parseDiscovery({ ...doc, token_endpoint: 'http://idp.test/t' }, 'https://idp.test', { allowHttp: true }).token_endpoint).toBe('http://idp.test/t');
     expect(clientAuthFor({ token_endpoint_auth_methods_supported: ['client_secret_post'] }, true)).toBe('post');
     expect(clientAuthFor({}, true)).toBe('basic');
@@ -187,8 +187,8 @@ describe('WebAuthn', () => {
     expect(hex('fb3ff199999999999a')).toBe(1.1);
     expect(hex('f5')).toBe(true);
     expect(hex('f6')).toBe(null);
-    expect(() => hex('5f42010243030405ff')).toThrow(/unbestimmte/);
-    expect(() => hex('8301')).toThrow(/abgeschnitten/);
+    expect(() => hex('5f42010243030405ff')).toThrow(/indefinite lengths are not supported/);
+    expect(() => hex('8301')).toThrow(/CBOR is truncated/);
     expect(cborDecode(cborEncode(new Map<unknown, unknown>([[-2, Buffer.from('x')], ['fmt', 'none']])))).toMatchObject({ '-2': Buffer.from('x'), fmt: 'none' });
   });
 
@@ -206,15 +206,15 @@ describe('WebAuthn', () => {
   it('refuses wrong origin, rpId, challenge, type and a forged signature', () => {
     const a = createAuthenticator(rp);
     const o = { challenge: 'Y2gx', origins: [rp.origin], rpId: rp.rpId };
-    expect(() => verifyRegistration(a.register({ challenge: 'Y2gx' }, { origin: 'https://evil.test' }), o)).toThrow(/falscher Adresse/);
+    expect(() => verifyRegistration(a.register({ challenge: 'Y2gx' }, { origin: 'https://evil.test' }), o)).toThrow(/origin is not allowed/);
     expect(() => verifyRegistration(a.register({ challenge: 'Y2gx' }, { rpId: 'evil.test' }), o)).toThrow(/rpId/);
     expect(() => verifyRegistration(a.register({ challenge: 'b3RoZXI' }), o)).toThrow(/Challenge/);
     expect(() => verifyRegistration(a.register({ challenge: 'Y2gx' }, { type: 'webauthn.get' }), o)).toThrow(/clientData.type/);
     const reg = verifyRegistration(a.register({ challenge: 'Y2gx' }), o);
     const assertion = a.assert({ challenge: 'Y2gy', rpId: rp.rpId });
     const tampered = { ...assertion, response: { ...assertion.response, signature: Buffer.alloc(70, 1).toString('base64url') } };
-    expect(() => verifyAssertion(tampered, { ...o, challenge: 'Y2gy', jwk: reg.jwk, alg: reg.alg, storedSignCount: 0 })).toThrow(/Signatur/);
-    expect(() => verifyAssertion(a.assert({ challenge: 'Y2gy', rpId: rp.rpId }), { ...o, challenge: 'Y2gy', origins: ['https://other.test'], jwk: reg.jwk, alg: reg.alg, storedSignCount: 0 })).toThrow(/falscher Adresse/);
+    expect(() => verifyAssertion(tampered, { ...o, challenge: 'Y2gy', jwk: reg.jwk, alg: reg.alg, storedSignCount: 0 })).toThrow(/signature is invalid/);
+    expect(() => verifyAssertion(a.assert({ challenge: 'Y2gy', rpId: rp.rpId }), { ...o, challenge: 'Y2gy', origins: ['https://other.test'], jwk: reg.jwk, alg: reg.alg, storedSignCount: 0 })).toThrow(/origin is not allowed/);
   });
 
   it('detects a counter going backwards and can require user verification', () => {
@@ -222,20 +222,20 @@ describe('WebAuthn', () => {
     const reg = verifyRegistration(a.register({ challenge: 'Y2gx' }), { challenge: 'Y2gx', origins: [rp.origin], rpId: rp.rpId });
     const o = { challenge: 'Y2gy', origins: [rp.origin], rpId: rp.rpId, jwk: reg.jwk, alg: reg.alg };
     expect(verifyAssertion(a.assert({ challenge: 'Y2gy' }, { counter: 7 }), { ...o, storedSignCount: 5 }).signCount).toBe(7);
-    expect(() => verifyAssertion(a.assert({ challenge: 'Y2gy' }, { counter: 5 }), { ...o, storedSignCount: 5 })).toThrow(/Zähler/);
+    expect(() => verifyAssertion(a.assert({ challenge: 'Y2gy' }, { counter: 5 }), { ...o, storedSignCount: 5 })).toThrow(/counter decreased/);
     // synced passkeys always report 0 – that is fine
     expect(verifyAssertion(a.assert({ challenge: 'Y2gy' }, { counter: 0 }), { ...o, storedSignCount: 0 }).signCount).toBe(0);
     const noUv = createAuthenticator({ ...rp, userVerified: false });
-    expect(() => verifyRegistration(noUv.register({ challenge: 'Y2gx' }), { challenge: 'Y2gx', origins: [rp.origin], rpId: rp.rpId, requireUV: true })).toThrow(/verifiziert/);
+    expect(() => verifyRegistration(noUv.register({ challenge: 'Y2gx' }), { challenge: 'Y2gx', origins: [rp.origin], rpId: rp.rpId, requireUV: true })).toThrow(/did not verify you/);
   });
 
   it('parses authenticator data and COSE keys', () => {
     const ad = parseAuthData(Buffer.concat([Buffer.alloc(32, 7), Buffer.from([0x05]), Buffer.from([0, 0, 0, 9])]));
     expect(ad.flags).toMatchObject({ up: true, uv: true, at: false });
     expect(ad.signCount).toBe(9);
-    expect(() => parseAuthData(Buffer.alloc(10))).toThrow(/zu kurz/);
+    expect(() => parseAuthData(Buffer.alloc(10))).toThrow(/data is too short/);
     expect(() => coseToJwk({ '1': 2, '3': -7, '-1': 2, '-2': Buffer.alloc(48), '-3': Buffer.alloc(48) })).toThrow(/P-256/);
-    expect(() => coseToJwk({ '1': 4, '3': -36 })).toThrow(/nicht unterstützt/);
+    expect(() => coseToJwk({ '1': 4, '3': -36 })).toThrow(/not supported/);
   });
 });
 
@@ -246,11 +246,11 @@ describe('login policy', () => {
     expect(readPolicy({ session_days: 9999, signup: { mode: 'weird' } })).toMatchObject({ session_days: 365, signup: { mode: 'closed' } });
     const p = patchPolicy(DEFAULT_POLICY, { magic_link: true, session_days: 7, signup: { mode: 'domains', domains: '@Acme.test, beispiel.de', locations: ['locA00'] } }, { locationExists: exists });
     expect(p).toMatchObject({ magic_link: true, session_days: 7, signup: { mode: 'domains', domains: ['acme.test', 'beispiel.de'], locations: ['locA00'] } });
-    expect(() => patchPolicy(DEFAULT_POLICY, { session_days: 0 }, { locationExists: exists })).toThrow(/Sitzungsdauer/);
+    expect(() => patchPolicy(DEFAULT_POLICY, { session_days: 0 }, { locationExists: exists })).toThrow(/Session duration/);
     expect(() => patchPolicy(DEFAULT_POLICY, { signup: { mode: 'domains' } }, { locationExists: exists })).toThrow(/Domain/);
-    expect(() => patchPolicy(DEFAULT_POLICY, { signup: { locations: ['nope00'] } }, { locationExists: exists })).toThrow(/nicht gefunden/);
-    expect(() => domainList('not a domain!')).toThrow(/ungültig/);
-    expect(() => assertUsable({ ...DEFAULT_POLICY, password: false, passkey: false, magic_link: false }, 0)).toThrow(/Mindestens/);
+    expect(() => patchPolicy(DEFAULT_POLICY, { signup: { locations: ['nope00'] } }, { locationExists: exists })).toThrow(/not found/);
+    expect(() => domainList('not a domain!')).toThrow(/invalid/i);
+    expect(() => assertUsable({ ...DEFAULT_POLICY, password: false, passkey: false, magic_link: false }, 0)).toThrow(/At least/);
     expect(() => assertUsable({ ...DEFAULT_POLICY, password: false, passkey: false, magic_link: false }, 1)).not.toThrow();
   });
 

@@ -77,7 +77,7 @@ export function parseMatrix(raw: unknown): Matrix | undefined {
     .map((c: any) => ({
       id: String(c?.id ?? '').toLowerCase(),
       label_de: str(c?.label_de, 80),
-      label_en: str(c?.label_en, 80) || str(c?.label_de, 80),
+      label_en: str(c?.label_en, 80),
       features: (Array.isArray(c?.features) ? c.features : [])
         .map((f: any) => {
           const cells: Record<string, Cell> = {};
@@ -86,11 +86,11 @@ export function parseMatrix(raw: unknown): Matrix | undefined {
             if (!known.has(id) || !VALUES.includes(x?.v)) continue;
             cells[id] = { v: x.v, note: str(x?.note, 300) || undefined, source: httpsUrl(x?.source) || undefined };
           }
-          return { id: String(f?.id ?? ''), label_de: str(f?.label_de, 120), label_en: str(f?.label_en, 120) || str(f?.label_de, 120), cells };
+          return { id: String(f?.id ?? ''), label_de: str(f?.label_de, 120), label_en: str(f?.label_en, 120), cells };
         })
-        .filter((f: Feature) => f.label_de && Object.keys(f.cells).length),
+        .filter((f: Feature) => f.label_en && Object.keys(f.cells).length),
     }))
-    .filter((c: Category) => ID.test(c.id) && c.label_de && c.features.length);
+    .filter((c: Category) => ID.test(c.id) && c.label_en && c.features.length);
   if (!as_of || vendors.length < 2 || !categories.length) return undefined;
   // Our column first, the others in the file's order.
   vendors.sort((a, b) => (a.id === OUR_ID ? -1 : b.id === OUR_ID ? 1 : 0));

@@ -138,6 +138,6 @@ export function isAutoSlug(slug: string | undefined | null, name: string | undef
       .replace(/ß/g, 'ss')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
-      .slice(0, 60) || 'seite';
+      .slice(0, 60) || 'page';
   return slug === auto || new RegExp(`^${auto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-\\d+$`).test(slug);
 }

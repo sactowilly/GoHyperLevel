@@ -25,10 +25,10 @@ export function resolveStatus(want: string, publishAt: string | null, at = new D
   const t = publishAt ? Date.parse(publishAt) : NaN;
   const iso = Number.isNaN(t) ? null : new Date(t).toISOString();
   if (want === 'draft') return { status: 'draft', publish_at: iso, published_at: null };
-  if (want === 'scheduled' && !iso) throw bad('Für „Geplant“ fehlt das Veröffentlichungsdatum');
+  if (want === 'scheduled' && !iso) throw bad("The publication date for “Scheduled” is missing");
   if (iso && t > at.getTime()) return { status: 'scheduled', publish_at: iso, published_at: null };
   if (want === 'published' || want === 'scheduled') return { status: 'published', publish_at: iso, published_at: iso ?? at.toISOString() };
-  throw bad('Unbekannter Status');
+  throw bad("Unknown status");
 }
 
 const PROSE_CSS = `
@@ -96,11 +96,11 @@ ${PROSE_CSS}`;
 const TOOLS: Tool[] = [
   {
     name: 'ghl_list_blog_posts',
-    title: 'Blog-Beiträge',
-    description: 'Blog-Beiträge der Websites eines Projekts (ohne funnel_id: alle Websites) mit Status (draft, scheduled, published), Datum, Tags und öffentlicher Adresse.',
+    title: 'Blog posts',
+    description: 'Blog posts on a project’s websites (omit funnel_id to include all websites), with status (draft, scheduled, published), date, tags, and public URL.',
     inputSchema: {
       type: 'object',
-      properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, funnel_id: { type: 'string', description: 'Website-ID (aus GET /api/funnels)' }, status: { type: 'string', enum: POST_STATUS } },
+      properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, funnel_id: { type: 'string', description: 'Website-ID (aus GET /api/funnels)' }, status: { type: 'string', enum: POST_STATUS } },
       required: ['location_id'],
       additionalProperties: false,
     },
@@ -116,9 +116,9 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_create_blog_post',
-    title: 'Blog-Beitrag anlegen',
+    title: 'Create blog post',
     description:
-      'Legt einen Blog-Beitrag auf einer Website an – standardmäßig als Entwurf. content ist Markdown (# Überschrift, **fett**, Listen, [Link](https://…), ![Bild](https://…), eine Zeile mit YouTube-Link = Video). status "scheduled" braucht publish_at (ISO), "published" veröffentlicht sofort.',
+      'Creates a blog post on a website, as a draft by default. content uses Markdown (# heading, **bold**, lists, [link](https://…), ![image](https://…), or a YouTube link on its own line for an embedded video). status "scheduled" requires publish_at (ISO); "published" publishes immediately.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -159,19 +159,19 @@ const TOOLS: Tool[] = [
 
 const cleanUrl = (v: unknown, field: string) => {
   const s = str(v, field, { max: 1000 });
-  if (s && !/^(https?:\/\/|\/)[^\s]*$/i.test(s)) throw bad(`${field}: bitte eine https://-Adresse`);
+  if (s && !/^(https?:\/\/|\/)[^\s]*$/i.test(s)) throw bad(`${field}: please use an https:// address`);
   return s;
 };
 const cleanTags = (v: unknown) => {
   if (v === undefined || v === null) return [];
-  if (!Array.isArray(v)) throw bad('Tags: Liste erwartet');
+  if (!Array.isArray(v)) throw bad("Tags: a list expected");
   return [...new Set(v.map((t) => String(t).trim().replace(/\s+/g, ' ')).filter(Boolean))].slice(0, 20).map((t) => t.slice(0, 40));
 };
 const cleanSeo = (v: any, cur: Record<string, any> = {}) => {
   const s = { ...cur };
   if (!v || typeof v !== 'object') return s;
-  if (v.title !== undefined) s.title = str(v.title, 'SEO-Titel', { max: 200 });
-  if (v.description !== undefined) s.description = str(v.description, 'SEO-Beschreibung', { max: 400 });
+  if (v.title !== undefined) s.title = str(v.title, "SEO title", { max: 200 });
+  if (v.description !== undefined) s.description = str(v.description, "SEO description", { max: 400 });
   if (v.og_image !== undefined) s.og_image = cleanUrl(v.og_image, 'Social-Bild');
   if (v.noindex !== undefined) s.noindex = !!v.noindex;
   return s;
@@ -204,7 +204,7 @@ export const blogModule: Module = {
     const getFunnel = (loc: string, fid: string) => parseJson(db.get('SELECT * FROM funnels WHERE id = ? AND location_id = ?', fid, loc), ['settings']);
     const mustFunnel = (loc: string, fid: string) => {
       const f = getFunnel(loc, fid);
-      if (!f) throw notFound('Website nicht gefunden');
+      if (!f) throw notFound("Website not found");
       return f;
     };
     const getPost = (fid: string, pid: string) => parseJson(db.get('SELECT * FROM blog_posts WHERE id = ? AND funnel_id = ?', pid, fid), ['tags', 'seo']);
@@ -225,10 +225,10 @@ export const blogModule: Module = {
 
     const fields = (b: any, cur: any = {}) => {
       const patch: Record<string, any> = {};
-      if (b.title !== undefined) patch.title = str(b.title, 'Titel', { required: true, max: 200 });
+      if (b.title !== undefined) patch.title = str(b.title, "Title", { required: true, max: 200 });
       if (b.excerpt !== undefined) patch.excerpt = str(b.excerpt, 'Kurzbeschreibung', { max: 600 });
       if (b.content !== undefined) patch.content = String(b.content ?? '').slice(0, 200_000);
-      if (b.author !== undefined) patch.author = str(b.author, 'Autor', { max: 120 });
+      if (b.author !== undefined) patch.author = str(b.author, "Author", { max: 120 });
       if (b.cover_image !== undefined) patch.cover_image = cleanUrl(b.cover_image, 'Titelbild');
       if (b.tags !== undefined) patch.tags = cleanTags(b.tags);
       if (b.seo !== undefined) patch.seo = cleanSeo(b.seo, cur.seo ?? {});
@@ -257,7 +257,7 @@ export const blogModule: Module = {
       const f = mustFunnel(ctx.locationId, ctx.params.id);
       const b = ctx.body ?? {};
       const base = fields(b);
-      if (!base.title) throw bad('Titel fehlt');
+      if (!base.title) throw bad("Title is missing");
       const st = resolveStatus(String(b.status ?? 'draft'), b.publish_at ? String(b.publish_at) : null);
       const p: Record<string, any> = {
         id: id(),
@@ -282,18 +282,18 @@ export const blogModule: Module = {
     router.get('/api/funnels/:id/posts/:pid', 'location', (ctx) => {
       const f = mustFunnel(ctx.locationId, ctx.params.id);
       const p = getPost(f.id, ctx.params.pid);
-      if (!p) throw notFound('Beitrag nicht gefunden');
+      if (!p) throw notFound("Post not found");
       return { ...out(f, p), content: p.content };
     });
     router.patch('/api/funnels/:id/posts/:pid', 'location', (ctx) => {
       const f = mustFunnel(ctx.locationId, ctx.params.id);
       const cur = getPost(f.id, ctx.params.pid);
-      if (!cur) throw notFound('Beitrag nicht gefunden');
+      if (!cur) throw notFound("Post not found");
       const b = ctx.body ?? {};
       const patch: Record<string, any> = { ...fields(b, cur), updated_at: now() };
       if (b.slug !== undefined) {
         const slug = slugify(String(b.slug || patch.title || cur.title));
-        if (db.get('SELECT id FROM blog_posts WHERE funnel_id = ? AND slug = ? AND id != ?', f.id, slug, cur.id)) throw bad('Diese Adresse hat schon ein anderer Beitrag');
+        if (db.get('SELECT id FROM blog_posts WHERE funnel_id = ? AND slug = ? AND id != ?', f.id, slug, cur.id)) throw bad("Another post already has this address");
         patch.slug = slug;
       }
       if (b.status !== undefined || b.publish_at !== undefined) {
@@ -311,7 +311,7 @@ export const blogModule: Module = {
     });
     router.delete('/api/funnels/:id/posts/:pid', 'location', (ctx) => {
       const f = mustFunnel(ctx.locationId, ctx.params.id);
-      if (!db.run('DELETE FROM blog_posts WHERE id = ? AND funnel_id = ?', ctx.params.pid, f.id).changes) throw notFound('Beitrag nicht gefunden');
+      if (!db.run('DELETE FROM blog_posts WHERE id = ? AND funnel_id = ?', ctx.params.pid, f.id).changes) throw notFound("Post not found");
       return { ok: true };
     });
     /** Live preview of an unsaved post in the site's look. */
@@ -320,8 +320,8 @@ export const blogModule: Module = {
       const b = ctx.body ?? {};
       const p = {
         id: String(b.id || 'preview'),
-        slug: slugify(String(b.slug || b.title || 'vorschau')),
-        title: String(b.title || 'Ohne Titel').slice(0, 200),
+        slug: slugify(String(b.slug || b.title || 'preview')),
+        title: String(b.title || 'Untitled').slice(0, 200),
         excerpt: String(b.excerpt ?? '').slice(0, 600),
         content: String(b.content ?? '').slice(0, 200_000),
         author: String(b.author ?? '').slice(0, 120),
@@ -338,7 +338,7 @@ export const blogModule: Module = {
     const tz = (f: any) => app.location(f.location_id)?.timezone || 'Europe/Berlin';
     const fmtDay = (iso: string, zone: string) => {
       try {
-        return new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: zone }).format(new Date(iso));
+        return new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: zone }).format(new Date(iso));
       } catch {
         return String(iso).slice(0, 10);
       }
@@ -364,7 +364,7 @@ export const blogModule: Module = {
 
     /** Author · date · reading time; small cards leave the author out so the line doesn't wrap. */
     const meta = (f: any, p: any, short = false) => {
-      const bits = [p.author && !short ? `<span>${escapeHtml(p.author)}</span>` : '', p.published_at ? `<time datetime="${escapeHtml(p.published_at)}">${fmtDay(p.published_at, tz(f))}</time>` : '', `<span>${readingMinutes(p.content)} Min. Lesezeit</span>`];
+      const bits = [p.author && !short ? `<span>${escapeHtml(p.author)}</span>` : '', p.published_at ? `<time datetime="${escapeHtml(p.published_at)}">${fmtDay(p.published_at, tz(f))}</time>` : '', `<span>${readingMinutes(p.content)} min read</span>`];
       return `<div class="meta">${bits.filter(Boolean).join('<span aria-hidden="true">·</span>')}</div>`;
     };
     const card = (f: any, p: any, feat = false) =>
@@ -390,20 +390,20 @@ export const blogModule: Module = {
         return `${blogUrl(f)}${qs ? `?${qs}` : ''}`;
       };
       const chips = counts.size
-        ? `<div class="chips"><a class="chip${tag ? '' : ' on'}" href="${escapeHtml(href({}))}">Alle</a>${[...counts.entries()]
-            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        ? `<div class="chips"><a class="chip${tag ? '' : ' on'}" href="${escapeHtml(href({}))}">All</a>${[...counts.entries()]
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'en'))
             .slice(0, 30)
             .map(([t, n]) => `<a class="chip${t === tag ? ' on' : ''}" href="${escapeHtml(href({ tag: t }))}">${escapeHtml(t)} <small>${n}</small></a>`)
             .join('')}</div>`
         : '';
       const grid = shown.length
         ? `<div class="posts">${shown.map((p, i) => card(f, p, i === 0 && pageNo === 1 && !tag && shown.length > 2)).join('')}</div>`
-        : `<div class="empty">${tag ? `Keine Beiträge mit „${escapeHtml(tag)}“.` : 'Hier erscheinen bald die ersten Beiträge.'}</div>`;
+        : `<div class="empty">${tag ? `No posts tagged “${escapeHtml(tag)}”.` : 'The first posts will appear here soon.'}</div>`;
       const pager =
         pages > 1
-          ? `<nav class="pager" aria-label="Seiten">${pageNo > 1 ? `<a class="btn secondary" rel="prev" href="${escapeHtml(href({ tag, page: pageNo - 1 }))}">← Neuere</a>` : ''}<span>Seite ${pageNo} von ${pages}</span>${pageNo < pages ? `<a class="btn secondary" rel="next" href="${escapeHtml(href({ tag, page: pageNo + 1 }))}">Ältere →</a>` : ''}</nav>`
+          ? `<nav class="pager" aria-label="Pages">${pageNo > 1 ? `<a class="btn secondary" rel="prev" href="${escapeHtml(href({ tag, page: pageNo - 1 }))}">← Newer</a>` : ''}<span>Page ${pageNo} of ${pages}</span>${pageNo < pages ? `<a class="btn secondary" rel="next" href="${escapeHtml(href({ tag, page: pageNo + 1 }))}">Older →</a>` : ''}</nav>`
           : '';
-      const title = `${tag ? `${tag} – ` : ''}${bs.title || 'Blog'}${pageNo > 1 ? ` (Seite ${pageNo})` : ''} – ${site}`;
+      const title = `${tag ? `${tag} – ` : ''}${bs.title || 'Blog'}${pageNo > 1 ? ` (Page ${pageNo})` : ''} – ${site}`;
       const desc = bs.description || s.description || '';
       const canonical = href({ tag, page: pageNo });
       const head = [
@@ -467,11 +467,11 @@ export const blogModule: Module = {
         `<script type="application/ld+json">${jsonForScript(ld)}</script>`,
       ].join('');
       const enc = encodeURIComponent;
-      const share = `<div class="share"><span>Teilen:</span><a href="https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.facebook.com/sharer/sharer.php?u=${enc(url)}" target="_blank" rel="noopener">Facebook</a><a href="https://x.com/intent/post?url=${enc(url)}&text=${enc(p.title)}" target="_blank" rel="noopener">X</a><a href="https://wa.me/?text=${enc(`${p.title} ${url}`)}" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:?subject=${enc(p.title)}&body=${enc(url)}">E-Mail</a></div>`;
-      const related = opts.related?.length ? `<section class="related"><h2>Weitere Beiträge</h2><div class="posts">${opts.related.map((r) => card(f, r)).join('')}</div></section>` : '';
+      const share = `<div class="share"><span>Share:</span><a href="https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.facebook.com/sharer/sharer.php?u=${enc(url)}" target="_blank" rel="noopener">Facebook</a><a href="https://x.com/intent/post?url=${enc(url)}&text=${enc(p.title)}" target="_blank" rel="noopener">X</a><a href="https://wa.me/?text=${enc(`${p.title} ${url}`)}" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:?subject=${enc(p.title)}&body=${enc(url)}">Email</a></div>`;
+      const related = opts.related?.length ? `<section class="related"><h2>Related posts</h2><div class="posts">${opts.related.map((r) => card(f, r)).join('')}</div></section>` : '';
       const tags = p.tags?.length ? `<div class="chips">${p.tags.map((t: string) => `<a class="chip" href="${escapeHtml(`${blogUrl(f)}?tag=${enc(t)}`)}">${escapeHtml(t)}</a>`).join('')}</div>` : '';
       const body = `${opts.flag ? `<div class="preview-flag">${escapeHtml(opts.flag)}</div>` : ''}<article class="post">
-<a class="back" href="${escapeHtml(blogUrl(f))}">← Alle Beiträge</a>
+<a class="back" href="${escapeHtml(blogUrl(f))}">← All posts</a>
 <h1>${escapeHtml(p.title)}</h1>
 ${p.excerpt ? `<p class="lead">${escapeHtml(p.excerpt)}</p>` : ''}
 ${meta(f, p)}
@@ -494,7 +494,7 @@ ${tags}${share}</article>${related}`;
         .join('\n');
       const body = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
-<channel><title>${escapeHtml(`${site} – ${bs.title || 'Blog'}`)}</title><link>${escapeHtml(blogUrl(f))}</link><description>${escapeHtml(bs.description || s.description || site)}</description><language>de-de</language>
+<channel><title>${escapeHtml(`${site} – ${bs.title || 'Blog'}`)}</title><link>${escapeHtml(blogUrl(f))}</link><description>${escapeHtml(bs.description || s.description || site)}</description><language>en</language>
 <atom:link href="${escapeHtml(`${blogUrl(f)}/rss.xml`)}" rel="self" type="application/rss+xml"/>${posts[0] ? `<lastBuildDate>${rfc822(posts[0].published_at)}</lastBuildDate>` : ''}
 ${items}
 </channel></rss>`;
@@ -505,7 +505,7 @@ ${items}
 
     const hasBlog = (fid: string) => !!db.get('SELECT id FROM blog_posts WHERE funnel_id = ? LIMIT 1', fid);
     const missing = (f: any) =>
-      shell(f, { title: 'Beitrag nicht gefunden', head: '<meta name="robots" content="noindex">', status: 404, body: `<main class="bi"><div class="empty"><h1 style="color:var(--text)">Beitrag nicht gefunden</h1><p>Diesen Beitrag gibt es nicht (mehr).</p><a class="btn" href="${escapeHtml(blogUrl(f))}">Zum Blog</a></div></main>` });
+      shell(f, { title: "Post not found", head: '<meta name="robots" content="noindex">', status: 404, body: `<main class="bi"><div class="empty"><h1 style="color:var(--text)">Post not found</h1><p>This post no longer exists.</p><a class="btn" href="${escapeHtml(blogUrl(f))}">Back to blog</a></div></main>` });
 
     // /blog on the website (funnels.ts hands paths it doesn't know to us).
     app.services.sitePaths = [...(app.services.sitePaths ?? []), (f: any, path: string, q: URLSearchParams) => (path === 'blog' && hasBlog(f.id) ? blogIndex(f, q) : undefined)];
@@ -527,7 +527,7 @@ ${items}
 
     router.get('/p/:funnel/blog/:slug', 'public', (ctx) => {
       const f = parseJson(db.get('SELECT * FROM funnels WHERE slug = ?', ctx.params.funnel), ['settings']);
-      if (!f) return html('<p>Nicht gefunden</p>', 404);
+      if (!f) return html('<p>Not found</p>', 404);
       // Redirect rules of the site apply to the blog's paths too (modules/site-routing.ts).
       const moved = app.services.siteRedirect?.(ctx, f, ['blog', ctx.params.slug]);
       if (moved) return moved;
@@ -540,7 +540,7 @@ ${items}
         .filter((x) => x.id !== p.id)
         .sort((a, b) => (b.tags ?? []).filter((t: string) => (p.tags ?? []).includes(t)).length - (a.tags ?? []).filter((t: string) => (p.tags ?? []).includes(t)).length)
         .slice(0, 3);
-      const r = html(renderPost(f, preview ? { ...p, published_at: p.published_at || p.publish_at || p.updated_at } : p, { preview, related, flag: preview ? 'Vorschau – dieser Beitrag ist noch nicht öffentlich' : '' }));
+      const r = html(renderPost(f, preview ? { ...p, published_at: p.published_at || p.publish_at || p.updated_at } : p, { preview, related, flag: preview ? 'Preview – this post is not public yet' : '' }));
       r.headers['content-security-policy'] = 'sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation allow-modals';
       return r;
     });

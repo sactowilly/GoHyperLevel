@@ -35,10 +35,10 @@ describe('appointment series', () => {
       recurrence: { freq: 'weekly', weekdays: [2, 4], end: { type: 'count', count: 4 } },
     });
     expect(p.status, JSON.stringify(p.data)).toBe(200);
-    expect(p.data).toMatchObject({ rrule: 'FREQ=WEEKLY;BYDAY=TU,TH;COUNT=4', description: 'Wöchentlich (Di, Do), 4×', first_date: '2026-10-13' });
+    expect(p.data).toMatchObject({ rrule: 'FREQ=WEEKLY;BYDAY=TU,TH;COUNT=4', description: 'Weekly (Tue, Thu), 4×', first_date: '2026-10-13' });
     expect(p.data.occurrences.map((o: any) => o.date)).toEqual(['2026-10-13', '2026-10-15', '2026-10-20', '2026-10-22']);
     expect((await t.api.post('/api/appointment-series/preview', { calendar_id: calId, start: '2026-10-13T08:00:00Z', recurrence: 'FREQ=YEARLY' })).status).toBe(400);
-    expect((await t.api.post('/api/appointment-series/preview', { calendar_id: calId, start: '2026-10-13T08:00:00Z' })).data.error).toBe('Wiederholung fehlt');
+    expect((await t.api.post('/api/appointment-series/preview', { calendar_id: calId, start: '2026-10-13T08:00:00Z' })).data.error).toBe('Recurrence is missing');
   });
 
   it('creates a weekly series: the first booking through the pipeline, one confirmation, one event, the rest written ahead', async () => {
@@ -63,8 +63,8 @@ describe('appointment series', () => {
     await t.app.events.flush();
     expect(events.filter((e) => e.type === 'appointment.booked')).toHaveLength(1);
     await new Promise((res) => setTimeout(res, 50));
-    expect(mails('Terminserie bestätigt')).toHaveLength(1);
-    expect(mails('Termin bestätigt')).toHaveLength(0);
+    expect(mails('Appointment series confirmed')).toHaveLength(1);
+    expect(mails('Appointment confirmed')).toHaveLength(0);
     // the appointments show up in the normal list with their series fields
     const listed = (await t.api.get(`/api/appointments?from=2026-10-01T00:00:00Z&to=2026-12-31T00:00:00Z`)).data.filter((a: any) => a.series_id === s.id);
     expect(listed).toHaveLength(6);
@@ -161,7 +161,7 @@ describe('appointment series', () => {
 
     it('cancels this and the following ones with one e-mail and one event', async () => {
       events.length = 0;
-      const before = mails('Terminserie abgesagt').length;
+      const before = mails('Appointment series canceled').length;
       const split = t.app.db.get<any>('SELECT id FROM appointment_series WHERE parent_id = ?', s.id);
       const list = rows(split.id);
       const r = await t.api.post(`/api/appointment-series/${split.id}/cancel`, { scope: 'following', appointment_id: list[1].id, reason: 'Umzug' });
@@ -171,7 +171,7 @@ describe('appointment series', () => {
       await t.app.events.flush();
       expect(events.filter((e) => e.type === 'appointment.status_changed')).toHaveLength(1);
       await new Promise((res) => setTimeout(res, 50));
-      expect(mails('Terminserie abgesagt').length).toBe(before + 1);
+      expect(mails('Appointment series canceled').length).toBe(before + 1);
     });
 
     it('another sub-account sees nothing of it', async () => {

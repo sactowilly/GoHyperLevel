@@ -8,7 +8,7 @@ import { normalizeArgs } from '../server/modules/mcp.js';
  * Sweep over every MCP tool through the real endpoint (second bug sweep), driven by `tools/list` so a new tool is covered the day it is
  * added. On the demo data each tool is called with its minimal documented arguments, without arguments, with each argument in the wrong
  * type and with arguments that are not an object; then with ids of another sub-account, and with a key for one sub-account pointed at
- * another one. Expected: never a crash (500, JavaScript error text), JSON-RPC errors in German, read-only tools change nothing, writes
+ * another one. Expected: never a crash (500, JavaScript error text), English JSON-RPC errors, read-only tools change nothing, writes
  * land in the audit log, nothing of the other sub-account comes back.
  */
 
@@ -155,7 +155,7 @@ describe('MCP sweep over every tool', () => {
 
       const empty = await call(tool.name, {});
       if (problem(empty)) found.push(`${tool.name} ohne Argumente: ${problem(empty)}`);
-      if ((tool.inputSchema.required ?? []).length && !(empty.j.error?.code === -32602 && /Fehlende Parameter/.test(empty.j.error.message))) found.push(`${tool.name} ohne Pflichtargumente: ${empty.text.slice(0, 120)}`);
+      if ((tool.inputSchema.required ?? []).length && !(empty.j.error?.code === -32602 && /Missing parameters/.test(empty.j.error.message))) found.push(`${tool.name} ohne Pflichtargumente: ${empty.text.slice(0, 120)}`);
       for (const [k, s] of Object.entries(props)) {
         const w = await call(tool.name, { ...args, [k]: wrong(s) });
         if (problem(w)) found.push(`${tool.name} ${k} falscher Typ: ${problem(w)}`);
@@ -198,43 +198,43 @@ describe('MCP sweep over every tool', () => {
     for (const tool of tools) {
       if (!('location_id' in (tool.inputSchema.properties ?? {}))) continue;
       const r = await call(tool.name, { ...minimal(tool, B), location_id: B }, locKey);
-      if (r.j.error?.message?.startsWith('Unbekanntes Tool')) continue; // agency-only tools are not offered
-      if (r.ok || !/\(403\): Dieser Schlüssel gilt nur für einen Sub-Account/.test(r.text)) open.push(`${tool.name}: ${r.text.slice(0, 120)}`);
+      if (r.j.error?.message?.startsWith('Unknown tool')) continue; // agency-only tools are not offered
+      if (r.ok || !/\(403\): This key only applies to one sub-account/.test(r.text)) open.push(`${tool.name}: ${r.text.slice(0, 120)}`);
     }
     expect(open).toEqual([]);
   }, 300_000);
 });
 
 describe('MCP regressions (second bug sweep)', () => {
-  it('converts near-miss argument types and refuses wrong ones in German', () => {
+  it('converts near-miss argument types and refuses wrong ones in English', () => {
     const tool = { name: 'x', inputSchema: { properties: { s: { type: 'string' }, n: { type: 'integer' }, b: { type: 'boolean' }, l: { type: 'array' }, o: { type: 'object' } } } };
     expect(normalizeArgs(tool, { s: 12, n: '5', b: 'false', l: '["a","b"]', o: '{"k":1}', extra: [1] })).toEqual({ s: '12', n: 5, b: false, l: ['a', 'b'], o: { k: 1 }, extra: [1] });
     expect(normalizeArgs(tool, undefined)).toEqual({});
-    expect(() => normalizeArgs(tool, { l: 'x' })).toThrow('Parameter „l“ muss eine Liste sein');
-    expect(() => normalizeArgs(tool, { o: [1] })).toThrow('Parameter „o“ muss ein Objekt sein');
-    expect(() => normalizeArgs(tool, { n: 'abc' })).toThrow('Parameter „n“ muss eine ganze Zahl sein');
-    expect(() => normalizeArgs(tool, { s: { a: 1 } })).toThrow('Parameter „s“ muss Text sein');
-    expect(() => normalizeArgs(tool, { b: 'vielleicht' })).toThrow('true oder false');
-    expect(() => normalizeArgs(tool, 'x')).toThrow('müssen ein Objekt sein');
+    expect(() => normalizeArgs(tool, { l: 'x' })).toThrow('Parameter “l” must be a list');
+    expect(() => normalizeArgs(tool, { o: [1] })).toThrow('Parameter “o” must be an object');
+    expect(() => normalizeArgs(tool, { n: 'abc' })).toThrow('Parameter “n” must be an integer');
+    expect(() => normalizeArgs(tool, { s: { a: 1 } })).toThrow('Parameter “s” must be text');
+    expect(() => normalizeArgs(tool, { b: 'vielleicht' })).toThrow('must be true or false');
+    expect(() => normalizeArgs(tool, 'x')).toThrow('The arguments for x must be an object');
   });
 
-  it('JSON-RPC: a call without tool name or with non-object arguments is a -32602 in German', async () => {
+  it('JSON-RPC: a call without tool name or with non-object arguments is a -32602 in English', async () => {
     const noName = await rpc(agencyKey, 'tools/call', { arguments: {} });
-    expect(noName.j.error).toMatchObject({ code: -32602, message: 'Tool-Name fehlt (params.name)' });
+    expect(noName.j.error).toMatchObject({ code: -32602, message: 'Missing tool name (params.name)' });
     const list = await call('ghl_search_contacts', [A]);
-    expect(list.j.error).toMatchObject({ code: -32602, message: 'Die Argumente für ghl_search_contacts müssen ein Objekt sein' });
+    expect(list.j.error).toMatchObject({ code: -32602, message: 'The arguments for ghl_search_contacts must be an object' });
   });
 
   it('a stage given as a number is looked up, not a crash', async () => {
     const opp = rowOf('opportunity_id', A);
     const r = await call('ghl_update_opportunity', { location_id: A, opportunity_id: opp.id, stage: 12345 });
-    expect(r.text).toContain('Stufe „12345“ nicht gefunden');
+    expect(r.text).toContain('Stage “12345” not found');
   });
 
   it('a canvas element the scene cannot use is a 400 (it was a 500), and no half-made board is left', async () => {
     const board = rowOf('board_id', A);
     const r = await call('ghl_canvas_add_elements', { location_id: A, board_id: board.id, elements: [{}] });
-    expect(r.text).toBe('Fehler (400): Unbekannter Elementtyp: (leer)');
+    expect(r.text).toBe('Error (400): Unknown element type: (empty)');
     t.api.setLocation(A);
     const before = Number(t.app.db.get('SELECT COUNT(*) n FROM canvas_boards WHERE location_id = ?', A)!.n);
     const created = await t.api.post('/api/canvas', { name: 'Kaputt', elements: [{ type: 'gibtsnicht' }] });
@@ -244,16 +244,16 @@ describe('MCP regressions (second bug sweep)', () => {
 
   it('an agency connection without location_id is told what is missing', async () => {
     const r = await call('ghl_quote_list', {});
-    expect(r.text).toBe('Fehler (400): location_id fehlt – mit einem Agentur-Zugang bitte location_id angeben (aus ghl_list_projects)');
+    expect(r.text).toBe('Error (400): location_id is missing; with agency access please give location_id (from ghl_list_projects)');
   });
 
   it('read-only tools work on a read-only connection, write tools and forged markers do not', async () => {
     const report = await call('ghl_run_report', { location_id: A, source: 'contacts' }, readKey);
     expect(report.ok, report.text).toBe(true);
     const calc = await call('ghl_calc_run', { location_id: A }, readKey);
-    expect(calc.text).not.toContain('darf nur lesen');
+    expect(calc.text).not.toContain('read-only');
     const write = await call('ghl_create_task', { location_id: A, title: 'Darf nicht' }, readKey);
-    expect(write.text).toContain('darf nur lesen');
+    expect(write.text).toContain('read-only');
     // the marker only counts when the relay itself issued it
     const forged = await t.api.raw('/api/reports/run', { method: 'POST', headers: { authorization: `Bearer ${readKey}`, 'x-location-id': A, 'x-pghl-via': 'mcp', 'x-pghl-read-tool': 'erfunden', 'content-type': 'application/json' }, body: JSON.stringify({ source: 'contacts' }) });
     expect(forged.status).toBe(403);

@@ -103,7 +103,7 @@ class PipelineWidget : GoHighWidget<Loaded<DealsResponse>>(WidgetKind.PIPELINE) 
             Gate(env, state) { d ->
                 val pipeline = main(d)
                 if (pipeline == null || (pipeline.stages.all { it.count == 0 } && d.top.isEmpty())) {
-                    Empty("Keine offenen Deals", "Zeit für neue Leads 🚀", R.drawable.ic_view_kanban)
+                    Empty("No open deals", "Time for new leads 🚀", R.drawable.ic_view_kanban)
                 } else if (size.height < 180.dp) {
                     StageTiles(pipeline)
                 } else {
@@ -187,7 +187,7 @@ class PipelineWidget : GoHighWidget<Loaded<DealsResponse>>(WidgetKind.PIPELINE) 
     }
 }
 
-// ---------------------------------------------------------------- Projekte
+// ---------------------------------------------------------------- Projects
 
 class ProjectsWidget : GoHighWidget<Loaded<List<ProjectItem>>>(WidgetKind.PROJECTS) {
     override val sizes = setOf(Sizes.S3x2, Sizes.S4x2, Sizes.S4x3, Sizes.S5x4)
@@ -206,7 +206,7 @@ class ProjectsWidget : GoHighWidget<Loaded<List<ProjectItem>>>(WidgetKind.PROJEC
         CardFrame {
             val down = state.data?.count { it.uptime?.up == false } ?: 0
             Header(
-                title = "Projekte",
+                title = "Projects",
                 icon = R.drawable.ic_grid_view,
                 env = env,
                 fetchedAt = state.fetchedAt,
@@ -216,7 +216,7 @@ class ProjectsWidget : GoHighWidget<Loaded<List<ProjectItem>>>(WidgetKind.PROJEC
             )
             Gate(env, state) { list ->
                 if (list.isEmpty()) {
-                    Empty("Keine Projekte", null, R.drawable.ic_folder)
+                    Empty("No projects", null, R.drawable.ic_folder)
                 } else {
                     // Problems first: offline sites, then most unread/open work.
                     val sorted = list.sortedWith(compareBy<ProjectItem> { it.uptime?.up != false }.thenByDescending { it.unread + it.overdueTasks * 2 + it.openTasks })
@@ -246,13 +246,13 @@ class ProjectsWidget : GoHighWidget<Loaded<List<ProjectItem>>>(WidgetKind.PROJEC
             )
             HSpace(10.dp)
             Column(modifier = GlanceModifier.defaultWeight()) {
-                Text(p.name.ifBlank { p.locationName ?: "Projekt" }, style = style(WC.text, WT.body, medium = true), maxLines = 1)
+                Text(p.name.ifBlank { p.locationName ?: "Project" }, style = style(WC.text, WT.body, medium = true), maxLines = 1)
                 val host = p.website?.removePrefix("https://")?.removePrefix("http://")?.trimEnd('/')
                 val sub = when {
                     p.uptime?.up == false -> "Website offline"
                     host != null && wide && p.uptime?.responseMs != null -> "$host · ${p.uptime.responseMs} ms"
                     host != null -> host
-                    else -> "Keine Website"
+                    else -> "No website"
                 }
                 Text(sub, style = style(if (p.uptime?.up == false) WC.danger else WC.muted, WT.small, bold = p.uptime?.up == false), maxLines = 1)
             }
@@ -348,7 +348,7 @@ object DpSizes {
     val S4x1Tall = androidx.compose.ui.unit.DpSize(250.dp, 64.dp)
 }
 
-// ---------------------------------------------------------------- Bewertungen
+// ---------------------------------------------------------------- Reviews
 
 class ReviewsWidget : GoHighWidget<Loaded<ReviewsResponse>>(WidgetKind.REVIEWS) {
     override val sizes = setOf(Sizes.S2x2, Sizes.S3x2, Sizes.S4x2)
@@ -367,7 +367,7 @@ class ReviewsWidget : GoHighWidget<Loaded<ReviewsResponse>>(WidgetKind.REVIEWS) 
         val narrow = size.width < 180.dp
         CardFrame {
             Header(
-                title = "Bewertungen",
+                title = "Reviews",
                 icon = R.drawable.ic_star,
                 env = env,
                 fetchedAt = state.fetchedAt,
@@ -376,7 +376,7 @@ class ReviewsWidget : GoHighWidget<Loaded<ReviewsResponse>>(WidgetKind.REVIEWS) 
             )
             Gate(env, state, compact = narrow) { r ->
                 if (r.count == 0 || r.avg == null) {
-                    StateMessage(R.drawable.ic_star_outline, "Noch keine Bewertungen", if (narrow) null else "Bewertungen anfragen lohnt sich", tint = WC.star, compact = narrow)
+                    StateMessage(R.drawable.ic_star_outline, "No reviews yet", if (narrow) null else "Ask customers for reviews", tint = WC.star, compact = narrow)
                 } else {
                     Row(
                         modifier = GlanceModifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp).clickable(actionStartActivity(Launch.web(ctx, DeepLinks.reviews(env.base, env.loc)))),
@@ -390,21 +390,21 @@ class ReviewsWidget : GoHighWidget<Loaded<ReviewsResponse>>(WidgetKind.REVIEWS) 
                             }
                             Stars(r.avg, 15.dp)
                             VSpace(2.dp)
-                            Text("${Fmt.number(r.count.toLong())} Bewertungen", style = style(WC.muted, WT.small), maxLines = 1)
-                            if (r.new30d > 0) Text("+${r.new30d} in 30 Tagen", style = style(WC.success, WT.small, medium = true), maxLines = 1)
+                            Text("${Fmt.number(r.count.toLong())} reviews", style = style(WC.muted, WT.small), maxLines = 1)
+                            if (r.new30d > 0) Text("+${r.new30d} in 30 days", style = style(WC.success, WT.small, medium = true), maxLines = 1)
                         }
                         val latest = r.latest.firstOrNull()
                         if (size.width >= 250.dp && latest != null) {
                             HSpace(12.dp)
                             Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight().background(ImageProvider(R.drawable.widget_row_bg)).padding(horizontal = 10.dp, vertical = 8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(latest.author.ifBlank { "Kunde" }, style = style(WC.text, WT.small, bold = true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
+                                    Text(latest.author.ifBlank { "Customer" }, style = style(WC.text, WT.small, bold = true), maxLines = 1, modifier = GlanceModifier.defaultWeight())
                                     Stars(latest.rating, 11.dp)
                                 }
                                 VSpace(2.dp)
-                                Text(latest.text?.takeIf { it.isNotBlank() } ?: "Ohne Text", style = style(WC.muted, WT.small), maxLines = 3)
+                                Text(latest.text?.takeIf { it.isNotBlank() } ?: "No text", style = style(WC.muted, WT.small), maxLines = 3)
                                 Spacer(GlanceModifier.defaultWeight())
-                                Text(listOfNotNull(Fmt.shortTime(latest.at, env.now).takeIf { it.isNotEmpty() }, if (latest.replied) "beantwortet" else "noch offen").joinToString(" · "), style = style(if (latest.replied) WC.muted else WC.warning, 10.sp), maxLines = 1)
+                                Text(listOfNotNull(Fmt.shortTime(latest.at, env.now).takeIf { it.isNotEmpty() }, if (latest.replied) "replied" else "still open").joinToString(" · "), style = style(if (latest.replied) WC.muted else WC.warning, 10.sp), maxLines = 1)
                             }
                         }
                     }
@@ -461,7 +461,7 @@ class SocialWidget : GoHighWidget<Loaded<List<SocialPost>>>(WidgetKind.SOCIAL) {
             Gate(env, state) { posts ->
                 val next = posts.filter { it.status != "published" }.ifEmpty { posts.take(0) }
                 if (next.isEmpty()) {
-                    StateMessage(R.drawable.ic_campaign, "Nichts geplant", "Plane den nächsten Beitrag", "Beitrag planen", open)
+                    StateMessage(R.drawable.ic_campaign, "Nothing scheduled", "Schedule your next post", "Schedule a post", open)
                 } else {
                     LazyColumn(modifier = GlanceModifier.fillMaxSize().padding(bottom = 6.dp)) {
                         items(next, itemId = { itemId(it.id) }) { p -> PostRow(p, env) }
@@ -477,7 +477,7 @@ class SocialWidget : GoHighWidget<Loaded<List<SocialPost>>>(WidgetKind.SOCIAL) {
         val zone = ZoneId.systemDefault()
         val t = Fmt.parseInstant(p.scheduledAt)?.atZone(zone)
         val today = Instant.ofEpochMilli(env.now).atZone(zone).toLocalDate()
-        val whenLabel = t?.let { Fmt.dayLabel(it.toLocalDate(), today) + " " + Fmt.clock(p.scheduledAt) } ?: "ohne Termin"
+        val whenLabel = t?.let { Fmt.dayLabel(it.toLocalDate(), today) + " " + Fmt.clock(p.scheduledAt) } ?: "unscheduled"
         Row(
             modifier = GlanceModifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clickable(actionStartActivity(Launch.web(ctx, DeepLinks.social(env.base, p.locationId)))),
             verticalAlignment = Alignment.Top,
@@ -486,11 +486,11 @@ class SocialWidget : GoHighWidget<Loaded<List<SocialPost>>>(WidgetKind.SOCIAL) {
             HSpace(10.dp)
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (p.status == "draft") "Entwurf" else whenLabel, style = style(WC.accent, WT.small, bold = true), maxLines = 1)
+                    Text(if (p.status == "draft") "Draft" else whenLabel, style = style(WC.accent, WT.small, bold = true), maxLines = 1)
                     val ch = p.channels.joinToString(" · ") { channelLabel(it) }
                     if (ch.isNotEmpty()) Text("  $ch", style = style(WC.muted, WT.small), maxLines = 1)
                 }
-                Text(p.text.ifBlank { "Ohne Text" }, style = style(WC.text, WT.body), maxLines = 2)
+                Text(p.text.ifBlank { "No text" }, style = style(WC.text, WT.body), maxLines = 2)
                 if (env.showLocation && !p.locationName.isNullOrBlank()) Text(p.locationName, style = style(WC.muted, 10.sp), maxLines = 1)
             }
         }

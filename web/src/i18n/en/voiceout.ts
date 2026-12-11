@@ -34,11 +34,6 @@ export default {
   'nicht angerufen': 'not called',
   ändern: 'change',
   // sent by the server: goals and results
-  Qualifizieren: 'Qualify',
-  'Termin vereinbaren': 'Book an appointment',
-  'Termin-Erinnerung': 'Appointment reminder',
-  Angenommen: 'Answered',
-  'Termin gebucht': 'Booked',
-  'Nicht erreicht': 'No answer',
-  Mailbox: 'Voicemail',
+
+
 } satisfies Catalog;

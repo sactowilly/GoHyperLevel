@@ -1,5 +1,3 @@
-**English** · [Deutsch](ai-assistant.de.md)
-
 # AI assistant (Conversation AI)
 
 Every sub-account can get its own AI assistant based on **Claude** (Anthropic) or **OpenAI** (GPT) ([AI provider](#ai-provider-anthropic-or-openai)). It writes reply suggestions and summaries in the inbox, answers the website chat itself if you want, creates reply drafts for incoming e-mails, and is available in workflows and through MCP. The costs run through the customer's Anthropic account (own API key) and are capped per month.
@@ -53,7 +51,7 @@ Bot replies start with 🤖 in the chat; if someone asks, the bot honestly says 
 **Handover to the team** – the bot writes the handover text, stays silent in this conversation afterwards, sends an e-mail to the company e-mail (Settings → Company) and fires the workflow trigger **“AI assistant hands over to the team”** when
 
 - the visitor asks for a human (“speak to an employee”, “call me back”, “talk to a human” …),
-- a keyword comes up (default: Beschwerde, Reklamation, Anwalt, Kündigung, Datenschutz – i.e. complaint, claim, lawyer, cancellation, data protection; freely changeable),
+- a keyword comes up (default: complaint, claim, lawyer, cancellation, data protection; freely changeable),
 - the AI itself wants to hand over or is unsure (minimum confidence, default 60%),
 - the maximum number of bot replies per conversation is reached (default 8),
 - the AI can't be reached, returns an unusable answer, or the monthly limit is reached.
@@ -93,7 +91,7 @@ This assistant answers on the phone too: **Settings → Telephony → AI phone a
 *AI agents → Prompt tests* (with the *Settings* area): test cases for the instructions of an **AI agent**, the **AI phone agent** (persona + instructions) or a **custom prompt** – per case a typical customer message and what a good answer has to do (“says that the first consultation is free”, “doesn't invent opening hours”).
 
 - **Test now:** the model answers every case with the current instructions, and a second, strict call rates the answer (passed yes/no, 0–10 points, reasoning). The result stays saved so the same test can run again after every change. Each case costs two AI calls (purpose `prompt_lab` in the log, same monthly limit); at most 10 cases per test.
-- **Suggest an improvement:** from the failed cases, the AI proposes revised instructions with a list of the changes (invented facts are replaced by placeholders such as `[PREIS]`). Nothing changes until you review the proposal and click **Apply** – that goes through the route of the agent or the phone agent (log, undo).
+- **Suggest an improvement:** from the failed cases, the AI proposes revised instructions with a list of the changes (invented facts are replaced by placeholders such as `[PRICE]`). Nothing changes until you review the proposal and click **Apply** – that goes through the route of the agent or the phone agent (log, undo).
 - API: `GET|POST /api/prompt-lab`, `PATCH|DELETE /api/prompt-lab/:id`, `POST /api/prompt-lab/:id/run` (optional `{prompt}` = test a draft without saving), `POST …/improve`, `POST …/apply` `{instructions}`. MCP: `ghl_prompt_tests`, `ghl_prompt_test_run`. Module `server/modules/prompt-lab.ts`.
 - Only AI agents you can also see under *AI agents*: nobody else sees a colleague's private agent (and tests on it) – not even an admin; a sub-account API key sees only the shared agents.
 
@@ -106,8 +104,8 @@ Tool `ghl_ai_suggest_reply` (`conversation_id` or `contact_id`, optionally `chan
 - **Every call is logged** (purpose, model, input/output/cache tokens, cost, duration, error) – **Usage & limit** shows the monthly total, a breakdown by purpose and the latest calls. Costs are estimated from Anthropic's list prices; the billing at Anthropic is what counts.
 - **Monthly limit:** once it is reached, the assistant refuses further calls (message in the inbox and in the workflow log; the chat bot hands over to the team).
 - **Prompt caching:** the fixed rules and the knowledge sit at the front of the system prompt and are cached; repeated requests pay only a fraction for it (visible as “of which from cache”).
-- **Secrets:** before sending, API keys, tokens, passwords (“Passwort: …”), card numbers and IBANs are removed from all texts; custom fields with names like `passwort`, `token`, `iban`, `zugang` aren't sent at all.
-- **Errors** from Anthropic (invalid key, rate limit, overload, rejected request) appear as a German message; on overload it retries once.
+- **Secrets:** before sending, API keys, tokens, passwords (“Password: …”), card numbers and IBANs are removed from all texts; custom fields with names like `passwort`, `token`, `iban`, `zugang` aren't sent at all.
+- **Errors** from Anthropic (invalid key, rate limit, overload, rejected request) appear in English; on overload it retries once.
 - For Sonnet 5.5 and Opus 5.5, Anthropic's server-side fallback on safety refusals is turned on (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`); if the account doesn't know the beta, it retries without it.
 
 ## API

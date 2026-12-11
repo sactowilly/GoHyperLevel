@@ -24,11 +24,11 @@ async function test(app: App, cfg: ConnectorConfig): Promise<string> {
   let page = '';
   if (cfg.page_id) {
     const id = notionPageId(cfg.page_id);
-    if (!id) throw new Error('Seiten-ID ungültig');
+    if (!id) throw new Error("Invalid page ID");
     await notion(app, cfg.token, 'GET', `/pages/${id}`);
-    page = ' · Seite erreichbar';
+    page = ' · page is reachable';
   }
-  return `Verbunden als ${String(me?.name ?? me?.bot?.owner?.workspace_name ?? 'Integration').slice(0, 60)}${page}`;
+  return `Connected as ${String(me?.name ?? me?.bot?.owner?.workspace_name ?? 'Integration').slice(0, 60)}${page}`;
 }
 
 export const connectorNotionModule: Module = {
@@ -37,25 +37,25 @@ export const connectorNotionModule: Module = {
     registerConnector(app, {
       key: 'notion',
       name: 'Notion (Token)',
-      category: 'Produktivität',
+      category: 'Productivity',
       icon: 'doc',
-      description: 'Notizen, Lead-Infos oder KI-Texte aus Workflows an eine Notion-Seite anhängen – mit eigenem Integrations-Token.',
-      credentials: 'Internal-Integration-Token (secret_…/ntn_…) und Standard-Seite unter Apps → Direkt-Verbindungen; die Seite muss mit der Integration geteilt sein.',
+      description: 'Append notes, lead details, or AI-generated text from workflows to a Notion page using your integration token.',
+      credentials: 'Internal integration token (secret_…/ntn_…) and default page under Apps → Direct connections. Share the page with your integration.',
       fields: [
-        { key: 'token', label: 'Integrations-Token', secret: true, required: true, pattern: NOTION_TOKEN, patternHint: 'Notion-Tokens beginnen mit secret_ oder ntn_', placeholder: 'ntn_…', help: 'notion.so/my-integrations → Neue Integration (intern) → „Internal Integration Secret“.' },
-        { key: 'page_id', label: 'Standard-Seite (Link oder ID)', required: true, max: 300, placeholder: 'https://www.notion.so/…', help: 'Auf der Seite: ••• → Verbindungen → deine Integration hinzufügen.' },
+        { key: 'token', label: 'Integration token', secret: true, required: true, pattern: NOTION_TOKEN, patternHint: 'Notion tokens start with secret_ or ntn_', placeholder: 'ntn_…', help: 'notion.so/my-integrations → New internal integration → “Internal Integration Secret.”' },
+        { key: 'page_id', label: 'Default page (link or ID)', required: true, max: 300, placeholder: 'https://www.notion.so/…', help: 'On the page, choose ••• → Connections → Add your integration.' },
       ],
       test,
-      steps: ['Notion-Seite ergänzen'],
-      guide: ['notion.so/my-integrations: neue interne Integration anlegen und das Secret kopieren.', 'Die Zielseite in Notion öffnen → ••• → Verbindungen → Integration hinzufügen.', 'Token und Seiten-Link unter Apps → Direkt-Verbindungen → Notion eintragen und testen.'],
+      steps: ["Append to Notion page"],
+      guide: ['At notion.so/my-integrations, create a new internal integration and copy its secret.', 'Open the target page in Notion → ••• → Connections → Add connection.', 'Enter the token and page link under Apps → Direct connections → Notion, then test the connection.'],
       actions: {
         notion_append: async (a, cfg, _run, step, vars) => {
           const page = notionPageId(step.page_id ? render(String(step.page_id), vars) : cfg.page_id);
-          if (!page) throw new Error('Notion-Seite fehlt oder ist ungültig');
+          if (!page) throw new Error("Notion page missing or invalid");
           const blocks = notionBlocks(render(String(step.text ?? ''), vars), step.heading ? render(String(step.heading), vars) : undefined);
-          if (!blocks.length) throw new Error('Kein Text für Notion');
+          if (!blocks.length) throw new Error("No text for Notion");
           await notion(a, cfg.token, 'PATCH', `/blocks/${page}/children`, { children: blocks });
-          return `Notion: ${blocks.length} ${blocks.length === 1 ? 'Block' : 'Blöcke'} angehängt`;
+          return `Notion: appended ${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}`;
         },
       },
     });

@@ -95,7 +95,7 @@ export function Progress({ b }: { b: Pick<Build, 'progress' | 'status'> }) {
   );
 }
 
-const BLOCK_LABEL: Record<string, string> = { object_type: 'Objekt', workflow: 'Automation', custom_field: 'Kontaktfeld', property: 'Feld', report: 'Bericht', dashboard: 'Dashboard', agent: 'KI-Agent', template: 'Vorlage', form: 'Formular', pipeline: 'Pipeline', tag: 'Tag' };
+const BLOCK_LABEL: Record<string, string> = { object_type: 'Objekt', workflow: 'Automation', custom_field: "Contact field", property: "Field", report: "Report", dashboard: 'Dashboard', agent: "AI agent", template: "Template", form: "Form", pipeline: 'Pipeline', tag: 'Tag' };
 
 export function StatusBadge({ b }: { b: Pick<Build, 'status' | 'status_label'> }) {
   return <Badge tone={STATUS_TONE[b.status] ?? 'gray'}>{b.status_label}</Badge>;
@@ -110,7 +110,7 @@ export function LogView({ log }: { log: NonNullable<Build['log']> }) {
     <div className="wk-log" data-tour="wk-log" role="log">
       {log.map((l, i) => (
         <div key={i} className={l.level === 'error' ? 'err' : ''}>
-          <span className="muted small">{new Date(l.at).toLocaleTimeString('de-DE')}</span> {l.text}
+          <span className="muted small">{new Date(l.at).toLocaleTimeString('en-US')}</span> {l.text}
         </div>
       ))}
       <div ref={end} />
@@ -120,11 +120,11 @@ export function LogView({ log }: { log: NonNullable<Build['log']> }) {
 
 function ManifestSummary({ m }: { m: any }) {
   const parts: string[] = [];
-  if (m.entries?.page) parts.push(`Seite im Menü: „${m.entries.page.title}“`);
-  for (const p of m.entries?.panels ?? []) parts.push(`Panel auf der ${p.on === 'contact' ? 'Kontakt' : 'Deal'}-Seite: „${p.title}“`);
-  for (const w of m.entries?.widgets ?? []) parts.push(`Dashboard-Widget: „${w.title}“`);
-  for (const a of m.entries?.actions ?? []) parts.push(`Automations-Schritt: „${a.label}“`);
-  for (const j of m.entries?.jobs ?? []) parts.push(`Geplanter Job: „${j.label}“ (${{ hourly: 'stündlich', daily: 'täglich', weekly: 'wöchentlich' }[j.every as 'daily']}${j.at ? ` um ${j.at}` : ''})`);
+  if (m.entries?.page) parts.push(`Menu page: “${m.entries.page.title}”`);
+  for (const p of m.entries?.panels ?? []) parts.push(`Panel on ${p.on === 'contact' ? "contact" : 'deal'} page: “${p.title}”`);
+  for (const w of m.entries?.widgets ?? []) parts.push(`Dashboard widget: “${w.title}”`);
+  for (const a of m.entries?.actions ?? []) parts.push(`Automation step: “${a.label}”`);
+  for (const j of m.entries?.jobs ?? []) parts.push(`Scheduled job: “${j.label}” (${{ hourly: 'hourly', daily: 'daily', weekly: 'weekly' }[j.every as 'daily']}${j.at ? ` at ${j.at}` : ''})`);
   return (
     <div className="wk-manifest">
       <strong>{m.name}</strong>
@@ -132,7 +132,7 @@ function ManifestSummary({ m }: { m: any }) {
         {parts.map((x) => (
           <li key={x}>{x}</li>
         ))}
-        {m.server && <li>Server-Logik: {m.server.mode === 'script' ? 'Skript in der Sandbox' : 'deklarative Schritte (ohne Code)'}</li>}
+        {m.server && <li>Server logic: {m.server.mode === 'script' ? 'Sandbox script' : 'Declarative steps (no code)'}</li>}
       </ul>
     </div>
   );
@@ -155,12 +155,12 @@ export function PlanView({ b, me, onChange }: { b: Build; me?: WerkstattMe; onCh
   return (
     <div className="wk-plan" data-tour="wk-plan">
       <div className="row" style={{ alignItems: 'baseline', gap: 8 }}>
-        <Badge tone={b.stage === 2 ? 'purple' : 'blue'}>{b.stage === 2 ? `Stufe 2 · ${NAMES.stage2}` : `Stufe 1 · ${NAMES.stage1}`}</Badge>
+        <Badge tone={b.stage === 2 ? 'purple' : 'blue'}>{b.stage === 2 ? `Stage 2 · ${NAMES.stage2}` : `Stage 1 · ${NAMES.stage1}`}</Badge>
         <h3 style={{ margin: 0 }}>{plan.title ?? b.title}</h3>
       </div>
       <p>{plan.summary}</p>
       {plan.rationale && <p className="muted small">{plan.rationale}</p>}
-      <h4>Was gebaut wird</h4>
+      <h4>What will be built</h4>
       {b.stage === 2 && plan.manifest ? (
         <ManifestSummary m={plan.manifest} />
       ) : (
@@ -180,47 +180,47 @@ export function PlanView({ b, me, onChange }: { b: Build; me?: WerkstattMe; onCh
           ))}
         </ul>
       )}
-      <h4>Berechtigungen</h4>
+      <h4>Permissions</h4>
       {b.stage === 2 ? (
         <ScopeList scopes={plan.scopes ?? []} />
       ) : (
         <p className="small">
-          {(plan.areas ?? []).length ? <>Legt Dinge in diesen Bereichen deines Sub-Accounts an: {(plan.areas as string[]).map(label).join(', ')}.</> : 'Keine besonderen Bereiche.'} Es läuft mit deinen Rechten, nur in diesem Sub-Account.
+          {(plan.areas ?? []).length ? <>Creates items in these areas of your sub-account: {(plan.areas as string[]).map(label).join(', ')}.</> : 'No special areas.'} It uses your permissions and runs only in this sub-account.
         </p>
       )}
-      {(plan.missing_areas ?? []).length > 0 && <div className="card notice-card">Dir fehlt das Recht für: {(plan.missing_areas as string[]).map(label).join(', ')}. Ein Admin kann den Plan bestätigen.</div>}
+      {(plan.missing_areas ?? []).length > 0 && <div className="card notice-card">You do not have permission for: {(plan.missing_areas as string[]).map(label).join(', ')}. An admin can approve the plan.</div>}
       {b.stage === 2 && plan.ai?.model && (
         <p className="wk-ai" data-tour="wk-plan-model">
-          Gebaut wird mit {plan.ai.model} · Denkstufe {plan.ai.effort?.label || 'nicht gesendet'}
+          Built with {plan.ai.model} · Reasoning effort: {plan.ai.effort?.label || 'not sent'}
           {plan.ai.effort?.note ? ` (${plan.ai.effort.note})` : ''}
         </p>
       )}
       {plan.model_gate && plan.model_gate.ok === false && me && <ModelGateNotice gate={{ ...me.model_gate, ok: false, message: plan.model_gate.message }} />}
-      <h4>Kosten</h4>
+      <h4>Costs</h4>
       {b.stage === 2 ? (
         <p className="small">
-          Geschätzt etwa <strong>{usd(plan.estimate?.typical_usd ?? 0)}</strong> KI-Kosten (höchstens {usd(plan.estimate?.max_usd ?? 0)} mit Korrekturrunden)
-          {me ? <> · Monatsbudget des Sub-Accounts: {usd(me.budget.used_usd)} von {usd(me.budget.limit_usd)} verbraucht</> : null}.
-          {tooBig && <strong style={{ color: 'var(--red)' }}> Das Budget reicht dafür nicht.</strong>}
+          Estimated cost: about <strong>{usd(plan.estimate?.typical_usd ?? 0)}</strong> for AI (up to {usd(plan.estimate?.max_usd ?? 0)} with revision rounds)
+          {me ? <> · Sub-account monthly budget: {usd(me.budget.used_usd)} of {usd(me.budget.limit_usd)} used</> : null}.
+          {tooBig && <strong style={{ color: 'var(--red)' }}> The budget is insufficient.</strong>}
         </p>
       ) : (
-        <p className="small">Der Bau selbst kostet keine KI – bisher {usd(b.cost_usd)} für die Analyse.</p>
+        <p className="small">Building itself does not incur AI costs — analysis has cost {usd(b.cost_usd)} so far.</p>
       )}
       {b.status === 'planned' && (
         <div className="wk-confirm">
-          <Check checked={ok} onChange={setOk} label="Ich habe gelesen, was gebaut wird und welche Berechtigungen es braucht." tour="wk-consent" />
-          {me?.needs_approval && <p className="muted small">Ein Admin muss den Bau danach noch freigeben.</p>}
+          <Check checked={ok} onChange={setOk} label="I have reviewed what will be built and the permissions it requires." tour="wk-consent" />
+          {me?.needs_approval && <p className="muted small">An admin must approve the build after this step.</p>}
           <div className="actions">
             <button className="btn secondary" onClick={() => act(() => api.post(`/api/werkstatt/builds/${b.id}/cancel`)).then(onChange)}>
-              Verwerfen
+              Discard
             </button>
             {plan.model_gate?.ok === false && (
-              <button className="btn secondary" disabled={busy} title="Plant den Wunsch noch einmal, z. B. nachdem ein Spitzenmodell eingestellt wurde" onClick={() => act(() => api.post<{ id: string }>(`/api/werkstatt/builds/${b.id}/replan`)).then((r) => r && (navigate(`werkstatt/${r.id}`), onChange()))}>
-                Plan neu erstellen
+              <button className="btn secondary" disabled={busy} title="Create a new plan, for example after selecting a more capable model" onClick={() => act(() => api.post<{ id: string }>(`/api/werkstatt/builds/${b.id}/replan`)).then((r) => r && (navigate(`werkstatt/${r.id}`), onChange()))}>
+                Recreate plan
               </button>
             )}
             <button className="btn" data-tour="wk-confirm" disabled={!ok || busy || !!tooBig || plan.model_gate?.ok === false} onClick={confirm}>
-              <Icon name="hammer" size={14} /> {me?.needs_approval ? 'Zur Freigabe senden' : 'Jetzt bauen'}
+              <Icon name="hammer" size={14} /> {me?.needs_approval ? 'Submit for approval' : 'Build now'}
             </button>
           </div>
         </div>
@@ -236,26 +236,26 @@ export function ResultView({ b, onChange }: { b: Build; onChange: () => void }) 
     <>
       <div className="row" style={{ gap: 8, alignItems: 'center' }}>
         <StatusBadge b={b} />
-        <span className="muted small">KI-Kosten bisher {usd(b.cost_usd)}</span>
+        <span className="muted small">AI cost so far: {usd(b.cost_usd)}</span>
       </div>
       <Progress b={b} />
       <AiLine ai={b.ai} />
       <DiffList d={b.plan?.diff as DiffData | undefined} />
       {b.error && b.status !== 'planning' && <div className="card notice-card" style={{ whiteSpace: 'pre-wrap' }}>{b.error}</div>}
-      {b.status === 'awaiting_approval' && <div className="card notice-card">Wartet auf die Freigabe eines Admins. Du bekommst Bescheid, sobald es losgeht.</div>}
+      {b.status === 'awaiting_approval' && <div className="card notice-card">Waiting for admin approval. You will be notified when the build starts.</div>}
       {(b.created ?? []).length > 0 && (
         <>
-          <h4>Angelegt</h4>
+          <h4>Created</h4>
           <ul className="wk-created">
             {b.created!.map((c, i) => (
               <li key={i} className={c.undone ? 'undone' : ''}>
-                {c.url && !c.undone ? <Link to={c.url}>{c.name}</Link> : c.name} <span className="muted small">· {BLOCK_LABEL[c.block] ?? c.block}{c.undone ? ' · rückgängig gemacht' : ''}</span>
+                {c.url && !c.undone ? <Link to={c.url}>{c.name}</Link> : c.name} <span className="muted small">· {BLOCK_LABEL[c.block] ?? c.block}{c.undone ? ' · undone' : ''}</span>
               </li>
             ))}
           </ul>
           {b.undoable && (
-            <button className="btn secondary small" disabled={busy} onClick={async () => (setBusy(true), await act(() => api.post(`/api/werkstatt/builds/${b.id}/undo`), 'Rückgängig gemacht'), setBusy(false), onChange())}>
-              <Icon name="undo" size={14} /> Alles rückgängig machen
+            <button className="btn secondary small" disabled={busy} onClick={async () => (setBusy(true), await act(() => api.post(`/api/werkstatt/builds/${b.id}/undo`), "Undone"), setBusy(false), onChange())}>
+              <Icon name="undo" size={14} /> Undo all
             </button>
           )}
         </>
@@ -263,11 +263,11 @@ export function ResultView({ b, onChange }: { b: Build; onChange: () => void }) 
       {b.plugin_id && b.status === 'done' && (
         <p>
           <Link to={`werkstatt/plugins/${b.plugin_id}`} className="btn">
-            <Icon name="puzzle" size={14} /> Plugin ansehen
+            <Icon name="puzzle" size={14} /> View plugin
           </Link>
         </p>
       )}
-      <h4>Protokoll</h4>
+      <h4>Log</h4>
       <LogView log={b.log ?? []} />
     </>
   );
@@ -282,10 +282,10 @@ export function BuildView({ b, me, onChange }: { b: Build; me?: WerkstattMe; onC
           <Progress b={b} />
         ) : (
           <div className="row" style={{ gap: 8 }}>
-            <Spinner /> <strong>Die KI analysiert deinen Wunsch …</strong>
+            <Spinner /> <strong>AI is analyzing your request…</strong>
           </div>
         )}
-        <p className="muted small">Das dauert meist eine halbe Minute. Du kannst das Fenster schließen – der Auftrag steht danach in der {NAMES.werkstatt}.</p>
+        <p className="muted small">This usually takes about 30 seconds. You can close this window; the job will appear in {NAMES.werkstatt}.</p>
         <LogView log={b.log ?? []} />
       </>
     );
@@ -346,24 +346,24 @@ function BuildModal({ init, onClose }: { init: { wishId?: string; title?: string
         b ? (
           <>
             <button className="btn secondary" onClick={() => (onClose(), navigate(`werkstatt/${b.id}`))}>
-              In der {NAMES.werkstatt} öffnen
+              Open in {NAMES.werkstatt}
             </button>
             <button className="btn" onClick={onClose}>
-              Schließen
+              Close
             </button>
           </>
         ) : (
           <button className="btn" data-tour="wk-start" disabled={busy || !m?.can_build || !!m?.ai_problem || !!m?.budget_problem || (!init.wishId && text.trim().length < 8)} onClick={start}>
-            <Icon name="hammer" size={14} /> Plan erstellen
+            <Icon name="hammer" size={14} /> Create plan
           </button>
         )
       }
     >
       {!b ? (
         <>
-          {init.wishId && <p className="muted small">Gebaut wird der Wunsch aus der Wunschliste – du kannst den Text unten ergänzen.</p>}
-          <Field label="Was soll gebaut werden?" hint="Ein bis zwei Sätze reichen: „Ich möchte …“. Die KI schlägt zuerst einen Plan vor – gebaut wird erst nach deiner Bestätigung.">
-            <Textarea value={text} onChange={setText} rows={5} placeholder="z. B. Ich möchte vor Geburtstagen meiner Kontakte erinnert werden." />
+          {init.wishId && <p className="muted small">This build starts from a wishlist request. You can add details below.</p>}
+          <Field label="What should be built?" hint="One or two sentences are enough: “I want to…”. AI will suggest a plan first; the build starts only after you confirm it.">
+            <Textarea value={text} onChange={setText} rows={5} placeholder="e.g. Remind me before my contacts' birthdays." />
           </Field>
           {m && !m.can_build && <div className="card notice-card">{m.reason}</div>}
           {m?.can_build && m.ai_problem && (
@@ -373,9 +373,9 @@ function BuildModal({ init, onClose }: { init: { wishId?: string; title?: string
             </div>
           )}
           {m?.can_build && !m.ai_problem && m.budget_problem && <div className="card notice-card">{m.budget_problem}</div>}
-          {m?.can_build && !m.ai_problem && !m.budget_problem && <p className="muted small">KI: {m.ai.label} · {m.ai.model}{m.needs_approval ? ' · Ein Admin gibt den Bau nach deiner Bestätigung frei.' : ''}</p>}
+          {m?.can_build && !m.ai_problem && !m.budget_problem && <p className="muted small">AI: {m.ai.label} · {m.ai.model}{m.needs_approval ? ' · An admin will approve the build after you confirm.' : ''}</p>}
           <p className="muted small">
-            Alles gilt nur für diesen Sub-Account. Ein Wunsch wird zuerst ein privates Plugin, das nur du siehst – später kann es für den Sub-Account, die ganze Agentur oder den {NAMES.marktplatz} freigegeben werden.
+            This applies only to this sub-account. A request starts as a private plugin visible only to you; later, it can be shared with the sub-account, the whole agency, or the {NAMES.marktplatz}.
           </p>
         </>
       ) : (
@@ -405,7 +405,7 @@ export function WishBuilds({ wishId }: { wishId: string }) {
         <div className="grow">
           <h2 style={{ margin: 0 }}>{NAMES.build}</h2>
           <p className="muted small" style={{ margin: '4px 0 0' }}>
-            Die KI schlägt einen Plan vor und baut ihn nach deiner Bestätigung – zuerst nur für dich.
+            AI suggests a plan and builds it after you confirm. It is private to you at first.
           </p>
         </div>
         {me.data.can_build && (

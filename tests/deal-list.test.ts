@@ -63,7 +63,7 @@ describe('filters and sort', () => {
   it('refuses unknown fields and broken filters in German', async () => {
     const a = await t.api.get(`/api/opportunities?filters=${encodeURIComponent(f([{ field: 'password', op: 'eq', value: 1 }]))}`);
     expect(a.status).toBe(400);
-    expect(a.data.error).toMatch(/unbekanntes Feld/);
+    expect(a.data.error).toMatch(/unknown field/i);
     expect((await t.api.get('/api/opportunities?filters=%7Bkaputt')).status).toBe(400);
     expect((await t.api.get(`/api/opportunities?filters=${encodeURIComponent(f([{ field: 'props.x;drop', op: 'eq', value: 1 }]))}`)).status).toBe(400);
     // An unknown sort falls back to "last changed".
@@ -133,14 +133,14 @@ describe('CSV export', () => {
     expect(r.headers.get('content-type')).toMatch(/text\/csv/);
     expect(r.headers.get('content-disposition')).toMatch(/opportunities\.csv/);
     const rows = parseCsv(String(r.data).replace(/^﻿/, ''));
-    expect(rows[0]).toEqual(expect.arrayContaining(['Name', 'Kontakt', 'Pipeline', 'Stufe', 'Status', 'Wert', 'Tags', 'Region']));
+    expect(rows[0]).toEqual(expect.arrayContaining(['Name', 'Contact', 'Pipeline', 'Stage', 'Status', 'Value', 'Tags', 'Region']));
     const body = rows.slice(1).filter((x) => x.length > 1);
     expect(body.map((x) => x[0])).toEqual(['Shop', 'Website']);
     const shop = body[0];
     expect(shop[rows[0].indexOf('Pipeline')]).toBe('Projekte');
     expect(shop[rows[0].indexOf('Region')]).toBe('Süd');
     expect(shop[rows[0].indexOf('Tags')]).toBe('vip, shop');
-    expect(shop[rows[0].indexOf('Status')]).toBe('offen');
+    expect(shop[rows[0].indexOf('Status')]).toBe('Open');
   });
 
   it('exports only the selected deals with ids=', async () => {

@@ -31,16 +31,16 @@ export const zugferdFilename = (doc: Pick<DocSnapshot, 'kind' | 'inv_type' | 'cr
 /** The CII of the profile (refuses like the XRechnung when information is missing or a rule fails). */
 export function zugferdXml(doc: DocSnapshot, profile: FxProfile): { xml: string; validation: ValidationResult } {
   const { einvoice, problems } = buildEInvoice(doc);
-  if (problems.length) throw new HttpError(422, `Für die ZUGFeRD-Rechnung fehlt noch etwas: ${problems.map((p) => p.message).join(' · ')}`, { problems: problems.map((p) => p.message) });
+  if (problems.length) throw new HttpError(422, `Something is still missing for the ZUGFeRD invoice: ${problems.map((p) => p.message).join(' · ')}`, { problems: problems.map((p) => p.message) });
   const xml = ciiXml({ ...einvoice, customization: FX_PROFILES[profile].guideline });
   const validation = validateEInvoice(xml, { profile });
-  if (!validation.valid) throw new HttpError(422, `Die ZUGFeRD-Rechnung besteht die Prüfung nicht: ${validation.errors.map((e) => `${e.rule}: ${e.message}`).join(' · ')}`, { errors: validation.errors });
+  if (!validation.valid) throw new HttpError(422, `The ZUGFeRD invoice does not pass the check: ${validation.errors.map((e) => `${e.rule}: ${e.message}`).join(' · ')}`, { errors: validation.errors });
   return { xml, validation };
 }
 
 export function zugferdOf(app: App, inv: Inv, profile: FxProfile = 'en16931'): ZugferdOut {
-  if (inv.kind === 'estimate') throw new HttpError(409, 'Für Angebote gibt es keine E-Rechnung');
-  if (!inv.finalised_at) throw new HttpError(409, 'Die ZUGFeRD-Rechnung gibt es erst, wenn die Rechnung festgeschrieben ist – vorher kann sich noch etwas ändern');
+  if (inv.kind === 'estimate') throw new HttpError(409, "There is no e-invoice for quotes");
+  if (!inv.finalised_at) throw new HttpError(409, "The ZUGFeRD invoice is only available once the invoice is finalised; until then something can still change");
   const base = invoicePdfOf(app, inv);
   const doc = base.doc;
   const { xml, validation } = zugferdXml(doc, profile);
@@ -52,14 +52,14 @@ export function zugferdOf(app: App, inv: Inv, profile: FxProfile = 'en16931'): Z
     meta: {
       title,
       author: doc.seller.name || 'HyperLevel',
-      subject: `${title} an ${doc.buyer.company || doc.buyer.name || 'Kunde'}`,
-      creator: 'HyperLevel Rechnungen',
+      subject: `${title} for ${doc.buyer.company || doc.buyer.name || "Customer"}`,
+      creator: 'HyperLevel Invoicing',
       producer: `HyperLevel (ZUGFeRD 2.3 / Factur-X 1.07, ${fx.conformance})`,
       date: String(inv.finalised_at),
     },
   });
   // what leaves must read back as written
   const back = readEmbeddedFiles(pdf).find((f) => f.name === fx.filename);
-  if (!back || !back.af || back.data.toString('utf8') !== xml) throw new Error('Interner Fehler: der ZUGFeRD-Anhang ist nicht lesbar');
+  if (!back || !back.af || back.data.toString('utf8') !== xml) throw new Error("Internal error: the ZUGFeRD attachment cannot be read");
   return { pdf, xml, embedded: fx.filename, filename: zugferdFilename(doc, profile), profile, validation, doc };
 }

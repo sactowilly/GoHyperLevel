@@ -1,5 +1,3 @@
-**English** · [Deutsch](integrations.de.md)
-
 # Integrations: Zapier, Make, n8n, REST hooks, inbound webhooks, HubSpot migration, Lexware Office/sevDesk
 
 Everything HubSpot users know from “Apps & integrations” – self-hosted, without a marketplace. Overview with live status:
@@ -50,6 +48,8 @@ A custom app as JSON in `integrations/make/` (base, connection, dedicated webhoo
 ## n8n
 
 Importable templates in `integrations/n8n/` (only webhook, HTTP request and manual trigger nodes): create a subscription, receive events, form → deal, deal won → invoice draft, lead from outside, missed call → callback. Access in n8n: header auth “HyperLevel API” with `Authorization: Bearer pghl_…`. [integrations/n8n/README.md](../integrations/n8n/README.md).
+
+<a id="eingehende-webhooks"></a>
 
 ## Inbound webhooks
 
@@ -105,8 +105,8 @@ HyperLevel issues the invoice – gapless number, finalized document, PDF and XR
 
 | Program | What you enter | Where you get it |
 | --- | --- | --- |
-| Lexware Office (formerly lexoffice) | API key of the Public API | Lexware Office → *Settings → Extensions → Public API* (German: Einstellungen → Erweiterungen → Public API) → create a key (a plan with API access is required) |
-| sevDesk | API token | sevDesk → *Settings → Users* (German: Einstellungen → Benutzer) → your user → *API token* |
+| Lexware Office (formerly lexoffice) | API key of the Public API | Lexware Office → *Settings → Extensions → Public API* → create a key (a plan with API access is required) |
+| sevDesk | API token | sevDesk → *Settings → Users* → select your user → *API token* |
 
 The key is stored sealed (AES-256-GCM with the server key) and never returned to the browser – the page only shows `…abcd`. **Test connection** calls `GET /v1/profile` (Lexware) or `GET /SevUser` (sevDesk; the first user becomes the contact person on sevDesk invoices if you don't set one).
 

@@ -74,35 +74,38 @@ async function waitUp() {
 
 try {
   await waitUp();
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({
+    ...(process.env.PGHL_CHROMIUM ? { executablePath: process.env.PGHL_CHROMIUM } : {}),
+    args: process.env.PGHL_CHROMIUM_NO_SANDBOX === '1' ? ['--no-sandbox'] : [],
+  });
   const login = async (context) => {
     const r = await context.request.post(`${base}/api/auth/login`, { data: { email: 'demo@example.com', password: 'demo1234' }, headers: { 'x-pghl': '1' } });
     if (!r.ok()) throw new Error(`login failed: ${r.status()}`);
-    // No first-run banners (Einfach-Modus offer, Academy welcome card) on the shots.
+    // No first-run banners or Academy welcome card on the shots.
     await tidy(context, base);
     const me = await (await context.request.get(`${base}/api/me`)).json();
     return Object.fromEntries(me.locations.map((l) => [l.name, l.id]));
   };
   const api = async (context, loc, path) => (await context.request.get(`${base}${path}`, { headers: { 'x-location-id': loc } })).json();
 
-  // Showcases the demo seed has no data for: a canvas board (FitWerk Coaching), a wiki page and a team-chat channel (the agency).
+  // Showcases the demo seed has no data for: a canvas board (FitWorks Coaching), a wiki page and a team-chat channel (the agency).
   const setup = await browser.newContext();
   const L = await login(setup);
-  const mate = await teamMate(setup, base, L['Nordlicht Digital']);
+  const mate = await teamMate(setup, base, L['Northern Lights Digital']);
   const show = {
-    canvas: await canvasShowcase(setup, base, L['FitWerk Coaching']),
-    wiki: await wikiShowcase(setup, base, L['Nordlicht Digital'], mate),
-    chat: await teamChatShowcase(setup, base, L['Nordlicht Digital'], mate),
+    canvas: await canvasShowcase(setup, base, L['FitWorks Coaching']),
+    wiki: await wikiShowcase(setup, base, L['Northern Lights Digital'], mate),
+    chat: await teamChatShowcase(setup, base, L['Northern Lights Digital'], mate),
   };
   await setup.close();
   const canvasHero = (loc) => [`canvas/${show.canvas.board}`, loc, [...show.canvas.focus.flow, ...show.canvas.focus.cards, ...show.canvas.focus.design]];
 
   const shots = async (scheme) => {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: scheme, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: scheme, locale: 'en-US', timezoneId: 'Europe/Berlin' });
     const locs = await login(context);
-    const agency = locs['Nordlicht Digital'];
-    const praxis = locs['Praxis Sonnenweg'];
-    const coach = locs['FitWerk Coaching'];
+    const agency = locs['Northern Lights Digital'];
+    const praxis = locs['Sun Path Clinic'];
+    const coach = locs['FitWorks Coaching'];
     const page = await context.newPage();
     const url = (path, loc) => `${base}/app/${path}${path.includes('?') ? '&' : '?'}loc=${loc}`;
     // Live pages keep a stream open, so "network idle" may never come: load, then give the app time to render.
@@ -148,7 +151,7 @@ try {
     await page.screenshot({ path: join(outDir, 'canvas.png') });
     await openCanvas(page, url(cpath, cloc), await agentDraws(context, base, coach, show.canvas), { hideMap: true });
     await page.screenshot({ path: join(outDir, 'canvas-agent.png') });
-    // Focus mode with the companion: "Was brennt?" – Jarvis' briefing (docs/living-boards.md#fokus-modus).
+    // Focus mode with the companion: Jarvis' briefing (docs/living-boards.md#focus-mode).
     await focusBriefing(page, url('focus', agency));
     await page.screenshot({ path: join(outDir, 'jarvis-focus.png') });
     // The Academy with its own tour running (docs/academy.md); paused again so it does not take over the next pages.
@@ -160,7 +163,7 @@ try {
     await xrPreview(page, url(`boards/${board.id}`, agency));
     await page.screenshot({ path: join(outDir, 'xr.png') });
     // Four looks side by side: standard, dark + duotone icons, area colours, white label (docs/theming.md).
-    writeFileSync(join(outDir, 'themes.png'), await themeCollage({ browser, context, base, loc: agency, lang: 'de' }));
+    writeFileSync(join(outDir, 'themes.png'), await themeCollage({ browser, context, base, loc: agency }));
     // Phone-sized view of the inbox for the mobile section.
     await page.setViewportSize({ width: 390, height: 844 });
     await go('dashboard', agency, 'mobile.png');
@@ -183,12 +186,12 @@ try {
     if (ffmpeg) {
       console.log('Recording the animated tour …');
       const videoDir = mkdtempSync(join(tmpdir(), 'gohigh-video-'));
-      const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, recordVideo: { dir: videoDir, size: { width: 1280, height: 800 } }, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
+      const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, recordVideo: { dir: videoDir, size: { width: 1280, height: 800 } }, locale: 'en-US', timezoneId: 'Europe/Berlin' });
       const locs = await login(context);
-      const agency = locs['Nordlicht Digital'];
+      const agency = locs['Northern Lights Digital'];
       const page = await context.newPage();
       for (const path of ['dashboard', 'opportunities', 'conversations', 'calendars', 'reports', 'contacts']) {
-        await page.goto(`${base}/app/${path}?loc=${path === 'calendars' ? locs['Praxis Sonnenweg'] : agency}`, { waitUntil: 'load' });
+        await page.goto(`${base}/app/${path}?loc=${path === 'calendars' ? locs['Sun Path Clinic'] : agency}`, { waitUntil: 'load' });
         // Data first, then the movement: up to 3 s for the page's requests (live streams never go idle), then a short pause.
         await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
         await page.waitForTimeout(500);

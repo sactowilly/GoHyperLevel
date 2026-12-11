@@ -1,5 +1,3 @@
-**English** · [Deutsch](growth.de.md)
-
 # Growth: attribution, affiliates & ad reports
 
 Three modules that work together:
@@ -23,7 +21,7 @@ Menu: **Attribution** (under *Marketing*) and **Affiliates** (under *Revenue*). 
 | Appointment booking, live chat | token or the address of the page the booking or chat runs on |
 | other websites (WordPress & co.) | with the script under *Attribution → Tracking & ad accounts* (see below) |
 
-Without UTM: click ID → source of the ad platform (`google / cpc`, `facebook / social` …), known search engine → `organic`, social network → `social`, other website → `referral`, nothing at all → `(direkt)`. An affiliate link without UTM appears as `affiliate / affiliate`.
+Without UTM: click ID → source of the ad platform (`google / cpc`, `facebook / social` …), known search engine → `organic`, social network → `social`, other website → `referral`, nothing at all → `(direct)`. An affiliate link without UTM appears as `affiliate / affiliate`.
 
 On the **contact** (card *Origin*) you find the first and last touchpoint with campaign, funnel and time, and below it the whole history. “Last touch” is the last *non-direct* visit before conversion (someone who first comes via Google and later types the address stays attributed to Google).
 
@@ -110,6 +108,8 @@ For security reasons, funnel pages run in a sandbox – scripts on the page can'
 3. Partners sign in to the **partner area** `https://<domain>/affiliate/<program>` with their e-mail (login link, valid for 30 minutes, single use, its own cookie – separate from admin and member logins). For this, SMTP sending must be set up under **Settings → Email & SMS**; *Send login link* on the affiliate sends it by hand.
 
 In the partner area: personal link and code, clicks, leads, sales, commission open/approved/paid out, list of commissions and payouts, own payout details (IBAN or PayPal).
+
+<a id="so-wird-gezählt"></a>
 
 ### How counting works
 

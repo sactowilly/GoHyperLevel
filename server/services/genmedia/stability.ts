@@ -38,9 +38,9 @@ export const stabilityAdapter: Adapter = {
     image: [
       { id: 'stable-image-ultra', label: 'Stable Image Ultra (≈ 8 Credits)' },
       { id: 'stable-image-core', label: 'Stable Image Core (≈ 3 Credits)' },
-      { id: 'sd3.5-large', label: 'SD 3.5 Large (≈ 6,5 Credits)' },
+      { id: 'sd3.5-large', label: 'SD 3.5 Large (≈ 6.5 credits)' },
       { id: 'sd3.5-large-turbo', label: 'SD 3.5 Large Turbo (≈ 4 Credits)' },
-      { id: 'sd3.5-medium', label: 'SD 3.5 Medium (≈ 3,5 Credits)' },
+      { id: 'sd3.5-medium', label: 'SD 3.5 Medium (≈ 3.5 credits)' },
     ],
     audio_music: [{ id: 'stable-audio-2.5', label: 'Stable Audio 2.5' }],
   },
@@ -59,7 +59,7 @@ export const stabilityAdapter: Adapter = {
       const body = await form(ctx, fields);
       const r = await ctx.fetch(`${base}/v2beta/${m.path}`, { method: 'POST', headers: { ...headers, accept: 'image/*', 'content-type': body.contentType }, body: body.body, timeoutMs: 180_000, maxBytes: 30 * 1024 * 1024 });
       ensureOk(r, 'Stability AI');
-      if (/CONTENT_FILTERED/i.test(r.headers['finish-reason'] ?? '')) return { status: 'failed', error: 'Stability AI hat das Bild gefiltert (Inhaltsrichtlinien)' };
+      if (/CONTENT_FILTERED/i.test(r.headers['finish-reason'] ?? '')) return { status: 'failed', error: "Stability AI filtered the image (content policy)" };
       return { status: 'done', outputs: [{ data: r.body }], cost: m.credits ? { amount: m.credits, unit: 'Credits', estimated: true, note: 'laut Preisliste' } : undefined };
     }
     if (ctx.capability === 'audio_music') {
@@ -68,6 +68,6 @@ export const stabilityAdapter: Adapter = {
       ensureOk(r, 'Stability AI');
       return { status: 'done', outputs: [{ data: r.body, mime: 'audio/mpeg' }] };
     }
-    throw new ProviderError('Stability AI kann das nicht');
+    throw new ProviderError('Stability AI does not support this capability');
   },
 };

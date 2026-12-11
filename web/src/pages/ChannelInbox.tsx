@@ -5,7 +5,7 @@ import { Input, Textarea, act, confirmAsk, toast } from '../ui';
 import type { ExtraChannel } from './MetaInbox';
 
 /**
- * Telegram, Discord and push inside Konversationen: composer tabs for contacts reachable there
+ * Telegram, Discord and push inside conversations: composer tabs for contacts reachable there
  * and the files of inbound messages. Hooked into the inbox through useMetaComposer/MessageMedia.
  */
 
@@ -44,15 +44,15 @@ function ChatPanel({ channel, contact, st, onSent }: { channel: string; contact:
   const send = async () => {
     let ignoreDnd = false;
     if (contact.dnd) {
-      if (!confirmAsk('Kontakt hat „Nicht stören“. Trotzdem senden?')) return;
+      if (!confirmAsk("This contact has “Do not disturb” on. Send anyway?")) return;
       ignoreDnd = true;
     }
     setBusy(true);
     const r = await act(() => api.post('/api/messages', { contact_id: contact.id, channel, body, ...(file.trim() ? { media_url: file.trim() } : {}), ignoreDnd }));
     setBusy(false);
     if (!r) return;
-    if (r.status === 'failed') toast(`Nicht gesendet: ${r.error}`);
-    else toast(`Per ${MORE_LABELS[channel]} gesendet`);
+    if (r.status === 'failed') toast(`Not sent: ${r.error}`);
+    else toast(`Sent via ${MORE_LABELS[channel]}`);
     setBody('');
     setFile('');
     onSent();
@@ -60,25 +60,25 @@ function ChatPanel({ channel, contact, st, onSent }: { channel: string; contact:
   return (
     <div data-tour={`composer-${channel}`}>
       <div className="muted small chan-to">
-        <Icon name={channelIcon(channel)} size={13} /> an {st.handle || 'den Kontakt'}
-        {channel === 'discord' && <> · {st.where === 'channel' ? 'Antwort im Kanal' : 'Direktnachricht'}</>}
+        <Icon name={channelIcon(channel)} size={13} /> on {st.handle || 'the contact'}
+        {channel === 'discord' && <> · {st.where === 'channel' ? 'Reply in channel' : "Direct message"}</>}
       </div>
-      <Textarea value={body} onChange={setBody} rows={4} placeholder={`${MORE_LABELS[channel]}-Nachricht an ${contact.first_name || 'den Kontakt'}`} />
-      {channel === 'telegram' && showFile && <Input value={file} onChange={setFile} placeholder="https://… (Bild, PDF, Audio oder Video)" aria-label="Datei-Link" />}
+      <Textarea value={body} onChange={setBody} rows={4} placeholder={`${MORE_LABELS[channel]} message to ${contact.first_name || 'the contact'}`} />
+      {channel === 'telegram' && showFile && <Input value={file} onChange={setFile} placeholder="https://… (image, PDF, audio, or video)" aria-label="File link" />}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <small className="muted">
-          {body.length} / {limit} Zeichen
+          {body.length} / {limit} characters
           {channel === 'telegram' && !showFile && (
             <>
               {' · '}
               <button type="button" className="linkbtn" onClick={() => setShowFile(true)}>
-                <Icon name="file" size={12} /> Datei-Link anhängen
+                <Icon name="file" size={12} /> Attach file link
               </button>
             </>
           )}
         </small>
         <button className="btn" disabled={!canSend} onClick={send}>
-          <Icon name={channelIcon(channel)} size={14} className={`ico chan-ico chan-${channel}`} /> Senden
+          <Icon name={channelIcon(channel)} size={14} className={`ico chan-ico chan-${channel}`} /> Send
         </button>
       </div>
     </div>
@@ -96,7 +96,7 @@ function PushPanel({ contact, st, onSent }: { contact: any; st: any; onSent: () 
     const r = await act(() => api.post('/api/messages', { contact_id: contact.id, channel: 'push', subject: title, body, url: url.trim() }));
     setBusy(false);
     if (!r) return;
-    toast(r.status === 'failed' ? `Nicht gesendet: ${r.error}` : `Push an ${r.devices ?? 1} Gerät(e) gesendet`);
+    toast(r.status === 'failed' ? `Not sent: ${r.error}` : `Push sent to ${r.devices ?? 1} device${(r.devices ?? 1) === 1 ? '' : 's'}`);
     setTitle('');
     setBody('');
     setUrl('');
@@ -105,15 +105,15 @@ function PushPanel({ contact, st, onSent }: { contact: any; st: any; onSent: () 
   return (
     <>
       <div className="muted small chan-to">
-        <Icon name="push" size={13} /> Browser-Benachrichtigung an {st.devices} {st.devices === 1 ? 'Gerät' : 'Geräte'}
+        <Icon name="push" size={13} /> Browser notification to {st.devices} {st.devices === 1 ? "device" : "devices"}
       </div>
-      <Input value={title} onChange={setTitle} placeholder="Titel (leer = Firmenname)" maxLength={80} />
-      <Textarea value={body} onChange={setBody} rows={3} placeholder="Kurzer Text" />
-      <Input value={url} onChange={setUrl} placeholder="Link beim Antippen (https://…, optional)" />
+      <Input value={title} onChange={setTitle} placeholder="Title (blank = company name)" maxLength={80} />
+      <Textarea value={body} onChange={setBody} rows={3} placeholder="Short message" />
+      <Input value={url} onChange={setUrl} placeholder="Link to open when tapped (https://…, optional)" />
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <small className="muted">{body.length} / 300 Zeichen</small>
+        <small className="muted">{body.length} / 300 characters</small>
         <button className="btn" disabled={!canSend} onClick={send}>
-          <Icon name="push" size={14} /> Senden
+          <Icon name="push" size={14} /> Send
         </button>
       </div>
     </>
@@ -135,7 +135,7 @@ export function ChannelMedia({ m }: { m: any }) {
   if (a.kind === 'location' && Number.isFinite(a.lat) && Number.isFinite(a.lng)) {
     return (
       <a className="media-link" href={`https://www.openstreetmap.org/?mlat=${a.lat}&mlon=${a.lng}#map=17/${a.lat}/${a.lng}`} target="_blank" rel="noreferrer">
-        <Icon name="location" size={14} /> Karte öffnen
+        <Icon name="location" size={14} /> Open map
       </a>
     );
   }
@@ -148,11 +148,11 @@ export function ChannelMedia({ m }: { m: any }) {
     ) : null;
   }
   const src = `/api/messages/channels/media/${encodeURIComponent(m.id)}?locationId=${encodeURIComponent(currentLocation())}`;
-  if (broken) return <div className="media-link muted">Datei nicht mehr verfügbar</div>;
+  if (broken) return <div className="media-link muted">File no longer available</div>;
   if (a.kind === 'image' || a.kind === 'sticker') {
     return (
       <a href={src} target="_blank" rel="noreferrer" className="media-wrap">
-        <img className={`media-img${a.kind === 'sticker' ? ' sticker' : ''}`} src={src} alt={a.kind === 'sticker' ? 'Sticker' : 'Bild'} loading="lazy" onError={() => setBroken(true)} />
+        <img className={`media-img${a.kind === 'sticker' ? ' sticker' : ''}`} src={src} alt={a.kind === 'sticker' ? 'Sticker' : "Image"} loading="lazy" onError={() => setBroken(true)} />
       </a>
     );
   }
@@ -160,7 +160,7 @@ export function ChannelMedia({ m }: { m: any }) {
   if (a.kind === 'video') return <video className="media-video" controls preload="none" src={src} onError={() => setBroken(true)} />;
   return (
     <a className="media-link" href={src} target="_blank" rel="noreferrer">
-      <Icon name="file" size={14} /> {a.filename || 'Datei öffnen'}
+      <Icon name="file" size={14} /> {a.filename || 'Open file'}
     </a>
   );
 }

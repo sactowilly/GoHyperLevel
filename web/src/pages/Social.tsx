@@ -13,9 +13,9 @@ const SocialExtras = lazy(() => import('./SocialExtras').then((m) => ({ default:
 
 const ICONS: Record<string, string> = { x: '𝕏', linkedin: 'in', 'linkedin-page': 'in', facebook: 'f', instagram: '📷', 'instagram-standalone': '📷', youtube: '▶', tiktok: '♪', threads: '@', bluesky: '🦋', mastodon: '🐘', telegram: '✈', gmb: 'G', listmonk: '✉', pinterest: 'P' };
 // German labels (message ids of the social catalog), shown through t()
-const STATE: Record<string, [string, any]> = { QUEUE: ['geplant', 'blue'], PUBLISHED: ['veröffentlicht', 'green'], ERROR: ['Fehler', 'red'], DRAFT: ['Entwurf', 'gray'] };
+const STATE: Record<string, [string, any]> = { QUEUE: ['geplant', 'blue'], PUBLISHED: ['veröffentlicht', 'green'], ERROR: ["Error", 'red'], DRAFT: ['Entwurf', 'gray'] };
 // German labels (message ids of the social catalog), shown through t()
-const CONNECT_LABELS: Record<string, string> = { x: 'X (Twitter)', linkedin: 'LinkedIn (Profil)', 'linkedin-page': 'LinkedIn-Seite', facebook: 'Facebook-Seite', instagram: 'Instagram (über Facebook)', 'instagram-standalone': 'Instagram', threads: 'Threads', youtube: 'YouTube', tiktok: 'TikTok', pinterest: 'Pinterest', gmb: 'Google Unternehmensprofil' };
+const CONNECT_LABELS: Record<string, string> = { x: 'X (Twitter)', linkedin: "LinkedIn (profile)", 'linkedin-page': "LinkedIn page", facebook: "Facebook page", instagram: "Instagram (via Facebook)", 'instagram-standalone': 'Instagram', threads: 'Threads', youtube: 'YouTube', tiktok: 'TikTok', pinterest: 'Pinterest', gmb: "Google Business Profile" };
 
 export function ChannelAvatar({ c, size = 26 }: { c: any; size?: number }) {
   const [broken, setBroken] = useState(false);

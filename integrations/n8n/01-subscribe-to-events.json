@@ -1,0 +1,67 @@
+{
+  "name": "HyperLevel: Subscribe to a REST webhook",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "209d8bcf-60b0-414f-a78d-69df93fc0589",
+      "name": "Run once",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-DOMAIN/api/hooks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"target_url\": \"https://YOUR-N8N/webhook/gohigh-events\",\n  \"event\": \"contact.created\",\n  \"source\": \"n8n\",\n  \"label\": \"n8n: New contact\"\n}",
+        "options": {}
+      },
+      "id": "9fd2811e-a211-4983-a47f-8bfd80d1f49d",
+      "name": "Create subscription",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "HyperLevel API"
+        }
+      },
+      "notes": "target_url = the production URL of the webhook node in template 02; event = a trigger from GET /api/hooks/triggers",
+      "notesInFlow": true
+    }
+  ],
+  "connections": {
+    "Run once": {
+      "main": [
+        [
+          {
+            "node": "Create subscription",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Registers an n8n webhook URL as a REST webhook. To unsubscribe, call DELETE /api/hooks/<id> (the ID is in the response)."
+  },
+  "tags": []
+}

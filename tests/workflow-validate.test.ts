@@ -29,7 +29,7 @@ describe('validateSteps (pure, shared with the web editor)', () => {
     expect(codes([{ id: 'a', type: 'format_text', input: 'x', op: 'replace' }])).toEqual(['a:required:find']);
     expect(codes([{ id: 'a', type: 'format_text', input: '   ' }])).toEqual(['a:required:input']);
     const [issue] = validateSteps([{ id: 'a', type: 'format_text' }], metaOf);
-    expect(issueText(issue)).toBe('Pflichtfeld fehlt: Eingabe');
+    expect(issueText(issue)).toBe('Required field missing: Eingabe');
   });
 
   it('checks jump targets against the steps of the workflow', () => {
@@ -87,7 +87,7 @@ describe('validation on save (API)', () => {
       ['m', 'email_empty'],
       ['j', 'target_missing'],
     ]);
-    expect(saved.data.issues[0].message).toBe('Betreff und Text fehlen');
+    expect(saved.data.issues[0].message).toBe('Subject and text are missing');
     const loaded = await t.api.get(`/api/workflows/${id}`);
     expect(loaded.data.issues).toHaveLength(2);
     const fixed = await t.api.patch(`/api/workflows/${id}`, { steps: [{ id: 'm', type: 'send_email', subject: 'Hi', body: 'Text' }] });

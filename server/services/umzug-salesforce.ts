@@ -16,14 +16,14 @@ import { clip, toDay, toIso } from './umzug-text.js';
 const VERSION = 'v62.0';
 /** Records per query block (a test makes it small to exercise the paging). */
 export const TUNING = { block: 500 };
-const DRY_NOTE = 'API-Aufrufe zählen gegen das Tageslimit deiner Salesforce-Org (etwa 1 Aufruf je 500 Datensätze).';
+const DRY_NOTE = 'API calls count toward your Salesforce organization’s daily limit (about one call per 500 records).';
 const SF_HOST = /^[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)*\.(my\.salesforce\.com|my\.salesforce-setup\.com|salesforce\.com|force\.com|cloudforce\.com)$/;
 
 /** The org's host: https only, a Salesforce domain only. A Lightning address becomes the My Domain address. */
 export function salesforceBase(input: unknown): string {
   let host = String(input ?? '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/?#].*$/, '');
   host = host.replace(/\.lightning\.force\.com$/, '.my.salesforce.com').replace(/\.my\.site\.com$/, '.my.salesforce.com');
-  if (!SF_HOST.test(host)) throw new UmzugError(400, 'Die Adresse deiner Salesforce-Org sieht ungültig aus – erwartet wird die My-Domain-Adresse, z. B. https://meinefirma.my.salesforce.com');
+  if (!SF_HOST.test(host)) throw new UmzugError(400, 'The Salesforce org URL is invalid. Use the My Domain URL, for example https://mycompany.my.salesforce.com.');
   return `https://${host}`;
 }
 
@@ -41,16 +41,16 @@ const http = (creds: Record<string, string>, _meta: Record<string, string>, deps
     errorText: (b) => (Array.isArray(b) ? (b[0]?.message ? `${b[0].errorCode}: ${b[0].message}` : undefined) : typeof b?.error_description === 'string' ? b.error_description : undefined),
     prepare: async () => {
       if (token && Date.now() < expires - 60_000) return;
-      if (!creds.client_id || !creds.client_secret) throw new UmzugError(401, 'Salesforce: Der Zugriffs-Token ist abgelaufen – bitte einen neuen eintragen (oder Client-ID und Client-Secret verwenden)');
+      if (!creds.client_id || !creds.client_secret) throw new UmzugError(401, 'Salesforce: The access token has expired. Enter a new one or use a client ID and client secret.');
       const f = deps.fetch ?? networkFetch;
       let r;
       try {
         r = await f(`${base}/services/oauth2/token`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }, body: new URLSearchParams({ grant_type: 'client_credentials', client_id: creds.client_id, client_secret: creds.client_secret }).toString() });
       } catch (e) {
-        throw new UmzugError(0, `Salesforce nicht erreichbar: ${(e as Error).message}`);
+        throw new UmzugError(0, `Salesforce could not be reached: ${(e as Error).message}`);
       }
       const j: any = await r.json().catch(() => ({}));
-      if (!r.ok || !j.access_token) throw new UmzugError(401, `Salesforce: Anmeldung abgelehnt${j?.error_description ? ` (${String(j.error_description).slice(0, 120)})` : ''} – Client-ID, Client-Secret und „Client Credentials Flow“ mit einem Ausführungs-Benutzer prüfen`);
+      if (!r.ok || !j.access_token) throw new UmzugError(401, `Salesforce: Sign-in was rejected${j?.error_description ? ` (${String(j.error_description).slice(0, 120)})` : ''}. Check the client ID, client secret, and “Client Credentials Flow” configuration with a run-as user.`);
       token = String(j.access_token);
       // Sessions last two hours by default; renewed a little earlier.
       expires = Date.now() + 90 * 60_000;
@@ -66,7 +66,7 @@ async function soql(h: VendorHttp, query: string): Promise<{ records: Json[]; to
     const j = await h.get(`/services/data/${VERSION}/query`, { q: query });
     return { records: Array.isArray(j?.records) ? j.records : [], total: Number(j?.totalSize ?? 0) };
   } catch (e) {
-    if (e instanceof UmzugError && e.status === 403 && /REQUEST_LIMIT_EXCEEDED|TotalRequests/i.test(e.message)) throw new UmzugError(429, 'Salesforce: Das Tageslimit der API-Aufrufe ist erreicht – morgen mit „Fortsetzen“ weitermachen', e.path);
+    if (e instanceof UmzugError && e.status === 403 && /REQUEST_LIMIT_EXCEEDED|TotalRequests/i.test(e.message)) throw new UmzugError(429, 'Salesforce: The daily API request limit has been reached. Continue tomorrow with “Resume”.', e.path);
     throw e;
   }
 }
@@ -98,7 +98,7 @@ const CONTACT_STD: Record<string, StdTarget> = { Email: 'email', FirstName: 'fir
 const LEAD_ADDRESS: Record<string, string> = { Street: 'MailingStreet', City: 'MailingCity', PostalCode: 'MailingPostalCode', Country: 'MailingCountry' };
 const CONTACT_FIELDS = ['Id', 'FirstName', 'LastName', 'Email', 'Phone', 'MobilePhone', 'Title', 'Department', 'MailingStreet', 'MailingCity', 'MailingPostalCode', 'MailingCountry', 'AccountId', 'HasOptedOutOfEmail', 'DoNotCall', 'Birthdate', 'LeadSource', 'Description', 'CreatedDate'];
 const LEAD_FIELDS = ['Id', 'FirstName', 'LastName', 'Company', 'Title', 'Email', 'Phone', 'MobilePhone', 'Street', 'City', 'PostalCode', 'Country', 'Website', 'Status', 'LeadSource', 'IsConverted', 'HasOptedOutOfEmail', 'DoNotCall', 'Description', 'CreatedDate'];
-const LABELS: Record<string, string> = { MobilePhone: 'Mobiltelefon', Title: 'Position', Department: 'Abteilung', Description: 'Beschreibung', Status: 'Lead-Status', Company: 'Firma', DoNotCall: 'Nicht anrufen', LeadSource: 'Quelle', Birthdate: 'Geburtstag', MailingStreet: 'Straße', MailingCity: 'Ort', MailingPostalCode: 'PLZ', MailingCountry: 'Land', Street: 'Straße', City: 'Ort', PostalCode: 'PLZ', Country: 'Land', Website: 'Webseite', Phone: 'Telefon', Email: 'E-Mail', FirstName: 'Vorname', LastName: 'Nachname' };
+const LABELS: Record<string, string> = { MobilePhone: 'Mobile phone', Title: "Item", Department: 'Department', Description: "Description", Status: 'Lead status', Company: "Company", DoNotCall: 'Do not call', LeadSource: "Source", Birthdate: "Birthday", MailingStreet: "Street", MailingCity: 'City', MailingPostalCode: "Postcode", MailingCountry: "Country", Street: "Street", City: 'City', PostalCode: "Postcode", Country: "Country", Website: "Website", Phone: "Phone", Email: 'Email', FirstName: "First name", LastName: "Last name" };
 
 /** The SOQL field list: the standard fields that exist plus the org's own (`__c`). */
 const selectList = (std: string[], have: SField[] | undefined): string[] => (have ? [...std.filter((f) => have.some((x) => x.name === f)), ...have.filter((f) => f.custom).map((f) => f.name)] : std);
@@ -111,8 +111,8 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   const warnings: string[] = [];
   const count = counter(counts);
   if (parts.includes('contacts')) {
-    await count('contacts', 'contacts', 'Kontakte', () => countOf(h, 'Contact'));
-    await count('contacts', 'leads', 'Leads (ohne die schon umgewandelten)', () => countOf(h, 'Lead', 'IsConverted = false'));
+    await count('contacts', 'contacts', "Contacts", () => countOf(h, 'Contact'));
+    await count('contacts', 'leads', 'Leads (excluding converted leads)', () => countOf(h, 'Lead', 'IsConverted = false'));
     const cf = await fieldsOf(h, 'Contact');
     const lf = await fieldsOf(h, 'Lead');
     const add = (f: SField, std: StdTarget | undefined, ref: string) => {
@@ -124,16 +124,16 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     for (const name of ['MobilePhone', 'Title', 'Department', 'Description']) add(base(name), undefined, `f:${name}`);
     add(base('LeadSource'), 'source', 'f:LeadSource');
     add(base('Birthdate'), 'date_of_birth', 'f:Birthdate');
-    fields.push({ ref: 'f:Website', label: 'Webseite', type: 'url', std: 'website', group: 'standard' });
+    fields.push({ ref: 'f:Website', label: "Website", type: 'url', std: 'website', group: 'standard' });
     for (const f of [...(cf ?? []), ...(lf ?? [])]) if (f.custom) add(f, undefined, `f:${f.name}`);
-    if (!cf) warnings.push('Die Feldliste der Kontakte ließ sich nicht lesen – es kommen die Standardfelder mit; eigene Felder fehlen.');
+    if (!cf) warnings.push('The contact field list could not be read. Standard fields will be imported, but custom fields will be missing.');
   }
   if (parts.includes('companies')) await count('companies', 'accounts', 'Accounts → Firmen', () => countOf(h, 'Account'));
   if (parts.includes('deals')) {
     await count('deals', 'stages', 'Phasen (Opportunity-Stufen)', async () => (await soql(h, 'SELECT MasterLabel FROM OpportunityStage WHERE IsActive = true')).records.length);
     await count('deals', 'opportunities', 'Opportunities → Deals', () => countOf(h, 'Opportunity'));
   }
-  if (parts.includes('tasks')) await count('tasks', 'tasks', 'Aufgaben', () => countOf(h, 'Task'));
+  if (parts.includes('tasks')) await count('tasks', 'tasks', "Tasks", () => countOf(h, 'Task'));
   warnings.push(DRY_NOTE);
   return { counts, fields, warnings };
 }
@@ -178,7 +178,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'contacts',
-    label: 'Kontakte',
+    label: "Contacts",
     part: 'contacts',
     async *run(ctx): AsyncGenerator<Batch> {
       const have = await fieldsOf(ctx.http, 'Contact');
@@ -186,7 +186,7 @@ const steps = (): StepDef[] => [
       for await (const pg of blocks(ctx.http, 'Contact', select, ctx, '', ctx.cursor ? String(ctx.cursor) : undefined)) {
         const records: RContact[] = pg.items.map((c) => {
           const x = crmConsent('Salesforce', c.HasOptedOutOfEmail);
-          const tags = c.DoNotCall ? ['Salesforce: Nicht anrufen'] : [];
+          const tags = c.DoNotCall ? ['Salesforce: Do not call'] : [];
           return { kind: 'contact', ext: `c:${c.Id}`, values: contactValues(c, c.Account?.Name), tags, consent: c.Email ? x.consent : 'unknown', native_status: x.native, created_at: toIso(c.CreatedDate), org: c.AccountId ? `a:${c.AccountId}` : undefined, org_name: c.Account?.Name ?? undefined, proof: c.Email ? x.proof : undefined };
         });
         yield { records, cursor: pg.next };
@@ -205,7 +205,7 @@ const steps = (): StepDef[] => [
           const x = crmConsent('Salesforce', l.HasOptedOutOfEmail);
           const values = contactValues(l, l.Company);
           for (const [from, to] of Object.entries(LEAD_ADDRESS)) if (l[from]) (values[`f:${to}`] = l[from], delete values[`f:${from}`]);
-          return { kind: 'contact', ext: `l:${l.Id}`, values, tags: ['Salesforce: Lead', ...(l.Status ? [`Lead-Status: ${l.Status}`] : []), ...(l.DoNotCall ? ['Salesforce: Nicht anrufen'] : [])], consent: l.Email ? x.consent : 'unknown', native_status: x.native, created_at: toIso(l.CreatedDate), proof: l.Email ? x.proof : undefined };
+          return { kind: 'contact', ext: `l:${l.Id}`, values, tags: ['Salesforce: Lead', ...(l.Status ? [`Lead status: ${l.Status}`] : []), ...(l.DoNotCall ? ['Salesforce: Do not call'] : [])], consent: l.Email ? x.consent : 'unknown', native_status: x.native, created_at: toIso(l.CreatedDate), proof: l.Email ? x.proof : undefined };
         });
         yield { records, cursor: pg.next };
       }
@@ -246,7 +246,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'tasks',
-    label: 'Aufgaben',
+    label: "Tasks",
     part: 'tasks',
     async *run(ctx): AsyncGenerator<Batch> {
       const have = await fieldsOf(ctx.http, 'Task');
@@ -255,7 +255,7 @@ const steps = (): StepDef[] => [
         const records: RTask[] = pg.items.map((t) => {
           const who = String(t.WhoId ?? '');
           const what = String(t.WhatId ?? '');
-          return { kind: 'task', ext: `t:${t.Id}`, title: clip(t.Subject, 300) || 'Aufgabe', description: clip(t.Description, 5000), due_at: t.ActivityDate ? toIso(`${t.ActivityDate}T09:00:00Z`) : undefined, done: t.IsClosed === true || t.Status === 'Completed', type: t.Type ?? undefined, contact: who.startsWith('003') ? `c:${who}` : who.startsWith('00Q') ? `l:${who}` : undefined, deal: what.startsWith('006') ? `o:${what}` : undefined };
+          return { kind: 'task', ext: `t:${t.Id}`, title: clip(t.Subject, 300) || "Task", description: clip(t.Description, 5000), due_at: t.ActivityDate ? toIso(`${t.ActivityDate}T09:00:00Z`) : undefined, done: t.IsClosed === true || t.Status === 'Completed', type: t.Type ?? undefined, contact: who.startsWith('003') ? `c:${who}` : who.startsWith('00Q') ? `l:${who}` : undefined, deal: what.startsWith('006') ? `o:${what}` : undefined };
         });
         yield { records, cursor: pg.next };
       }
@@ -266,44 +266,44 @@ const steps = (): StepDef[] => [
 export const SALESFORCE: SourceDef = {
   key: 'salesforce',
   label: 'Salesforce',
-  tagline: 'Accounts, Kontakte, Leads, Opportunities mit Phasen, Aufgaben',
+  tagline: 'Accounts, contacts, leads, opportunities with stages, and tasks',
   credentials: [
-    { key: 'instance_url', label: 'Adresse deiner Org', placeholder: 'https://meinefirma.my.salesforce.com', hint: 'Die My-Domain-Adresse aus der Adresszeile (bei Lightning ohne „.lightning.force.com“-Teil geht es auch)' },
-    { key: 'client_id', label: 'Client-ID (Consumer Key)', optional: true, hint: 'Aus einer App mit „Client Credentials Flow“ – oder stattdessen unten einen Zugriffs-Token eintragen' },
-    { key: 'client_secret', label: 'Client-Secret (Consumer Secret)', secret: true, optional: true },
-    { key: 'access_token', label: 'Zugriffs-Token (statt Client-ID und Secret)', secret: true, optional: true, hint: 'Gilt nur ein paar Stunden – z. B. aus der Salesforce-CLI: „sf org display“' },
+    { key: 'instance_url', label: 'Org URL', placeholder: 'https://mycompany.my.salesforce.com', hint: 'Your My Domain URL from the address bar. For Lightning, omit the “.lightning.force.com” suffix.' },
+    { key: 'client_id', label: 'Client ID (consumer key)', optional: true, hint: 'From an app configured for “Client Credentials Flow”, or enter an access token below.' },
+    { key: 'client_secret', label: 'Client secret (consumer secret)', secret: true, optional: true },
+    { key: 'access_token', label: 'Access token (instead of client ID and secret)', secret: true, optional: true, hint: 'Valid for a few hours; for example, retrieve it with the Salesforce CLI command “sf org display”.' },
   ],
   howto: [
-    'Am robustesten: In Salesforce unter Einrichtung → App-Manager → „Neue External Client App“ (oder verbundene App) anlegen, „Client Credentials Flow“ aktivieren, einen Ausführungs-Benutzer mit Leserechten wählen (Objekte Account, Contact, Lead, Opportunity, Task und die Metadaten) und Consumer Key und Secret hier eintragen.',
-    'Schneller, aber nur für ein paar Stunden: einen Zugriffs-Token eintragen (z. B. mit der Salesforce-CLI: „sf org display“). Läuft er während des Umzugs ab, trägst du einen neuen ein und setzt mit „Fortsetzen“ fort.',
-    'Dazu die Adresse deiner Org (My Domain, endet auf .my.salesforce.com). Gelesen wird nur – in Salesforce ändert HyperLevel nichts. Nach dem Umzug die App bzw. den Token widerrufen.',
+    'Recommended: In Salesforce, open Setup → App Manager → create a “New External Client App” (or connected app), enable “Client Credentials Flow”, choose a run-as user with read access to Account, Contact, Lead, Opportunity, Task, and metadata objects, then enter the consumer key and secret here.',
+    'Alternatively, enter a short-lived access token, for example from the Salesforce CLI command “sf org display”. If it expires during migration, enter a new one and select “Resume”.',
+    'Also enter your org URL (My Domain ending in .my.salesforce.com). HyperLevel only reads data and does not change Salesforce. Revoke the app or token after the migration.',
   ],
   limits: [
-    'Berichte, Dashboards, Flows und Apex-Automationen, Genehmigungsprozesse',
-    'E-Mails und Anhänge (Dateien, Notizen als ContentNote) sowie der Aktivitätsverlauf außer Aufgaben',
-    'Produkte, Preislisten, Angebote und Verträge; mehrere Verkaufsprozesse (alle Opportunities landen in einer Pipeline „Salesforce“)',
-    'Kampagnen und Kampagnenmitglieder, Fälle (Cases), Berechtigungen und Teams',
-    'Eine Werbeeinwilligung: Salesforce kennt nur das Opt-out-Feld – die Kontakte kommen ohne Einwilligung herein',
+    'Reports, dashboards, flows, Apex automations, and approval processes',
+    'Emails and attachments (files and ContentNote records), plus activity history other than tasks',
+    'Products, price books, quotes, and contracts; multiple sales processes (all opportunities go into one “Salesforce” pipeline)',
+    'Campaigns and campaign members, cases, permissions, and teams',
+    'Marketing consent: Salesforce only records opt-outs, so imported contacts do not have marketing consent',
   ],
   parts: [
-    { key: 'companies', label: 'Accounts → Firmen', on: true },
-    { key: 'contacts', label: 'Kontakte und Leads (mit eigenen Feldern)', on: true, note: 'Leads bekommen das Tag „Salesforce: Lead“ (Lead-Status als Tag), schon umgewandelte werden übersprungen. Opt-out für E-Mails wird zu „Nicht stören“; alle anderen ohne Werbeeinwilligung.' },
-    { key: 'deals', label: 'Opportunities → Deals mit Phasen', on: true, note: 'Die Phasen stammen aus der Salesforce-Konfiguration; Kontakt des Deals ist die primäre Kontaktrolle (sonst der älteste Kontakt des Accounts). Gewonnen/verloren aus „Closed Won“ / „Closed Lost“.' },
-    { key: 'tasks', label: 'Aufgaben', on: true },
+    { key: 'companies', label: 'Accounts → companies', on: true },
+    { key: 'contacts', label: 'Contacts and leads (with custom fields)', on: true, note: 'Leads receive a “Salesforce: Lead” tag with their lead status. Converted leads are skipped. Email opt-outs are marked as do not disturb; other contacts have no marketing consent.' },
+    { key: 'deals', label: 'Opportunities → deals with stages', on: true, note: 'Stages come from Salesforce configuration. A deal uses its primary contact role, or the account’s oldest contact. Won/lost status follows “Closed Won” and “Closed Lost”.' },
+    { key: 'tasks', label: "Tasks", on: true },
   ],
   exports: [
-    { key: 'contacts', label: 'Kontakte oder Leads (CSV)', accept: ['.csv'], describe: 'Bericht oder Datenexport (CSV) – ohne API fehlen Firmen-Verknüpfung, Opportunities und Aufgaben.', part: 'contacts' },
-    { key: 'deals', label: 'Opportunities (CSV)', accept: ['.csv'], describe: 'Bericht „Opportunities“ als CSV (Name, Betrag, Phase, Konto).', part: 'deals' },
+    { key: 'contacts', label: 'Contacts or leads (CSV)', accept: ['.csv'], describe: 'Upload a Salesforce report or data export (CSV). Without the API, account links, opportunities, and tasks are not imported.', part: 'contacts' },
+    { key: 'deals', label: 'Opportunities (CSV)', accept: ['.csv'], describe: 'Export an “Opportunities” report as CSV (name, amount, stage, account).', part: 'deals' },
   ],
   http,
   async connect(creds, deps): Promise<Account> {
     const base = salesforceBase(creds.instance_url);
-    if (!creds.access_token && !(creds.client_id && creds.client_secret)) throw new UmzugError(400, 'Trage entweder Client-ID und Client-Secret oder einen Zugriffs-Token ein');
+    if (!creds.access_token && !(creds.client_id && creds.client_secret)) throw new UmzugError(400, 'Enter either a client ID and client secret or an access token.');
     const h = http(creds, {}, deps);
     const j = await h.get('/services/data/' + VERSION + '/limits');
     const host = base.replace(/^https:\/\//, '').replace(/\.my\.salesforce\.com$/, '');
     const left = Number(j?.DailyApiRequests?.Remaining ?? NaN);
-    return { account: host.slice(0, 100), label: `${host}${Number.isFinite(left) ? ` · ${left.toLocaleString('de-DE')} API-Aufrufe heute frei` : ''}`.slice(0, 120), meta: {} };
+    return { account: host.slice(0, 100), label: `${host}${Number.isFinite(left) ? ` · ${left.toLocaleString('en-US')} API requests remaining today` : ''}`.slice(0, 120), meta: {} };
   },
   describe: (h, parts) => describe(h, parts),
   steps: (parts) => steps().filter((s) => parts.includes(s.part)),

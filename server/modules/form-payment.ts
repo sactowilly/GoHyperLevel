@@ -17,21 +17,21 @@ export const formPaymentModule: Module = {
     registerTriggers(app, [
       {
         type: 'form.scored',
-        label: 'Formular ausgewertet (Punkte / Ergebnis)',
+        label: "Form scored (points / result)",
         category: 'marketing',
-        summary: 'Jemand hat ein Formular mit Punkten, Variablen oder Ergebnissen abgeschickt.',
-        doc: '{{event.values.score}} ist der Punktestand, {{event.ending.title}} das gezeigte Ergebnis, {{event.ending.tag}} der Tag des Ergebnisses. Passend für „Quiz-Ergebnis → Tag setzen → passende E-Mail“.',
-        fields: [{ key: 'form_id', label: 'Nur für Formular (ID)', type: 'text' }, { key: 'tag', label: 'Nur bei Ergebnis mit Tag', type: 'text' }],
-        sample: { formId: 'f1', submissionId: 's1', values: { score: 18 }, ending: { title: 'Profi', tag: 'quiz:profi' } },
+        summary: 'Someone submitted a form with points, variables, or results.',
+        doc: '{{event.values.score}} is the score, {{event.ending.title}} is the displayed result, and {{event.ending.tag}} is the result tag. Useful for “Quiz result → add tag → send matching email.”',
+        fields: [{ key: 'form_id', label: 'Only for form (ID)', type: 'text' }, { key: 'tag', label: 'Only when result has this tag', type: 'text' }],
+        sample: { formId: 'f1', submissionId: 's1', values: { score: 18 }, ending: { title: "Pro", tag: 'quiz:expert' } },
         keywords: 'formular quiz punkte ergebnis score auswertung lead qualifizierung',
       },
       {
         type: 'form.paid',
-        label: 'Formular bezahlt',
+        label: "Form paid",
         category: 'payments',
-        summary: 'Die Zahlung zu einem Formular (Zahlungsfeld) ist bei Stripe eingegangen.',
-        doc: '{{event.amount_cents}} ist der Betrag in Cent, {{event.productId}} das bezahlte Produkt, {{event.submissionId}} die Einsendung.',
-        fields: [{ key: 'form_id', label: 'Nur für Formular (ID)', type: 'text' }, { key: 'product_id', label: 'Nur für Produkt (ID)', type: 'text' }],
+        summary: 'Stripe received payment for a form payment field.',
+        doc: '{{event.amount_cents}} is the amount in cents, {{event.productId}} is the purchased product, and {{event.submissionId}} is the submission.',
+        fields: [{ key: 'form_id', label: 'Only for form (ID)', type: 'text' }, { key: 'product_id', label: 'Only for product (ID)', type: 'text' }],
         sample: { formId: 'f1', submissionId: 's1', productId: 'p1', invoiceId: 'i1', amount_cents: 4900 },
         keywords: 'formular bezahlt zahlung stripe anmeldung bestellung',
       },
@@ -84,10 +84,10 @@ export const formPaymentModule: Module = {
       const meta = { ...sub.meta, payment: { ...pay, status: 'paid', paid_at: new Date().toISOString(), invoice_id: invoiceId ?? null } };
       db.run('UPDATE form_submissions SET meta = ? WHERE id = ?', JSON.stringify(meta), sub.id);
       const answers = { ...sub.data };
-      for (const [k, v] of Object.entries(answers)) if (typeof v === 'string' && v.endsWith('(Zahlung offen)')) answers[k] = v.replace('(Zahlung offen)', '(bezahlt)');
+      for (const [k, v] of Object.entries(answers)) if (typeof v === 'string') answers[k] = v.replace(/\((?:Zahlung offen|payment pending)\)$/, '(paid)').replace(/\(bezahlt\)$/, '(paid)');
       db.run('UPDATE form_submissions SET data = ? WHERE id = ?', JSON.stringify(answers), sub.id);
       const cid = sub.contact_id ?? contactId;
-      if (cid) logActivity(app, e.locationId, cid, 'form.paid', `Formular-Bestellung bezahlt: ${pay.product}`);
+      if (cid) logActivity(app, e.locationId, cid, 'form.paid', `Form purchase paid: ${pay.product}`);
       app.events.emit(e.locationId, 'form.paid', { contactId: cid ?? null, formId: sub.form_id, submissionId: sub.id, productId, invoiceId: invoiceId ?? null, amount_cents: pay.amount_cents });
     });
   },

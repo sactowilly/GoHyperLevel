@@ -195,6 +195,11 @@ describe('registry API', () => {
     const failed = (await t.api.get(`/api/ai-connections/${c.id}/models?refresh=1`)).data;
     expect(failed).toMatchObject({ live: false });
     expect(failed.models.length).toBeGreaterThan(0);
+    net.reset();
+    net.reply(json({ error: { message: 'Zugriff ungültig' } }, 403));
+    const germanFailure = (await t.api.get(`/api/ai-connections/${c.id}/models?refresh=1`)).data;
+    expect(germanFailure.error).toMatch(/OpenRouter: This key is not allowed to use the model/);
+    expect(germanFailure.error).not.toMatch(/Zugriff|ungültig/i);
     // providers without a list: suggestions
     const fal = (await t.api.post('/api/ai-connections', { provider: 'fal', api_key: 'fal-1' })).data;
     expect((await t.api.get(`/api/ai-connections/${fal.id}/models`)).data).toMatchObject({ live: false, models: expect.arrayContaining(['fal-ai/flux/schnell']) });
@@ -204,11 +209,11 @@ describe('registry API', () => {
     const c = (await t.api.post('/api/ai-connections', { provider: 'groq', api_key: 'gsk_test_conn', models: { text: 'llama-3.3-70b-versatile' } })).data;
     net.reply(json({ data: [{ id: 'llama-3.3-70b-versatile' }] }), json({ id: 'x', model: 'llama-3.3-70b-versatile', choices: [{ index: 0, message: { role: 'assistant', content: null, tool_calls: [{ id: 'c', type: 'function', function: { name: 'ping', arguments: '{"ok":true}' } }] }, finish_reason: 'tool_calls' }], usage: { prompt_tokens: 20, completion_tokens: 5 } }));
     const r = (await t.api.post('/api/ai-connections/test', { id: c.id, deep: true })).data;
-    expect(r).toMatchObject({ ok: true, model_found: true, tools: true, message: 'Verbindung funktioniert.' });
+    expect(r).toMatchObject({ ok: true, model_found: true, tools: true, message: 'Connection is working.' });
     net.reply(json({ error: { message: 'invalid api key' } }, 401));
     const bad = await t.api.post('/api/ai-connections/test', { id: c.id });
     expect(bad.status).toBe(502);
-    expect(bad.data.error).toContain('Schlüssel ist ungültig');
+    expect(bad.data.error).toContain('API key is invalid');
     expect((await t.api.get('/api/ai-connections')).data.connections.find((x: any) => x.id === c.id).status).toBe('error');
   });
 
@@ -241,7 +246,7 @@ describe('registry API', () => {
     const sum = await t.api.post('/api/ai/summarize', { conversation_id: conv.id });
     expect(sum.data).toMatchObject({ summary: 'Ute fragt nach Öffnungszeiten.', next_step: 'Zeiten schicken' });
     expect(net.calls[0].body.response_format).toEqual({ type: 'json_object' });
-    expect(net.calls[0].body.messages[0].content).toContain('JSON-Schema');
+    expect(net.calls[0].body.messages[0].content).toContain('JSON schema');
     // without routing the KI-Assistent keeps its own provider
     await t.api.put('/api/ai-connections/routing', { usage: 'text', connection_id: '' });
     expect((await t.api.get('/api/ai/provider')).data.routed).toBeNull();

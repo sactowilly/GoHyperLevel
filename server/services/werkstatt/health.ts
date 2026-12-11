@@ -40,10 +40,10 @@ export function killPlugin(app: App, pluginId: string, reason: string): boolean 
   const p = app.db.get<{ id: string; name: string; status: string; owner_user_id: string | null; owner_location_id: string | null }>('SELECT id, name, status, owner_user_id, owner_location_id FROM plugins WHERE id = ?', pluginId);
   if (!p || p.status === 'killed') return false;
   app.db.run(`UPDATE plugins SET status = 'killed', killed_at = ?, killed_reason = ?, updated_at = ? WHERE id = ?`, now(), reason.slice(0, 300), now(), pluginId);
-  reportPluginError(app, p, null, `automatisch abgeschaltet: ${reason}`);
+  reportPluginError(app, p, null, `Automatically disabled: ${reason}`);
   // Auto-disable is only half of it: admins and the author hear about it (app, push, email) and can roll back with one click.
   const admins = app.db.all<{ id: string }>(`SELECT id FROM users WHERE role = 'admin'`).map((r) => r.id);
-  void tell(app, { userIds: [...admins, p.owner_user_id], kind: 'alarm', title: `${NAMES.plugin} „${p.name}“ wurde abgeschaltet`, body: `${reason} Mit „Zurückrollen“ läuft wieder die Vorversion.`, path: `/app/${ROUTES.werkstatt}/plugins/${p.id}`, ...(p.owner_location_id ? { locationId: p.owner_location_id } : {}), actions: [{ action: 'rollback', title: 'Zurückrollen' }], email: true }).catch(() => {});
+  void tell(app, { userIds: [...admins, p.owner_user_id], kind: 'alarm', title: `${NAMES.plugin} "${p.name}" was disabled`, body: `${reason} Choose "Rollback" to restore the previous version.`, path: `/app/${ROUTES.werkstatt}/plugins/${p.id}`, ...(p.owner_location_id ? { locationId: p.owner_location_id } : {}), actions: [{ action: 'rollback', title: 'Rollback' }], email: true }).catch(() => {});
   return true;
 }
 
@@ -59,7 +59,7 @@ export function maybeKill(app: App, pluginId: string): boolean {
   const k = loadPolicy(app).kill;
   const since = new Date(Date.now() - k.window_min * 60_000).toISOString();
   const r = app.db.get<{ errors: number; total: number }>(`SELECT COALESCE(SUM(kind IN ('error', 'denied')), 0) AS errors, COUNT(*) AS total FROM plugin_events WHERE plugin_id = ? AND created_at >= ?`, pluginId, since)!;
-  if (r.errors >= k.errors && r.errors / Math.max(1, r.total) >= k.ratio) return killPlugin(app, pluginId, `${r.errors} Fehler in ${k.window_min} Minuten (${Math.round((r.errors / r.total) * 100)} % aller Aufrufe)`);
+  if (r.errors >= k.errors && r.errors / Math.max(1, r.total) >= k.ratio) return killPlugin(app, pluginId, `${r.errors} errors in ${k.window_min} minutes (${Math.round((r.errors / r.total) * 100)}% of all calls)`);
   return false;
 }
 
@@ -75,7 +75,7 @@ export function maybeSlow(app: App, pluginId: string): boolean {
   lastSlowCheck.set(pluginId, t);
   const since = new Date(t - k.window_min * 60_000).toISOString();
   const r = app.db.get<{ n: number; avg: number | null }>(`SELECT COUNT(*) AS n, AVG(ms) AS avg FROM plugin_events WHERE plugin_id = ? AND created_at >= ? AND kind IN ('call', 'job', 'action') AND ms > 0`, pluginId, since)!;
-  if (r.n >= k.min_calls && (r.avg ?? 0) >= k.latency_ms) return killPlugin(app, pluginId, `Zu langsam: im Schnitt ${Math.round(r.avg!)} ms in ${k.window_min} Minuten (Grenze ${k.latency_ms} ms, ${r.n} Aufrufe)`);
+  if (r.n >= k.min_calls && (r.avg ?? 0) >= k.latency_ms) return killPlugin(app, pluginId, `Too slow: averaging ${Math.round(r.avg!)} ms over ${k.window_min} minutes (limit ${k.latency_ms} ms, ${r.n} calls)`);
   return false;
 }
 

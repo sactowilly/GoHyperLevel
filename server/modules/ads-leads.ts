@@ -69,15 +69,15 @@ export const adsLeadsModule: Module = {
     router.get('/hooks/ads/meta', 'public', (ctx) => {
       const want = agencyAds(app).meta.verify_token;
       const challenge = ctx.query.get('hub.challenge') ?? '';
-      if (!want || ctx.query.get('hub.mode') !== 'subscribe' || !sameSecret(ctx.query.get('hub.verify_token') ?? '', want)) throw new HttpError(403, 'Verify-Token stimmt nicht');
-      if (!/^[\w.-]{1,200}$/.test(challenge)) throw bad('hub.challenge fehlt');
+      if (!want || ctx.query.get('hub.mode') !== 'subscribe' || !sameSecret(ctx.query.get('hub.verify_token') ?? '', want)) throw new HttpError(403, "Verify token does not match");
+      if (!/^[\w.-]{1,200}$/.test(challenge)) throw bad("hub.challenge is missing");
       return text(challenge);
     });
 
     router.post('/hooks/ads/meta', 'public', async (ctx: Ctx) => {
       // The signature covers the exact bytes Meta sent; without a matching app secret nothing is read.
       const secret = signedBy(app, ctx.rawBody, ctx.req.headers['x-hub-signature-256']);
-      if (!secret) throw new HttpError(401, 'Signatur ungültig');
+      if (!secret) throw new HttpError(401, "Invalid signature");
       const r = await handleLeadgen(app, ctx.body, secret);
       return { ok: true, ...r };
     });
@@ -122,8 +122,8 @@ export const adsLeadsModule: Module = {
     router.post('/api/ads/leads/enable', 'location', async (ctx) => {
       const conn = loadConnection(app, ctx.locationId, 'meta');
       const c = metaCreds(conn);
-      if (!c.token) throw bad('Meta ist noch nicht verbunden');
-      if (!c.pageId || !c.pageToken) throw bad('Bitte zuerst eine Facebook-Seite wählen (Anzeigen → Verbindungen) – mit der Option „Lead-Formulare“ verbinden');
+      if (!c.token) throw bad("Meta is not connected yet");
+      if (!c.pageId || !c.pageToken) throw bad("Please choose a Facebook page first (Ads → Connections), connecting with the “Lead forms” option");
       const tags = Array.isArray(ctx.body?.tags) ? [...new Set<string>(ctx.body.tags.map((t: unknown) => String(t).trim().slice(0, 60)).filter(Boolean))].slice(0, 10) : leadSettings(conn).tags;
       // The Page has to send `leadgen` to the app – keeping what it already gets (messages …).
       let fields: string[] | null = null;
@@ -131,10 +131,10 @@ export const adsLeadsModule: Module = {
       try {
         fields = await subscribeLeadgen(metaApi(fetcher(), c.version, c.pageToken), c.pageId, agencyAds(app).meta.app_id || undefined);
       } catch (e) {
-        warn = `Webhook-Abo bei Meta nicht gesetzt (${(e as Error).message}) – die Leads werden trotzdem alle 10 Minuten abgeholt`;
+        warn = `Meta webhook subscription was not set up (${(e as Error).message}); leads will still be fetched every 10 minutes`;
       }
       saveConnection(app, ctx.locationId, 'meta', { config: { leads: { ...(conn!.config.leads ?? {}), enabled: true, enabled_at: conn!.config.leads?.enabled_at ?? now(), tags: tags.length ? tags : DEFAULT_LEAD_TAGS, subscribed: fields } } });
-      audit(app, ctx, 'ads.leads.enable', `Lead-Import für die Seite „${conn!.config.page_name ?? c.pageId}“ eingeschaltet`, { locationId: ctx.locationId });
+      audit(app, ctx, 'ads.leads.enable', `Lead import enabled for page “${conn!.config.page_name ?? c.pageId}”`, { locationId: ctx.locationId });
       return { ...status(ctx.locationId), warning: warn || undefined };
     });
 
@@ -148,14 +148,14 @@ export const adsLeadsModule: Module = {
 
     router.put('/api/ads/leads/settings', 'location', (ctx) => {
       const conn = loadConnection(app, ctx.locationId, 'meta');
-      if (!conn) throw bad('Meta ist noch nicht verbunden');
+      if (!conn) throw bad("Meta is not connected yet");
       const tags = [...new Set<string>((Array.isArray(ctx.body?.tags) ? ctx.body.tags : []).map((t: unknown) => String(t).trim().slice(0, 60)).filter(Boolean))].slice(0, 10);
       saveConnection(app, ctx.locationId, 'meta', { config: { leads: { ...(conn.config.leads ?? {}), tags: tags.length ? tags : DEFAULT_LEAD_TAGS } } });
       return status(ctx.locationId);
     });
 
     router.post('/api/ads/leads/poll', 'location', async (ctx) => {
-      if (!leadSettings(loadConnection(app, ctx.locationId, 'meta')).enabled) throw bad('Der Lead-Import ist ausgeschaltet');
+      if (!leadSettings(loadConnection(app, ctx.locationId, 'meta')).enabled) throw bad("Lead import is turned off");
       return relay(() => pollLeads(app, ctx.locationId));
     });
 
@@ -183,36 +183,36 @@ export const adsLeadsModule: Module = {
       const b = ctx.body ?? {};
       const conn = loadConnection(app, ctx.locationId, 'meta');
       const c = metaCreds(conn);
-      if (!c.pageId || !c.pageToken) throw bad('Für Sofortformulare braucht es eine Facebook-Seite – unter Anzeigen → Verbindungen mit der Option „Lead-Formulare“ verbinden');
+      if (!c.pageId || !c.pageToken) throw bad("Instant forms need a Facebook page; connect one under Ads → Connections with the “Lead forms” option");
       const name = str(b.name, 'Name', { required: true, max: 200 });
       const questions = cleanQuestions(b.questions);
-      if (!questions.some((q) => q === 'EMAIL' || q === 'PHONE' || q === 'FULL_NAME' || q === 'FIRST_NAME')) throw bad('Das Formular braucht mindestens E-Mail, Telefon oder Namen');
-      const privacy = str(b.privacy_url, 'Datenschutz-Link', { required: true, max: 500 });
-      if (!/^https:\/\/\S+$/.test(privacy)) throw bad('Datenschutz-Link: Adresse mit https://');
+      if (!questions.some((q) => q === 'EMAIL' || q === 'PHONE' || q === 'FULL_NAME' || q === 'FIRST_NAME')) throw bad("The form needs at least an email, phone or name");
+      const privacy = str(b.privacy_url, "Privacy link", { required: true, max: 500 });
+      if (!/^https:\/\/\S+$/.test(privacy)) throw bad("Privacy link: an address starting with https://");
       const thank = b.thank_you && typeof b.thank_you === 'object' ? b.thank_you : {};
-      const thankUrl = str(thank.url, 'Danke-Link', { max: 500 });
-      if (thankUrl && !/^https:\/\/\S+$/.test(thankUrl)) throw bad('Danke-Link: Adresse mit https://');
+      const thankUrl = str(thank.url, "Thank-you link", { max: 500 });
+      if (thankUrl && !/^https:\/\/\S+$/.test(thankUrl)) throw bad("Thank-you link: an address starting with https://");
       const spec: LeadFormSpec = {
         name,
-        headline: str(b.headline, 'Überschrift', { max: 60 }) || undefined,
-        description: str(b.description, 'Beschreibung', { max: 500 }) || undefined,
+        headline: str(b.headline, "Heading", { max: 60 }) || undefined,
+        description: str(b.description, "Description", { max: 500 }) || undefined,
         questions,
         privacy_url: privacy,
-        thank_you: { title: str(thank.title, 'Danke-Titel', { max: 60 }) || 'Danke!', body: str(thank.body, 'Danke-Text', { max: 200 }) || 'Wir melden uns bei dir.', button_text: str(thank.button_text, 'Button', { max: 30 }) || undefined, url: thankUrl || undefined },
+        thank_you: { title: str(thank.title, "Thank-you title", { max: 60 }) || 'Thank you!', body: str(thank.body, "Thank-you text", { max: 200 }) || 'We will be in touch.', button_text: str(thank.button_text, 'Button', { max: 30 }) || undefined, url: thankUrl || undefined },
       };
       const formId = await relay(() => createLeadForm(metaApi(fetcher(), c.version, c.pageToken), c.pageId, spec));
       const row = { id: id(), location_id: ctx.locationId, name, page_id: c.pageId, form_id: formId, spec: JSON.stringify(spec), status: 'ready', created_by: ctx.user?.id ?? null, created_at: now(), updated_at: now() };
       db.insert('ads_leadforms', row);
-      audit(app, ctx, 'ads.leadform.create', `Sofortformular „${name}“ bei Meta angelegt (Seite ${conn!.config.page_name ?? c.pageId})`, { locationId: ctx.locationId, entityId: row.id });
-      activity(app, ctx.locationId, { platform: 'meta', kind: 'leadform', summary: `Sofortformular „${name}“ angelegt`, actor: ctx.user?.name, via: ctx.via });
+      audit(app, ctx, 'ads.leadform.create', `Created Meta lead form “${name}” (page ${conn!.config.page_name ?? c.pageId})`, { locationId: ctx.locationId, entityId: row.id });
+      activity(app, ctx.locationId, { platform: 'meta', kind: 'leadform', summary: `Instant form “${name}” created`, actor: ctx.user?.name, via: ctx.via });
       return formOut(row);
     });
 
     router.delete('/api/ads/leadforms/:id', 'location', async (ctx) => {
       const f = db.get('SELECT * FROM ads_leadforms WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!f) throw notFound('Formular nicht gefunden');
+      if (!f) throw notFound("Form not found");
       for (const cmp of db.all<{ name: string; spec: string }>(`SELECT name, spec FROM ads_campaigns WHERE location_id = ? AND status != 'error'`, ctx.locationId)) {
-        if (JSON.parse(cmp.spec || '{}').lead_form_id === f.id) throw new HttpError(409, `Das Formular wird von der Kampagne „${cmp.name}“ verwendet`);
+        if (JSON.parse(cmp.spec || '{}').lead_form_id === f.id) throw new HttpError(409, `The form is used by the campaign “${cmp.name}”`);
       }
       // Meta keeps forms (their leads stay readable): archiving stops new answers.
       const c = metaCreds(loadConnection(app, ctx.locationId, 'meta'));

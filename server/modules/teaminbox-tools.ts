@@ -9,8 +9,8 @@ import type { Caller, Tool } from './mcp.js';
  * relays onto the REST routes of modules/teaminbox.ts: the key's sub-account, the member's areas and the audit log apply.
  */
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
-const CONV = { conversation_id: { type: 'string', description: 'Konversations-ID (aus ghl_inbox_queue)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
+const CONV = { conversation_id: { type: 'string', description: 'Conversation ID (from ghl_inbox_queue)' } };
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 const RO = { readOnlyHint: true, openWorldHint: false };
 const W = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
@@ -22,7 +22,7 @@ const q = (params: Record<string, unknown>) => {
 const link = (id?: string) => `/app/conversations${id ? `/${id}` : ''}`;
 
 const NOTE =
-  'Interne Notizen sieht nur das Team – sie werden nie an den Kontakt gesendet. Status: open (offen), waiting (wartet auf den Kontakt), closed (erledigt); eine neue Nachricht des Kontakts öffnet die Konversation wieder.';
+  'Internal notes are only visible to the team and are never sent to the contact. Status: open, waiting (awaiting the contact), or closed; a new message from the contact reopens the conversation.';
 
 /** A person by id, "me", "none" (unassign), e-mail or name – the way an assistant would name them. */
 async function person(call: Caller, location: string, who: unknown): Promise<string | null | undefined> {
@@ -36,23 +36,23 @@ async function person(call: Caller, location: string, who: unknown): Promise<str
   const exact = people.filter((p) => p.id === s || p.email.toLowerCase() === lower || p.name.toLowerCase() === lower);
   const pool = exact.length ? exact : people.filter((p) => p.name.toLowerCase().includes(lower) || p.name.toLowerCase().split(/\s+/)[0] === lower);
   if (pool.length === 1) return pool[0].id;
-  throw new HttpError(400, pool.length ? `„${s}“ ist nicht eindeutig – gemeint sein könnten: ${pool.map((p) => `${p.name} (${p.id})`).join(', ')}` : `Keine Person „${s}“ gefunden – möglich: ${people.map((p) => p.name).join(', ')}`);
+  throw new HttpError(400, pool.length ? `“${s}” is ambiguous; it could mean: ${pool.map((p) => `${p.name} (${p.id})`).join(', ')}` : `No person “${s}” found; possible: ${people.map((p) => p.name).join(', ')}`);
 }
 
 export const INBOX_TOOLS: Tool[] = [
   {
     name: 'ghl_inbox_queue',
-    title: 'Posteingang: Warteschlange',
-    description: `Die Konversationen des Team-Posteingangs, sortiert wie in der Oberfläche: Kontakt, Kanal, letzte Nachricht, Bearbeiter, Status, Priorität, Antwortfrist (sla.state: ok, warning, breached) und Zurückstellung. view: open (offen), mine (mir zugewiesen), unassigned (nicht zugewiesen), team, waiting, done (erledigt), snoozed (zurückgestellt), sla (Antwortfrist gefährdet oder überschritten), mentions (Erwähnungen von mir), all. ${NOTE}`,
+    title: 'Team inbox: queue',
+    description: `Team inbox conversations, sorted as in the UI: contact, channel, latest message, assignee, status, priority, response deadline (sla.state: ok, warning, breached), and snooze. view: open, mine (assigned to me), unassigned, team, waiting, done, snoozed, sla (deadline at risk or breached), mentions (mentions of me), all. ${NOTE}`,
     inputSchema: obj(
       {
         ...LOC,
-        view: { type: 'string', enum: [...VIEWS], description: 'Ansicht, Standard open' },
-        assignee: { type: 'string', description: 'me, none oder die ID einer Person' },
+        view: { type: 'string', enum: [...VIEWS], description: 'View, defaults to open' },
+        assignee: { type: 'string', description: 'me, none, or a person ID' },
         status: { type: 'string', enum: [...STATUSES] },
         priority: { type: 'string', enum: [...PRIORITIES] },
         channel: { type: 'string', description: 'email, sms, chat, whatsapp …' },
-        query: { type: 'string', description: 'Suche in Name, E-Mail, Telefon und letzter Nachricht' },
+        query: { type: 'string', description: 'Search names, email, phone, and latest message' },
         limit: { type: 'integer', minimum: 1, maximum: 100 },
       },
       ['location_id'],
@@ -66,12 +66,12 @@ export const INBOX_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_inbox_assign',
-    title: 'Posteingang: Konversation zuweisen',
-    description: `Weist eine Konversation einer Person zu. assignee: ID, E-Mail oder Name der Person, „me“ (die Person hinter dem Zugang) oder „none“, um die Zuweisung aufzuheben. team_id weist zusätzlich einem Team zu (Service → Teams). Die Person bekommt eine Push-Nachricht, wenn jemand anderes zuweist. ${NOTE}`,
-    inputSchema: obj({ ...LOC, ...CONV, assignee: { type: 'string', description: 'Person: ID, E-Mail, Name, „me“ oder „none“' }, team_id: { type: 'string', description: 'Team-ID oder leer' } }, ['location_id', 'conversation_id']),
+    title: 'Team inbox: assign conversation',
+    description: `Assign a conversation to a person. assignee can be the person’s ID, email, or name, "me" (the user who owns the connection), or "none" to clear the assignment. team_id also assigns it to a team (Service → Teams). The assignee gets a push notification when another person assigns it. ${NOTE}`,
+    inputSchema: obj({ ...LOC, ...CONV, assignee: { type: 'string', description: 'Person: ID, email, name, "me", or "none"' }, team_id: { type: 'string', description: 'Team ID or empty' } }, ['location_id', 'conversation_id']),
     annotations: { ...W, idempotentHint: true },
     run: async (call, a) => {
-      if (a.assignee === undefined && a.team_id === undefined) throw new HttpError(400, 'assignee oder team_id angeben');
+      if (a.assignee === undefined && a.team_id === undefined) throw new HttpError(400, "Give assignee or team_id");
       const uid = await person(call, a.location_id, a.assignee);
       const r = await call.api('POST', `/api/inbox/conversations/${encodeURIComponent(a.conversation_id)}/assign`, { location: a.location_id, body: { ...(uid !== undefined ? { user_id: uid } : {}), ...(a.team_id !== undefined ? { team_id: a.team_id || null } : {}) } });
       return { conversation_id: r.conversation_id, assignee_id: r.assignee_id, assignee_name: r.assignee_name, team_id: r.team_id, status: r.status, link: link(r.conversation_id) };
@@ -79,21 +79,21 @@ export const INBOX_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_inbox_set_status',
-    title: 'Posteingang: Status, Zurückstellen, Priorität',
-    description: `Setzt den Status einer Konversation (open, waiting, closed) und/oder stellt sie bis zu einem Zeitpunkt zurück (snooze_until, ISO-Zeitstempel in der Zukunft; sie kommt dann von selbst wieder, auch bei einer neuen Nachricht des Kontakts) und/oder ändert die Priorität (low, normal, high, urgent). ${NOTE}`,
+    title: 'Team inbox: status, snooze, priority',
+    description: `Set a conversation status (open, waiting, closed), snooze it until a future ISO timestamp (snoozed conversations return automatically, including when the contact sends a new message), and/or change its priority (low, normal, high, urgent). ${NOTE}`,
     inputSchema: obj(
       {
         ...LOC,
         ...CONV,
         status: { type: 'string', enum: [...STATUSES] },
-        snooze_until: { type: 'string', description: 'ISO-Zeitpunkt, bis zu dem die Konversation ausgeblendet wird; leer hebt das Zurückstellen auf' },
+        snooze_until: { type: 'string', description: 'ISO time until the conversation is hidden; empty clears the snooze' },
         priority: { type: 'string', enum: [...PRIORITIES] },
       },
       ['location_id', 'conversation_id'],
     ),
     annotations: { ...W, idempotentHint: true },
     run: async (call, a) => {
-      if (a.status === undefined && a.snooze_until === undefined && a.priority === undefined) throw new HttpError(400, 'status, snooze_until oder priority angeben');
+      if (a.status === undefined && a.snooze_until === undefined && a.priority === undefined) throw new HttpError(400, "Give status, snooze_until or priority");
       const base = `/api/inbox/conversations/${encodeURIComponent(a.conversation_id)}`;
       let r: any;
       if (a.status !== undefined || a.snooze_until !== undefined) r = await call.api('POST', `${base}/status`, { location: a.location_id, body: { ...(a.status !== undefined ? { status: a.status } : {}), ...(a.snooze_until !== undefined ? { snooze_until: a.snooze_until || null } : {}) } });
@@ -103,9 +103,9 @@ export const INBOX_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_inbox_note',
-    title: 'Posteingang: Interne Notiz',
-    description: `Schreibt eine interne Notiz in eine Konversation. Mit @Name (ganzer Name oder eindeutiger Vorname) werden Kolleginnen und Kollegen erwähnt und per App, Push und – wenn eingeschaltet – E-Mail benachrichtigt. ${NOTE}`,
-    inputSchema: obj({ ...LOC, ...CONV, body: { type: 'string', description: 'Text der Notiz, bis 10.000 Zeichen' } }, ['location_id', 'conversation_id', 'body']),
+    title: 'Team inbox: internal note',
+    description: `Add an internal note to a conversation. Use @Name (full name or unique first name) to mention colleagues and notify them in the app, by push notification, and by email if enabled. ${NOTE}`,
+    inputSchema: obj({ ...LOC, ...CONV, body: { type: 'string', description: 'Note text, up to 10,000 characters' } }, ['location_id', 'conversation_id', 'body']),
     annotations: W,
     run: async (call, a) => {
       const r = await call.api('POST', `/api/inbox/conversations/${encodeURIComponent(a.conversation_id)}/notes`, { location: a.location_id, body: { body: a.body } });
@@ -141,7 +141,7 @@ export const teamInboxToolsModule: Module = {
     });
 
     router.get('/api/mobile/conversations/:id/team', 'user', async (ctx) => {
-      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, 'Konversation nicht gefunden');
+      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, "Conversation not found");
       const s = await callRoute<any>(app, ctx, 'GET', base(ctx.params.id), { locationId: loc.id });
       return { ...s, location_id: loc.id, location_name: loc.name };
     });
@@ -158,17 +158,17 @@ export const teamInboxToolsModule: Module = {
 
     router.post('/api/mobile/conversations/:id/assign', 'user', async (ctx) => {
       relay(ctx);
-      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, 'Konversation nicht gefunden');
+      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, "Conversation not found");
       const b = ctx.body ?? {};
-      if (b.user_id === undefined && b.team_id === undefined) throw bad('user_id (oder „me“, null) oder team_id angeben');
+      if (b.user_id === undefined && b.team_id === undefined) throw bad("Give user_id (or “me”, null) or team_id");
       return callRoute(app, ctx, 'POST', `${base(ctx.params.id)}/assign`, { locationId: loc.id, body: { ...(b.user_id !== undefined ? { user_id: b.user_id } : {}), ...(b.team_id !== undefined ? { team_id: b.team_id } : {}) } });
     });
 
     router.post('/api/mobile/conversations/:id/status', 'user', async (ctx) => {
       relay(ctx);
-      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, 'Konversation nicht gefunden');
+      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, "Conversation not found");
       const b = ctx.body ?? {};
-      if (b.status === undefined && b.snooze_until === undefined && b.priority === undefined) throw bad('status, snooze_until oder priority angeben');
+      if (b.status === undefined && b.snooze_until === undefined && b.priority === undefined) throw bad("Give status, snooze_until or priority");
       let r: any;
       if (b.status !== undefined || b.snooze_until !== undefined) r = await callRoute(app, ctx, 'POST', `${base(ctx.params.id)}/status`, { locationId: loc.id, body: { ...(b.status !== undefined ? { status: b.status } : {}), ...(b.snooze_until !== undefined ? { snooze_until: b.snooze_until } : {}) } });
       if (b.priority !== undefined) r = await callRoute(app, ctx, 'POST', `${base(ctx.params.id)}/priority`, { locationId: loc.id, body: { priority: b.priority } });
@@ -177,8 +177,8 @@ export const teamInboxToolsModule: Module = {
 
     router.post('/api/mobile/conversations/:id/notes', 'user', async (ctx) => {
       relay(ctx);
-      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, 'Konversation nicht gefunden');
-      return callRoute(app, ctx, 'POST', `${base(ctx.params.id)}/notes`, { locationId: loc.id, body: { body: str(ctx.body?.body, 'Notiz', { required: true, max: 10_000 }) } });
+      const loc = ownLocation(app, ctx, 'conversations', ctx.params.id, "Conversation not found");
+      return callRoute(app, ctx, 'POST', `${base(ctx.params.id)}/notes`, { locationId: loc.id, body: { body: str(ctx.body?.body, "Note", { required: true, max: 10_000 }) } });
     });
   },
 };

@@ -29,7 +29,7 @@ interface Goal {
   page_id?: string;
   url?: string;
 }
-const GOAL_LABEL: Record<GoalType, string> = { form: 'Formular abgeschickt', booking: 'Termin gebucht', purchase: 'Kauf', page: 'Zielseite besucht' };
+const GOAL_LABEL: Record<GoalType, string> = { form: "Form submitted", booking: 'Appointment booked', purchase: 'Purchase', page: "Target page visited" };
 const ACTIVE = `('draft', 'running', 'paused')`;
 
 const random = () => randomBytes(4).readUInt32BE() / 2 ** 32;
@@ -158,31 +158,31 @@ export const funnelAbModule: Module = {
     function cleanGoal(locationId: string, pageId: string, input: any, strict: boolean): Goal {
       const type = GOALS.includes(input?.type) ? (input.type as GoalType) : undefined;
       if (!type) {
-        if (strict) throw bad('Ziel wählen: Formular, Termin, Kauf oder Seite');
+        if (strict) throw bad("Choose a goal: form, appointment, purchase or page");
         return { type: 'form' };
       }
       const ref = (k: string) => (typeof input?.[k] === 'string' ? input[k].trim() : '');
       const goal: Goal = { type };
       if (type === 'form' && ref('form_id')) {
-        if (!db.get('SELECT id FROM forms WHERE id = ? AND location_id = ?', ref('form_id'), locationId)) throw bad('Formular nicht gefunden');
+        if (!db.get('SELECT id FROM forms WHERE id = ? AND location_id = ?', ref('form_id'), locationId)) throw bad("Form not found");
         goal.form_id = ref('form_id');
       }
       if (type === 'booking' && ref('calendar_id')) {
-        if (!db.get('SELECT id FROM calendars WHERE id = ? AND location_id = ?', ref('calendar_id'), locationId)) throw bad('Kalender nicht gefunden');
+        if (!db.get('SELECT id FROM calendars WHERE id = ? AND location_id = ?', ref('calendar_id'), locationId)) throw bad("Calendar not found");
         goal.calendar_id = ref('calendar_id');
       }
       if (type === 'purchase' && ref('product_id')) {
-        if (!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', ref('product_id'), locationId)) throw bad('Produkt nicht gefunden');
+        if (!db.get('SELECT id FROM products WHERE id = ? AND location_id = ?', ref('product_id'), locationId)) throw bad("Product not found");
         goal.product_id = ref('product_id');
       }
       if (type === 'page') {
         if (ref('page_id')) {
-          if (ref('page_id') === pageId) throw bad('Die Zielseite muss eine andere Seite sein als die getestete');
-          if (!db.get('SELECT id FROM funnel_pages WHERE id = ? AND location_id = ?', ref('page_id'), locationId)) throw bad('Zielseite nicht gefunden');
+          if (ref('page_id') === pageId) throw bad("The target page must be a different page from the one being tested");
+          if (!db.get('SELECT id FROM funnel_pages WHERE id = ? AND location_id = ?', ref('page_id'), locationId)) throw bad("Target page not found");
           goal.page_id = ref('page_id');
         } else if (ref('url')) {
-          goal.url = str(ref('url'), 'Ziel-URL', { max: 500 });
-        } else if (strict) throw bad('Zielseite oder Ziel-URL wählen');
+          goal.url = str(ref('url'), "Target URL", { max: 500 });
+        } else if (strict) throw bad("Choose a target page or target URL");
       }
       return goal;
     }
@@ -198,7 +198,7 @@ export const funnelAbModule: Module = {
     function addVariant(t: any, from: { blocks: any; seo: any }, name?: string) {
       const used = new Set(db.all('SELECT key FROM ab_variants WHERE test_id = ?', t.id).map((r) => r.key));
       const key = KEYS.find((k) => !used.has(k));
-      if (!key) throw bad('Höchstens 4 Varianten (A–D)');
+      if (!key) throw bad("At most 4 variants (A–D)");
       const v = {
         id: id(),
         test_id: t.id,
@@ -325,12 +325,12 @@ export const funnelAbModule: Module = {
     // --- API -------------------------------------------------------------------------------
     const testOr404 = (ctx: Ctx) => {
       const t = getTest(ctx.locationId, ctx.params.id);
-      if (!t) throw notFound('Test nicht gefunden');
+      if (!t) throw notFound("Test not found");
       return t;
     };
     const variantOr404 = (ctx: Ctx) => {
       const v = parseJson(db.get('SELECT * FROM ab_variants WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId), ['blocks', 'seo']);
-      if (!v) throw notFound('Variante nicht gefunden');
+      if (!v) throw notFound("Variant not found");
       return { v, t: getTest(ctx.locationId, v.test_id)! };
     };
     const touch = (tid: string, patch: Record<string, any> = {}) => db.update('ab_tests', tid, { ...patch, updated_at: now() });
@@ -347,9 +347,9 @@ export const funnelAbModule: Module = {
     router.get('/api/ab-tests/:id', 'location', (ctx) => testOut(testOr404(ctx), ctx.query.get('blocks') !== '0'));
 
     router.post('/api/ab-tests', 'location', (ctx) => {
-      const page = getPage(ctx.locationId, str(ctx.body.page_id, 'Seite', { required: true }));
-      if (!page) throw notFound('Seite nicht gefunden');
-      if (db.get(`SELECT id FROM ab_tests WHERE page_id = ? AND status IN ${ACTIVE}`, page.id)) throw bad('Für diese Seite gibt es schon einen offenen Test');
+      const page = getPage(ctx.locationId, str(ctx.body.page_id, "Page", { required: true }));
+      if (!page) throw notFound("Page not found");
+      if (db.get(`SELECT id FROM ab_tests WHERE page_id = ? AND status IN ${ACTIVE}`, page.id)) throw bad("There is already an open test for this page");
       const t = {
         id: id(),
         location_id: ctx.locationId,
@@ -371,7 +371,7 @@ export const funnelAbModule: Module = {
 
     router.patch('/api/ab-tests/:id', 'location', (ctx) => {
       const t = testOr404(ctx);
-      if (t.status === 'ended') throw bad('Der Test ist beendet');
+      if (t.status === 'ended') throw bad("The test has ended");
       const patch: Record<string, any> = {};
       if (ctx.body.name !== undefined) patch.name = str(ctx.body.name, 'Name', { required: true, max: 120 });
       if (ctx.body.goal !== undefined) patch.goal = cleanGoal(ctx.locationId, t.page_id, ctx.body.goal, t.status !== 'draft');
@@ -379,13 +379,13 @@ export const funnelAbModule: Module = {
         const active = db.all('SELECT id, weight FROM ab_variants WHERE test_id = ? AND archived = 0', t.id);
         const next = new Map(active.map((v) => [v.id, Number(v.weight)]));
         for (const [vid, w] of Object.entries(ctx.body.weights)) {
-          if (!next.has(vid)) throw bad('Unbekannte Variante');
+          if (!next.has(vid)) throw bad("Unknown variant");
           const n = Math.round(num(w, -1));
-          if (n < 0 || n > 100) throw bad('Aufteilung: 0 bis 100 %');
+          if (n < 0 || n > 100) throw bad("Split: 0 to 100 %");
           next.set(vid, n);
         }
         const sum = [...next.values()].reduce((s, n) => s + n, 0);
-        if (sum !== 100) throw bad(`Die Aufteilung muss zusammen 100 % ergeben (jetzt ${sum} %)`);
+        if (sum !== 100) throw bad(`The split must add up to 100 % (currently ${sum} %)`);
         db.tx(() => {
           for (const [vid, n] of next) db.run('UPDATE ab_variants SET weight = ?, updated_at = ? WHERE id = ?', n, now(), vid);
         });
@@ -396,14 +396,14 @@ export const funnelAbModule: Module = {
 
     router.delete('/api/ab-tests/:id', 'location', (ctx) => {
       const t = testOr404(ctx);
-      if (t.status === 'running') throw bad('Laufenden Test erst pausieren oder beenden');
+      if (t.status === 'running') throw bad("Pause or end the running test first");
       db.run('DELETE FROM ab_tests WHERE id = ?', t.id);
       return { ok: true };
     });
 
     router.post('/api/ab-tests/:id/variants', 'location', (ctx) => {
       const t = testOr404(ctx);
-      if (t.status === 'ended') throw bad('Der Test ist beendet');
+      if (t.status === 'ended') throw bad("The test has ended");
       const page = getPage(ctx.locationId, t.page_id)!;
       const src = ctx.body.from ? variantsOf(t.id).find((v) => v.id === ctx.body.from && !v.is_control) : undefined;
       addVariant(t, src ? { blocks: src.blocks, seo: src.seo } : { blocks: page.blocks, seo: {} }, ctx.body.name);
@@ -413,11 +413,11 @@ export const funnelAbModule: Module = {
 
     router.patch('/api/ab-variants/:id', 'location', (ctx) => {
       const { v, t } = variantOr404(ctx);
-      if (t.status === 'ended') throw bad('Der Test ist beendet');
+      if (t.status === 'ended') throw bad("The test has ended");
       const patch: Record<string, any> = { updated_at: now() };
       if (ctx.body.name !== undefined) patch.name = str(ctx.body.name, 'Name', { required: true, max: 80 });
       if (ctx.body.blocks !== undefined || ctx.body.seo !== undefined) {
-        if (v.is_control) throw bad('Variante A ist die Live-Seite – bitte im Tab „Inhalt“ bearbeiten');
+        if (v.is_control) throw bad("Variant A is the live page; please edit it in the “Content” tab");
         if (ctx.body.blocks !== undefined) patch.blocks = cleanBlocks(ctx.body.blocks);
         if (ctx.body.seo && typeof ctx.body.seo === 'object') patch.seo = { ...v.seo, ...ctx.body.seo };
       }
@@ -428,10 +428,10 @@ export const funnelAbModule: Module = {
 
     router.delete('/api/ab-variants/:id', 'location', (ctx) => {
       const { v, t } = variantOr404(ctx);
-      if (t.status === 'ended') throw bad('Der Test ist beendet');
-      if (v.is_control) throw bad('Variante A (Original) kann nicht gelöscht werden');
+      if (t.status === 'ended') throw bad("The test has ended");
+      if (v.is_control) throw bad("Variant A (original) cannot be deleted");
       const left = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM ab_variants WHERE test_id = ? AND archived = 0', t.id)!.n;
-      if (t.status === 'running' && left <= 2) throw bad('Ein laufender Test braucht mindestens zwei Varianten');
+      if (t.status === 'running' && left <= 2) throw bad("A running test needs at least two variants");
       db.run('DELETE FROM ab_variants WHERE id = ?', v.id);
       rebalance(t.id);
       touch(t.id);
@@ -450,19 +450,19 @@ export const funnelAbModule: Module = {
     router.post('/api/ab-tests/:id/start', 'location', (ctx) => {
       const t = testOr404(ctx);
       if (t.status === 'running') return testOut(t, true);
-      if (t.status === 'ended') throw bad('Der Test ist beendet – lege einen neuen an');
+      if (t.status === 'ended') throw bad("The test has ended; create a new one");
       const goal = cleanGoal(ctx.locationId, t.page_id, t.goal, true);
       const active = db.all('SELECT weight FROM ab_variants WHERE test_id = ? AND archived = 0', t.id);
-      if (active.length < 2) throw bad('Mindestens zwei Varianten nötig');
+      if (active.length < 2) throw bad("At least two variants needed");
       const sum = active.reduce((s, v) => s + Number(v.weight), 0);
-      if (sum !== 100) throw bad(`Die Aufteilung muss zusammen 100 % ergeben (jetzt ${sum} %)`);
-      if (active.filter((v) => Number(v.weight) > 0).length < 2) throw bad('Mindestens zwei Varianten brauchen Besucher (Aufteilung > 0 %)');
+      if (sum !== 100) throw bad(`The split must add up to 100 % (currently ${sum} %)`);
+      if (active.filter((v) => Number(v.weight) > 0).length < 2) throw bad("At least two variants need visitors (split > 0 %)");
       touch(t.id, { status: 'running', goal, started_at: t.started_at ?? now() });
       return testOut(getTest(ctx.locationId, t.id), true);
     });
     router.post('/api/ab-tests/:id/pause', 'location', (ctx) => {
       const t = testOr404(ctx);
-      if (t.status !== 'running') throw bad('Der Test läuft nicht');
+      if (t.status !== 'running') throw bad("The test is not running");
       touch(t.id, { status: 'paused' });
       return testOut(getTest(ctx.locationId, t.id), true);
     });
@@ -479,12 +479,12 @@ export const funnelAbModule: Module = {
     /** The winner becomes the live page; the old page content stays on variant A (archived). */
     router.post('/api/ab-tests/:id/winner', 'location', (ctx) => {
       const t = testOr404(ctx);
-      if (t.winner_id) throw bad('Für diesen Test steht der Gewinner schon fest');
+      if (t.winner_id) throw bad("The winner of this test has already been decided");
       const all = variantsOf(t.id);
       const win = all.find((v) => v.id === ctx.body.variant_id);
-      if (!win) throw bad('Variante wählen');
+      if (!win) throw bad("Choose a variant");
       const page = getPage(ctx.locationId, t.page_id);
-      if (!page) throw notFound('Seite nicht gefunden');
+      if (!page) throw notFound("Page not found");
       db.tx(() => {
         if (!win.is_control) {
           const control = all.find((v) => v.is_control)!;
@@ -503,13 +503,13 @@ export const funnelAbModule: Module = {
       ...(app.services.mcpTools ?? []),
       {
         name: 'ghl_ab_test_results',
-        title: 'A/B-Test-Ergebnisse',
+        title: 'A/B test results',
         description:
-          'Ergebnisse der A/B-Tests auf Funnel-/Website-Seiten: je Variante Besucher, Conversions, Conversion-Rate, Uplift gegenüber dem Original, p-Wert (z-Test), Signifikanz und Wahrscheinlichkeit, das Original zu schlagen; small_sample warnt vor zu wenig Daten. Mit test_id ein Test, sonst alle des Projekts (optional nach funnel_id, page_id oder status gefiltert).',
+          'Results for A/B tests on funnel and website pages: visitors, conversions, conversion rate, lift over the original, p-value (z-test), significance, and probability of beating the original for each variant. small_sample warns when data is limited. Provide test_id for one test, or omit it to list all tests in the project (optionally filter by funnel_id, page_id, or status).',
         inputSchema: {
           type: 'object',
           properties: {
-            location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
+            location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
             test_id: { type: 'string' },
             funnel_id: { type: 'string' },
             page_id: { type: 'string' },

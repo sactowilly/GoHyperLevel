@@ -169,16 +169,16 @@ describe('disk quota for public form uploads', () => {
       expect((await submit(f.data.id, { email: 'a1@bewerber.de', cv: { name: 'cv.png', data: png(60) } })).status).toBe(200);
       expect(notices()).toEqual([]);
       expect((await submit(f.data.id, { email: 'a2@bewerber.de', cv: { name: 'cv.png', data: png(32) } })).status).toBe(200);
-      expect(notices()).toEqual([expect.stringMatching(/zu 90 % belegt/)]);
+      expect(notices()).toEqual([expect.stringMatching(/is 90% full/)]);
       const full = await submit(f.data.id, { email: 'a3@bewerber.de', cv: { name: 'cv.png', data: png(20) } });
       expect(full.status).toBe(413);
-      expect((await full.json()).error).toMatch(/Speicherplatz für Uploads ist voll/);
+      expect((await full.json()).error).toMatch(/upload storage is full/);
       // nothing of the refused submission was written
       expect(t.app.db.get(`SELECT 1 AS x FROM contacts WHERE email = 'a3@bewerber.de'`)).toBeUndefined();
       expect(t.app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM form_files WHERE location_id = ?', loc)!.n).toBe(2);
       // told once per level, not on every refused upload
       expect((await submit(f.data.id, { email: 'a4@bewerber.de', cv: { name: 'cv.png', data: png(20) } })).status).toBe(413);
-      expect(notices()).toEqual([expect.stringMatching(/zu 90 % belegt/), expect.stringMatching(/ist voll/)]);
+      expect(notices()).toEqual([expect.stringMatching(/is 90% full/), expect.stringMatching(/is full/)]);
       // a submission without a file still goes through
       expect((await submit(f.data.id, { email: 'a5@bewerber.de' })).status).toBe(200);
       // files deleted: below 90 % the levels are armed again

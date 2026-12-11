@@ -68,7 +68,7 @@ export interface DunningSettings {
   inv: InvSettings;
 }
 
-const SIGN = '\n\nViele Grüße\n{{location.name}}';
+const SIGN = '\n\nBest regards\n{{location.name}}';
 
 export const DEFAULT_SUB: SubSettings = {
   enabled: true,
@@ -81,44 +81,44 @@ export const DEFAULT_SUB: SubSettings = {
   cancel_on_final: false,
   billing_method: 'setup',
   link_days: 30,
-  email_subject: 'Deine Zahlung für „{{dunning.product}}“ hat nicht geklappt',
-  email_body: `Hallo {{contact.first_name|}},\n\nwir konnten {{dunning.amount}} für „{{dunning.product}}“ leider nicht einziehen. Meist liegt es an einer abgelaufenen oder gesperrten Karte.\n\nDu kannst deine Zahlungsmethode in einer Minute hier aktualisieren:\n{{dunning.url}}\n\nSobald die Zahlung durch ist, läuft alles weiter wie gewohnt.${SIGN}`,
-  reminder_subject: 'Erinnerung: Zahlungsmethode für „{{dunning.product}}“ aktualisieren',
-  reminder_body: `Hallo {{contact.first_name|}},\n\nwir haben {{dunning.amount}} für „{{dunning.product}}“ noch nicht erhalten. Bitte aktualisiere deine Zahlungsmethode, damit dein Zugang nicht unterbrochen wird:\n{{dunning.url}}${SIGN}`,
-  final_subject: 'Dein Zugang zu „{{dunning.product}}“ ist pausiert',
-  final_body: `Hallo {{contact.first_name|}},\n\nleider konnten wir die Zahlung für „{{dunning.product}}“ auch nach mehreren Versuchen nicht einziehen. Dein Zugang ist deshalb pausiert.\n\nSobald du deine Zahlungsmethode aktualisiert hast, geht es sofort weiter:\n{{dunning.url}}${SIGN}`,
-  sms_body: 'Zahlung für {{dunning.product}} fehlgeschlagen. Bitte Zahlungsmethode aktualisieren: {{dunning.url}}',
+  email_subject: 'Payment for “{{dunning.product}}” failed',
+  email_body: `Hi {{contact.first_name|}},\n\nwe could not collect {{dunning.amount}} for “{{dunning.product}}”. This is often caused by an expired or blocked card.\n\nUpdate your payment method here:\n{{dunning.url}}\n\nOnce the payment goes through, your access will continue as usual.${SIGN}`,
+  reminder_subject: 'Reminder: update your payment method for “{{dunning.product}}”',
+  reminder_body: `Hi {{contact.first_name|}},\n\nwe have not received {{dunning.amount}} for “{{dunning.product}}” yet. Please update your payment method to avoid an interruption to your access:\n{{dunning.url}}${SIGN}`,
+  final_subject: 'Access to “{{dunning.product}}” has been paused',
+  final_body: `Hi {{contact.first_name|}},\n\nwe could not collect payment for “{{dunning.product}}” after several attempts, so your access has been paused.\n\nUpdate your payment method to restore access:\n{{dunning.url}}${SIGN}`,
+  sms_body: 'Payment for {{dunning.product}} failed. Update your payment method: {{dunning.url}}',
 };
 
-const INV_TAIL = '\n\nRechnung ansehen und bezahlen: {{invoice.url}}\nSchreiben als PDF: {{notice.pdf_url}}\n\nHat sich Ihre Zahlung mit diesem Schreiben überschnitten, betrachten Sie es bitte als gegenstandslos.\n\nViele Grüße\n{{location.name}}';
+const INV_TAIL = '\n\nView and pay the invoice: {{invoice.url}}\nView this reminder as a PDF: {{notice.pdf_url}}\n\nIf your payment crossed this notice, please disregard it.\n\nBest regards\n{{location.name}}';
 
 export const DEFAULT_LEVELS: Level[] = [
   {
     key: 'reminder',
-    label: 'Zahlungserinnerung',
+    label: 'Payment reminder',
     days: 7,
     fee_cents: 0,
     deadline_days: 7,
-    subject: 'Zahlungserinnerung zu Rechnung {{invoice.number}}',
-    body: `Hallo {{contact.first_name|}},\n\nzu unserer Rechnung {{invoice.number}} vom {{invoice.date}} über {{invoice.total}} konnten wir noch keinen Zahlungseingang feststellen. Vielleicht ist sie Ihnen entgangen – bitte überweisen Sie den offenen Betrag bis zum {{notice.deadline}}.${INV_TAIL}`,
+    subject: 'Payment reminder for invoice {{invoice.number}}',
+    body: `Hello {{contact.first_name|}},\n\nwe have not received payment for invoice {{invoice.number}}, dated {{invoice.date}}, for {{invoice.total}}. It may have been overlooked. Please pay the outstanding balance by {{notice.deadline}}.${INV_TAIL}`,
   },
   {
     key: 'dunning1',
-    label: '1. Mahnung',
+    label: '1st reminder',
     days: 21,
     fee_cents: 500,
     deadline_days: 7,
-    subject: '1. Mahnung zu Rechnung {{invoice.number}}',
-    body: `Hallo {{contact.first_name|}},\n\nleider ist unsere Rechnung {{invoice.number}} über {{invoice.total}} (fällig am {{invoice.due}}) trotz Erinnerung noch offen. Wir bitten Sie, den Gesamtbetrag von {{notice.total}} (inkl. Mahngebühr {{notice.fee}}) bis zum {{notice.deadline}} zu überweisen.${INV_TAIL}`,
+    subject: '1st reminder for invoice {{invoice.number}}',
+    body: `Hello {{contact.first_name|}},\n\ninvoice {{invoice.number}} for {{invoice.total}}, due on {{invoice.due}}, remains unpaid despite our previous reminder. Please pay the total of {{notice.total}}, including the {{notice.fee}} reminder fee, by {{notice.deadline}}.${INV_TAIL}`,
   },
   {
     key: 'dunning2',
-    label: '2. Mahnung',
+    label: 'Final reminder',
     days: 35,
     fee_cents: 1000,
     deadline_days: 5,
-    subject: '2. Mahnung zu Rechnung {{invoice.number}} – letzte Zahlungsaufforderung',
-    body: `Hallo {{contact.first_name|}},\n\nauch nach unserer ersten Mahnung haben wir keinen Zahlungseingang zu Rechnung {{invoice.number}} festgestellt. Wir fordern Sie letztmalig auf, {{notice.total}} (Rechnung, Mahngebühren und Verzugszinsen) bis zum {{notice.deadline}} zu begleichen. Danach behalten wir uns weitere Schritte vor.${INV_TAIL}`,
+    subject: 'Final reminder for invoice {{invoice.number}}',
+    body: `Hello {{contact.first_name|}},\n\nwe have still not received payment for invoice {{invoice.number}} after our first reminder. Please pay {{notice.total}}, including the invoice amount, reminder fees, and late interest, by {{notice.deadline}}. We reserve the right to take further action after this deadline.${INV_TAIL}`,
   },
 ];
 
@@ -172,13 +172,13 @@ export function cleanSub(v: any, cur: SubSettings = DEFAULT_SUB): SubSettings {
 
 export function cleanLevels(v: unknown, cur: Level[] = DEFAULT_LEVELS): Level[] {
   if (!Array.isArray(v)) return cur;
-  if (v.length < 1 || v.length > 4) throw bad('Mahnstufen: 1 bis 4');
+  if (v.length < 1 || v.length > 4) throw bad("Reminder levels: 1 to 4");
   let last = -1;
   const keys = new Set<string>();
   return v.map((raw: any, i) => {
     const base = cur[i] ?? DEFAULT_LEVELS[Math.min(i, DEFAULT_LEVELS.length - 1)];
     const d = intIn(raw?.days, 0, 365, base.days);
-    if (d <= last) throw bad('Mahnstufen: die Tage nach Fälligkeit müssen von Stufe zu Stufe wachsen');
+    if (d <= last) throw bad("Reminder levels: the days after the due date must increase from level to level");
     last = d;
     let key = String(raw?.key ?? base.key).replace(/[^a-z0-9_]/gi, '').toLowerCase().slice(0, 30) || `level${i + 1}`;
     while (keys.has(key)) key = `${key}${i}`;
@@ -200,9 +200,9 @@ export function cleanInv(v: any, cur: InvSettings = DEFAULT_INV): InvSettings {
   const levels = cleanLevels(b.levels, cur.levels);
   const it = b.interest && typeof b.interest === 'object' ? b.interest : {};
   const rate = it.base_rate === undefined ? cur.interest.base_rate : Number(String(it.base_rate).replace(',', '.'));
-  if (!Number.isFinite(rate) || rate < -2 || rate > 20) throw bad('Basiszinssatz: zwischen −2 und 20 Prozent');
+  if (!Number.isFinite(rate) || rate < -2 || rate > 20) throw bad("Base rate: between −2 and 20 per cent");
   const mode = b.mode ?? cur.mode;
-  if (!['off', 'approval', 'auto'].includes(mode)) throw bad('Modus: off, approval oder auto');
+  if (!['off', 'approval', 'auto'].includes(mode)) throw bad("Mode: off, approval or auto");
   return {
     mode,
     levels,

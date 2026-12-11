@@ -26,11 +26,11 @@ export interface Rule {
 /** A clean rule or an error message. */
 export function cleanRule(v: any): Rule {
   const kind = String(v?.kind ?? '') as Kind;
-  if (!KINDS.includes(kind)) throw new Error(`Regel: unbekannte Art (${KINDS.join(', ')})`);
+  if (!KINDS.includes(kind)) throw new Error(`Rule: unknown type (${KINDS.join(', ')})`);
   const out: Rule = { kind };
   if (NEEDS_VALUE.includes(kind)) {
     const n = Number(v?.value);
-    if (!Number.isFinite(n) || n < (kind === 'value_min' ? 0 : 1) || n > 1e12) throw new Error(kind === 'value_min' ? 'Regel: Mindestwert angeben' : 'Regel: Anzahl Tage angeben (ab 1)');
+    if (!Number.isFinite(n) || n < (kind === 'value_min' ? 0 : 1) || n > 1e12) throw new Error(kind === 'value_min' ? "Rule: give a minimum value" : "Rule: give the number of days (from 1)");
     out.value = kind === 'value_min' ? n : Math.round(n);
   }
   if (v?.pipeline_id) out.pipeline_id = String(v.pipeline_id).slice(0, 64);
@@ -61,8 +61,8 @@ export function ruleSql(r: Rule, today: string, nowIso: string): { sql: string; 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_deal_smart_tags',
-    title: 'Smart Tags der Deals',
-    description: 'Regeln für farbige Chips auf Deal-Karten (hoher Wert, überfällig, ohne Abschlussdatum, ohne Zuständigen, zu lange in einer Stufe, ohne Aktivität) und welche offenen Deals sie gerade markieren – gut, um verrottende Deals zu finden.',
+    title: 'Deal smart tags',
+    description: 'Lists the rules for colored deal-card labels (high value, overdue, no close date, no owner, too long in a stage, or inactive) and the open deals currently matching each rule. Helps identify deals that are going stale.',
     inputSchema: { type: 'object', properties: { location_id: { type: 'string' }, pipeline_id: { type: 'string' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
@@ -108,14 +108,14 @@ export const dealSmartTagsModule: Module = {
       const name = str(ctx.body?.name, 'Name', { required: true, max: 40 });
       const rule = asHttp(() => cleanRule(ctx.body?.rule));
       const color = asHttp(() => cleanColor(ctx.body?.color));
-      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM deal_smart_tags WHERE location_id = ?', ctx.locationId)!.n >= MAX_RULES) throw bad(`Höchstens ${MAX_RULES} Smart Tags`);
+      if (db.get<{ n: number }>('SELECT COUNT(*) AS n FROM deal_smart_tags WHERE location_id = ?', ctx.locationId)!.n >= MAX_RULES) throw bad(`At most ${MAX_RULES} smart tags`);
       const pos = db.get<{ p: number }>('SELECT COALESCE(MAX(position), -1) + 1 AS p FROM deal_smart_tags WHERE location_id = ?', ctx.locationId)!.p;
       const row = { id: id(), location_id: ctx.locationId, name, color, rule, position: pos, created_at: now() };
       db.insert('deal_smart_tags', row);
       return one(ctx.locationId, row.id);
     });
     router.patch('/api/deal-smart-tags/:id', 'location', (ctx) => {
-      if (!one(ctx.locationId, ctx.params.id)) throw notFound('Smart Tag nicht gefunden');
+      if (!one(ctx.locationId, ctx.params.id)) throw notFound("Smart tag not found");
       const patch: Record<string, unknown> = {};
       if (ctx.body?.name !== undefined) patch.name = str(ctx.body.name, 'Name', { required: true, max: 40 });
       if (ctx.body?.color !== undefined) patch.color = asHttp(() => cleanColor(ctx.body.color));
@@ -125,7 +125,7 @@ export const dealSmartTagsModule: Module = {
       return one(ctx.locationId, ctx.params.id);
     });
     router.delete('/api/deal-smart-tags/:id', 'location', (ctx) => {
-      if (!db.run('DELETE FROM deal_smart_tags WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound('Smart Tag nicht gefunden');
+      if (!db.run('DELETE FROM deal_smart_tags WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId).changes) throw notFound("Smart tag not found");
       return { ok: true };
     });
 

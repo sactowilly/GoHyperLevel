@@ -91,7 +91,7 @@ export interface WebinarUrls {
 export const pageUrl = (app: App, w: Pick<Webinar, 'slug'>) => `${app.baseUrl()}/w/${encodeURIComponent(w.slug)}`;
 export function urlsOf(app: App, w: Pick<Webinar, 'slug'>): WebinarUrls {
   const page = pageUrl(app, w);
-  return { page, embed: `<iframe src="${page}?embed=1" style="width:100%;border:0;min-height:640px" id="pghl-w-${w.slug}" title="Webinar-Anmeldung"></iframe><script>addEventListener('message',function(e){if(e.data&&e.data.pghlHeight&&e.source===document.getElementById('pghl-w-${w.slug}').contentWindow){document.getElementById('pghl-w-${w.slug}').style.height=e.data.pghlHeight+'px'}})</script>` };
+  return { page, embed: `<iframe src="${page}?embed=1" style="width:100%;border:0;min-height:640px" id="pghl-w-${w.slug}" title="Webinar registration"></iframe><script>addEventListener('message',function(e){if(e.data&&e.data.pghlHeight&&e.source===document.getElementById('pghl-w-${w.slug}').contentWindow){document.getElementById('pghl-w-${w.slug}').style.height=e.data.pghlHeight+'px'}})</script>` };
 }
 
 /** The links of one registration (all carry the signed token). */

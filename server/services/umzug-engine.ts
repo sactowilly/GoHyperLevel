@@ -28,45 +28,45 @@ export interface Progress {
 export const emptyProgress = (): Progress => ({ step: '', done_steps: [], cursor: null, processed: 0, total: null, stats: {}, notes: [], steps: [] });
 
 export const STAT_LABELS: Record<string, string> = {
-  custom_fields: 'Eigene Felder',
+  custom_fields: "Custom fields",
   tags: 'Tags',
-  contacts: 'Kontakte',
-  memberships: 'Listen-/Segment-Zuordnungen',
-  smart_lists: 'Smart Lists',
-  companies: 'Firmen',
+  contacts: "Contacts",
+  memberships: 'List/segment memberships',
+  smart_lists: "Smart lists",
+  companies: "Companies",
   pipelines: 'Pipelines',
   deals: 'Deals',
-  deals_without_contact: 'Deals ohne Kontakt',
-  notes: 'Notizen',
-  tasks: 'Aufgaben',
-  activities: 'Verlauf',
-  templates: 'E-Mail-Vorlagen',
-  products: 'Produkte',
-  courses: 'Kurse',
-  lessons: 'Lektionen',
-  enrollments: 'Zugänge',
-  forms: 'Formulare (Entwürfe)',
-  workflows: 'Automationen (Entwürfe)',
-  consent_events: 'Einwilligungs-Nachweise',
-  references: 'Referenzlisten (Wiki)',
+  deals_without_contact: 'Deals without a contact',
+  notes: "Notes",
+  tasks: "Tasks",
+  activities: 'Activity history',
+  templates: 'Email templates',
+  products: "Products",
+  courses: "Courses",
+  lessons: "Lessons",
+  enrollments: 'Enrollments',
+  forms: 'Forms (drafts)',
+  workflows: 'Automations (drafts)',
+  consent_events: 'Consent records',
+  references: 'Reference lists (wiki)',
   tickets: 'Tickets',
-  ticket_comments: 'Ticket-Verlauf',
-  kb_categories: 'Hilfe-Kategorien',
-  articles: 'Hilfe-Artikel (Entwürfe)',
-  conversations: 'Gespräche (Postfach)',
-  messages: 'Nachrichten im Postfach',
-  conversation_notes: 'Notizen aus Gesprächen',
-  projects: 'Projekte',
-  project_fields: 'Eigene Projektfelder',
-  project_tasks: 'Aufgaben in Projekten',
-  project_comments: 'Kommentare zu Aufgaben',
-  docs: 'Wiki-Seiten',
-  object_types: 'Eigene Objekte',
-  object_records: 'Datensätze in eigenen Objekten',
-  object_links: 'Verknüpfungen zwischen Datensätzen',
-  submissions: 'Formular-Antworten',
-  calendars: 'Kalender (inaktiv)',
-  appointments: 'Termine',
+  ticket_comments: 'Ticket history',
+  kb_categories: 'Help center categories',
+  articles: 'Help articles (drafts)',
+  conversations: 'Conversations (inbox)',
+  messages: 'Inbox messages',
+  conversation_notes: 'Conversation notes',
+  projects: "Projects",
+  project_fields: 'Custom project fields',
+  project_tasks: 'Project tasks',
+  project_comments: 'Task comments',
+  docs: "Wiki pages",
+  object_types: "Custom objects",
+  object_records: 'Custom object records',
+  object_links: 'Object record links',
+  submissions: 'Form submissions',
+  calendars: 'Calendars (inactive)',
+  appointments: "Appointments",
 };
 
 /** Where a record that fails is counted (the others use the kind plus "s"). */
@@ -158,7 +158,7 @@ export async function runJob(app: App, job: JobRow, input: JobInput, hooks: { ca
     try {
       let read = 0;
       for await (const batch of step.run(ctx)) {
-        if (hooks.cancelled()) throw new Cancelled('Pausiert');
+        if (hooks.cancelled()) throw new Cancelled("Paused");
         applyBatch(app, writer, batch, p, warn, step.id);
         read += batch.records.length;
         p.processed += batch.records.length;
@@ -166,7 +166,7 @@ export async function runJob(app: App, job: JobRow, input: JobInput, hooks: { ca
         p.cursor = batch.cursor ?? null;
         hooks.save(p, warnings);
         if (dry && read >= ctx.limit) {
-          warn(`Probelauf: „${step.label}“ wurde nach ${read} Datensätzen angehalten – der echte Import liest alles.`);
+          warn(`Preview: “${step.label}” stopped after ${read} records; a full import reads all records.`);
           break;
         }
         await new Promise<void>((r) => setImmediate(r));
@@ -174,14 +174,14 @@ export async function runJob(app: App, job: JobRow, input: JobInput, hooks: { ca
     } catch (e) {
       if (e instanceof Cancelled) throw e;
       if (e instanceof UmzugError && e.skippable) {
-        p.notes.push(`${step.label}: übersprungen – ${e.message}`);
-        hooks.log(`${step.label}: übersprungen – ${e.message}`);
+        p.notes.push(`${step.label}: skipped — ${e.message}`);
+        hooks.log(`${step.label}: skipped — ${e.message}`);
       } else throw e;
     }
     p.done_steps.push(step.id);
     p.cursor = null;
     hooks.save(p, warnings);
-    hooks.log(`${step.label}: fertig`);
+    hooks.log(`${step.label}: done`);
   }
   p.step = 'fertig';
   hooks.save(p, warnings);
@@ -203,7 +203,7 @@ function applyBatch(app: App, writer: Writer, batch: Batch, p: Progress, warn: (
         db.raw.exec('RELEASE umzug_rec');
         const key = FAIL_KEY[rec.kind] ?? `${rec.kind}s`;
         (p.stats[key] ??= { created: 0, updated: 0, skipped: 0, failed: 0 }).failed++;
-        warn(`${stepId}: ${rec.kind} ${'ext' in rec ? String(rec.ext).slice(0, 40) : ''} nicht übernommen – ${(e as Error).message}`.slice(0, 300));
+        warn(`${stepId}: ${rec.kind} ${'ext' in rec ? String(rec.ext).slice(0, 40) : ''} was not imported — ${(e as Error).message}`.slice(0, 300));
       }
     }
   });
@@ -321,7 +321,7 @@ export async function undoJob(app: App, job: JobRow, progress?: (done: number, t
   for (const it of of('course')) {
     if (db.get('SELECT 1 FROM course_enrollments WHERE course_id = ?', it.local_id)) {
       keep('course');
-      res.notes.push('Ein Kurs bleibt, weil sich seitdem Personen eingeschrieben haben.');
+      res.notes.push('A course was kept because people have enrolled since the import.');
       continue;
     }
     if (db.run('DELETE FROM courses WHERE id = ? AND location_id = ?', it.local_id, loc).changes) (del('course'), gone.push(it.local_id));
@@ -329,7 +329,7 @@ export async function undoJob(app: App, job: JobRow, progress?: (done: number, t
   for (const it of of('pipeline')) {
     if (db.get('SELECT 1 FROM opportunities WHERE pipeline_id = ?', it.local_id)) {
       keep('pipeline');
-      res.notes.push('Eine Pipeline bleibt, weil sie noch Deals enthält, die nicht aus dem Umzug stammen.');
+      res.notes.push('A pipeline was kept because it still contains deals that were not created by this import.');
       continue;
     }
     if (db.run('DELETE FROM pipelines WHERE id = ? AND location_id = ?', it.local_id, loc).changes) (del('pipeline'), gone.push(it.local_id));
@@ -344,7 +344,7 @@ export async function undoJob(app: App, job: JobRow, progress?: (done: number, t
     if (!w) continue;
     if (w.status !== 'draft') {
       keep('workflow');
-      res.notes.push('Eine Automation bleibt, weil sie inzwischen aktiviert wurde.');
+      res.notes.push('An automation was kept because it has since been activated.');
       continue;
     }
     db.run('DELETE FROM workflows WHERE id = ? AND location_id = ?', it.local_id, loc);
@@ -377,7 +377,7 @@ export async function undoJob(app: App, job: JobRow, progress?: (done: number, t
     });
     for (const _ of batch) await tick();
   }
-  if (res.kept.contacts) res.notes.push(`${res.kept.contacts} Kontakte bleiben, weil es seitdem Nachrichten, Rechnungen, Termine oder Formular-Antworten gibt.`);
+  if (res.kept.contacts) res.notes.push(`${res.kept.contacts} contacts were kept because messages, invoices, appointments, or form submissions have been added since the import.`);
   for (const it of of('contact', 0)) {
     if (!it.before) continue;
     const b = JSON.parse(it.before);

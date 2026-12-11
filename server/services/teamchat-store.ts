@@ -111,10 +111,10 @@ export function channelAccess(app: App, ctx: Ctx, ch: ChannelRow): Role | null {
 export function loadChannel(app: App, ctx: Ctx, channelId: string, need: 'read' | 'member' | 'owner' = 'read'): { ch: ChannelRow; role: Role } {
   const ch = app.db.get<ChannelRow>('SELECT * FROM teamchat_channels WHERE id = ?', String(channelId));
   const role = ch ? channelAccess(app, ctx, ch) : null;
-  if (!ch || !role) throw notFound('Kanal nicht gefunden');
-  if (need === 'owner' && role !== 'owner' && !canModerate(ctx, ch, role)) throw new HttpError(403, 'Das darf nur, wer den Kanal angelegt hat (oder die Agentur)');
-  if (need === 'member' && role === 'reader' && ch.kind !== 'public') throw new HttpError(403, 'Du bist kein Mitglied dieses Kanals');
-  if (ctx.scope === 'read' && need !== 'read') throw new HttpError(403, 'Diese Verbindung darf nur lesen');
+  if (!ch || !role) throw notFound("Channel not found");
+  if (need === 'owner' && role !== 'owner' && !canModerate(ctx, ch, role)) throw new HttpError(403, "Only the person who created the channel (or the agency) may do this");
+  if (need === 'member' && role === 'reader' && ch.kind !== 'public') throw new HttpError(403, "You are not a member of this channel");
+  if (ctx.scope === 'read' && need !== 'read') throw new HttpError(403, "This connection is read-only");
   return { ch, role };
 }
 
@@ -123,14 +123,14 @@ export const canModerate = (ctx: Ctx, ch: ChannelRow, role: Role) => role === 'o
 
 export const getMessage = (app: App, ch: ChannelRow, messageId: string) => {
   const m = app.db.get<MessageRow>('SELECT * FROM teamchat_messages WHERE id = ? AND channel_id = ?', String(messageId), ch.id);
-  if (!m) throw notFound('Nachricht nicht gefunden');
+  if (!m) throw notFound("Message not found");
   return m;
 };
 
 /** The channel a message lives in, if the caller may reach it. */
 export function loadMessage(app: App, ctx: Ctx, messageId: string, need: 'read' | 'member' | 'owner' = 'read'): { msg: MessageRow; ch: ChannelRow; role: Role } {
   const msg = app.db.get<MessageRow>('SELECT * FROM teamchat_messages WHERE id = ?', String(messageId));
-  if (!msg) throw notFound('Nachricht nicht gefunden');
+  if (!msg) throw notFound("Message not found");
   const { ch, role } = loadChannel(app, ctx, msg.channel_id, need);
   return { msg, ch, role };
 }
@@ -162,8 +162,8 @@ export const cleanChannelName = (v: unknown): string => {
     .replace(/[^\p{L}\p{N}-]/gu, '')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
-  if (n.length < 2) throw bad('Der Name braucht mindestens 2 Buchstaben oder Ziffern');
-  if (n.length > LIMITS.name) throw bad(`Der Name ist zu lang (höchstens ${LIMITS.name} Zeichen)`);
+  if (n.length < 2) throw bad("The name needs at least 2 letters or digits");
+  if (n.length > LIMITS.name) throw bad(`The name is too long (at most ${LIMITS.name} characters)`);
   return n;
 };
 
@@ -175,12 +175,12 @@ export function addMember(app: App, channelId: string, userId: string, role: 'ow
 }
 
 export function createChannel(app: App, ctx: Ctx, o: { name: string; kind: 'public' | 'private'; topic?: string; agency?: boolean; members?: string[] }): ChannelRow {
-  if (isBot(ctx) || !ctx.user) throw new HttpError(403, 'Kanäle legen nur angemeldete Personen an');
+  if (isBot(ctx) || !ctx.user) throw new HttpError(403, "Only signed-in people create channels");
   const location = o.agency ? null : ctx.locationId;
-  if (o.agency && ctx.user.role !== 'admin') throw new HttpError(403, 'Kanäle für die ganze Agentur legt nur die Agentur an');
+  if (o.agency && ctx.user.role !== 'admin') throw new HttpError(403, "Only the agency creates channels for the whole agency");
   const name = cleanChannelName(o.name);
-  if (nameTaken(app, location, name)) throw bad(`Einen Kanal „${name}“ gibt es schon`);
-  if ((app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM teamchat_channels WHERE location_id IS ?', location)?.n ?? 0) >= LIMITS.channels) throw bad(`Höchstens ${LIMITS.channels} Kanäle`);
+  if (nameTaken(app, location, name)) throw bad(`A channel “${name}” already exists`);
+  if ((app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM teamchat_channels WHERE location_id IS ?', location)?.n ?? 0) >= LIMITS.channels) throw bad(`At most ${LIMITS.channels} channels`);
   const ch: ChannelRow = { id: id(), location_id: location, kind: o.kind, name, topic: String(o.topic ?? '').slice(0, 250), dm_key: null, created_by: ctx.user.id, created_by_name: ctx.user.name, slack_mirror: 0, archived_at: null, last_message_at: null, created_at: now(), updated_at: now() };
   app.db.tx(() => {
     app.db.insert('teamchat_channels', ch);
@@ -200,13 +200,13 @@ export function addInvited(app: App, ctx: Ctx, ch: ChannelRow, userId: string): 
 
 /** The direct message (2 people) or group (3–8) with exactly these people – created when it does not exist yet. */
 export function directChannel(app: App, ctx: Ctx, userIds: string[]): ChannelRow {
-  if (isBot(ctx) || !ctx.user) throw new HttpError(403, 'Direktnachrichten gibt es nur mit Anmeldung');
+  if (isBot(ctx) || !ctx.user) throw new HttpError(403, "Direct messages only exist with a sign-in");
   const ids = [...new Set([ctx.user.id, ...userIds.map(String)])].sort();
-  if (ids.length < 2) throw bad('Bitte mindestens eine andere Person wählen');
-  if (ids.length > LIMITS.groupMax) throw bad(`Höchstens ${LIMITS.groupMax} Personen in einer Gruppe`);
+  if (ids.length < 2) throw bad("Please choose at least one other person");
+  if (ids.length > LIMITS.groupMax) throw bad(`At most ${LIMITS.groupMax} people in a group`);
   const people = ids.map((i) => userById(app, i));
   // everybody must be somebody this person can chat with here: the same sub-account (or the agency)
-  for (const p of people) if (!p || !mayChat(p, ctx.locationId)) throw bad('Mit dieser Person kannst du hier nicht schreiben');
+  for (const p of people) if (!p || !mayChat(p, ctx.locationId)) throw bad("You cannot write to this person here");
   const key = sha256(ids.join(',')).slice(0, 40);
   const have = app.db.get<ChannelRow>('SELECT * FROM teamchat_channels WHERE dm_key = ?', key);
   if (have) return have;
@@ -218,11 +218,11 @@ export function directChannel(app: App, ctx: Ctx, userIds: string[]): ChannelRow
   return ch;
 }
 
-/** "#allgemein" for a sub-account that has no channel yet. */
+/** "#general" for a sub-account that has no channel yet. */
 export function ensureDefaultChannel(app: App, ctx: Ctx) {
   if (isBot(ctx) || !ctx.user || ctx.scope === 'read') return;
   if (app.db.get(`SELECT 1 AS x FROM teamchat_channels WHERE location_id = ? AND kind IN ('public', 'private')`, ctx.locationId)) return;
-  const ch: ChannelRow = { id: id(), location_id: ctx.locationId, kind: 'public', name: 'allgemein', topic: 'Alles fürs Team', dm_key: null, created_by: null, created_by_name: 'HyperLevel', slack_mirror: 0, archived_at: null, last_message_at: null, created_at: now(), updated_at: now() };
+  const ch: ChannelRow = { id: id(), location_id: ctx.locationId, kind: 'public', name: 'general', topic: 'Everything for the team', dm_key: null, created_by: null, created_by_name: 'HyperLevel', slack_mirror: 0, archived_at: null, last_message_at: null, created_at: now(), updated_at: now() };
   app.db.insert('teamchat_channels', ch);
   addMember(app, ch.id, ctx.user.id);
 }
@@ -230,7 +230,7 @@ export function ensureDefaultChannel(app: App, ctx: Ctx) {
 /** What a channel is called to a person: its name, or the other people of a direct message. */
 export function channelLabel(app: App, ch: ChannelRow, viewerId: string | null): string {
   if (ch.kind === 'public' || ch.kind === 'private') return `#${ch.name}`;
-  return app.db.all<{ name: string }>('SELECT u.name FROM teamchat_members m JOIN users u ON u.id = m.user_id WHERE m.channel_id = ? AND m.user_id != ? ORDER BY u.name', ch.id, viewerId ?? '').map((u) => u.name).join(', ') || 'Direktnachricht';
+  return app.db.all<{ name: string }>('SELECT u.name FROM teamchat_members m JOIN users u ON u.id = m.user_id WHERE m.channel_id = ? AND m.user_id != ? ORDER BY u.name', ch.id, viewerId ?? '').map((u) => u.name).join(', ') || "Direct message";
 }
 
 // --- counters --------------------------------------------------------------------------------------------------
@@ -283,7 +283,7 @@ export function outsideCode(text: string, fn: (s: string) => string): string {
 
 /**
  * Mentions of a text: "[@Name](user:ID)" from the picker, plain "@Name" (full name, or a first name that is
- * unique in the channel) turned into that form, and @alle / @channel / @here for everybody. Only people who
+ * unique in the channel) turned into that form, and @everyone / @alle / @channel / @here for everybody. Only people who
  * can be addressed in this channel count – a private channel never reveals who is outside.
  */
 export function resolveMentions(app: App, ch: ChannelRow, body: string, authorId: string | null): { body: string; ids: string[]; all: boolean } {
@@ -299,14 +299,14 @@ export function resolveMentions(app: App, ch: ChannelRow, body: string, authorId
   const names = new Map<string, string>(); // lower-case spelling → user id
   for (const c of cands) if (c.name) names.set(c.name.toLowerCase(), c.id);
   for (const [f, uid] of firstNames) if (uid && !names.has(f)) names.set(f, uid);
-  const keys = [...names.keys(), 'alle', 'channel', 'here'].sort((a, b) => b.length - a.length).slice(0, 600);
+  const keys = [...names.keys(), 'everyone', 'alle', 'channel', 'here'].sort((a, b) => b.length - a.length).slice(0, 600);
   const re = keys.length ? new RegExp(`(^|[^\\p{L}\\p{N}\\[@])@(${keys.map(escRe).join('|')})(?![\\p{L}\\p{N}])`, 'giu') : null;
   const text = outsideCode(body, (part) => {
     for (const r of extractRefs(part).users) if (byId.has(r)) ids.add(r);
     if (!re) return part;
     return part.replace(re, (m, pre: string, who: string) => {
       const key = who.toLowerCase();
-      if (['alle', 'channel', 'here'].includes(key) && !names.has(key)) {
+      if (['everyone', 'alle', 'channel', 'here'].includes(key) && !names.has(key)) {
         all = true;
         return m;
       }
@@ -412,7 +412,7 @@ export function rateLimit(app: App, key: string) {
   const { max, windowMs } = { max: LIMITS.perWindow, windowMs: LIMITS.window, ...(app.services.chatRate ?? {}) };
   const t = Date.now();
   const list = (windows.get(key) ?? []).filter((x) => t - x < windowMs);
-  if (list.length >= max) throw new HttpError(429, 'Zu viele Nachrichten – bitte kurz warten');
+  if (list.length >= max) throw new HttpError(429, "Too many messages; please wait a moment");
   list.push(t);
   windows.set(key, list);
   if (windows.size > 5000) windows.clear();
@@ -440,17 +440,17 @@ function stampFor(app: App, channelId: string): string {
 }
 
 export function postMessage(app: App, ctx: Ctx, ch: ChannelRow, input: PostInput): { row: MessageRow; out: MessageOut; mentioned: string[] } {
-  if (ch.archived_at) throw new HttpError(409, 'Dieser Kanal ist archiviert');
+  if (ch.archived_at) throw new HttpError(409, "This channel is archived");
   const actor: Actor = actorOf(app, ctx);
   const files = [...new Set(input.fileIds ?? [])].slice(0, LIMITS.files);
   let body = String(input.body ?? '').replace(/\r\n?/g, '\n').replace(/\u0000/g, '').trim();
-  if (body.length > LIMITS.body) throw bad(`Die Nachricht ist zu lang (höchstens ${LIMITS.body.toLocaleString('de-DE')} Zeichen)`);
-  if (!body && !files.length) throw bad('Die Nachricht ist leer');
+  if (body.length > LIMITS.body) throw bad(`The message is too long (at most ${LIMITS.body.toLocaleString('en-GB')} characters)`);
+  if (!body && !files.length) throw bad("The message is empty");
   if (!input.quiet) rateLimit(app, `${actor.id ?? actor.name}`);
   let parent: MessageRow | undefined;
   if (input.threadId) {
     parent = app.db.get<MessageRow>('SELECT * FROM teamchat_messages WHERE id = ? AND channel_id = ?', String(input.threadId), ch.id);
-    if (!parent || parent.deleted_at) throw notFound('Die Nachricht, auf die du antwortest, gibt es nicht mehr');
+    if (!parent || parent.deleted_at) throw notFound("The message you are replying to no longer exists");
     // threads are one level deep: a reply to a reply goes to the same thread
     if (parent.thread_id) parent = app.db.get<MessageRow>('SELECT * FROM teamchat_messages WHERE id = ?', parent.thread_id) ?? parent;
   }
@@ -483,7 +483,7 @@ export function postMessage(app: App, ctx: Ctx, ch: ChannelRow, input: PostInput
     if (parent) app.db.run('UPDATE teamchat_messages SET reply_count = reply_count + 1, last_reply_at = ? WHERE id = ?', row.created_at, parent.id);
     for (const fid of files) {
       const f = app.db.get<any>('SELECT * FROM teamchat_files WHERE id = ? AND channel_id = ? AND message_id IS NULL', fid, ch.id);
-      if (!f || (f.uploader_id && f.uploader_id !== actor.id)) throw bad('Datei nicht gefunden – bitte neu hochladen');
+      if (!f || (f.uploader_id && f.uploader_id !== actor.id)) throw bad("File not found; please upload it again");
       app.db.run('UPDATE teamchat_files SET message_id = ? WHERE id = ?', row.id, fid);
     }
     // the sender has read everything up to now
@@ -508,11 +508,11 @@ export function indexMessage(app: App, row: Pick<MessageRow, 'id' | 'body' | 'de
 
 export function editMessage(app: App, ctx: Ctx, ch: ChannelRow, msg: MessageRow, text: string): { out: MessageOut; fresh: string[] } {
   const actor = actorOf(app, ctx);
-  if (msg.deleted_at) throw bad('Die Nachricht wurde gelöscht');
-  if (!actor.id || msg.author_id !== actor.id || msg.kind !== 'user') throw new HttpError(403, 'Nur eigene Nachrichten bearbeiten');
+  if (msg.deleted_at) throw bad("The message was deleted");
+  if (!actor.id || msg.author_id !== actor.id || msg.kind !== 'user') throw new HttpError(403, "Only edit your own messages");
   const body0 = String(text ?? '').replace(/\r\n?/g, '\n').trim();
-  if (!body0) throw bad('Die Nachricht ist leer');
-  if (body0.length > LIMITS.body) throw bad(`Die Nachricht ist zu lang (höchstens ${LIMITS.body.toLocaleString('de-DE')} Zeichen)`);
+  if (!body0) throw bad("The message is empty");
+  if (body0.length > LIMITS.body) throw bad(`The message is too long (at most ${LIMITS.body.toLocaleString('en-GB')} characters)`);
   const m = resolveMentions(app, ch, body0, actor.id);
   const before = new Set(parse<string[]>(msg.mentions, []));
   app.db.run('UPDATE teamchat_messages SET body = ?, mentions = ?, edited_at = ? WHERE id = ?', m.body, JSON.stringify(m.ids), now(), msg.id);
@@ -531,7 +531,7 @@ export function removeFiles(app: App, rows: { file: string }[]) {
 export function deleteMessage(app: App, ctx: Ctx, ch: ChannelRow, role: Role, msg: MessageRow) {
   const actor = actorOf(app, ctx);
   const own = !!actor.id && msg.author_id === actor.id;
-  if (!own && !canModerate(ctx, ch, role)) throw new HttpError(403, 'Nur eigene Nachrichten löschen');
+  if (!own && !canModerate(ctx, ch, role)) throw new HttpError(403, "Only delete your own messages");
   if (msg.deleted_at) return;
   const files = app.db.all<{ file: string }>('SELECT file FROM teamchat_files WHERE message_id = ?', msg.id);
   app.db.tx(() => {
@@ -559,14 +559,14 @@ export function purgeMessages(app: App, ids: string[]) {
 
 export function toggleReaction(app: App, ctx: Ctx, ch: ChannelRow, msg: MessageRow, emoji: string): { active: boolean; out: MessageOut } {
   const actor = actorOf(app, ctx);
-  if (!actor.id) throw new HttpError(403, 'Reaktionen gibt es nur mit Anmeldung');
-  if (msg.deleted_at) throw bad('Die Nachricht wurde gelöscht');
+  if (!actor.id) throw new HttpError(403, "Reactions only exist with a sign-in");
+  if (msg.deleted_at) throw bad("The message was deleted");
   const e = String(emoji ?? '');
-  if (!EMOJI.test(e) || e.length > 24) throw bad('Bitte ein Emoji wählen');
+  if (!EMOJI.test(e) || e.length > 24) throw bad("Please choose an emoji");
   const have = app.db.get('SELECT 1 AS x FROM teamchat_reactions WHERE message_id = ? AND user_id = ? AND emoji = ?', msg.id, actor.id, e);
   if (have) app.db.run('DELETE FROM teamchat_reactions WHERE message_id = ? AND user_id = ? AND emoji = ?', msg.id, actor.id, e);
   else {
-    if ((app.db.get<{ n: number }>('SELECT COUNT(DISTINCT emoji) AS n FROM teamchat_reactions WHERE message_id = ?', msg.id)?.n ?? 0) >= 20) throw bad('Höchstens 20 verschiedene Reaktionen je Nachricht');
+    if ((app.db.get<{ n: number }>('SELECT COUNT(DISTINCT emoji) AS n FROM teamchat_reactions WHERE message_id = ?', msg.id)?.n ?? 0) >= 20) throw bad("At most 20 different reactions per message");
     app.db.insert('teamchat_reactions', { message_id: msg.id, user_id: actor.id, emoji: e, created_at: now() });
   }
   const [out] = messageOut(app, [app.db.get<MessageRow>('SELECT * FROM teamchat_messages WHERE id = ?', msg.id)!]);
@@ -576,8 +576,8 @@ export function toggleReaction(app: App, ctx: Ctx, ch: ChannelRow, msg: MessageR
 
 export function setPinned(app: App, ctx: Ctx, ch: ChannelRow, msg: MessageRow, pinned: boolean) {
   const actor = actorOf(app, ctx);
-  if (msg.deleted_at) throw bad('Die Nachricht wurde gelöscht');
-  if (pinned && (app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM teamchat_messages WHERE channel_id = ? AND pinned_at IS NOT NULL', ch.id)?.n ?? 0) >= LIMITS.pins) throw bad(`Höchstens ${LIMITS.pins} angepinnte Nachrichten`);
+  if (msg.deleted_at) throw bad("The message was deleted");
+  if (pinned && (app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM teamchat_messages WHERE channel_id = ? AND pinned_at IS NOT NULL', ch.id)?.n ?? 0) >= LIMITS.pins) throw bad(`At most ${LIMITS.pins} pinned messages`);
   app.db.run('UPDATE teamchat_messages SET pinned_at = ?, pinned_by = ? WHERE id = ?', pinned ? now() : null, pinned ? actor.name : null, msg.id);
   const [out] = messageOut(app, [app.db.get<MessageRow>('SELECT * FROM teamchat_messages WHERE id = ?', msg.id)!]);
   publish(app, ch, 'message-edit', out);
@@ -589,16 +589,16 @@ export function setPinned(app: App, ctx: Ctx, ch: ChannelRow, msg: MessageRow, p
 export function saveFile(app: App, ctx: Ctx, ch: ChannelRow, o: { name: unknown; data: unknown }) {
   const actor = actorOf(app, ctx);
   const name = String(o.name ?? '').replace(/[\\/\u0000-\u001f]+/g, '_').trim().slice(0, 200);
-  if (!name) throw bad('Dateiname fehlt');
+  if (!name) throw bad("File name is missing");
   const m = String(o.data ?? '').match(/^data:([\w/+.-]+);base64,(.+)$/);
-  if (!m) throw bad('Erwarte eine data:-URL');
+  if (!m) throw bad("A data: URL is expected");
   const mime = m[1];
   // No SVG or HTML: even served by us they could carry script.
-  if (!UPLOAD_TYPES.test(mime)) throw bad('Erlaubt: Bilder (PNG, JPG, GIF, WebP), PDF, Text/CSV, Office-Dokumente und ZIP');
+  if (!UPLOAD_TYPES.test(mime)) throw bad("Allowed: images (PNG, JPG, GIF, WebP), PDF, text/CSV, Office documents and ZIP");
   const buf = Buffer.from(m[2], 'base64');
-  if (!buf.length) throw bad('Die Datei ist leer');
-  if (buf.length > LIMITS.fileBytes) throw bad('Datei größer als 8 MB');
-  if (!contentMatches(mime, buf)) throw bad('Dateiinhalt passt nicht zum Dateityp');
+  if (!buf.length) throw bad("The file is empty");
+  if (buf.length > LIMITS.fileBytes) throw bad("File larger than 8 MB");
+  if (!contentMatches(mime, buf)) throw bad("The file content does not match the file type");
   mkdirSync(filesDir(app), { recursive: true });
   const fid = id();
   const file = `${fid}${extFor(mime)}`;

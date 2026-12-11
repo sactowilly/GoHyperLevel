@@ -69,7 +69,7 @@ describe('reference data', () => {
   it('serves the JSON schema with descriptions and defaults, and the six presets', async () => {
     const s = (await t.api.get('/api/calc/schema')).data;
     expect(s.$schema).toContain('2020-12');
-    expect(s.properties.pricing.properties.plans.items.properties.cap.description).toMatch(/Deckel/);
+    expect(s.properties.pricing.properties.plans.items.properties.cap.description).toMatch(/Maximum monthly price/);
     expect(s.properties.tax.properties.gewerbesteuer.properties.hebesatz.default).toBe(400);
     const presets = (await t.api.get('/api/calc/presets')).data;
     expect(presets.map((p: any) => p.key)).toEqual(['gohigh-staffel', 'gohigh-standort', 'saas-pro-nutzer', 'agentur-retainer', 'kurs-community', 'handwerk']);
@@ -84,9 +84,9 @@ describe('run', () => {
     const before = audit('calc.run.create').length;
     const r = await t.api.post('/api/calc/run', {});
     expect(r.status).toBe(200);
-    expect(r.data.headline).toMatch(/^Bei 100 Kunden zu 49 €: Umsatz netto/);
-    expect(r.data.headline).toContain('Schätzung, keine Steuerberatung');
-    expect(r.data.disclaimer).toBe('Schätzung, keine Steuerberatung');
+    expect(r.data.headline).toMatch(/^At 100 customers at 49 €: net revenue/);
+    expect(r.data.headline).toContain('Estimate, not tax advice');
+    expect(r.data.disclaimer).toBe('Estimate, not tax advice');
     expect(r.data.rows).toEqual([10, 25, 50, 100, 250, 500, 1000, 5000]);
     expect(r.data.columns.map((c: any) => c.price)).toEqual([29, 49, 79, 99, 149]);
     expect(r.data.matrix).toHaveLength(8);
@@ -123,25 +123,25 @@ describe('run', () => {
     expect(r.matrix.unit).toBe('%');
     expect(r.matrix.values).toHaveLength(r.matrix.customers.length);
     expect(r.matrix.values[0]).toHaveLength(r.matrix.columns.length);
-    expect(r.assumptions.plans[0].name).toBe('Auftrag');
-    expect(r.assumptions.vat).toBe('19 % USt');
+    expect(r.assumptions.plans[0].name).toBe("Job");
+    expect(r.assumptions.vat).toBe('19% VAT');
     expect(r.focus.top_levers.length).toBeGreaterThan(0);
     expect(r.focus.waterfall_per_month[0]).toMatchObject({ kind: 'total' });
     expect(JSON.stringify(r).length).toBeLessThan(30_000);
     const year = (await t.api.post('/api/calc/run', { compact: true, metric: 'ebit', period: 'year' })).data;
-    expect(year.matrix.metric).toMatch(/pro Jahr/);
+    expect(year.matrix.metric).toMatch(/per year/);
     expect((await t.api.post('/api/calc/run', { compact: true, metric: 'gewinn' })).status).toBe(400);
   });
 
-  it('refuses wrong input with a German message instead of a silently wrong answer', async () => {
+  it('refuses wrong input with an English message instead of a silently wrong answer', async () => {
     const typo = await t.api.post('/api/calc/run', { input: { custmers: { count: 5 } } });
     expect(typo.status).toBe(400);
-    expect(typo.data.error).toMatch(/Ungültige Eingabe: custmers: unbekanntes Feld/);
+    expect(typo.data.error).toMatch(/Invalid input: custmers: unknown field/);
     const range = await t.api.post('/api/calc/run', { input: { customers: { churn: 250 } } });
     expect(range.status).toBe(400);
-    expect(range.data.error).toMatch(/customers\.churn: muss zwischen 0 und 100 liegen/);
-    expect((await t.api.post('/api/calc/run', { preset: 'nope' })).data.error).toMatch(/Vorlage „nope“ gibt es nicht/);
-    expect((await t.api.post('/api/calc/run', { input: [1, 2] })).data.error).toMatch(/Objekt erwartet/);
+    expect(range.data.error).toMatch(/customers\.churn: must be between 0 and 100/);
+    expect((await t.api.post('/api/calc/run', { preset: 'nope' })).data.error).toMatch(/Template “nope” does not exist/);
+    expect((await t.api.post('/api/calc/run', { input: [1, 2] })).data.error).toMatch(/input: an object expected/);
     expect((await t.api.post('/api/calc/run', { customers: -1 })).status).toBe(400);
     expect((await t.api.post('/api/calc/run', { customers: 1e12 })).status).toBe(400);
     expect((await t.api.post('/api/calc/run', { column: 99 })).status).toBe(400);
@@ -198,7 +198,7 @@ describe('break-even', () => {
     expect(r.by_column).toHaveLength(5);
     expect(r.by_column[0].breakeven_customers).toBeGreaterThan(r.by_column[4].breakeven_customers);
     expect(r.current.min_price_for_ebit_zero.customers).toBe(120);
-    expect(r.headline).toMatch(/Break-even vor Steuern ab \d+ Kunden/);
+    expect(r.headline).toMatch(/Break-even before tax at \d+ customers/);
     expect(r.fixed_costs_per_month).toBe(800);
   });
 
@@ -222,7 +222,7 @@ describe('break-even', () => {
   it('says so when there is no break-even and rejects a silly target', async () => {
     const r = (await t.api.post('/api/calc/breakeven', { input: { pricing: { plans: [{ name: 'Verlust', base_price: 2 }] } } })).data;
     expect(r.current.breakeven_customers).toBeNull();
-    expect(r.headline).toMatch(/kein Break-even|ein Break-even gibt es nicht/);
+    expect(r.headline).toMatch(/there is no break-even point/);
     expect((await t.api.post('/api/calc/breakeven', { target_net_profit_month: -5 })).status).toBe(400);
     expect((await t.api.post('/api/calc/breakeven', { target_net_profit_month: 'viel' })).status).toBe(400);
   });
@@ -306,24 +306,24 @@ describe('scenarios', () => {
     expect(net.deltas[0]).toBeNull();
     expect(net.deltas[1]).toBeCloseTo(net.values[1] - net.values[0], 1);
     expect(net.best).toBe(net.values[0] > net.values[1] ? 0 : 1);
-    expect(r.data.disclaimer).toBe('Schätzung, keine Steuerberatung');
+    expect(r.data.disclaimer).toBe('Estimate, not tax advice');
     expect((await t.api.post('/api/calc/compare', { ids: [sid] })).status).toBe(400);
     expect((await t.api.post('/api/calc/compare', { ids: [sid, 'x'.repeat(16)] })).status).toBe(404);
     expect((await t.api.post('/api/calc/compare', { ids: Array.from({ length: 7 }, (_, i) => `id${i}`) })).status).toBe(400);
   });
 
-  it('exports the matrix as a German CSV and the audit log records the export', async () => {
+  it('exports the matrix as an English CSV and the audit log records the export', async () => {
     const r = await t.api.raw(`/api/calc/scenarios/${sid}/export.csv`, { headers: { cookie: t.api.cookie, 'x-location-id': loc, 'x-pghl': '1' } });
     expect(r.status).toBe(200);
     expect(r.headers.get('content-type')).toContain('text/csv');
-    expect(r.headers.get('content-disposition')).toMatch(/gewinnrechner-standort-modell-v2\.csv/);
+    expect(r.headers.get('content-disposition')).toMatch(/profit-calculator-standort-modell-v2\.csv/);
     const raw = Buffer.from(await r.arrayBuffer());
-    // UTF-8 byte order mark so German Excel opens the umlauts correctly
+    // UTF-8 byte order mark for spreadsheet compatibility
     expect([...raw.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     const body = raw.toString('utf8');
-    expect(body.slice(1).startsWith('Kunden;Preis;Umsatz brutto/Monat')).toBe(true);
+    expect(body.slice(1).startsWith('Customers;Price;Gross revenue/month')).toBe(true);
     expect(body.split('\r\n').length).toBeGreaterThan(30);
-    expect(body).toContain('Schätzung, keine Steuerberatung');
+    expect(body).toContain('Estimate, not tax advice');
     expect(audit('export:calc/scenarios/:id/export.csv').length).toBeGreaterThan(0);
   });
 
@@ -337,7 +337,7 @@ describe('scenarios', () => {
     for (let i = n; i < MAX_SCENARIOS; i++) t.app.db.insert('calc_scenarios', { ...row, id: `fill${i}`, name: `Füller ${i}` });
     const over = await t.api.post('/api/calc/scenarios', { name: 'Eins zu viel' });
     expect(over.status).toBe(400);
-    expect(over.data.error).toMatch(/Höchstens 200/);
+    expect(over.data.error).toMatch(/At most 200/i);
     // the other sub-account has its own allowance
     t.api.setLocation(other);
     expect((await t.api.post('/api/calc/scenarios', { name: 'Zweite Firma' })).status).toBe(200);
@@ -383,7 +383,7 @@ describe('isolation and rights', () => {
     expect((await asKey('GET', `/api/calc/scenarios/${theirs}`, undefined, keyA, loc)).status).toBe(404);
     const ok = await asKey('POST', '/api/calc/scenarios', { name: 'per Schlüssel', preset: 'kurs-community' }, keyA, loc);
     expect(ok.status).toBe(200);
-    expect(ok.data.created_by).toBe('API-Schlüssel');
+    expect(ok.data.created_by).toBe('API key');
     expect(audit('calc.scenarios.create').at(-1)).toMatchObject({ via: 'api_key', summary: 'per Schlüssel' });
   });
 
@@ -435,23 +435,23 @@ describe('MCP tools and the HyperLevel Agent', () => {
     expect(ro('ghl_calc_scenario_save')).toBe(false);
     // the descriptions tell an agent when to use them and what to say
     const desc = tools.find((x) => x.name === 'ghl_calc_run').description;
-    expect(desc).toContain('Schätzung, keine Steuerberatung');
+    expect(desc).toContain('Estimate only; not tax advice.');
     expect(desc).toContain('gohigh-staffel');
     expect(desc).toContain('pricing.plans[]');
     // the agent's safety layer lets it calculate freely and asks before saving
     const agentTool = (name: string) => CALC_TOOLS.find((x) => x.name === name)!;
     expect(classify({ name: 'ghl_calc_run', annotations: agentTool('ghl_calc_run').annotations })).toBe('read');
     expect(classify({ name: 'ghl_calc_scenario_save', annotations: agentTool('ghl_calc_scenario_save').annotations })).not.toBe('read');
-    expect(groupOf('ghl_calc_run')).toBe('Umsatz & Kurse');
-    expect(groupOf('ghl_calc_scenarios_list')).toBe('Umsatz & Kurse');
+    expect(groupOf('ghl_calc_run')).toBe('Revenue & courses');
+    expect(groupOf('ghl_calc_scenarios_list')).toBe('Revenue & courses');
   });
 
   it('calculates with a location key, saves, lists, re-runs and compares', async () => {
     const run1 = await mcp('ghl_calc_run', { preset: 'gohigh-staffel', customers: 300, metric: 'net_profit' });
     expect(run1.isError, run1.text).toBe(false);
-    expect(run1.data.headline).toContain('Bei 300 Kunden');
+    expect(run1.data.headline).toContain('At 300 customers');
     expect(run1.data.matrix.metric_key).toBe('net_profit');
-    expect(run1.data.assumptions.plans.map((p: any) => p.name)).toEqual(['Solo', 'Team', 'Firma', 'Agentur Start', 'Agentur Pro', 'Agentur SaaS']);
+    expect(run1.data.assumptions.plans.map((p: any) => p.name)).toEqual(['Solo', 'Team', 'Company', 'Agency Start', 'Agency Pro', 'Agency SaaS']);
     expect(run1.data.link).toBe('/app/calc');
     // the answer is the engine's
     const direct = run(resolveInput({}, undefined as any), {});
@@ -491,19 +491,19 @@ describe('MCP tools and the HyperLevel Agent', () => {
   it('a location key cannot reach another sub-account, its scenarios or save there', async () => {
     const foreign = await mcp('ghl_calc_scenarios_list', { location_id: other }, keyA);
     expect(foreign.isError).toBe(true);
-    expect(foreign.text).toMatch(/nur für einen Sub-Account/);
+    expect(foreign.text).toMatch(/only applies to one sub-account/i);
     const run = await mcp('ghl_calc_run', { location_id: other, preset: 'handwerk' }, keyA);
     expect(run.isError).toBe(true);
     const mineElsewhere = await mcp('ghl_calc_scenario_run', { location_id: loc, scenario_id: scenario }, keyB);
     expect(mineElsewhere.isError).toBe(true);
-    expect(mineElsewhere.text).toMatch(/nicht gefunden|Sub-Account/);
+    expect(mineElsewhere.text).toMatch(/This key only applies to one sub-account/);
     expect(t.app.db.get<any>('SELECT COUNT(*) AS n FROM calc_scenarios WHERE location_id = ?', other)!.n).toBe(1);
   });
 
   it('an agency key calculates without naming a sub-account; a read-only agency key can look but not save', async () => {
     const r = await mcp('ghl_calc_run', { preset: 'kurs-community' }, agencyKey);
     expect(r.isError, r.text).toBe(false);
-    expect(r.data.headline).toContain('Kunden');
+    expect(r.data.headline).toContain('customers');
     const list = await mcp('ghl_calc_scenarios_list', { location_id: loc }, agencyKey);
     expect(list.isError).toBe(false);
     const saved = await mcp('ghl_calc_scenario_save', { location_id: other, name: 'Agentur → B', preset: 'handwerk' }, agencyKey);
@@ -513,13 +513,13 @@ describe('MCP tools and the HyperLevel Agent', () => {
     expect((await mcp('ghl_calc_scenarios_list', { location_id: loc }, agencyRead)).isError).toBe(false);
     const denied = await mcp('ghl_calc_scenario_save', { location_id: loc, name: 'Darf nicht' }, agencyRead);
     expect(denied.isError).toBe(true);
-    expect(denied.text).toMatch(/nur lesen/);
+    expect(denied.text).toMatch(/read-only/);
   });
 
   it('bad input comes back as a readable error, not a crash', async () => {
     const r = await mcp('ghl_calc_run', { input: { pricing: { plans: [{ name: 'Fehler', base_price: 'viel' }] } } });
     expect(r.isError).toBe(true);
-    expect(r.text).toMatch(/Ungültige Eingabe: pricing\.plans\[0\]\.base_price: Zahl erwartet/);
+    expect(r.text).toMatch(/Invalid input: pricing\.plans\[0\]\.base_price: a number expected/);
     const ghost = await mcp('ghl_calc_run', { preset: 'gibt-es-nicht' });
     expect(ghost.isError || !!ghost.error).toBe(true);
   });
@@ -547,7 +547,7 @@ describe('the native app', () => {
     expect(r.status).toBe(200);
     expect(r.data.focus.customers).toBe(200);
     expect(r.data.assumptions.churn_pct_per_month).toBe(4);
-    expect(r.data.disclaimer).toBe('Schätzung, keine Steuerberatung');
+    expect(r.data.disclaimer).toBe('Estimate, not tax advice');
     expect(t.app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM audit_log')!.n).toBe(before);
     expect((await app('POST', `/api/mobile/calc/scenarios/${s.id}/run`, { location_id: loc, input: { nope: 1 } })).status).toBe(400);
   });

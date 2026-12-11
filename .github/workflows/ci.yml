@@ -17,6 +17,9 @@ jobs:
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       android: ${{ steps.filter.outputs.android }}
     steps:
@@ -49,27 +52,67 @@ jobs:
         run: npm run oss:check
 
   docker:
-    name: Docker image builds
-    runs-on: ubuntu-latest
+    name: Docker image (linux/${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:
           context: .
+          platforms: linux/${{ matrix.arch }}
           load: true
           tags: gohigh:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Smoke test (starts, answers /healthz and /api/version, runs unprivileged)
+          cache-from: type=gha,scope=gohigh-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=gohigh-${{ matrix.arch }}
+      - name: Smoke test container health, UID and persistent data
+        shell: bash
+        env:
+          EXPECTED_PLATFORM: linux/${{ matrix.arch }}
         run: |
-          docker run -d --name gohigh-ci -p 4700:4700 -e PGHL_BASE_URL=http://localhost:4700 gohigh:ci
-          for i in $(seq 1 30); do curl -fsS http://localhost:4700/healthz && break; sleep 1; done
-          curl -fsS http://localhost:4700/api/version | tee /dev/stderr | grep -q '"name":"HyperLevel"'
-          docker exec gohigh-ci grep -E '^Uid:\s+1000\s' /proc/1/status
-          docker logs gohigh-ci
-          docker rm -f gohigh-ci
+          cleanup() {
+            docker logs gohigh-ci || true
+            docker rm -f gohigh-ci || true
+            docker volume rm gohigh-ci-data || true
+          }
+          start_container() {
+            docker run -d --name gohigh-ci \
+              -p 127.0.0.1:4700:4700 \
+              -v gohigh-ci-data:/data \
+              -e PGHL_BASE_URL=http://127.0.0.1:4700 gohigh:ci
+            for attempt in {1..60}; do
+              case "$(docker inspect --format '{{.State.Health.Status}}' gohigh-ci)" in
+                healthy) return 0 ;;
+                unhealthy) break ;;
+              esac
+              sleep 1
+            done
+            docker inspect --format '{{json .State}}' gohigh-ci >&2
+            return 1
+          }
+
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' gohigh:ci)" = "$EXPECTED_PLATFORM"
+          trap cleanup EXIT
+          docker volume create gohigh-ci-data
+          start_container
+          curl -fsS http://127.0.0.1:4700/healthz
+          curl -fsS http://127.0.0.1:4700/api/version | grep -F '"name":"HyperLevel"'
+          docker exec gohigh-ci grep -E '^Uid:[[:space:]]+1000[[:space:]]+1000[[:space:]]' /proc/1/status
+          docker exec --user 1000:1000 gohigh-ci sh -c 'test -s /data/pghl.db && echo ok > /data/.ci-smoke'
+
+          docker stop gohigh-ci
+          docker rm gohigh-ci
+          start_container
+          docker exec --user 1000:1000 gohigh-ci sh -c 'test -s /data/pghl.db && test "$(cat /data/.ci-smoke)" = ok'
 
   android:
     name: Android (assembleDebug + unit tests)
@@ -87,6 +130,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew --no-daemon assembleDebug testDebugUnitTest
       - uses: actions/upload-artifact@v4

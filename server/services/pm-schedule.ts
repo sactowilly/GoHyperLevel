@@ -15,10 +15,10 @@
 export type DepType = 'FS' | 'SS' | 'FF' | 'SF';
 export const DEP_TYPES: DepType[] = ['FS', 'SS', 'FF', 'SF'];
 export const DEP_LABELS: Record<DepType, string> = {
-  FS: 'Ende → Start',
-  SS: 'Start → Start',
-  FF: 'Ende → Ende',
-  SF: 'Start → Ende',
+  FS: "Finish → start",
+  SS: "Start → start",
+  FF: "Finish → finish",
+  SF: "Start → finish",
 };
 export const MAX_LAG_DAYS = 365;
 
@@ -62,7 +62,7 @@ export function isYmd(s: unknown): s is string {
 /** Whole days since 1970-01-01. */
 export const dayNumber = (ymd: string): number => {
   const m = YMD.exec(ymd);
-  if (!m) throw new Error(`Ungültiges Datum: ${ymd}`);
+  if (!m) throw new Error(`Invalid date: ${ymd}`);
   return Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / DAY_MS);
 };
 export const ymdOf = (n: number): string => new Date(n * DAY_MS).toISOString().slice(0, 10);
@@ -144,12 +144,12 @@ export class DepError extends Error {
 
 export const cleanDepType = (v: unknown): DepType => {
   const t = String(v ?? 'FS').toUpperCase();
-  if (!DEP_TYPES.includes(t as DepType)) throw new DepError('type', 'Unbekannter Abhängigkeitstyp (FS, SS, FF oder SF)');
+  if (!DEP_TYPES.includes(t as DepType)) throw new DepError('type', 'Unknown dependency type (FS, SS, FF or SF)');
   return t as DepType;
 };
 export const cleanLag = (v: unknown): number => {
   const n = Number(v ?? 0);
-  if (!Number.isFinite(n) || Math.abs(n) > MAX_LAG_DAYS || Math.round(n) !== n) throw new DepError('lag', `Versatz: ganze Tage zwischen -${MAX_LAG_DAYS} und ${MAX_LAG_DAYS}`);
+  if (!Number.isFinite(n) || Math.abs(n) > MAX_LAG_DAYS || Math.round(n) !== n) throw new DepError('lag', `Lag: whole days from -${MAX_LAG_DAYS} to ${MAX_LAG_DAYS}`);
   return n;
 };
 
@@ -183,10 +183,10 @@ export function reachable(deps: Dep[], from: string, to: string): boolean {
  * all – no cycle (A waits for B waits for A, however long the chain). Throws a DepError.
  */
 export function assertDependency(existing: Dep[], add: { task: string; on: string }): void {
-  if (add.task === add.on) throw new DepError('self', 'Eine Aufgabe kann nicht von sich selbst abhängen');
-  if (existing.some((d) => d.task === add.task && d.on === add.on)) throw new DepError('duplicate', 'Diese Abhängigkeit gibt es schon');
+  if (add.task === add.on) throw new DepError('self', 'A task cannot depend on itself');
+  if (existing.some((d) => d.task === add.task && d.on === add.on)) throw new DepError('duplicate', 'This dependency already exists');
   // The new edge on → task closes a cycle exactly when `task` already leads to `on`.
-  if (reachable(existing, add.task, add.on)) throw new DepError('cycle', 'Zirkelbezug: die Aufgaben würden voneinander abhängen');
+  if (reachable(existing, add.task, add.on)) throw new DepError('cycle', 'Dependency cycle: the tasks would depend on each other');
 }
 
 /** A cycle in the graph as a list of ids (first = last), or null. */
@@ -300,7 +300,7 @@ export function cascade(tasks: SchedTask[], deps: Dep[], moved: string[], cal: C
   const at = datesMap(tasks);
   const done = new Set(tasks.filter((t) => t.done).map((t) => t.id));
   const { order, cycle } = topoOrder([...at.keys()], deps);
-  if (cycle) throw new DepError('cycle', 'Zirkelbezug in den Abhängigkeiten');
+  if (cycle) throw new DepError('cycle', 'Dependency cycle detected');
   const preds = predecessors(deps);
   const affected = new Set<string>();
   const next = successors(deps);
@@ -342,7 +342,7 @@ export function autoSchedule(tasks: SchedTask[], deps: Dep[], cal: Calendar = CA
   const at = datesMap(tasks);
   const done = new Set(tasks.filter((t) => t.done).map((t) => t.id));
   const { order, cycle } = topoOrder([...at.keys()], deps);
-  if (cycle) throw new DepError('cycle', 'Zirkelbezug in den Abhängigkeiten');
+  if (cycle) throw new DepError('cycle', 'Dependency cycle detected');
   const preds = predecessors(deps);
   const changes: Record<string, Dates> = {};
   for (const id of order) {

@@ -53,12 +53,12 @@ export function DealSmartChips({ dealId, pipelineId }: { dealId: string; pipelin
 }
 
 const KIND_LABELS: [string, string][] = [
-  ['value_min', 'Wert ab'],
-  ['overdue', 'Abschlussdatum überschritten'],
-  ['no_close_date', 'Ohne Abschlussdatum'],
-  ['no_owner', 'Ohne Zuständigen'],
-  ['stage_days', 'Länger in einer Stufe als (Tage)'],
-  ['stale_days', 'Keine Aktivität seit (Tagen)'],
+  ['value_min', "Value from"],
+  ['overdue', "Close date passed"],
+  ['no_close_date', "No close date"],
+  ['no_owner', "No owner"],
+  ['stage_days', "In one stage longer than (days)"],
+  ['stale_days', "No activity for (days)"],
 ];
 const NEEDS_VALUE = ['value_min', 'stage_days', 'stale_days'];
 

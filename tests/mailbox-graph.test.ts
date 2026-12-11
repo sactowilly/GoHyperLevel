@@ -58,7 +58,7 @@ describe('connecting an Outlook mailbox', () => {
     // No rights on that mailbox: nothing is connected.
     const bad = await connect(t, fake, { provider: 'microsoft', access: 'full', shared_address: 'fremd@firma.example' });
     expect(bad.query.get('oauth')).toBe('error');
-    expect(bad.query.get('msg')).toMatch(/Kein Zugriff auf das gemeinsame Postfach fremd@firma.example/);
+    expect(bad.query.get('msg')).toMatch(/No access to the shared mailbox fremd@firma.example/);
     expect(t.app.db.all('SELECT id FROM mailboxes')).toHaveLength(1);
   });
 
@@ -66,7 +66,7 @@ describe('connecting an Outlook mailbox', () => {
     fake.ms.grantScope = 'openid email offline_access https://graph.microsoft.com/User.Read';
     const r = await connect(t, fake, { provider: 'microsoft', access: 'readonly', name: 'x' });
     fake.ms.grantScope = undefined;
-    expect(r.query.get('msg')).toMatch(/Berechtigungen für E-Mails erlauben \(lesen\)/);
+    expect(r.query.get('msg')).toMatch(/Please grant all requested email permissions/);
     expect(t.app.db.all('SELECT id FROM mailboxes')).toHaveLength(1);
   });
 });
@@ -336,7 +336,7 @@ describe('drafts', () => {
 });
 
 describe('tokens', () => {
-  it('refreshes by itself; a revoked grant turns the mailbox into "neu verbinden" and reconnecting fixes it', async () => {
+  it('refreshes by itself; a revoked grant requires a reconnect, and reconnecting fixes it', async () => {
     t.app.db.run(`UPDATE oauth_connections SET expires_at = ? WHERE id = (SELECT connection_id FROM mailboxes WHERE id = ?)`, new Date(Date.now() - 1000).toISOString(), mb);
     const n = fake.ms.refreshCount;
     await syncNow(t, mb);
@@ -350,7 +350,7 @@ describe('tokens', () => {
     await expect(syncNow(t, mb)).rejects.toThrow();
     const list = (await t.api.get('/api/mailboxes')).data.mailboxes.find((m: any) => m.id === mb);
     expect(list).toMatchObject({ status: 'reconnect', needs_reconnect: true });
-    expect(list.last_error).toMatch(/neu verbinden/);
+    expect(list.last_error).toMatch(/reconnect/i);
     // The background pass leaves it alone.
     const calls = fake.reqs.length;
     t.app.db.run('UPDATE mailboxes SET next_sync_at = ? WHERE id = ?', new Date(Date.now() - 1000).toISOString(), mb);

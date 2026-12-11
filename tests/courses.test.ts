@@ -72,7 +72,7 @@ describe('courses', () => {
     const full = (await t.api.get(`/api/courses/${course.id}`)).data;
     mod1 = full.modules[0];
     l1 = mod1.lessons[0];
-    expect(l1.title).toBe('Willkommen');
+    expect(l1.title).toBe('Welcome');
     const mod2 = (await t.api.post(`/api/courses/${course.id}/modules`, { title: 'Woche 2', drip_days: 7 })).data;
     l2 = (await t.api.post(`/api/courses/${course.id}/lessons`, { module_id: mod1.id, title: 'Dein Profil', video_url: 'https://youtu.be/dQw4w9WgXcQ', duration_min: 12 })).data;
     l3 = (await t.api.post(`/api/courses/${course.id}/lessons`, { module_id: mod2.id, title: 'Content-Plan', body: '## Plan\n\n- Montag: Reel' })).data;
@@ -87,7 +87,7 @@ describe('courses', () => {
 
     // Reorder: "Dein Profil" first.
     const re = (await t.api.post(`/api/courses/${course.id}/reorder`, { modules: [{ id: mod1.id, lessons: [l2.id, l1.id] }, { id: mod2.id, lessons: [l3.id] }] })).data;
-    expect(re.modules[0].lessons.map((l: any) => l.title)).toEqual(['Dein Profil', 'Willkommen']);
+    expect(re.modules[0].lessons.map((l: any) => l.title)).toEqual(['Dein Profil', 'Welcome']);
     expect((await t.api.post(`/api/courses/${course.id}/reorder`, { modules: [{ id: 'fremd', lessons: [] }] })).status).toBe(400);
 
     const prev = await t.api.post(`/api/courses/${course.id}/lessons/${l3.id}/preview`, { title: 'Content-Plan (neu)' });
@@ -161,7 +161,7 @@ describe('courses', () => {
     const e = (await t.api.get(`/api/contacts/${emil.id}/courses`)).data[0];
     expect(e).toMatchObject({ status: 'active', source: 'workflow', source_ref: wf.id });
     const runs = (await t.api.get(`/api/workflows/${wf.id}/runs`)).data.runs;
-    expect(runs[0].log[0].result).toContain('Zugang zu „Social Media Kickstart“ gegeben');
+    expect(runs[0].log[0].result).toContain('Access to “Social Media Kickstart” granted');
   });
 
   it('sends the welcome email when switched on', async () => {
@@ -171,7 +171,7 @@ describe('courses', () => {
     await settle();
     await new Promise((r) => setTimeout(r, 50));
     const msgs = (await t.api.get(`/api/contacts/${fritz.id}/messages`)).data;
-    expect(msgs[0].subject).toBe('Dein Zugang zu „Social Media Kickstart“');
+    expect(msgs[0].subject).toBe('Your access to “Social Media Kickstart”');
     expect(msgs[0].body).toContain(`http://localhost/portal/${t.api.location}`);
     expect(msgs[0].status).toBe('logged');
     await t.api.patch(`/api/courses/${course.id}`, { access: { welcome_email: false } });
@@ -191,12 +191,12 @@ describe('courses', () => {
     // Unknown address: same answer, no mail.
     let r = await portalPost(`/portal/${loc}/login`, { email: 'fremd@example.de' });
     expect(r.status).toBe(200);
-    expect(await r.text()).toContain('Schau in dein Postfach');
+    expect(await r.text()).toContain('will arrive shortly');
     expect(mails).toHaveLength(0);
     expect((await portalPost(`/portal/${loc}/login`, { email: 'kein-at' })).status).toBe(400);
 
     r = await portalPost(`/portal/${loc}/login`, { email: 'ANNA@example.de' });
-    expect(await r.text()).toContain('Schau in dein Postfach');
+    expect(await r.text()).toContain('will arrive shortly');
     expect(mails).toHaveLength(1);
     expect(mails[0].to).toBe('anna@example.de');
     const link = linkFrom(mails[0].text);
@@ -205,7 +205,7 @@ describe('courses', () => {
 
     // Opening the link only shows a button (mail scanners can't burn it).
     const show = await portalGet(link.pathname + link.search);
-    expect(await show.text()).toContain('Jetzt anmelden');
+    expect(await show.text()).toContain('Sign in now');
     const ok = await portalPost(`/portal/${loc}/auth`, { token: tokenValue });
     expect(ok.status).toBe(303);
     const set = ok.headers.get('set-cookie')!;
@@ -217,7 +217,7 @@ describe('courses', () => {
     const again = await portalPost(`/portal/${loc}/auth`, { token: tokenValue });
     expect(again.status).toBe(400);
     expect(again.headers.get('set-cookie')).toBeNull();
-    expect(await (await portalGet(link.pathname + link.search)).text()).toContain('abgelaufen');
+    expect(await (await portalGet(link.pathname + link.search)).text()).toContain('expired');
 
     // Expired after 30 minutes.
     await portalPost(`/portal/${loc}/login`, { email: 'anna@example.de' });
@@ -234,30 +234,30 @@ describe('courses', () => {
 
     // Member sessions are no admin sessions.
     expect((await t.api.raw('/api/me', { headers: { cookie } })).status).toBe(401);
-    expect(await (await portalGet(`/portal/${loc}`, t.api.cookie)).text()).toContain('Login-Link senden');
+    expect(await (await portalGet(`/portal/${loc}`, t.api.cookie)).text()).toContain('Send login link');
   });
 
   it('shows only published courses and plays lessons with drip and progress', async () => {
     const loc = t.api.location;
     let home = await (await portalGet(`/portal/${loc}`, cookie)).text();
-    expect(home).toContain('Noch kein Kurs freigeschaltet');
+    expect(home).toContain('No courses available yet');
     await t.api.patch(`/api/courses/${course.id}`, { status: 'published', cover_image: 'https://img.example/cover.jpg' });
     home = await (await portalGet(`/portal/${loc}`, cookie)).text();
     expect(home).toContain('Social Media Kickstart');
-    expect(home).toContain('0 von 3 Lektionen');
-    expect(home).toContain('Hallo, Anna');
+    expect(home).toContain('0 of 3 lessons');
+    expect(home).toContain('Hello, Anna');
 
     const coursePath = `/portal/${loc}/c/${course.slug}`;
     const page = await (await portalGet(coursePath, cookie)).text();
-    expect(page).toContain('Kurs starten');
+    expect(page).toContain('Start course');
     expect(page).toContain(`${coursePath}/${l2.id}`);
-    expect(page).toMatch(/ab \d{2}\.\d{2}\.\d{4}/); // Woche 2 is still locked
+    expect(page).toMatch(/Available [A-Z][a-z]{2} \d{1,2}, \d{4}/); // Week 2 is still locked
 
     // Lesson 1 (first in order after reorder): video, download, marks the course as started.
     const lesson = await (await portalGet(`${coursePath}/${l2.id}`, cookie)).text();
     expect(lesson).toContain('youtube-nocookie.com/embed/dQw4w9WgXcQ');
     expect(lesson).toContain('Checkliste.pdf');
-    expect(lesson).toContain('Als erledigt markieren');
+    expect(lesson).toContain('Mark as complete');
     await portalGet(`${coursePath}/${l2.id}`, cookie);
     await settle();
     expect(events.filter((e) => e.type === 'course.started')).toHaveLength(1);
@@ -271,7 +271,7 @@ describe('courses', () => {
 
     // Locked lesson (drip 7 days).
     const locked = await portalGet(`${coursePath}/${l3.id}`, cookie);
-    expect(await locked.text()).toContain('Noch nicht freigeschaltet');
+    expect(await locked.text()).toContain('Not available yet');
     expect((await portalPost(`${coursePath}/${l3.id}/complete`, { done: '1' }, cookie)).status).toBe(404);
 
     // Complete → next open lesson; resume points there.
@@ -287,7 +287,7 @@ describe('courses', () => {
     expect(events.filter((e) => e.type === 'lesson.completed')).toHaveLength(1);
     const enr = t.app.db.get('SELECT * FROM course_enrollments WHERE course_id = ? AND contact_id = ?', course.id, anna.id)!;
     expect(enr.last_lesson_id).toBe(l2.id);
-    expect((await (await portalGet(coursePath, cookie)).text())).toContain('Weiter lernen');
+    expect((await (await portalGet(coursePath, cookie)).text())).toContain('Continue learning');
     // The dashboard card resumes at the next unfinished lesson.
     expect(await (await portalGet(`/portal/${loc}`, cookie)).text()).toContain(`href="${coursePath}/${l1.id}"`);
 
@@ -298,7 +298,7 @@ describe('courses', () => {
     expect(last.headers.get('location')).toBe(`${coursePath}?done=1`);
     await settle();
     expect(events.filter((e) => e.type === 'course.completed')).toHaveLength(1);
-    expect(await (await portalGet(`${coursePath}?done=1`, cookie)).text()).toContain('Glückwunsch');
+    expect(await (await portalGet(`${coursePath}?done=1`, cookie)).text()).toContain('Congratulations');
     // Undo and redo doesn't fire "completed" twice.
     await portalPost(`${coursePath}/${l3.id}/complete`, { done: '0' }, cookie);
     await portalPost(`${coursePath}/${l3.id}/complete`, { done: '1' }, cookie);
@@ -336,7 +336,7 @@ describe('courses', () => {
     const out = await portalPost('/portal/akademie/logout', {}, cookie);
     expect(out.status).toBe(303);
     expect(out.headers.get('set-cookie')).toContain('Max-Age=0');
-    expect(await (await portalGet('/portal/akademie', cookie)).text()).toContain('Login-Link senden');
+    expect(await (await portalGet('/portal/akademie', cookie)).text()).toContain('Send login link');
     expect(t.app.db.get('SELECT COUNT(*) AS n FROM member_sessions WHERE location_id = ?', loc)!.n).toBe(0);
   });
 

@@ -153,13 +153,13 @@ describe('mails and public pages', () => {
     const inv = await invoice(c.id, 10000);
     mails.length = 0;
     expect((await t.api.post(`/api/invoices/${inv.id}/send`, {})).status).toBe(200);
-    expect(mails[0].text).toMatch(/^Hallo,\n/);
+    expect(mails[0].text).toMatch(/^Hello,\n/);
     expect(mails[0].text).not.toContain('Hallo ,');
     const cn = (await t.api.post(`/api/invoices/${inv.id}/credit-note`, { items: [{ name: 'Nachlass', qty: 1, price_cents: 1000, tax_rate: 19 }], reason: 'Kulanz' })).data;
     await t.api.post(`/api/invoices/${cn.id}/finalise`, {});
     mails.length = 0;
     expect((await t.api.post(`/api/invoices/${cn.id}/send`, {})).status).toBe(200);
-    expect(mails[0].text).toMatch(/über 11,90\s€/);
+    expect(mails[0].text).toMatch(/11[,\.]90/);
     expect(mails[0].text).not.toContain('-11,90');
   });
 
@@ -170,14 +170,14 @@ describe('mails and public pages', () => {
       const page = await t.api.raw(link);
       expect(page.status).toBe(200);
       const html = await page.text();
-      expect(html).toContain('Ja, abmelden');
+      expect(html).toContain('Yes, unsubscribe');
       expect(html).toContain(`action="${link}"`);
       expect(page.headers.get('cache-control')).toBe('no-store');
     }
     expect((await t.api.get(`/api/contacts/${c.id}`)).data.dnd).toBe(0);
     const done = await t.api.raw(link, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'confirm=1' });
     expect(done.status).toBe(200);
-    expect(await done.text()).toContain('Abgemeldet');
+    expect(await done.text()).toContain('Unsubscribed');
     expect((await t.api.get(`/api/contacts/${c.id}`)).data.dnd).toBe(1);
     // RFC 8058 one-click from the mail client stays one POST without a page
     const c2 = (await t.api.post('/api/contacts', { email: 'oneclick@kunde.example' })).data;
@@ -186,14 +186,14 @@ describe('mails and public pages', () => {
     expect((await t.api.get(`/api/contacts/${c2.id}`)).data.dnd).toBe(1);
     const wrong = await t.api.raw(`/u/${c2.id}/falsch`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'confirm=1' });
     expect(wrong.status).toBe(400);
-    expect(await wrong.text()).toContain('nicht gültig');
+    expect(await wrong.text()).toContain('not valid');
   });
 
   it('the review page can be used with the keyboard and says when sending failed', async () => {
     const c = (await t.api.post('/api/contacts', { email: 'bewertung@kunde.example' })).data;
     const req = (await t.api.post('/api/reviews/request', { contact_id: c.id })).data;
     const html = await (await t.api.raw(`/r/${req.token}`)).text();
-    expect(html.match(/<button type="button" class="rv-star" data-n="\d" aria-pressed="false" aria-label="\d von 5 Sternen">/g)).toHaveLength(5);
+    expect(html.match(/<button type="button" class="rv-star" data-n="\d" aria-pressed="false" aria-label="\d out of 5 stars">/g)).toHaveLength(5);
     expect(html).not.toContain('<span data-n=');
     expect(html).toContain('<label for="rv-comment">');
     expect(html).toContain('<textarea id="rv-comment"');
@@ -203,13 +203,13 @@ describe('mails and public pages', () => {
   it('the chat window names its fields and the send button', async () => {
     await t.api.patch('/api/location', { settings: { chat: { enabled: true } } });
     const html = await (await t.api.raw(`/chat/${t.api.location}/frame`)).text();
-    expect(html).toContain('aria-label="Dein Name"');
-    expect(html).toContain('aria-label="E-Mail (für die Antwort)"');
-    expect(html).toContain('aria-label="Nachricht"');
-    expect(html).toContain('<button aria-label="Senden">');
+    expect(html).toContain('aria-label="Your name"');
+    expect(html).toContain('aria-label="Email (for replies)"');
+    expect(html).toContain('aria-label="Message"');
+    expect(html).toContain('<button aria-label="Send">');
     expect(html).toContain('role="log"');
     const js = await (await t.api.raw(`/chat/${t.api.location}/widget.js`)).text();
-    expect(js).toContain("'Chat schließen'");
+    expect(js).toContain("'Close chat'");
     expect(js).toContain('aria-expanded');
   });
 

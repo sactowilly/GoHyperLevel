@@ -19,21 +19,21 @@ const cfg = loadConfig();
 const keysFromEnv = !!process.env.PGHL_DATA_KEY;
 
 const r = rotateDataKey({ dataDir: cfg.dataDir, dbFile: cfg.dbFile, secret: cfg.secret, dataKey: cfg.dataKey, previousDataKeys: cfg.previousDataKeys, newKey: keyArg, dryRun, keysFromEnv });
-console.log(`${r.values} versiegelte Werte in ${r.rows} Zeilen (${r.tables.join(', ') || '–'})`);
+console.log(`${r.values} sealed values across ${r.rows} rows (${r.tables.join(', ') || '–'})`);
 if (r.failed.length) {
-  console.error(`Abbruch – ${r.failed.length} Werte ließen sich mit den bekannten Schlüsseln nicht öffnen:\n  ${r.failed.slice(0, 20).join('\n  ')}`);
-  console.error('Fehlt ein alter Schlüssel? In data.key.previous (eine Zeile je Schlüssel) oder PGHL_DATA_KEY_PREVIOUS eintragen.');
+  console.error(`Aborted: ${r.failed.length} values could not be opened with the known keys:\n  ${r.failed.slice(0, 20).join('\n  ')}`);
+  console.error('If an old key is missing, add it to data.key.previous (one key per line) or PGHL_DATA_KEY_PREVIOUS.');
   process.exit(1);
 }
 if (dryRun) process.exit(0);
-console.log(`Neuer Datenschlüssel aktiv (ID ${r.kid}).`);
+console.log(`New data key active (ID ${r.kid}).`);
 if (keysFromEnv) {
-  console.log(`\nJetzt in der Umgebung setzen und neu starten:\n  PGHL_DATA_KEY=${r.newKey}\n  PGHL_DATA_KEY_PREVIOUS=${[cfg.dataKey, ...(cfg.previousDataKeys ?? [])].filter(Boolean).join(',')}`);
-} else console.log(`Gespeichert in ${cfg.dataDir}/data.key (alter Schlüssel in data.key.previous).`);
+  console.log(`\nSet these environment variables and restart:\n  PGHL_DATA_KEY=${r.newKey}\n  PGHL_DATA_KEY_PREVIOUS=${[cfg.dataKey, ...(cfg.previousDataKeys ?? [])].filter(Boolean).join(',')}`);
+} else console.log(`Saved to ${cfg.dataDir}/data.key (previous key in data.key.previous).`);
 if (signing) {
-  if (process.env.PGHL_SECRET) console.log('\nPGHL_SECRET kommt aus der Umgebung: neuen Wert selbst setzen (z. B. openssl rand -hex 32).');
+  if (process.env.PGHL_SECRET) console.log('\nPGHL_SECRET is set in the environment; set the new value yourself (for example, openssl rand -hex 32).');
   else {
     const s = rotateSigningSecret(cfg.dataDir);
-    console.log(`\nNeues Signatur-Geheimnis in ${s.file} (Sicherung: ${s.backup}). Alte Abmelde-, Umfrage- und Tracking-Links funktionieren nicht mehr.`);
+    console.log(`\nNew signing secret written to ${s.file} (backup: ${s.backup}). Old unsubscribe, survey, and tracking links will no longer work.`);
   }
 }

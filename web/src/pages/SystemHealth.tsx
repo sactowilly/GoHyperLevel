@@ -27,17 +27,17 @@ interface Loop {
 }
 
 const LABELS: Record<string, string> = {
-  locations: 'Sub-Accounts',
-  contacts: 'Kontakte',
+  locations: "Sub-accounts",
+  contacts: "Contacts",
   opportunities: 'Deals',
-  messages: 'Nachrichten',
-  tasks: 'Aufgaben',
-  invoices: 'Rechnungen',
-  workflow_runs: 'Automations-Läufe',
+  messages: "Messages",
+  tasks: "Tasks",
+  invoices: "Invoices",
+  workflow_runs: 'Automation runs',
 };
 
 const uptime = (s: number) => (s >= 86400 ? `${Math.floor(s / 86400)} T ${Math.floor((s % 86400) / 3600)} h` : s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : `${Math.max(1, Math.floor(s / 60))} min`);
-const n = (v: number) => v.toLocaleString('de-DE');
+const n = (v: number) => v.toLocaleString('en-US');
 const tone = (ms: number, warn: number, bad: number) => (ms >= bad ? 'red' : ms >= warn ? 'yellow' : 'green');
 
 function Stat({ label, value, sub, badge }: { label: string; value: string; sub?: string; badge?: 'green' | 'yellow' | 'red' }) {
@@ -45,7 +45,7 @@ function Stat({ label, value, sub, badge }: { label: string; value: string; sub?
     <div className="card" style={{ padding: 14 }}>
       <div className="muted small">{label}</div>
       <div style={{ fontSize: 22, fontWeight: 600, marginTop: 2 }}>
-        {value} {badge && <Badge tone={badge}>{badge === 'green' ? 'gut' : badge === 'yellow' ? 'hoch' : 'kritisch'}</Badge>}
+        {value} {badge && <Badge tone={badge}>{badge === 'green' ? 'Good' : badge === 'yellow' ? 'High' : 'Critical'}</Badge>}
       </div>
       {sub && <div className="muted small">{sub}</div>}
     </div>
@@ -67,16 +67,16 @@ export function SystemHealth() {
   return (
     <div data-tour="system-health">
       <p className="muted" style={{ marginTop: 0 }}>
-        Wie gut der Server gerade läuft. Langsame Anfragen (über {d.requests.slow_ms} ms) werden gezählt – nur mit der Route, nie mit Inhalten.
+        Current server health. Slow requests (over {d.requests.slow_ms} ms) are counted by route only; request contents are never recorded.
       </p>
       <SortableGrid id="system-stats" className="grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 12, marginBottom: 18 }} data-tour="system-stats">
-        <Stat label="Event-Loop-Verzögerung p99" value={`${loop.p99_ms} ms`} sub={`Maximal ${loop.max_ms} ms · Auslastung ${Math.round(loop.utilization * 100)} %`} badge={tone(loop.p99_ms, 50, 200)} />
-        <Stat label="Speicher (RSS)" value={`${d.memory_mb.rss} MB`} sub={`Heap ${d.memory_mb.heap_used} / ${d.memory_mb.heap_total} MB`} />
-        <Stat label="Datenbank" value={`${d.database.file_mb} MB`} sub={`WAL ${d.database.wal_mb} MB`} />
-        <Stat label="Anfragen seit Start" value={n(d.requests.total)} sub={`Laufzeit ${uptime(d.uptime_s)} · Node ${d.node}`} />
+        <Stat label="Event loop delay p99" value={`${loop.p99_ms} ms`} sub={`Max ${loop.max_ms} ms · utilization ${Math.round(loop.utilization * 100)}%`} badge={tone(loop.p99_ms, 50, 200)} />
+        <Stat label="Memory (RSS)" value={`${d.memory_mb.rss} MB`} sub={`Heap ${d.memory_mb.heap_used} / ${d.memory_mb.heap_total} MB`} />
+        <Stat label="Database" value={`${d.database.file_mb} MB`} sub={`WAL ${d.database.wal_mb} MB`} />
+        <Stat label="Requests since start" value={n(d.requests.total)} sub={`Uptime ${uptime(d.uptime_s)} · Node ${d.node}`} />
       </SortableGrid>
 
-      <h3>Datenmenge</h3>
+      <h3>Data volume</h3>
       <div className="row" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 18 }} data-tour="system-rows">
         {Object.entries(d.database.rows).map(([k, v]) => (
           <Badge key={k}>
@@ -85,19 +85,19 @@ export function SystemHealth() {
         ))}
       </div>
 
-      <h3>Langsamste Routen</h3>
+      <h3>Slowest routes</h3>
       {!d.requests.top_routes.length ? (
-        <Empty>Noch keine Anfragen.</Empty>
+        <Empty>No requests yet.</Empty>
       ) : (
         <div className="table-wrap" data-tour="system-routes">
           <table className="t">
             <thead>
               <tr>
                 <th>Route</th>
-                <th>Anfragen</th>
+                <th>Requests</th>
                 <th>Ø ms</th>
                 <th>Max ms</th>
-                <th>Langsam</th>
+                <th>Slow</th>
               </tr>
             </thead>
             <tbody>
@@ -121,7 +121,7 @@ export function SystemHealth() {
 
       {!!d.requests.slow.length && (
         <>
-          <h3>Letzte langsame Anfragen</h3>
+          <h3>Recent slow requests</h3>
           <div className="table-wrap">
             <table className="t">
               <tbody>
@@ -145,19 +145,19 @@ export function SystemHealth() {
         </>
       )}
 
-      <h3>Hintergrund-Jobs</h3>
+      <h3>Background jobs</h3>
       {!d.jobs.length ? (
-        <Empty>Der Scheduler hat noch nicht gelaufen.</Empty>
+        <Empty>The scheduler has not run yet.</Empty>
       ) : (
         <div className="table-wrap" data-tour="system-jobs">
           <table className="t">
             <thead>
               <tr>
-                <th>Modul</th>
-                <th>Läufe</th>
+                <th>Modules</th>
+                <th>Runs</th>
                 <th>Ø ms</th>
                 <th>Max ms</th>
-                <th>Zuletzt ms</th>
+                <th>Last run ms</th>
               </tr>
             </thead>
             <tbody>
@@ -179,20 +179,20 @@ export function SystemHealth() {
         </div>
       )}
 
-      <h3>Datenbank-Abfragen</h3>
+      <h3>Database queries</h3>
       {!d.queries.enabled ? (
         <p className="muted small">
-          Die Abfrage-Messung ist aus. Mit <code>PGHL_SLOW_QUERY_MS=50</code> in der Umgebung werden Abfragen über 50 ms protokolliert (als Muster, ohne Werte).
+          Query monitoring is disabled. Set <code>PGHL_SLOW_QUERY_MS=50</code> in the environment to log query patterns slower than 50 ms (values are not recorded).
         </p>
       ) : !d.queries.top.length ? (
-        <Empty>Keine langsamen Abfragen (über {d.queries.slow_ms} ms).</Empty>
+        <Empty>No slow queries (over {d.queries.slow_ms} ms).</Empty>
       ) : (
         <div className="table-wrap" data-tour="system-queries">
           <table className="t">
             <thead>
               <tr>
-                <th>Abfrage</th>
-                <th>Anzahl</th>
+                <th>Query</th>
+                <th>Count</th>
                 <th>Ø ms</th>
                 <th>Max ms</th>
               </tr>

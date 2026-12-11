@@ -113,7 +113,7 @@ export function parseBankCsv(text: string): CsvParse {
       cols = found;
     }
   }
-  if (headerAt < 0) return { txns: [], skipped: rows.length, columns: {}, errors: ['Keine Kopfzeile mit Datum und Betrag gefunden – bitte CSV-Export der Bank (Umsätze) wählen.'] };
+  if (headerAt < 0) return { txns: [], skipped: rows.length, columns: {}, errors: ['Could not find a header row with a date and amount. Choose the bank CSV export (transactions).'] };
   const get = (r: string[], k: string) => (cols[k] === undefined ? '' : String(r[cols[k]] ?? '').trim());
   const txns: BankTxn[] = [];
   let skipped = 0;
@@ -143,7 +143,7 @@ export function parseBankCsv(text: string): CsvParse {
       account_iban: get(r, 'account').replace(/\s+/g, '').toUpperCase().slice(0, 34),
     });
   }
-  if (!txns.length && !errors.length) errors.push('Keine Umsätze in der Datei gefunden.');
+  if (!txns.length && !errors.length) errors.push('No transactions found in the file.');
   return { txns, skipped, columns: Object.fromEntries(Object.entries(cols).map(([k, v]) => [k, String(rows[headerAt][v])])), errors };
 }
 
@@ -153,7 +153,7 @@ export function parseCamt(xml: string): { txns: BankTxn[]; errors: string[] } {
   try {
     root = parseXml(xml);
   } catch (e) {
-    return { txns: [], errors: [`Die Datei ist kein gültiges XML (${(e as Error).message}).`] };
+    return { txns: [], errors: [`The file is not valid XML (${(e as Error).message}).`] };
   }
   const stmts = [...deepAll(root, 'Stmt'), ...deepAll(root, 'Rpt'), ...deepAll(root, 'Ntfctn')];
   if (!stmts.length) return { txns: [], errors: ['Kein CAMT-Kontoauszug erkannt (erwartet: Document/BkToCstmrStmt/Stmt).'] };
@@ -195,7 +195,7 @@ export function parseCamt(xml: string): { txns: BankTxn[]; errors: string[] } {
       }
     }
   }
-  if (!txns.length) return { txns, errors: ['Keine Umsätze in der Datei gefunden.'] };
+  if (!txns.length) return { txns, errors: ['No transactions found in the file.'] };
   return { txns, errors: [] };
 }
 
@@ -258,9 +258,9 @@ export function matchTxn(t: Pick<BankTxn, 'amount_cents' | 'purpose' | 'counterp
     if (refN.length >= 4 && purposeN.includes(refN)) {
       // Pure digits must not be part of a longer number.
       const digits = /^\d+$/.test(c.ref) ? new RegExp(`(?<!\\d)${c.ref}(?!\\d)`).test(t.purpose) : true;
-      if (digits) (score += 60, reasons.push(`Belegnummer ${c.ref} im Verwendungszweck`));
+      if (digits) (score += 60, reasons.push(`Document number ${c.ref} in payment reference`));
     }
-    if (c.amount_cents === amount) (score += 35, reasons.push('Betrag stimmt'));
+    if (c.amount_cents === amount) (score += 35, reasons.push('Amount matches'));
     const hay = `${t.counterparty} ${t.purpose}`.toLowerCase();
     if (c.party && words(c.party).some((w) => hay.includes(w))) (score += 15, reasons.push('Name passt'));
     // Document number alone (60), or exact amount and name together (50), is worth proposing.

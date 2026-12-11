@@ -46,8 +46,8 @@ async function ok(res: Response, what: string, provider: string): Promise<Respon
   } catch {
     /* no body */
   }
-  const hint = res.status === 401 || res.status === 403 ? ' – Schlüssel prüfen' : res.status === 402 ? ' – Guthaben aufladen' : res.status === 429 ? ' – Limit erreicht' : '';
-  throw new VoiceError(`${what}: ${msg.replace(/\s+/g, ' ').slice(0, 200) || `Fehler ${res.status}`} (HTTP ${res.status})${hint}`, retryable(res.status), res.status, provider);
+  const hint = res.status === 401 || res.status === 403 ? ' – check the API key' : res.status === 402 ? ' – add credits' : res.status === 429 ? ' – rate limit reached' : '';
+  throw new VoiceError(`${what}: ${msg.replace(/\s+/g, ' ').slice(0, 200) || `Error ${res.status}`} (HTTP ${res.status})${hint}`, retryable(res.status), res.status, provider);
 }
 
 const post = (ctx: StreamCtx, url: string, headers: Record<string, string>, body: string, signal?: AbortSignal) => ctx.fetch(url, { method: 'POST', headers, body, signal });
@@ -170,7 +170,7 @@ async function* elevenlabsSocket(ctx: StreamCtx, req: StreamTtsReq): AsyncGenera
     }
     if (m.error || m.message_type === 'error') {
       finished = true;
-      queue.fail(new VoiceError(`ElevenLabs: ${String(m.message ?? m.error ?? 'Fehler').slice(0, 200)}`, false, 0, 'elevenlabs'));
+      queue.fail(new VoiceError(`ElevenLabs: ${String(m.message ?? m.error ?? "Error").slice(0, 200)}`, false, 0, 'elevenlabs'));
       stop();
       return;
     }
@@ -182,12 +182,12 @@ async function* elevenlabsSocket(ctx: StreamCtx, req: StreamTtsReq): AsyncGenera
     }
   };
   sock.onerror = () => {
-    if (!finished) queue.fail(new VoiceError('ElevenLabs: WebSocket-Fehler', true, 0, 'elevenlabs'));
+    if (!finished) queue.fail(new VoiceError('ElevenLabs: WebSocket error', true, 0, 'elevenlabs'));
   };
   sock.onclose = (ev) => {
     if (finished) return queue.end();
     finished = true;
-    if (ev?.code && ev.code !== 1000) queue.fail(new VoiceError(`ElevenLabs: Verbindung beendet (${ev.code}${ev.reason ? `: ${String(ev.reason).slice(0, 100)}` : ''})`, true, 0, 'elevenlabs'));
+    if (ev?.code && ev.code !== 1000) queue.fail(new VoiceError(`ElevenLabs: Connection closed (${ev.code}${ev.reason ? `: ${String(ev.reason).slice(0, 100)}` : ''})`, true, 0, 'elevenlabs'));
     else queue.end();
   };
   yield* queue;
@@ -196,7 +196,7 @@ async function* elevenlabsSocket(ctx: StreamCtx, req: StreamTtsReq): AsyncGenera
 // --- Cartesia ---------------------------------------------------------------------------------------------------------
 
 export const cartesiaStream: TtsStreamer = async function* (ctx, req) {
-  if (!req.voice) throw new VoiceError('Cartesia braucht eine Stimmen-ID – bitte unter „Stimme“ eine wählen', false, 0, 'cartesia');
+  if (!req.voice) throw new VoiceError('Cartesia requires a voice ID; choose one under Voice settings', false, 0, 'cartesia');
   const headers = { 'cartesia-version': '2025-04-16', ...authFor(ctx.conn, 'header:x-api-key').headers };
   const model = req.model || 'sonic-2';
   const body = {
@@ -204,7 +204,7 @@ export const cartesiaStream: TtsStreamer = async function* (ctx, req) {
     transcript: req.text,
     voice: { mode: 'id', id: req.voice },
     output_format: { container: 'raw', encoding: 'pcm_mulaw', sample_rate: 8000 },
-    language: langOf(req.language) || 'de',
+    language: langOf(req.language) || 'en',
     ...(req.speed && req.speed !== 1 && /sonic-3/.test(model) ? { generation_config: { speed: Math.max(0.6, Math.min(1.5, req.speed)) } } : {}),
   };
   const res = await ok(await post(ctx, `${baseOf(ctx.conn, 'https://api.cartesia.ai')}/tts/bytes`, { ...headers, 'content-type': 'application/json' }, JSON.stringify(body), req.signal), 'Cartesia', 'cartesia');
@@ -215,7 +215,7 @@ export const cartesiaStream: TtsStreamer = async function* (ctx, req) {
 
 export const deepgramStream: TtsStreamer = async function* (ctx, req) {
   const { headers } = authFor(ctx.conn, 'token');
-  const model = [req.voice, req.model].find((x) => x && /^aura/i.test(x)) || 'aura-2-viktoria-de';
+  const model = [req.voice, req.model].find((x) => x && /^aura/i.test(x)) || 'aura-2-asteria-en';
   const url = `${baseOf(ctx.conn, 'https://api.deepgram.com')}/v1/speak?model=${encodeURIComponent(model)}&encoding=mulaw&sample_rate=8000&container=none`;
   const res = await ok(await post(ctx, url, { ...headers, 'content-type': 'application/json' }, JSON.stringify({ text: req.text.slice(0, 2000) }), req.signal), 'Deepgram', 'deepgram');
   yield* chunks(res);
@@ -226,7 +226,7 @@ export const deepgramStream: TtsStreamer = async function* (ctx, req) {
 export const azureStream: TtsStreamer = async function* (ctx, req) {
   const { headers } = authFor(ctx.conn, 'header:ocp-apim-subscription-key');
   const ep = azureEndpoints(ctx.conn.baseUrl ?? '');
-  const voice = req.voice || 'de-DE-KatjaNeural';
+  const voice = req.voice || 'en-US-JennyNeural';
   const res = await ok(
     await post(ctx, ep.tts, { ...headers, 'content-type': 'application/ssml+xml', 'x-microsoft-outputformat': 'raw-8khz-8bit-mono-mulaw', 'user-agent': 'HyperLevel' }, azureSsml(req.text, voice, req.speed, req.language), req.signal),
     'Azure Speech',
@@ -239,7 +239,7 @@ export const azureStream: TtsStreamer = async function* (ctx, req) {
 
 export const googleStream: TtsStreamer = async function* (ctx, req) {
   const { headers } = authFor(ctx.conn, 'header:x-goog-api-key');
-  const voice = req.voice || 'de-DE-Neural2-F';
+  const voice = req.voice || 'en-US-Neural2-F';
   const body = {
     input: { text: req.text },
     voice: { languageCode: /^[a-z]{2,3}-[A-Z]{2}/.exec(voice)?.[0] ?? localeOf(req.language), name: voice },
@@ -247,7 +247,7 @@ export const googleStream: TtsStreamer = async function* (ctx, req) {
   };
   const res = await ok(await post(ctx, 'https://texttospeech.googleapis.com/v1/text:synthesize', { ...headers, 'content-type': 'application/json' }, JSON.stringify(body), req.signal), 'Google Speech', 'google_speech');
   const j: any = await res.json().catch(() => null);
-  if (!j?.audioContent) throw new VoiceError('Google Speech hat keine Sprachausgabe geliefert', false, 0, 'google_speech');
+  if (!j?.audioContent) throw new VoiceError('Google Speech returned no audio output', false, 0, 'google_speech');
   yield wavToUlaw8k(Buffer.from(j.audioContent, 'base64'));
 };
 

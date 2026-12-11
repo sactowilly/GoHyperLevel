@@ -72,29 +72,29 @@ describe('settings (pure)', () => {
   it('validates a patch and keeps stored data in bounds', () => {
     const cur = defaultPrefs();
     expect(cleanPrefs({ checkin: { mode: 'interval', minutes: 45 } }, cur).checkin).toMatchObject({ mode: 'interval', minutes: 45 });
-    expect(() => cleanPrefs({ checkin: { minutes: 2 } }, cur)).toThrow(/5 bis 1440/);
+    expect(() => cleanPrefs({ checkin: { minutes: 2 } }, cur)).toThrow(/5 to 1440/i);
     expect(() => cleanPrefs({ checkin: { times: ['25:00'] } }, cur)).toThrow(/HH:MM/);
-    expect(() => cleanPrefs({ checkin: { times: ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00'] } }, cur)).toThrow(/Höchstens 6/);
+    expect(() => cleanPrefs({ checkin: { times: ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00'] } }, cur)).toThrow(/At most 6/);
     expect(cleanPrefs({ checkin: { times: ['17:00', '08:30', '08:30'] } }, cur).checkin.times).toEqual(['08:30', '17:00']);
-    expect(() => cleanPrefs({ tz: 'Mars/Olympus' }, cur)).toThrow(/Zeitzone/);
-    expect(() => cleanPrefs({ wake_phrase: 'He' }, cur)).toThrow(/zu kurz/);
+    expect(() => cleanPrefs({ tz: 'Mars/Olympus' }, cur)).toThrow(/time zone/i);
+    expect(() => cleanPrefs({ wake_phrase: 'He' }, cur)).toThrow(/too short/i);
     expect(() => cleanPrefs({ agent_id: '../x' }, cur)).toThrow();
     expect(cleanPrefs({ name: '  <b>Max</b>\n ', read_aloud: true }, cur)).toMatchObject({ name: 'b Max /b', read_aloud: true });
     expect(withPrefDefaults({ checkin: { mode: 'hourly', minutes: 99999, quiet_from: 'x' }, shortcut: 'yes', tz: 'Nope/Nope' })).toMatchObject({ shortcut: true, tz: '', checkin: { mode: 'off', minutes: 60, quiet_from: '20:00' } });
     expect(wakePhraseFor('Jarvis')).toBe('Hey Jarvis');
-    expect(wakePhraseFor('')).toBe('Hey Assistent');
+    expect(wakePhraseFor('')).toBe('Hey Assistant');
   });
 
   it('names the assistant neutrally by language and keeps avatar and tone clean', () => {
-    expect(defaultName('de')).toBe('Assistent');
+    expect(defaultName('de')).toBe('Assistant');
     expect(defaultName('en')).toBe('Assistant');
-    expect(defaultName(null)).toBe('Assistent');
+    expect(defaultName(null)).toBe('Assistant');
     for (const ok of ['🦊', '✨', '🤖', '🇩🇪']) expect(cleanAvatar(ok), ok).toBe(ok);
     for (const bad of ['abc', '<b>', '🦊x', '1', '', '"🦊"']) expect(cleanAvatar(bad), bad).toBe(bad === '"🦊"' ? '🦊' : '');
     const cur = defaultPrefs();
     expect(cur).toMatchObject({ name: '', avatar: '', tone: 'neutral' });
     expect(cleanPrefs({ tone: 'formal', avatar: '🦉' }, cur)).toMatchObject({ tone: 'formal', avatar: '🦉' });
-    expect(() => cleanPrefs({ tone: 'laut' }, cur)).toThrow(/Ton/);
+    expect(() => cleanPrefs({ tone: 'laut' }, cur)).toThrow(/tone/i);
     // stored settings from before 1.0.73: an empty name follows the defaults, a typed "Jarvis" stays
     expect(withPrefDefaults({ name: '' })).toMatchObject({ name: '', avatar: '', tone: 'neutral' });
     expect(withPrefDefaults({ name: 'Jarvis', tone: 'shout' })).toMatchObject({ name: 'Jarvis', tone: 'neutral' });
@@ -118,7 +118,7 @@ describe('wake word matcher', () => {
   });
 });
 
-const hs = (key: string, score: number, step?: string): Hotspot => ({ key, title: key, detail: '', count: 1, score, url: key, sig: key, ...(step ? { step: { key: step, label: `Schritt ${step}`, prompt: 'x' } } : {}) });
+const hs = (key: string, score: number, step?: string): Hotspot => ({ key, title: key, detail: '', count: 1, score, url: key, sig: key, ...(step ? { step: { key: step, label: `Step ${step}`, prompt: 'x' } } : {}) });
 
 describe('briefing ranking (pure)', () => {
   it('keeps the five most urgent, steps from the top ones without repeats, and says it in one breath', () => {
@@ -126,7 +126,7 @@ describe('briefing ranking (pure)', () => {
     expect(ranked.map((h) => h.key)).toEqual(['b', 'f', 'c', 'd', 'a']);
     expect(nextSteps(ranked).map((s) => s.key)).toEqual(['s1', 's3', 's2']);
     expect(briefingSig(ranked)).toBe('b=b|f=f|c=c|d=d|a=a');
-    expect(rulesSay(ranked.slice(0, 2), nextSteps(ranked), { lang: 'de', hm: '08:10', name: 'Clara' })).toBe('Guten Morgen, Clara. 2 Sachen brauchen dich: b und f. Mein Vorschlag: Schritt s1.');
+    expect(rulesSay(ranked.slice(0, 2), nextSteps(ranked), { lang: 'de', hm: '08:10', name: 'Clara' })).toBe('Good morning, Clara. 2 things need you: b and f. My suggestion: Step s1.');
     expect(rulesSay([], [], { lang: 'en', hm: '19:00' })).toMatch(/^Good evening\. Nothing is burning/);
   });
 });
@@ -196,10 +196,10 @@ beforeEach(() => {
 });
 
 describe('settings per person and sub-account', () => {
-  it('starts as the neutral "Assistent" with the HyperLevel Agent, saves choices and refuses foreign agents', async () => {
+  it('starts as the neutral "Assistant" with the HyperLevel Agent, saves choices and refuses foreign agents', async () => {
     const r = await t.api.get('/api/companion/prefs');
     expect(r.status).toBe(200);
-    expect(r.data).toMatchObject({ name: 'Assistent', default_name: 'Assistent', avatar: '✨', wake_phrase: 'Hey Assistent', agent: { id: null, name: 'HyperLevel Agent' }, prefs: { checkin: { mode: 'off', quiet_from: '20:00', quiet_to: '08:00', only_changed: true } } });
+    expect(r.data).toMatchObject({ name: 'Assistant', default_name: 'Assistant', avatar: '✨', wake_phrase: 'Hey Assistant', agent: { id: null, name: 'HyperLevel Agent' }, prefs: { checkin: { mode: 'off', quiet_from: '20:00', quiet_to: '08:00', only_changed: true } } });
     expect((await t.api.put('/api/companion/prefs', { name: 'Friday', wake_phrase: '' })).data).toMatchObject({ name: 'Friday', wake_phrase: 'Hey Friday' });
     expect((await t.api.put('/api/companion/prefs', { checkin: { minutes: 1 } })).status).toBe(400);
     expect((await t.api.put('/api/companion/prefs', { agent_id: 'gibt-es-nicht' })).status).toBe(404);
@@ -211,7 +211,7 @@ describe('settings per person and sub-account', () => {
     const set = await t.api.put('/api/companion/prefs', { agent_id: mine.id, name: '' });
     expect(set.data).toMatchObject({ name: 'Vertriebs-Ass', agent: { id: mine.id, emoji: '🦊' }, wake_phrase: 'Hey Vertriebs-Ass' });
     // settings are per sub-account
-    expect((await t.api.get('/api/companion/prefs', { 'x-location-id': B })).data.name).toBe('Assistent');
+    expect((await t.api.get('/api/companion/prefs', { 'x-location-id': B })).data.name).toBe('Assistant');
     await t.api.put('/api/companion/prefs', { agent_id: null, name: '' });
     // a sub-account API key has no person
     const key = (await t.api.post('/api/api-keys', { name: 'K' })).data.key;
@@ -223,7 +223,7 @@ describe('settings per person and sub-account', () => {
     expect((await t.api.put('/api/companion/agency-defaults', { name: 'Friday' })).data).toMatchObject({ name: 'Friday' });
     expect((await t.api.get('/api/companion/prefs')).data).toMatchObject({ name: 'Friday', wake_phrase: 'Hey Friday' });
     const d = (await t.api.put('/api/companion/defaults', { name: 'Max', avatar: '🦉' })).data;
-    expect(d).toMatchObject({ name: 'Max', avatar: '🦉', agency: { name: 'Friday' }, builtin: { de: 'Assistent', en: 'Assistant' }, may_edit: true, may_edit_agency: true });
+    expect(d).toMatchObject({ name: 'Max', avatar: '🦉', agency: { name: 'Friday' }, builtin: { de: 'Assistant', en: 'Assistant' }, may_edit: true, may_edit_agency: true });
     expect((await t.api.get('/api/companion/prefs')).data).toMatchObject({ name: 'Max', default_name: 'Max', avatar: '🦉' });
     // the other sub-account only has the agency's default
     expect((await t.api.get('/api/companion/prefs', { 'x-location-id': B })).data.name).toBe('Friday');
@@ -237,20 +237,20 @@ describe('settings per person and sub-account', () => {
     expect((await t.api.get('/api/agent/bootstrap')).data.default_agent).toMatchObject({ name: 'Jarvis', emoji: '🤖' });
     // the tone reaches the agent's prompt in the chat as well, the focus role only in focus mode
     const extras = (source: string) => (t.app.services.agentPromptExtras as ((i: any) => string)[]).map((f) => f({ user: { id: me, name: 'Chef', role: 'admin', locations: [] }, locationId: A, automatic: false, source })).join('\n');
-    expect(extras('chat')).toContain('siezt');
+    expect(extras('chat')).toContain('Use a formal, professional tone');
     expect(extras('chat')).not.toContain('Fokus-Modus mit Companion');
-    expect(extras('focus')).toContain('„Jarvis“');
+    expect(extras('focus')).toContain('calls you “Jarvis”');
     await t.api.put('/api/companion/prefs', { name: '', avatar: '', tone: 'neutral' });
     await t.api.put('/api/companion/defaults', { name: '', avatar: '' });
     await t.api.put('/api/companion/agency-defaults', { name: '' });
-    expect((await t.api.get('/api/companion/prefs')).data.name).toBe('Assistent');
+    expect((await t.api.get('/api/companion/prefs')).data.name).toBe('Assistant');
   });
 
   it('teaches the agent its companion role only in focus-mode runs', () => {
     const extras = (t.app.services.agentPromptExtras as ((i: any) => string)[]).map((f) => f({ user: { id: me, name: 'Chef', role: 'admin', locations: [] }, locationId: A, automatic: false, source: 'focus' })).join('\n');
-    expect(extras).toContain('Fokus-Modus mit Companion');
-    expect(extras).toContain('„Assistent“');
-    expect(extras).toContain('keine Bestätigung');
+    expect(extras).toContain('Focus mode with Companion');
+    expect(extras).toContain('calls you “Assistant”');
+    expect(extras).toContain('Spoken agreement does not count as confirmation');
     const chat = (t.app.services.agentPromptExtras as ((i: any) => string)[]).map((f) => f({ user: { id: me, name: 'Chef', role: 'admin', locations: [] }, locationId: A, automatic: false, source: 'chat' })).join('\n');
     expect(chat).not.toContain('Fokus-Modus mit Companion');
   });
@@ -266,7 +266,7 @@ describe('GET /api/companion/briefing ("Was brennt?")', () => {
     expect(keys).toEqual(expect.arrayContaining(['overdue_tasks', 'overdue_invoices', 'inbox', 'deals']));
     expect(r.data.hotspots.length).toBeLessThanOrEqual(5);
     const inv = r.data.hotspots.find((h: any) => h.key === 'overdue_invoices');
-    expect(inv.title).toContain('1.200');
+    expect(inv.title).toContain('1,200');
     expect(inv.detail).toContain('RE-1001');
     expect(r.data.hotspots.find((h: any) => h.key === 'deals').detail).toContain('Website-Relaunch');
     expect(r.data.hotspots.find((h: any) => h.key === 'inbox').detail).toContain('Anna Müller');
@@ -274,9 +274,9 @@ describe('GET /api/companion/briefing ("Was brennt?")', () => {
     expect(r.data.next.length).toBeLessThanOrEqual(3);
     // the step names Anna for people; the agent gets the record as its selected entity – third-party text never enters the prompt
     const reply = r.data.next.find((s: any) => s.entity?.type === 'conversation');
-    expect(reply).toMatchObject({ label: 'Anna Müller antworten', entity: { id: 'conv-a', label: 'Anna Müller' } });
+    expect(reply).toMatchObject({ label: 'Reply to Anna Müller', entity: { id: 'conv-a', label: 'Anna Müller' } });
     for (const s of r.data.next) expect(s.prompt ?? '', s.key).not.toMatch(/Anna|Müller|Angebot nachfassen|Website-Relaunch/);
-    expect(r.data.say).toMatch(/Sachen brauchen dich/);
+    expect(r.data.say).toMatch(/things need you/);
     expect(r.data.tiles.length).toBeGreaterThan(0);
     for (const x of r.data.tiles) expect(x.data.view.kind, x.type).toBeTruthy();
     expect(JSON.stringify(r.data)).not.toContain('Beta-Geheim-Deal');
@@ -309,7 +309,7 @@ describe('GET /api/companion/briefing ("Was brennt?")', () => {
     const ok = await t.api.get('/api/companion/briefing');
     expect(ok.data).toMatchObject({ source: 'ai', tip: 'Ein fester Nachfass-Tag pro Woche hält die Pipeline warm.' });
     expect(aiCalls.at(-1)).toMatchObject({ purpose: 'companion', userId: me });
-    expect(aiCalls.at(-1).system[0].text).toContain('NIEMALS Zahlen');
+    expect(aiCalls.at(-1).system[0].text).toContain('Only use names and numbers present in the data');
     // rules only on request, and over the daily cap
     await t.api.get('/api/companion/briefing?rules=1');
     expect(aiCalls).toHaveLength(2);
@@ -324,6 +324,25 @@ describe('proactive check-ins', () => {
   const runDue = (iso: string) => t.app.services.companion.runDue(new Date(iso)) as Promise<number>;
   const checkins = () => t.app.db.all<any>('SELECT * FROM companion_checkins WHERE user_id = ? ORDER BY created_at', me);
 
+  it.each([null, 'de'])('schedules an English check-in with the saved locale %s', async (lang) => {
+    t.app.db.run('UPDATE users SET lang = ? WHERE id = ?', lang, me);
+    const saved = await t.api.put('/api/companion/prefs', { tz: 'UTC', checkin: { mode: 'daily', times: ['08:30'], only_changed: false } });
+    expect(saved.status).toBe(200);
+    t.app.db.run('UPDATE companion_prefs SET last_eval_at = NULL WHERE user_id = ? AND location_id = ?', me, A);
+
+    try {
+      expect(await runDue('2026-07-15T08:31:00Z')).toBe(1);
+      expect(checkins().at(-1)).toMatchObject({ source: 'rules', say: expect.stringMatching(/^Good morning/) });
+      expect(pushes.at(-1).title).toMatch(/^Assistant: (?:all calm|\d+ things? need you)$/);
+      expect(t.app.db.get('SELECT lang FROM users WHERE id = ?', me)?.lang).toBe(lang);
+    } finally {
+      await t.api.put('/api/companion/prefs', { tz: '', checkin: { mode: 'off' } });
+      t.app.db.run('UPDATE users SET lang = NULL WHERE id = ?', me);
+      t.app.db.run('DELETE FROM companion_checkins WHERE user_id = ? AND location_id = ?', me, A);
+      t.app.db.run('UPDATE companion_prefs SET last_eval_at = NULL, last_sig = ? WHERE user_id = ? AND location_id = ?', '', me, A);
+    }
+  });
+
   it('sends one when due, waits out the interval, skips an unchanged one and respects the quiet hours', async () => {
     t.app.db.run('DELETE FROM companion_checkins');
     await t.api.put('/api/companion/prefs', { tz: 'Europe/Berlin', checkin: { mode: 'interval', minutes: 60, only_changed: true } });
@@ -334,7 +353,7 @@ describe('proactive check-ins', () => {
     expect(pushes).toHaveLength(1);
     expect(pushes[0]).toMatchObject({ kind: 'checkin', userIds: [me], locationId: A });
     expect(pushes[0].url).toMatch(/^\/app\/focus\?checkin=/);
-    expect(pushes[0].title).toMatch(/^Assistent: \d Sachen brauchen dich$/);
+    expect(pushes[0].title).toMatch(/^Assistant: \d things need you$/);
     // 20 minutes later: not yet
     expect(await runDue('2026-07-14T08:20:00Z')).toBe(0);
     // an hour later, nothing changed: no check-in (and no push)
@@ -441,7 +460,7 @@ describe('the agent in focus mode', () => {
     expect(sent()).toBe(0);
     const conv = t.app.db.get<any>('SELECT * FROM agent_conversations WHERE id = ?', card.conversation_id ?? ev.find((e) => e.type === 'start').conversation_id);
     expect(conv.source).toBe('focus');
-    expect(JSON.stringify(model.calls[0].body.system)).toContain('Fokus-Modus mit Companion');
+    expect(JSON.stringify(model.calls[0].body.system)).toContain('Focus mode with Companion');
     // whatever the person says next is a new message – it rejects the waiting action, it never runs it
     model.reply(sse(anthropicSse([{ type: 'text', text: 'Okay, ich schicke nichts.' }])));
     await t.api.post('/api/agent/chat', { conversation_id: conv.id, message: 'ja', source: 'focus' });
@@ -451,6 +470,6 @@ describe('the agent in focus mode', () => {
     model.reply(sse(anthropicSse([{ type: 'text', text: 'Hallo.' }])));
     const other = events((await t.api.post('/api/agent/chat', { message: 'Hallo', source: 'hacker' })).data);
     expect(t.app.db.get<any>('SELECT source FROM agent_conversations WHERE id = ?', other.find((e) => e.type === 'start').conversation_id).source).toBe('chat');
-    expect(JSON.stringify(model.calls.at(-1)!.body.system)).not.toContain('Fokus-Modus mit Companion');
+    expect(JSON.stringify(model.calls.at(-1)!.body.system)).not.toContain('Focus mode with Companion');
   });
 });

@@ -38,7 +38,7 @@ const CHANNEL = 'comment';
 const POLL_MS = 15 * 60_000;
 const SUGGEST_CAP = 60;
 const TRIGGER = 'social_comment.received';
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 
 interface CommentRow {
   id: string;
@@ -77,19 +77,19 @@ interface Settings {
 const TOOLS: Tool[] = [
   {
     name: 'ghl_social_comments',
-    title: 'Social-Kommentare',
+    title: 'Social comments',
     description:
-      'Kommentare unter eigenen Facebook-, Instagram-, YouTube- und LinkedIn-Beiträgen (Kanal „Kommentare“ im Posteingang): action list (Standard, Filter platform und open=true für unbeantwortete), reply (öffentliche Antwort, text), hide (hidden true/false; LinkedIn kann nicht ausblenden) oder suggest (KI-Antwortvorschlag, veröffentlicht nichts). comment_id aus list.',
+      'Manage comments on your Facebook, Instagram, YouTube, and LinkedIn posts (the “Comments” inbox channel): action=list (default; filter by platform and set open=true for unanswered comments), reply (post a public reply using text), hide (hidden true/false; LinkedIn does not support hiding), or suggest (generate an AI reply suggestion without publishing it). Use comment_id from list.',
     inputSchema: {
       type: 'object',
       properties: {
         ...LOC,
         action: { type: 'string', enum: ['list', 'reply', 'hide', 'suggest'] },
         comment_id: { type: 'string' },
-        text: { type: 'string', description: 'Antworttext (bei reply)' },
-        hidden: { type: 'boolean', description: 'Ausblenden (true) oder wieder zeigen (false)' },
+        text: { type: 'string', description: 'Reply text (for the reply action)' },
+        hidden: { type: 'boolean', description: 'Hide (true) or show again (false)' },
         platform: { type: 'string', enum: [...COMMENT_PLATFORMS] },
-        open: { type: 'boolean', description: 'Nur unbeantwortete' },
+        open: { type: 'boolean', description: 'Only unanswered comments' },
       },
       required: ['location_id'],
       additionalProperties: false,
@@ -112,7 +112,7 @@ const TOOLS: Tool[] = [
         case 'suggest':
           return call.api('POST', `/api/social-comments/${cid}/suggest`, { location: a.location_id, body: {} });
         default:
-          throw new Error('action: list, reply, hide oder suggest');
+          throw new Error("action: list, reply, hide or suggest");
       }
     },
   },
@@ -153,12 +153,12 @@ export const socialCommentsModule: Module = {
     registerTriggers(app, [
       {
         type: TRIGGER,
-        label: 'Neuer Social-Kommentar (Facebook/Instagram/YouTube/LinkedIn)',
+        label: 'New social comment (Facebook/Instagram/YouTube/LinkedIn)',
         category: 'messages',
-        summary: 'Jemand hat unter einem eigenen Beitrag kommentiert – der Kommentar steht im Posteingang (Kanal „Kommentare“).',
-        doc: 'Der Kontakt ist der Kommentierende (wird angelegt oder wiedererkannt). {{event.platform}} ist facebook, instagram, youtube oder linkedin, {{event.text}} der Kommentar, {{event.permalink}} der Link zum Beitrag. Typisch: Aufgabe fürs Social-Team, Tag, KI-Vorschlag prüfen lassen.',
-        fields: [{ key: 'platform', label: 'Nur Plattform', type: 'select', options: COMMENT_PLATFORMS.map((p): [string, string] => [p, PLATFORM_LABEL[p]]) }],
-        sample: { platform: 'instagram', text: 'Wie lange dauert so ein Umbau?', commentId: 'c1', postId: '1789…', permalink: 'https://www.instagram.com/p/…' },
+        summary: 'Someone commented on one of your posts. The comment appears in the Comments inbox channel.',
+        doc: 'The contact is the commenter (created or matched to an existing contact). {{event.platform}} is facebook, instagram, youtube, or linkedin; {{event.text}} is the comment; {{event.permalink}} is the post link. Common actions: create a task for the social team, add a tag, or review an AI suggestion.',
+        fields: [{ key: 'platform', label: 'Platform only', type: 'select', options: COMMENT_PLATFORMS.map((p): [string, string] => [p, PLATFORM_LABEL[p]]) }],
+        sample: { platform: 'instagram', text: 'How long does a renovation like this take?', commentId: 'c1', postId: '1789…', permalink: 'https://www.instagram.com/p/…' },
         keywords: 'kommentar social facebook instagram youtube linkedin posteingang antwort',
       },
     ]);
@@ -214,7 +214,7 @@ export const socialCommentsModule: Module = {
         : db.get<{ contact_id: string }>('SELECT contact_id FROM social_comment_authors WHERE location_id = ? AND platform = ? AND author_id = ?', loc, c.platform, c.authorId);
       if (known && getContact(app, loc, known.contact_id)) return known.contact_id;
       const username = c.platform === 'instagram' ? c.authorName.replace(/^@/, '') : '';
-      const name = username ? `@${username}` : c.authorName || `${PLATFORM_LABEL[c.platform]}-Kontakt`;
+      const name = username ? `@${username}` : c.authorName || `${PLATFORM_LABEL[c.platform]}-Contact`;
       const contact = upsertContact(app, loc, { name, ...(username ? { custom: { instagram: `@${username}` } } : {}) }, { source: `${PLATFORM_LABEL[c.platform]}-Kommentar`, tags: [`${c.platform}-kommentar`] }).contact;
       if (!c.authorId) return contact.id;
       if (meta) db.run('INSERT OR IGNORE INTO meta_identities (location_id, channel, external_id, contact_id, name, created_at, account_id) VALUES (?, ?, ?, ?, ?, ?, ?)', loc, ch, c.authorId, contact.id, name.slice(0, 120), now(), c.accountId);
@@ -280,10 +280,10 @@ export const socialCommentsModule: Module = {
     // --- YouTube and LinkedIn through Nango ----------------------------------------------------------------------------
     const nango = async (loc: string, provider: 'youtube' | 'linkedin', method: string, path: string, query?: Record<string, string>, body?: unknown) => {
       const conn = nangoConn(loc, provider);
-      if (!conn || !app.services.nango?.request) throw new HttpError(409, `${PLATFORM_LABEL[provider]} ist nicht über Nango verbunden (Apps → Nango)`);
+      if (!conn || !app.services.nango?.request) throw new HttpError(409, `${PLATFORM_LABEL[provider]} is not connected via Nango (Apps → Nango)`);
       const headers = provider === 'linkedin' ? { 'LinkedIn-Version': LINKEDIN_VERSION, 'X-Restli-Protocol-Version': '2.0.0' } : undefined;
       const r = await app.services.nango.request(loc, { integration: conn.integration, method, path, query, headers, body }, { source: 'api' });
-      if (!r.ok) throw new HttpError(502, `${PLATFORM_LABEL[provider]}: ${r.data?.error?.message || r.data?.message || `Fehler ${r.status}`}`);
+      if (!r.ok) throw new HttpError(502, `${PLATFORM_LABEL[provider]}: ${r.data?.error?.message || r.data?.message || `Error ${r.status}`}`);
       return r.data;
     };
     const pollYouTube = async (loc: string, since: string | null) => {
@@ -339,7 +339,7 @@ export const socialCommentsModule: Module = {
     // --- API -------------------------------------------------------------------------------------------------------
     const commentOf = (loc: string, key: string) => {
       const c = db.get<CommentRow>('SELECT * FROM social_comments WHERE location_id = ? AND (id = ? OR message_id = ?)', loc, key, key);
-      if (!c) throw notFound('Kommentar nicht gefunden');
+      if (!c) throw notFound("Comment not found");
       return c;
     };
     const commentOut = (c: CommentRow) => ({
@@ -382,13 +382,13 @@ export const socialCommentsModule: Module = {
         s.youtube = !!b.youtube;
       }
       if (b.linkedin_org !== undefined) {
-        const org = str(b.linkedin_org, 'LinkedIn-Organisation', { max: 80 }).trim();
+        const org = str(b.linkedin_org, "LinkedIn organisation", { max: 80 }).trim();
         const urn = /^\d{1,20}$/.test(org) ? `urn:li:organization:${org}` : org;
-        if (urn && !/^urn:li:organization:\d{1,20}$/.test(urn)) throw bad('LinkedIn-Organisation: Zahl oder urn:li:organization:123');
+        if (urn && !/^urn:li:organization:\d{1,20}$/.test(urn)) throw bad("LinkedIn organisation: a number or urn:li:organization:123");
         s.linkedin_org = urn;
       }
       if (b.linkedin !== undefined) {
-        if (b.linkedin && !s.linkedin_org) throw bad('Für LinkedIn zuerst die Organisation eintragen');
+        if (b.linkedin && !s.linkedin_org) throw bad("For LinkedIn, enter the organisation first");
         if (b.linkedin && !s.linkedin) s.linkedin_since = now();
         s.linkedin = !!b.linkedin;
       }
@@ -400,11 +400,11 @@ export const socialCommentsModule: Module = {
     /** Public reply under the comment, written to the conversation like any outgoing message. */
     router.post('/api/social-comments/:id/reply', 'location', async (ctx) => {
       const c = commentOf(ctx.locationId, ctx.params.id);
-      const text = str(ctx.body?.text, 'Antwort', { required: true, max: REPLY_LIMIT[c.platform] }).trim();
-      if (!text) throw bad('Antwort fehlt');
+      const text = str(ctx.body?.text, 'Reply', { required: true, max: REPLY_LIMIT[c.platform] }).trim();
+      if (!text) throw bad("Reply is missing");
       let replyId = '';
       if (c.platform === 'facebook' || c.platform === 'instagram') {
-        if (!kit()) throw new HttpError(409, 'Meta-Kanäle sind nicht verfügbar');
+        if (!kit()) throw new HttpError(409, "Meta channels are not available");
         const r = await kit()!.graph(ctx.locationId, metaChannel(c.platform), 'POST', c.platform === 'instagram' ? `${c.comment_id}/replies` : `${c.comment_id}/comments`, { message: text }, c.account_id);
         replyId = String(r?.id ?? '');
       } else if (c.platform === 'youtube') {
@@ -418,10 +418,10 @@ export const socialCommentsModule: Module = {
       let messageId: string | null = null;
       if (contactId && getContact(app, ctx.locationId, contactId)) {
         const conversationId = getOrCreateConversation(app, ctx.locationId, contactId);
-        const msg = { id: id(), location_id: ctx.locationId, conversation_id: conversationId, contact_id: contactId, channel: CHANNEL, direction: 'out', subject: '', body: text, status: 'sent', error: '', source: `Antwort auf ${PLATFORM_LABEL[c.platform]}-Kommentar`, user_id: ctx.user?.id ?? null, created_at: now() };
+        const msg = { id: id(), location_id: ctx.locationId, conversation_id: conversationId, contact_id: contactId, channel: CHANNEL, direction: 'out', subject: '', body: text, status: 'sent', error: '', source: `Reply to ${PLATFORM_LABEL[c.platform]} comment`, user_id: ctx.user?.id ?? null, created_at: now() };
         db.insert('messages', msg);
         db.run('UPDATE conversations SET last_message = ?, last_message_at = ? WHERE id = ?', preview(text), msg.created_at, conversationId);
-        logActivity(app, ctx.locationId, contactId, 'comment.replied', `Öffentlich auf ${PLATFORM_LABEL[c.platform]} geantwortet`);
+        logActivity(app, ctx.locationId, contactId, 'comment.replied', `Public reply posted on ${PLATFORM_LABEL[c.platform]}`);
         messageId = msg.id;
       }
       db.run(`UPDATE social_comments SET reply_text = ?, reply_id = ?, reply_message_id = ?, replied_at = ?, replied_by = ?, suggestion = '', updated_at = ? WHERE id = ?`, text, replyId.slice(0, 300), messageId, now(), ctx.user?.id ?? null, now(), c.id);
@@ -431,9 +431,9 @@ export const socialCommentsModule: Module = {
     router.post('/api/social-comments/:id/hide', 'location', async (ctx) => {
       const c = commentOf(ctx.locationId, ctx.params.id);
       const hidden = ctx.body?.hidden !== false;
-      if (!CAN_HIDE[c.platform]) throw bad(`${PLATFORM_LABEL[c.platform]} erlaubt kein Ausblenden über die API – bitte auf der Plattform löschen`);
+      if (!CAN_HIDE[c.platform]) throw bad(`${PLATFORM_LABEL[c.platform]} does not allow hiding via the API; please delete it on the platform`);
       if (c.platform === 'facebook' || c.platform === 'instagram') {
-        if (!kit()) throw new HttpError(409, 'Meta-Kanäle sind nicht verfügbar');
+        if (!kit()) throw new HttpError(409, "Meta channels are not available");
         await kit()!.graph(ctx.locationId, metaChannel(c.platform), 'POST', c.comment_id, c.platform === 'instagram' ? { hide: hidden } : { is_hidden: hidden }, c.account_id);
       } else {
         await nango(ctx.locationId, 'youtube', 'POST', '/youtube/v3/comments/setModerationStatus', { id: c.comment_id, moderationStatus: hidden ? 'heldForReview' : 'published' });
@@ -445,10 +445,10 @@ export const socialCommentsModule: Module = {
     /** An AI suggestion (KI-Assistent, monthly limit) – stored on the comment, never posted. */
     router.post('/api/social-comments/:id/suggest', 'location', async (ctx) => {
       const c = commentOf(ctx.locationId, ctx.params.id);
-      const problem: string | null = (app.services.aiReady?.(ctx.locationId) as string | null | undefined) ?? (app.services.aiRun ? null : 'Der KI-Assistent ist nicht verfügbar.');
-      if (problem || !app.services.aiRun) throw new HttpError(409, problem ?? 'Der KI-Assistent ist nicht verfügbar');
+      const problem: string | null = (app.services.aiReady?.(ctx.locationId) as string | null | undefined) ?? (app.services.aiRun ? null : "The AI assistant is not available.");
+      if (problem || !app.services.aiRun) throw new HttpError(409, problem ?? "The AI assistant is not available");
       const used = db.get<{ n: number }>(`SELECT COUNT(*) n FROM ai_calls WHERE location_id = ? AND purpose = 'social_comment_reply' AND created_at >= ?`, ctx.locationId, new Date(Date.now() - 3600_000).toISOString())!.n;
-      if (used >= SUGGEST_CAP) throw new HttpError(429, 'Zu viele Vorschläge in kurzer Zeit – bitte in einer Stunde noch einmal');
+      if (used >= SUGGEST_CAP) throw new HttpError(429, "Too many suggestions in a short time; please try again in an hour");
       let voice = '';
       try {
         const row = db.get<{ data: string }>('SELECT data FROM ai_settings WHERE location_id = ?', ctx.locationId);
@@ -467,14 +467,14 @@ export const socialCommentsModule: Module = {
         locationId: ctx.locationId,
         purpose: 'social_comment_reply',
         system: commentReplySystem({ locationName: app.location(ctx.locationId)!.name, platform: c.platform, voice, formality }),
-        user: commentReplyUser({ author: c.author_name, text: c.text, platform: c.platform }, str(ctx.body?.instruction, 'Hinweis', { max: 500 })),
+        user: commentReplyUser({ author: c.author_name, text: c.text, platform: c.platform }, str(ctx.body?.instruction, "Note", { max: 500 })),
         maxTokens: 400,
         timeoutMs: 45_000,
         contactId: c.contact_id,
         userId: ctx.user?.id ?? null,
       });
       const text = finishCommentReply(r.text, c.platform);
-      if (!text) throw new HttpError(502, 'Die KI hat keinen Text geliefert – bitte noch einmal versuchen');
+      if (!text) throw new HttpError(502, "The AI did not return any text; please try again");
       db.run('UPDATE social_comments SET suggestion = ?, updated_at = ? WHERE id = ?', text, now(), c.id);
       return { text, comment: commentOut(db.get<CommentRow>('SELECT * FROM social_comments WHERE id = ?', c.id)!) };
     });

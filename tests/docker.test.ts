@@ -28,17 +28,17 @@ describe('Docker packaging', () => {
     const start = readFileSync(join(ROOT, 'scripts/docker-start.mjs'), 'utf8');
     expect(start).toContain('process.setuid(UID)');
     expect(start.indexOf('process.setuid(UID)')).toBeLessThan(start.indexOf("await import('./dist-server/server/index.js')"));
-    const ignore = readFileSync(join(ROOT, '.dockerignore'), 'utf8').split('\n');
+    const ignore = readFileSync(join(ROOT, '.dockerignore'), 'utf8').split(/\r?\n/);
     for (const p of ['.env', 'data', 'node_modules', '.git', '.oss-denylist']) expect(ignore, p).toContain(p);
   });
 
   it('docker-compose.yml: app + optional Caddy and OpenShorts profiles, data on a volume', () => {
     const c = readFileSync(join(ROOT, 'docker-compose.yml'), 'utf8');
     expect(c).toContain('gohigh-data:/data');
-    expect(c).toMatch(/caddy:\n\s+image: caddy:2-alpine\n\s+profiles: \[caddy\]/);
-    expect(c).toMatch(/openshorts:\n\s+profiles: \[openshorts\]/);
+    expect(c).toMatch(/caddy:\r?\n\s+image: caddy:2-alpine\r?\n\s+profiles: \[caddy\]/);
+    expect(c).toMatch(/openshorts:\r?\n\s+profiles: \[openshorts\]/);
     // optional self-hosted Nango (Elastic License – pulled as the official image, loopback only, no required vars)
-    expect(c).toMatch(/nango-server:\n\s+image: \$\{NANGO_IMAGE:-nangohq\/nango-server:hosted\}\n\s+profiles: \[nango\]/);
+    expect(c).toMatch(/nango-server:\r?\n\s+image: \$\{NANGO_IMAGE:-nangohq\/nango-server:hosted\}\r?\n\s+profiles: \[nango\]/);
     expect(c).toContain('Elastic License 2.0');
     expect(c).not.toMatch(/\$\{NANGO_[A-Z_]+:\?/);
     expect(readFileSync(join(ROOT, 'deploy/caddy/Caddyfile'), 'utf8')).toContain('ask http://gohigh:4700/api/tls/ask');

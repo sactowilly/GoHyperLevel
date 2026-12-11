@@ -10,7 +10,7 @@ public internet. We take security reports seriously and appreciate responsible d
 Report privately through GitHub's security advisories:
 
 1. Open the repository's **Security** tab → **Report a vulnerability**
-   (`https://github.com/BAISESYSTEMS/GoHyperLevel/security/advisories/new`).
+   (`https://github.com/sactowilly/GoHyperLevel/security/advisories/new`).
 2. Describe the issue, the affected version (`GET /api/version`), steps to reproduce and the impact.
    A proof of concept is welcome; please use your own test instance and fictional data.
 
@@ -57,5 +57,5 @@ fictional data (it is reset nightly and cannot send anything).
 - Keep the data folder private and back it up: it holds the database and the `secret` that encrypts
   stored credentials (AES-256-GCM). Never commit `.env` or the data folder.
 - Turn on two-factor login for every admin, give client logins only the areas they need, and review
-  *Einstellungen → Sicherheit* (audit log, signed-in devices) regularly.
+  *Settings → Security* (audit log, signed-in devices) regularly.
 - Leave `PGHL_ALLOW_PRIVATE_FETCH` off unless you know you need webhooks into your private network.

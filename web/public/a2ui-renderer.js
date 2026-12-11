@@ -272,7 +272,7 @@
         })
         .catch(function (e) {
           s.busy = false;
-          s.data = setPath(s.data, '/status', (e && e.message) || 'Das ging gerade nicht.');
+          s.data = setPath(s.data, '/status', (e && e.message) || 'That did not work just now.');
           draw();
         });
     }

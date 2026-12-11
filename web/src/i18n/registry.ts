@@ -1,11 +1,9 @@
 /**
  * Languages and translation namespaces of the app – the one list the runtime (./index.ts) and `npm run i18n:check`
- * (scripts/i18n-check.mjs) share. How to translate or add a language: docs/translating.md.
+ * (scripts/i18n-check.mjs) share. See docs/translating.md for catalog maintenance.
  *
- * German is the source language: the texts in the code are German and double as the message ids (`t('Speichern')`).
- * A catalog maps them to another language (`en/core.ts`: `Speichern: 'Save'`). A text missing from a catalog shows in
- * German – never as a raw key. Each catalog is a chunk of its own, loaded when the language is in use, so German users
- * download no catalog at all.
+ * Existing German strings act as message IDs (`t('Speichern')`). The English catalogs map them to display text
+ * (`en/core.ts`: `Speichern: 'Save'`). Each namespace loads its catalog on demand.
  */
 
 /** Plural forms of one text (Intl.PluralRules categories, `zero` = an explicit text for 0). `other` is required. */
@@ -21,11 +19,11 @@ export type Catalog = Record<string, string | PluralForms>;
 
 /** `intl`: the formatting locale when the browser asks for no regional variant of the language. */
 export const LOCALES = {
-  de: { name: 'Deutsch', intl: 'de-DE' },
   en: { name: 'English', intl: 'en-GB' },
 } as const;
-export type Locale = keyof typeof LOCALES;
-export const SOURCE_LOCALE = 'de' satisfies Locale;
+export const DEFAULT_LOCALE = 'en' satisfies keyof typeof LOCALES;
+export const SOURCE_LOCALE = 'de';
+export type Locale = keyof typeof LOCALES | typeof SOURCE_LOCALE;
 
 /**
  * Namespaces: the texts of a group of files (paths relative to web/src). `complete: true` means every text in those files
@@ -36,7 +34,7 @@ export const SOURCE_LOCALE = 'de' satisfies Locale;
 export const NAMESPACES = {
   // + the "Aufs Canvas" button of record pages and editors (contact, company, deal pipeline, ticket, workflow), the
   // opened/clicked note of e-mails (contact timeline, inbox, campaigns) and the sortable tiles (sortable/Sortable.tsx)
-  core: { complete: true, files: ['ui.tsx', 'api.ts', 'boot.tsx', 'lazy.tsx', 'i18n/LanguageMenu.tsx', 'canvas/pin.tsx', 'pages/MailEngagement.tsx', 'QrCode.tsx', 'qr.ts', 'charts/core.tsx', 'charts/BarChart.tsx', 'charts/LineChart.tsx', 'charts/Shapes.tsx', 'charts/ReportView.tsx', 'referrals.tsx', 'pages/ContentKit.tsx', 'sortable/Sortable.tsx'] },
+  core: { complete: true, files: ['ui.tsx', 'api.ts', 'boot.tsx', 'lazy.tsx', 'canvas/pin.tsx', 'pages/MailEngagement.tsx', 'QrCode.tsx', 'qr.ts', 'charts/core.tsx', 'charts/BarChart.tsx', 'charts/LineChart.tsx', 'charts/Shapes.tsx', 'charts/ReportView.tsx', 'referrals.tsx', 'pages/ContentKit.tsx', 'sortable/Sortable.tsx'] },
   errors: { complete: false, server: true, files: [] },
   shell: {
     complete: true,
@@ -180,7 +178,7 @@ export type Namespace = keyof typeof NAMESPACES;
 
 type Loader = () => Promise<{ default: Catalog }>;
 
-/** The catalog chunks per language (the source language has none). A namespace without a catalog falls back to German. */
+/** The catalog chunks for the supported UI locale. An uncatalogued string is displayed as supplied. */
 export const CATALOGS: { [L in Exclude<Locale, typeof SOURCE_LOCALE>]: Partial<Record<Namespace, Loader>> } = {
   en: {
     core: () => import('./en/core'),

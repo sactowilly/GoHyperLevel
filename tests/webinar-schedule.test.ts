@@ -24,17 +24,17 @@ describe('cleaning a schedule', () => {
     expect(s.late_join_min).toBe(15);
   });
 
-  it('refuses nonsense with a German message', () => {
+  it('refuses invalid schedules with clear English messages', () => {
     expect(() => sched({ fixed: { enabled: true, times: ['25:00'] } })).toThrow(/HH:MM/);
-    expect(() => sched({ fixed: { enabled: true, weekdays: [], times: ['10:00'] } })).toThrow(/Wochentag/);
-    expect(() => sched({ fixed: { weekdays: ['montag'] } })).toThrow(/Wochentage/);
-    expect(() => sched({ dates: ['morgen'] })).toThrow(/Einzeltermin/);
-    expect(() => sched({ dates: ['2026-02-30T10:00'] })).toThrow(/Einzeltermin/);
-    expect(() => sched({ blackout: ['2026-12-31..2026-12-01'] })).toThrow(/Sperrtag/);
-    expect(() => sched({ tz: 'Mars/Olympus' })).toThrow(/Zeitzone/);
-    expect(() => sched({ jit: { enabled: true, every_min: 2 } })).toThrow(/Abstand/);
-    expect(() => sched({ jit: { enabled: true, from: '21:00', to: '09:00' } })).toThrow(/Zeitfenster/);
-    expect(() => sched({ horizon_days: 400 })).toThrow(/Vorschau/);
+    expect(() => sched({ fixed: { enabled: true, weekdays: [], times: ['10:00'] } })).toThrow(/weekday/);
+    expect(() => sched({ fixed: { weekdays: ['montag'] } })).toThrow(/Weekdays/);
+    expect(() => sched({ dates: ['morgen'] })).toThrow(/Individual date/);
+    expect(() => sched({ dates: ['2026-02-30T10:00'] })).toThrow(/Individual date/);
+    expect(() => sched({ blackout: ['2026-12-31..2026-12-01'] })).toThrow(/Blackout date/);
+    expect(() => sched({ tz: 'Mars/Olympus' })).toThrow(/Time zone/);
+    expect(() => sched({ jit: { enabled: true, every_min: 2 } })).toThrow(/Start interval/);
+    expect(() => sched({ jit: { enabled: true, from: '21:00', to: '09:00' } })).toThrow(/window/i);
+    expect(() => sched({ horizon_days: 400 })).toThrow(/Scheduling horizon/);
     expect(() => sched({ late_join_min: -1 })).toThrow(ScheduleError);
   });
 
@@ -166,37 +166,37 @@ describe('honest wording', () => {
   it('never lets an automated webinar call itself live', () => {
     for (const bad of ['Live-Webinar', 'live', 'Jetzt LIVE dabei', 'Livestream', 'Live Q&A', 'in Echtzeit', 'Real-Time Training', 'Direktübertragung', 'Direktuebertragung', 'Life-Stream', 'Das Webinar live erleben']) {
       expect(LIVE_CLAIM.test(bad), bad).toBe(true);
-      expect(() => honestText(bad, 'Bezeichnung', 60, 'Automatisiertes Webinar'), bad).toThrow(/nicht als „live“/);
+      expect(() => honestText(bad, 'Label', 60, 'Automated webinar'), bad).toThrow(/must not be called “live”/);
     }
-    for (const fine of ['Automatisiertes Webinar', 'Webinar-Aufzeichnung', 'Deliver value', 'Alive and well', 'Olive Oil Masterclass', 'Lives matter', 'Liverpool Strategie', 'Aufgezeichnetes Training']) {
+    for (const fine of ['Automated webinar', 'Webinar recording', 'Deliver value', 'Alive and well', 'Olive Oil Masterclass', 'Lives matter', 'Liverpool strategy', 'Recorded training']) {
       expect(LIVE_CLAIM.test(fine), fine).toBe(false);
     }
-    expect(honestText('', 'Bezeichnung', 60, 'Automatisiertes Webinar')).toBe('Automatisiertes Webinar');
+    expect(honestText('', 'Label', 60, 'Automated webinar')).toBe('Automated webinar');
   });
 
   it('applies to the label, the replay label and the texts the room shows', () => {
     const w = cleanWebinar({ title: 'Test' });
-    expect(w.settings.room.label).toBe('Automatisiertes Webinar');
-    expect(w.settings.room.replay_label).toBe('Aufzeichnung');
+    expect(w.settings.room.label).toBe('Automated webinar');
+    expect(w.settings.room.replay_label).toBe('Recording');
     expect(w.settings.room.show_counter).toBe(false);
     expect(w.settings.room.scripted_enabled).toBe(false);
-    for (const settings of [{ room: { label: 'Live-Webinar' } }, { room: { replay_label: 'Live-Mitschnitt' } }, { room: { waiting_text: 'Gleich live!' } }, { room: { ended_text: 'Das Live-Event ist vorbei' } }, { registration: { headline: 'Live dabei sein' } }]) {
-      expect(() => cleanWebinar({ title: 'Test', settings }), JSON.stringify(settings)).toThrow(/„live“/);
+    for (const settings of [{ room: { label: 'Live webinar' } }, { room: { replay_label: 'Live recording' } }, { room: { waiting_text: 'Going live soon!' } }, { room: { ended_text: 'The live event has ended' } }, { registration: { headline: 'Watch live' } }]) {
+      expect(() => cleanWebinar({ title: 'Test', settings }), JSON.stringify(settings)).toThrow(/“live”/);
     }
-    expect(cleanWebinar({ title: 'Test', settings: { room: { label: 'Webinar-Training' } } }).settings.room.label).toBe('Webinar-Training');
+    expect(cleanWebinar({ title: 'Test', settings: { room: { label: 'Webinar training' } } }).settings.room.label).toBe('Webinar training');
   });
 });
 
 describe('cleaning a webinar', () => {
   it('needs a title and validates the parts', () => {
-    expect(() => cleanWebinar({})).toThrow(/Titel/);
-    expect(() => cleanWebinar({ title: '  ' })).toThrow(/Titel/);
+    expect(() => cleanWebinar({})).toThrow(/Title/i);
+    expect(() => cleanWebinar({ title: '  ' })).toThrow(/Title/);
     expect(() => cleanWebinar({ title: 'A', status: 'archived' })).toThrow(/Status/);
     expect(() => cleanWebinar({ title: 'A', presenter_photo: 'http://example.com/a.jpg' })).toThrow(/https/);
     expect(() => cleanWebinar({ title: 'A', video: { type: 'url', url: 'javascript:alert(1)' } })).toThrow(/https/);
     expect(() => cleanWebinar({ title: 'A', schedule: { fixed: { enabled: true, times: ['x'] } } })).toThrow(/HH:MM/);
-    expect(() => cleanWebinar({ title: 'A', settings: { offer: { enabled: true } } })).toThrow(/Angebot/);
-    expect(() => cleanWebinar({ title: 'A', settings: { room: { polls: [{ question: 'Frage?', options: ['nur eine'] }] } } })).toThrow(/zwei Antworten/);
+    expect(() => cleanWebinar({ title: 'A', settings: { offer: { enabled: true } } })).toThrow(/Offer/);
+    expect(() => cleanWebinar({ title: 'A', settings: { room: { polls: [{ question: 'Question?', options: ['only one'] }] } } })).toThrow(/two answers/);
     const w = cleanWebinar({ title: 'A', duration_min: 45 });
     expect(w.duration_s).toBe(2700);
   });
@@ -210,7 +210,11 @@ describe('cleaning a webinar', () => {
 
   it('says what is missing before publishing', () => {
     const w = cleanWebinar({ title: 'A' });
-    expect(publishProblems(w)).toHaveLength(3);
+    expect(publishProblems(w)).toEqual([
+      'A video source is required',
+      'Video duration is required',
+      'No session is configured (fixed schedule, individual dates, just in time, or on demand)',
+    ]);
     const ok = cleanWebinar({ title: 'A', duration_s: 600, video: { type: 'youtube', id: 'dQw4w9WgXcQ' }, schedule: { ondemand: { enabled: true } } });
     expect(publishProblems(ok)).toEqual([]);
   });
@@ -242,11 +246,11 @@ describe('video sources', () => {
   it('only takes https links without credentials, and known types', () => {
     expect(cleanVideo({ type: 'url', url: 'https://cdn.example.com/v/webinar.mp4' })).toEqual({ type: 'url', url: 'https://cdn.example.com/v/webinar.mp4' });
     expect(() => cleanVideo({ type: 'url', url: 'http://cdn.example.com/a.mp4' })).toThrow(/https/);
-    expect(() => cleanVideo({ type: 'url', url: 'https://user:pw@cdn.example.com/a.mp4' })).toThrow(/Zugangsdaten/);
+    expect(() => cleanVideo({ type: 'url', url: 'https://user:pw@cdn.example.com/a.mp4' })).toThrow(/credentials/);
     expect(() => cleanVideo({ type: 'url', url: 'data:video/mp4;base64,AAAA' })).toThrow(/https/);
-    expect(() => cleanVideo({ type: 'url', url: '' })).toThrow(/fehlt/);
-    expect(() => cleanVideo({ type: 'ftp' })).toThrow(/gibt es nicht/);
-    expect(() => cleanVideo({ type: 'upload', upload_id: '../x' })).toThrow(/Upload/);
+    expect(() => cleanVideo({ type: 'url', url: '' })).toThrow(/missing/);
+    expect(() => cleanVideo({ type: 'ftp' })).toThrow(/Unknown video source/);
+    expect(() => cleanVideo({ type: 'upload', upload_id: '../x' })).toThrow(/upload/i);
     expect(cleanVideo(undefined)).toEqual({ type: 'none' });
   });
 
@@ -309,7 +313,7 @@ describe('signed links', () => {
 
 describe('calendar file', () => {
   it('has the personal link, an alarm, folded lines and stays valid when the title has special characters', () => {
-    const w: any = { id: 'w1', title: 'Mehr Kunden; mit, Webinaren – ein sehr langer Titel, der garantiert über die fünfundsiebzig Zeichen pro Zeile hinausgeht und umgebrochen werden muss', presenter_name: 'Erika Muster', duration_s: 3600, slug: 'mehr-kunden' };
+    const w: any = { id: 'w1', title: 'More customers; with, webinars – a very long title that definitely exceeds seventy-five characters per line and must be folded', presenter_name: 'Erika Sample', duration_s: 3600, slug: 'more-customers' };
     const reg: any = { id: 'AbCdEfGh12345678', session_start: '2026-11-09T18:00:00.000Z', status: 'registered' };
     const app: any = { baseUrl: () => 'https://gh.example.com', config: { secret: 'test-secret' } };
     const ics = icsOf(app, w, reg);
@@ -317,10 +321,11 @@ describe('calendar file', () => {
     expect(ics).toContain('DTSTART:20261109T180000Z');
     expect(ics).toContain('DTEND:20261109T190000Z');
     expect(ics).toContain('UID:AbCdEfGh12345678@gohigh-webinar');
+    expect(ics).toContain('PRODID:-//HyperLevel//Webinar//EN');
     expect(ics).toContain('TRIGGER:-PT15M');
-    expect(ics).toContain('Automatisiertes Webinar');
-    expect(ics.replace(/\r\n /g, '')).toContain('https://gh.example.com/w/mehr-kunden/watch?t=AbCdEfGh12345678.');
-    expect(ics).toContain('Kunden\\; mit\\, Webinaren');
+    expect(ics).toContain('Automated webinar');
+    expect(ics.replace(/\r\n /g, '')).toContain('https://gh.example.com/w/more-customers/watch?t=AbCdEfGh12345678.');
+    expect(ics).toContain('customers\\; with\\, webinars');
     for (const line of ics.split('\r\n')) expect(Buffer.byteLength(line), line).toBeLessThanOrEqual(75);
     expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
   });

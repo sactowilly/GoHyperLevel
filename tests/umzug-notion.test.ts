@@ -98,7 +98,7 @@ describe('Notion: connect and preview', () => {
     fake.databases = [];
     const r = await h.t.api.post('/api/umzug/preview', { source: 'notion', parts: ['projects'] });
     fake.databases = saved;
-    expect(r.data.warnings.join(' ')).toContain('Verbindungen');
+    expect(r.data.warnings.join(' ')).toContain('Connections');
   });
 });
 
@@ -123,12 +123,12 @@ describe('Notion: import', () => {
     const t1 = list[0];
     expect(t1.description).toContain('## Ziel');
     expect(t1.description).toContain('- Erstens\n  - Unterpunkt');
-    expect(t1.description).toContain('Zuständig dort: Ben Fremd');
+    expect(t1.description).toContain('Assignees there: Ben Fremd');
     expect(t1.due_at.slice(0, 10)).toBe('2024-06-30');
     expect(t1.priority).toBe(3);
     expect(JSON.parse(t1.tags)).toEqual(['a', 'b']);
     expect(h.t.app.db.all('SELECT user_id FROM pm_assignees WHERE task_id = ?', t1.id)).toHaveLength(1);
-    expect(imported.warnings.join(' ')).toContain('liegen bei Notion');
+    expect(imported.warnings.join(' ')).toContain('images and files in page content remain in Notion');
   });
 
   it('imports comments of the tasks', () => {
@@ -140,7 +140,7 @@ describe('Notion: import', () => {
     const t = objectType('Kunden')!;
     expect(t).toMatchObject({ singular: 'Kunden', primary_property: 'name' });
     const defs = h.q('SELECT key, label, type, options FROM object_properties WHERE location_id = ? AND object_key = ? ORDER BY position', t.key);
-    expect(defs.map((d: any) => [d.key, d.type])).toEqual([['name', 'text'], ['e_mail', 'email'], ['telefon', 'phone'], ['branche', 'select'], ['umsatz', 'number'], ['seit', 'date'], ['aktiv', 'checkbox'], ['website', 'url'], ['tags', 'multiselect'], ['notizen', 'textarea'], ['betreuer', 'text'], ['formel', 'text'], ['inhalt', 'textarea']]);
+    expect(defs.map((d: any) => [d.key, d.type])).toEqual([['name', 'text'], ['e_mail', 'email'], ['telefon', 'phone'], ['branche', 'select'], ['umsatz', 'number'], ['seit', 'date'], ['aktiv', 'checkbox'], ['website', 'url'], ['tags', 'multiselect'], ['notizen', 'textarea'], ['betreuer', 'text'], ['formel', 'text'], ['content', 'textarea']]);
     expect(defs.find((d: any) => d.key === 'name').label).toBe('Name');
     const recs = records(t.key);
     expect(recs).toHaveLength(3);

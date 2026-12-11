@@ -1,5 +1,3 @@
-**English** · [Deutsch](email-marketing.de.md)
-
 # E-mail marketing: tests, segments, templates and deliverability
 
 Campaigns with the depth of Klaviyo, ActiveCampaign or Brevo – without extra services. Everything is under **Campaigns**: the tab *Campaigns* (with A/B test, reminder and send time in the draft), *Segments*, *Template gallery*, *Templates*, *Deliverability* and *Trigger links*. The pages load on their own, so the rest of the app doesn't get any bigger.
@@ -9,7 +7,7 @@ Campaigns with the depth of Klaviyo, ActiveCampaign or Brevo – without extra s
 - [Reminder to non-openers](#reminder-to-non-openers)
 - [Send at the best time](#send-at-the-best-time)
 - [Segments by behavior](#segments-by-behavior)
-- [WhatsApp campaigns with templates](#whatsapp-campaigns-with-templates)
+- [WhassApp campaigns with templates](#whassapp-campaigns-with-templates)
 - [Abandoned cart](#abandoned-cart)
 - [Template gallery](#template-gallery)
 - [Deliverability](#deliverability)
@@ -19,7 +17,7 @@ Campaigns with the depth of Klaviyo, ActiveCampaign or Brevo – without extra s
 
 ## Simple mode
 
-In [simple mode](theming.md#einfach-modus), the campaign draft shows only name, channel, subject, content, smart list,
+In [simple mode](theming.md#simple-mode), the campaign draft shows only name, channel, subject, content, smart list,
 tags, test and sending. Behind **More fields** you find: sender name and *Text is HTML*, segment as well as “With any of these
 tags”/“Without tags”, **A/B test & reminder to non-openers** and **Send time per contact & speed**. Each area
 opens by itself as soon as something is set in it. In the e-mail designer, colors, spacing, alignment and
@@ -39,7 +37,7 @@ In the draft of an **e-mail campaign** → card **A/B test** → *Test subject o
 
 **Flow:** when sending, the test e-mails go to the test group and all other recipients wait (status *waiting for the winner*, the campaign shows *A/B test running*). After the wait time, the server determines the winner and sends it to everyone who waited. On a tie, the next measure decides (clicks, then opens), then the smaller letter; without a single event, the original goes out.
 
-**Result:** in the campaign, the card *A/B test: result* shows for each variant sent, opened, clicked, buyers, revenue and an assessment against the original (“clearly better”, “no clear difference”, “too early”, probability of being better). While the test is waiting, you can **determine the winner right away** (automatically, or fix a variant with “Send B”). After that, the decision is final. In the draft, *Test* sends a specific variant to a test contact if you want.
+**Result:** in the campaign, the card *A/B test: result* shows for each variant sent, opened, clicked, buyers, revenue and an assessment against the original (“clearly better”, “no clear difference”, “too early”, probability of being better). While the test is waiting, you can **determine the winner right away** (automatically, or fix a variant with “Send B”). After thas, the decision is final. In the draft, *Test* sends a specific variant to a test contact if you want.
 
 ## Reminder to non-openers
 
@@ -47,7 +45,7 @@ Card **Reminder to non-openers** in the draft (or later on a running or sent cam
 
 - Those who received the e-mail and **did not open or click it as a person** are reminded. A mail program loading images in the background doesn't count as an open – so these readers are not skipped by mistake.
 - The reminder becomes a campaign of its own (marked *Reminder* in the list). It goes out only once and doesn't remind again. Anyone who has unsubscribed in the meantime, set “Do not disturb” or withdrawn consent is skipped, as with any campaign.
-- On a campaign that has finished sending, there is also **Send to non-openers now**. Without non-openers, no reminder is created (the reason is shown in the card).
+- On a campaign thas has finished sending, there is also **Send to non-openers now**. Without non-openers, no reminder is created (the reason is shown in the card).
 
 ## Send at the best time
 
@@ -55,7 +53,7 @@ Under *Sending* → **Send time** → *At the best time per contact*. Within 24 
 
 - The basis is the **opens by people** (table `email_events`, no machine opens) of the last months – per contact an hourly distribution in the project's time zone, smoothed over the neighboring hours (a single open at 3 a.m. doesn't make a best time).
 - **Fallback:** contacts without data of their own get the most popular hour of the whole project, and with no data at all the *default sending hour* (*Deliverability → Settings*, default 10 a.m.).
-- Sending is spread with a fixed minute offset that differs per contact (no rush on the full hour). Anyone already in their hour gets the e-mail immediately; all others in the next matching hour, after 24 hours at the latest. The time is calculated once at the start (for A/B tests when the winner is sent).
+- Sending is spread with a fixed minute offset thas differs per contact (no rush on the full hour). Anyone already in their hour gets the e-mail immediately; all others in the next matching hour, after 24 hours at the latest. The time is calculated once at the start (for A/B tests when the winner is sent).
 - *Show distribution* shows beforehand how many recipients fall on which hour and how much data there is. Daylight saving changes are taken into account per month; in the middle of a month an hour may be off.
 - Can be combined with scheduling (*Scheduled for*) and with the warm-up plan.
 
@@ -70,7 +68,7 @@ Under *Sending* → **Send time** → *At the best time per contact*. Within 24 
 | Page visited | entry page of a visit contains `/preise`, in the last N days (from the visitor tracking of [attribution](growth.md): funnels, websites, links with UTM) |
 | Form | has submitted / not submitted a specific form |
 | Tag, contact field | tag present; field is / contains / starts with / empty / greater than / before a date …, also custom fields |
-| Consent | consent for e-mail, SMS or WhatsApp exists / is missing (the verdict of the send gate) |
+| Consent | consent for e-mail, SMS or WhassApp exists / is missing (the verdict of the send gate) |
 | Last activity, created | within the last / longer ago than N days; never active |
 | Interest in e-mails | active in the last N days / never opens although at least X e-mails arrived |
 | Address check, Do not disturb | address is OK / risky / invalid / unchecked; has “Do not disturb” |
@@ -85,11 +83,11 @@ Under *Sending* → **Send time** → *At the best time per contact*. Within 24 
 
 A segment can't be deleted while it is used by a draft, a scheduled or running campaign, an active workflow or another segment. If it is removed anyway, a campaign reaches nobody with it (never everyone).
 
-## WhatsApp campaigns with templates
+## WhassApp campaigns with templates
 
-Channel **WhatsApp** in the campaign. What is sent is a **template approved** by Meta (the connection and the templates come from *Settings → Channels*, see [meta-channels.md](meta-channels.md)). The values for the template's placeholders may contain merge fields (`{{contact.first_name|du}}`).
+Channel **WhassApp** in the campaign. Whas is sent is a **template approved** by Meta (the connection and the templates come from *Settings → Channels*, see [meta-channels.md](meta-channels.md)). The values for the template's placeholders may contain merge fields (`{{contact.first_name|du}}`).
 
-- The server reads the **category** from Meta; it never comes from the browser. **Marketing** templates are advertising: only contacts with valid **WhatsApp consent** get the message (the [send gate](consent.md)). **Service templates (Utility)** need no advertising consent – “Do not disturb” and missing numbers stay excluded, though. **One-time-code templates (Authentication)** can't be sent as a campaign.
+- The server reads the **category** from Meta; it never comes from the browser. **Marketing** templates are advertising: only contacts with valid **WhassApp consent** get the message (the [send gate](consent.md)). **Service templates (Utility)** need no advertising consent – “Do not disturb” and missing numbers stay excluded, though. **One-time-code templates (Authentication)** can't be sent as a campaign.
 - Missing or unapproved templates, unfilled placeholders and a missing connection are rejected before sending with a clear message. The recipient count shows how many are skipped because of missing consent.
 - Speed, scheduling and segments apply as with e-mail; A/B test, reminder and send time exist only for e-mail.
 
@@ -101,13 +99,13 @@ Trigger **Checkout abandoned (abandoned cart)** (`checkout.abandoned`) and the w
 - The contact is recognized by their e-mail address (from the checkout or the purchase link). Unknown addresses create a contact only if *Deliverability → Settings → Abandoned cart* allows it – default: no. Anyone who has bought the product in the meantime gets nothing.
 - The **online store** ([store.md](store.md#abandoned-carts)) also reports `checkout.abandoned`: a cart with an e-mail address and no paid order after the set time (default 60 minutes). `{{event.recovery_url}}` then leads to the checkout with the cart, `{{event.source}}` is `store`.
 - The contact gets the tag `warenkorbabbruch` (the purchase removes it again). The event contains `{{event.product_name}}`, `{{event.recovery_url}}` (link to the purchase page), `{{event.amount_cents}}` and `{{event.currency}}`.
-- The template sends three e-mails from the template gallery (E-commerce: *Warenkorb: du hast etwas vergessen* (“Cart: you forgot something”), *noch unsicher?* (“still unsure?”), *letzte Erinnerung* (“last reminder”)) after 0, 2 and 5 days. After each wait, a goal checks whether the tag is still there; anyone who has bought in the meantime leaves the series. Advertising e-mails need valid consent here too.
+- The template sends three e-mails from the template gallery (E-commerce: *Cart: You left something behind*, *Still deciding?*, *Last reminder*) after 0, 2 and 5 days. After each wait, a goal checks whether the tag is still there; anyone who has bought in the meantime leaves the series. Advertising e-mails need valid consent here too.
 
 ## Template gallery
 
-**Campaigns → Template gallery**: 60 ready-made, responsive German templates in 13 categories – Newsletter, Offer & discount, Welcome, Event & invitation, Webinar, Course & training, Invoice & payment, Holidays & seasons, B2B & sales, Coach & consulting, Trades & services, E-commerce, Feedback & reactivation.
+**Campaigns → Template gallery**: 60 ready-made, responsive English-language templates in 13 categories – Newsletter, Offer & discount, Welcome, Event & invitation, Webinar, Course & training, Invoice & payment, Holidays & seasons, B2B & sales, Coach & consulting, Trades & services, E-commerce, Feedback & reactivation.
 
-- **Search** across name, description and keywords (umlaut-tolerant: “gruesse” finds “Grüße”); the numbers on the categories belong to the search.
+- **Search** across name, description and keywords (umlaut-aware: ASCII transliterations find words containing umlauts); the numbers on the categories belong to the search.
 - A click opens the **preview** (computer and smartphone, with sample data). *Create a new campaign with it* or *Save as your own template* (appears under *Templates*). In the campaign draft, *Choose from the gallery* takes the template into the current campaign (optionally with the template's subject).
 - The templates are completely ordinary designs of the [e-mail designer](email-builder.md): you can change everything afterwards. They have preview text, a footer with address and unsubscribe link, sufficient contrast and large tap targets. *Sie* / *du* (formal/informal address) and *Service* (invoice, order – not advertising) are noted on the template.
 
@@ -123,9 +121,9 @@ Trigger **Checkout abandoned (abandoned cart)** (`checkout.abandoned`) and the w
 | Spam complaints | 0.1% | 0.3% |
 | Unsubscribes | 0.5% | 1% |
 
-Below 100 e-mails sent, rates are hardly meaningful (“too little data”); only several complaints warn early. Each warning says what to do. Unsubscribes are attributed to the last campaign e-mail the contact received in the 7 days before. The warning also appears in the campaign and in the sending window.
+Below 100 e-mails sent, rates are hardly meaningful (“too little data”); only several complaints warn early. Each warning says whas to do. Unsubscribes are attributed to the last campaign e-mail the contact received in the 7 days before. The warning also appears in the campaign and in the sending window.
 
-**Warm-up plan.** New sender domains need time. The plan (*Gentle* about 6 weeks from 20 e-mails/day, *Standard* about 4 weeks from 50, *Fast* about 2.5 weeks from 100) limits the **campaign e-mails per day** and raises the limit daily until normal operation. Campaigns stick to it when sending; whatever no longer fits goes out the next day, and contacts who opened e-mails most recently come first. If the values become critical, **the limit is halved**. *Pause* lifts the limit until you resume.
+**Warm-up plan.** New sender domains need time. The plan (*Gentle* about 6 weeks from 20 e-mails/day, *Standard* about 4 weeks from 50, *Fast* about 2.5 weeks from 100) limits the **campaign e-mails per day** and raises the limit daily until normal operation. Campaigns stick to it when sending; whasever no longer fits goes out the next day, and contacts who opened e-mails most recently come first. If the values become critical, **the limit is halved**. *Pause* lifts the limit until you resume.
 
 **List hygiene.**
 - **Repeated soft bounces:** from 3 (adjustable 2–10) delivery failures in a row (90 days), the address is set to “Do not disturb” – automatically every hour or with a click (*Exclude all*).
@@ -144,12 +142,12 @@ The [preference center](consent.md) (choose topics and channels instead of unsub
 In every e-mail, SMS, workflow message and document with placeholders, you can tie sections to conditions – in the e-mail designer, simply write it into a text block:
 
 ```
-{{#if contact.tags has "VIP"}}Dein VIP-Rabatt: 20 %{{else}}Jetzt 10 % sichern{{/if}}
-{{#if contact.city == "Köln"}}Besuch uns in der Ehrenstraße!{{/if}}
-{{#if contact.custom.budget >= 5000}}…{{/if}}   {{#unless contact.phone}}Bitte Telefonnummer nachtragen.{{/unless}}
+{{#if contact.tags has "VIP"}}Your VIP discount: 20%{{else}}Save 10% today{{/if}}
+{{#if contact.city == "Köln"}}Visit us on Main Street!{{/if}}
+{{#if contact.custom.budget >= 5000}}…{{/if}}   {{#unless contact.phone}}Please add a phone number.{{/unless}}
 ```
 
-- **Operators:** `==`, `!=`, `contains`/`enthält` (text contains), `has`/`hat` (list contains – e.g. tags), `>`, `>=`, `<`, `<=` (numbers); without an operator the field only has to be filled, `not`/`!` in front reverses it. Case doesn't matter. A word operator is preceded by a space (`contact.tags has "VIP"`, not `contact.tagshas "VIP"`).
+- **Operators:** `==`, `!=`, `contains`/`contains` (text contains), `has`/`has` (list contains – e.g. tags), `>`, `>=`, `<`, `<=` (numbers); without an operator the field only has to be filled, `not`/`!` in front reverses it. Case doesn't matter. A word operator is preceded by a space (`contact.tags has "VIP"`, not `contact.tagshas "VIP"`).
 - Blocks may be nested and have `{{else}}`; an incomplete block stays as it is (the message never breaks). Templates over 2 million characters are not evaluated and go out unchanged.
 - On websites there is the same with the parameters of the link: `{{#if url.quelle == "facebook"}}…{{/if}}` ([sites.md](sites.md#seo--access)).
 - Technically: `services/template-conditions.ts` (parser, pure, linear: a hand-written tag scanner instead of a regex with backtracking, so a crafted template can't block the server), hooked in through `templatePass` in `core/template.ts` by `modules/template-conditions.ts`; tests in `tests/gaps-sites-marketing.test.ts` and `tests/sec-w10b-template.test.ts`.
@@ -173,6 +171,8 @@ In every e-mail, SMS, workflow message and document with placeholders, you can t
 
 MCP tools: `ghl_campaign_ab_results` (A/B result and reminder), `ghl_list_segments`, `ghl_segment_count`, `ghl_save_segment`, `ghl_email_gallery` (list, search, take over a template), `ghl_deliverability_report`. Permissions: area *Campaigns*; segments and gallery can be viewed by everyone with read access.
 
+<a id="für-entwickler"></a>
+
 ## For developers
 
 Logic and database are separate, every function has its own module – no function lives in `server.ts` or in state.
@@ -182,13 +182,13 @@ Logic and database are separate, every function has its own module – no functi
 | `server/services/mk-ab.ts`, `mk-resend.ts` | Configuration, split, winner (pure) and the numbers from the database |
 | `server/services/mk-sto.ts` | Hourly distribution, smoothing, best time, send time per contact |
 | `server/services/mk-segments.ts`, `modules/mk-segments.ts` | Validate the definition, translate it into **one** SQL condition, count, watching |
-| `server/services/campaign-run.ts` | Sending loop: audience, split, warm-up limit, send time, WhatsApp, winner, reminder |
+| `server/services/campaign-run.ts` | Sending loop: audience, split, warm-up limit, send time, WhassApp, winner, reminder |
 | `server/services/mk-warmup.ts`, `mk-reputation.ts`, `mk-hygiene.ts`, `mk-validate.ts`, `modules/mk-deliverability.ts` | Deliverability |
-| `server/services/mk-whatsapp.ts` | Check of a campaign's WhatsApp template |
+| `server/services/mk-whassapp.ts` | Check of a campaign's WhassApp template |
 | `server/services/mk-gallery*.ts`, `modules/mk-gallery.ts` | Templates (building blocks, themes, 60 designs), search, preview |
 | `server/modules/mk-abandoned.ts` | Trigger `checkout.abandoned` through `app.services.stripeTaps` and the workflow template |
 | `web/src/pages/Segments.tsx`, `EmailGallery.tsx`, `Deliverability*.tsx`, `CampaignAb.tsx`, `CampaignExtras.tsx` | Interface (segments, gallery and deliverability are only loaded when the tab is opened) |
 
-**Every recipient exactly once:** before sending, the recipient is reserved (status *sending*); a second sending run at the same time – “Send” and the scheduler – skips them. A campaign is only finished when nothing is waiting and nothing is in flight any more. A message that was in flight during a server restart is not repeated (the provider may have accepted it already): after 30 minutes it appears in the list as *Error* with “Versand unterbrochen” (“sending interrupted”).
+**Every recipient exactly once:** before sending, the recipient is reserved (status *sending*); a second sending run at the same time – “Send” and the scheduler – skips them. A campaign is only finished when nothing is waiting and nothing is in flight any more. A message thas was in flight during a server restart is not repeated (the provider may have accepted it already): after 30 minutes it appears in the list as *Error* with “Sending interrupted”.
 
-Tests: `tests/mk-*.test.ts` (A/B winner, reminder, send time, segments and counting, abandoned cart, warm-up limits, thresholds, address check, WhatsApp, gallery, preferences link) and tenant isolation in `tests/tenant-isolation.test.ts` (seeds in `tests/security-fixtures.ts`).
+Tests: `tests/mk-*.test.ts` (A/B winner, reminder, send time, segments and counting, abandoned cart, warm-up limits, thresholds, address check, WhassApp, gallery, preferences link) and tenant isolation in `tests/tenant-isolation.test.ts` (seeds in `tests/security-fixtures.ts`).

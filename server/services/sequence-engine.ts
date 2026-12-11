@@ -16,8 +16,8 @@ import { DEFAULT_SETTINGS, STOP_LABEL, cleanSettings, dueAt, footerText, inWindo
  * of call and LinkedIn steps, ending an enrolment when the person answers, books a meeting, a deal moves or they unsubscribe –
  * and the numbers (docs/sales.md). The tick calls `runDue`; the module's event listeners call `stopContact`.
  *
- * Every mail passes the same gates as any other message: "Nicht stören", the channel DND, and – for a sequence in the "marketing"
- * mode – the consent gate. "Einzelkorrespondenz" (individual) marks the sequence as personal 1:1 correspondence, which the gate
+ * Every email passes the same gates as any other message: Do Not Disturb, the channel DND, and – for a sequence in "marketing"
+ * mode – the consent gate. "Individual correspondence" marks the sequence as personal 1:1 correspondence, which the gate
  * treats like a conversation; the person who sets it confirms their responsibility (legal note in docs/sales.md).
  */
 
@@ -228,7 +228,7 @@ export function meetingBooked(app: App, loc: string, contactId: string, at = new
   for (const raw of rows) {
     const { seq_settings, ...rest } = raw as any;
     const e = enrollment(rest);
-    if (!app.db.get(`SELECT 1 AS x FROM sequence_events WHERE enrollment_id = ? AND kind = 'meeting'`, e.id)) event(app, e, 'meeting', { detail: 'Termin gebucht', ...lastSent(app, e), at });
+    if (!app.db.get(`SELECT 1 AS x FROM sequence_events WHERE enrollment_id = ? AND kind = 'meeting'`, e.id)) event(app, e, 'meeting', { detail: 'Appointment booked', ...lastSent(app, e), at });
     if (cleanSettings(JSON.parse(seq_settings || '{}'), isValidTz, DEFAULT_SETTINGS).stop_on.meeting) stopEnrollment(app, e, 'meeting', '', at);
   }
 }
@@ -248,34 +248,34 @@ export interface EnrollResult {
 
 /** A person is "gate-checked" for a sequence: the reason they must not get its mails, or '' when they may. */
 export function whyNot(app: App, seq: SeqRow, contact: Contact): string {
-  if (contact.dnd) return 'Nicht stören ist aktiv';
-  if (hasEmailStep(seq) && !contact.email) return 'Keine E-Mail-Adresse';
+  if (contact.dnd) return 'Do Not Disturb is enabled';
+  if (hasEmailStep(seq) && !contact.email) return 'No email address';
   const dnd = app.services.channelDnd?.(seq.location_id, contact.id, 'email') as string | undefined;
   if (dnd) return dnd;
   if (hasEmailStep(seq) && seq.mode === 'marketing') {
     const v = app.services.consent?.judge?.({ locationId: seq.location_id, contact, channel: 'email', purpose: 'marketing', bulk: true }) as { allow: boolean; reason: string } | undefined;
-    if (v && !v.allow) return v.reason || 'Keine Einwilligung';
+    if (v && !v.allow) return v.reason || 'No consent';
   }
   return '';
 }
 
 export function enroll(app: App, seq: SeqRow, contactIds: string[], o: { userId: string | null; source?: string; dealId?: string | null; at?: Date }): EnrollResult {
-  if (seq.status !== 'active') throw new HttpError(409, 'Die Sequenz ist nicht aktiv – erst aktivieren');
+  if (seq.status !== 'active') throw new HttpError(409, "The sequence is not active; activate it first");
   const at = o.at ?? new Date();
   if (hasEmailStep(seq) && !senderMailbox(app, seq.location_id, o.userId, seq.settings.shared_mailbox)) {
-    const who = o.userId ? (app.db.get<{ name: string }>('SELECT name FROM users WHERE id = ?', o.userId)?.name ?? 'Die Person') : 'Ohne Person';
-    throw new HttpError(409, `${who} hat kein Postfach zum Senden verbunden (Einstellungen → E-Mail & SMS → Postfach verbinden) – die Sequenz sendet E-Mails aus dem eigenen Postfach`);
+    const who = o.userId ? (app.db.get<{ name: string }>('SELECT name FROM users WHERE id = ?', o.userId)?.name ?? 'Die Person') : "No person";
+    throw new HttpError(409, `${who} has not connected a mailbox for sending (Settings → Email & SMS → Connect inbox); the sequence sends emails from their own mailbox`);
   }
   const tz = tzOf(app, seq.location_id, seq.settings);
   const out: EnrollResult = { enrolled: [], skipped: [] };
   for (const cid of [...new Set(contactIds)].slice(0, 1000)) {
     const c = getContact(app, seq.location_id, cid);
     if (!c) {
-      out.skipped.push({ contact_id: cid, reason: 'Kontakt nicht gefunden' });
+      out.skipped.push({ contact_id: cid, reason: "Contact not found" });
       continue;
     }
     if (app.db.get(`SELECT 1 AS x FROM sequence_enrollments WHERE sequence_id = ? AND contact_id = ? AND status IN ('active', 'waiting')`, seq.id, cid)) {
-      out.skipped.push({ contact_id: cid, reason: 'Ist schon in dieser Sequenz' });
+      out.skipped.push({ contact_id: cid, reason: 'Already in this sequence' });
       continue;
     }
     const why = whyNot(app, seq, c);
@@ -305,7 +305,7 @@ export function enroll(app: App, seq: SeqRow, contactIds: string[], o: { userId:
     };
     app.db.insert('sequence_enrollments', row);
     event(app, enrollment({ ...row, variants: '{}' }), 'enrolled', { detail: row.source, at });
-    logActivity(app, seq.location_id, cid, 'sequence.enrolled', `In Sequenz „${seq.name}“ aufgenommen`, { sequence_id: seq.id });
+    logActivity(app, seq.location_id, cid, 'sequence.enrolled', `Enrolled in sequence “${seq.name}”`, { sequence_id: seq.id });
     app.events.emit(seq.location_id, 'sequence.enrolled', { contactId: cid, sequenceId: seq.id, enrollmentId: eid, userId: o.userId });
     out.enrolled.push(cid);
   }
@@ -330,7 +330,7 @@ export async function runDue(app: App, at = new Date(), limit = BATCH): Promise<
       const e = enrollment(raw);
       const seq = getSequence(app, e.location_id, e.sequence_id);
       if (!seq || seq.status !== 'active') continue;
-      event(app, e, 'skipped', { detail: 'Aufgabe nicht erledigt – die Sequenz geht weiter', at });
+      event(app, e, 'skipped', { detail: 'Task was not completed; the sequence continued', at });
       resume(app, e, seq, at);
       out.resumed++;
     }
@@ -350,7 +350,7 @@ export async function runDue(app: App, at = new Date(), limit = BATCH): Promise<
         out[r === 'sent' ? 'sent' : r === 'task' ? 'tasks' : r === 'deferred' ? 'deferred' : r === 'stopped' ? 'stopped' : 'resumed']++;
       } catch (err) {
         console.error('[sequences]', e.id, (err as Error).message);
-        app.db.run(`UPDATE sequence_enrollments SET next_at = ?, note = ?, updated_at = ? WHERE id = ? AND status = 'active'`, delay(at, 30 * 60_000).toISOString(), `Fehler: ${(err as Error).message}`.slice(0, 300), iso, e.id);
+        app.db.run(`UPDATE sequence_enrollments SET next_at = ?, note = ?, updated_at = ? WHERE id = ? AND status = 'active'`, delay(at, 30 * 60_000).toISOString(), `Error: ${(err as Error).message}`.slice(0, 300), iso, e.id);
       }
     }
   } finally {
@@ -387,8 +387,8 @@ async function processOne(app: App, e: EnrollRow, seq: SeqRow, at: Date): Promis
     return 'stopped';
   }
   // Business hours: outside them nothing leaves – the step waits for the window to open.
-  if (!inWindow(at, s.window, tz)) return defer(nextSlot(at, s.window, tz, e.id), 'Außerhalb der Sendezeiten – geht im nächsten Zeitfenster raus');
-  const dnd = contact.dnd ? 'Nicht stören ist aktiv' : ((app.services.channelDnd?.(loc, contact.id, 'email') as string | undefined) ?? '');
+  if (!inWindow(at, s.window, tz)) return defer(nextSlot(at, s.window, tz, e.id), 'Outside sending hours; will send in the next window');
+  const dnd = contact.dnd ? 'Do Not Disturb is enabled' : ((app.services.channelDnd?.(loc, contact.id, 'email') as string | undefined) ?? '');
   if (step.type === 'email' && dnd) {
     event(app, e, 'blocked', { step, detail: dnd, at });
     stopEnrollment(app, e, 'unsubscribed', dnd, at);
@@ -399,7 +399,7 @@ async function processOne(app: App, e: EnrollRow, seq: SeqRow, at: Date): Promis
   if (step.type !== 'email') return task(app, e, seq, step, contact, vars, at);
 
   if (!contact.email) {
-    event(app, e, 'skipped', { step, detail: 'Keine E-Mail-Adresse', at });
+    event(app, e, 'skipped', { step, detail: 'No email address', at });
     advance(app, e, seq, at);
     return 'resumed';
   }
@@ -418,10 +418,10 @@ async function processOne(app: App, e: EnrollRow, seq: SeqRow, at: Date): Promis
   const limit = dailyLimit(app, loc, e.user_id);
   if (sentToday(app, loc, e.user_id, at) >= limit) {
     const tomorrow = nextSlot(new Date(zonedToUtc(ymdInTz(at, app.location(loc)?.timezone || 'Europe/Berlin'), '23:59', app.location(loc)?.timezone || 'Europe/Berlin').getTime() + 2 * 60_000), s.window, tz, e.id);
-    return defer(tomorrow, `Tageslimit von ${limit} E-Mails erreicht – morgen geht es weiter`, 'limit');
+    return defer(tomorrow, `Daily limit of ${limit} emails reached; sending will resume tomorrow`, 'limit');
   }
   const mb = senderMailbox(app, loc, e.user_id, s.shared_mailbox);
-  if (!mb) return defer(delay(at, 6 * 3_600_000), 'Kein Postfach zum Senden verbunden', 'blocked');
+  if (!mb) return defer(delay(at, 6 * 3_600_000), 'No sending mailbox connected', 'blocked');
 
   const variant = pickVariant(step, e.id);
   const subject = render(variant.subject || step.subject, vars).replace(/[\r\n]+/g, ' ').trim();
@@ -455,13 +455,13 @@ async function processOne(app: App, e: EnrollRow, seq: SeqRow, at: Date): Promis
       stopEnrollment(app, e, 'send_failed', msg, at);
       return 'stopped';
     }
-    app.db.run(`UPDATE sequence_enrollments SET failures = ?, next_at = ?, note = ?, updated_at = ? WHERE id = ?`, failures, delay(at, 30 * 60_000).toISOString(), `Versand fehlgeschlagen: ${msg}`.slice(0, 300), iso, e.id);
+    app.db.run(`UPDATE sequence_enrollments SET failures = ?, next_at = ?, note = ?, updated_at = ? WHERE id = ?`, failures, delay(at, 30 * 60_000).toISOString(), `Sending failed: ${msg}`.slice(0, 300), iso, e.id);
     return 'deferred';
   }
   const messageId = sent!.message_id ?? null;
-  if (messageId) app.db.run(`UPDATE messages SET purpose = ?, consent_basis = ?, source = ? WHERE id = ?`, seq.mode === 'individual' ? 'conversation' : 'marketing', seq.mode === 'individual' ? '' : basis, 'Sequenz', messageId);
+  if (messageId) app.db.run(`UPDATE messages SET purpose = ?, consent_basis = ?, source = ? WHERE id = ?`, seq.mode === 'individual' ? 'conversation' : 'marketing', seq.mode === 'individual' ? '' : basis, 'Sequence', messageId);
   event(app, e, 'sent', { step, variant: variant.id, message: messageId, detail: subject, at });
-  logActivity(app, loc, contact.id, 'sequence.email', `Sequenz „${seq.name}“: ${subject}`.slice(0, 200), { sequence_id: seq.id, step_id: step.id });
+  logActivity(app, loc, contact.id, 'sequence.email', `Sequence “${seq.name}”: ${subject}`.slice(0, 200), { sequence_id: seq.id, step_id: step.id });
   app.db.run(`UPDATE sequence_enrollments SET last_message_id = COALESCE(?, last_message_id), failures = 0, note = '' WHERE id = ?`, messageId, e.id);
   advance(app, { ...e, last_message_id: messageId ?? e.last_message_id }, seq, at);
   return 'sent';
@@ -488,10 +488,10 @@ function task(app: App, e: EnrollRow, seq: SeqRow, step: Step, contact: Contact,
   const t = { id: id(), location_id: e.location_id, contact_id: contact.id, title: `${prefix}${title}`.slice(0, 300), description: render(step.note, vars).slice(0, 5000), due_at: at.toISOString(), assigned_to: e.user_id, done: 0, created_at: at.toISOString() };
   app.db.insert('tasks', t);
   event(app, e, 'task', { step, detail: t.title, at });
-  logActivity(app, e.location_id, contact.id, 'sequence.task', `Sequenz „${seq.name}“: Aufgabe „${t.title}“`.slice(0, 200), { sequence_id: seq.id, task_id: t.id });
+  logActivity(app, e.location_id, contact.id, 'sequence.task', `Sequence “${seq.name}”: task “${t.title}”`.slice(0, 200), { sequence_id: seq.id, task_id: t.id });
   if (step.wait) {
     // The sequence rests until the task is done; the next step is planned from that moment.
-    app.db.run(`UPDATE sequence_enrollments SET status = 'waiting', task_id = ?, step_index = ?, next_at = ?, note = ?, updated_at = ? WHERE id = ?`, t.id, e.step_index + 1, delay(at, step.max_wait_days * 864e5).toISOString(), 'Wartet auf die Aufgabe', at.toISOString(), e.id);
+    app.db.run(`UPDATE sequence_enrollments SET status = 'waiting', task_id = ?, step_index = ?, next_at = ?, note = ?, updated_at = ? WHERE id = ?`, t.id, e.step_index + 1, delay(at, step.max_wait_days * 864e5).toISOString(), 'Waiting for task completion', at.toISOString(), e.id);
     return 'task';
   }
   advance(app, e, seq, at);

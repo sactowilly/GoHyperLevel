@@ -11,10 +11,10 @@ export class WebAuthnError extends Error {}
 // --- CBOR (RFC 8949, definite lengths – all WebAuthn needs) ------------------------------------
 
 export function cborDecodeFirst(buf: Buffer, start = 0, depth = 0): { value: any; end: number } {
-  if (depth > 16) throw new WebAuthnError('CBOR zu tief verschachtelt');
+  if (depth > 16) throw new WebAuthnError('CBOR nesting is too deep');
   let pos = start;
   const need = (n: number) => {
-    if (pos + n > buf.length) throw new WebAuthnError('CBOR abgeschnitten');
+    if (pos + n > buf.length) throw new WebAuthnError('CBOR is truncated');
   };
   need(1);
   const ib = buf[pos++];
@@ -29,10 +29,10 @@ export function cborDecodeFirst(buf: Buffer, start = 0, depth = 0): { value: any
       need(8);
       const v = buf.readBigUInt64BE(pos);
       pos += 8;
-      if (v > BigInt(Number.MAX_SAFE_INTEGER)) throw new WebAuthnError('CBOR-Zahl zu groß');
+      if (v > BigInt(Number.MAX_SAFE_INTEGER)) throw new WebAuthnError('CBOR number is too large');
       return Number(v);
     }
-    throw new WebAuthnError('CBOR: unbestimmte Längen werden nicht unterstützt');
+    throw new WebAuthnError('CBOR: indefinite lengths are not supported');
   };
   switch (major) {
     case 0:
@@ -51,7 +51,7 @@ export function cborDecodeFirst(buf: Buffer, start = 0, depth = 0): { value: any
     }
     case 4: {
       const n = readLen();
-      if (n > 10_000) throw new WebAuthnError('CBOR-Liste zu lang');
+      if (n > 10_000) throw new WebAuthnError('CBOR array is too long');
       const out: any[] = [];
       for (let i = 0; i < n; i++) {
         const r = cborDecodeFirst(buf, pos, depth + 1);
@@ -62,7 +62,7 @@ export function cborDecodeFirst(buf: Buffer, start = 0, depth = 0): { value: any
     }
     case 5: {
       const n = readLen();
-      if (n > 10_000) throw new WebAuthnError('CBOR-Map zu lang');
+      if (n > 10_000) throw new WebAuthnError('CBOR map is too long');
       // Keys become strings ("1", "-2", "fmt"), which is how COSE and attestation objects are read below.
       const out: Record<string, any> = Object.create(null);
       for (let i = 0; i < n; i++) {
@@ -84,7 +84,7 @@ export function cborDecodeFirst(buf: Buffer, start = 0, depth = 0): { value: any
       if (info === 25) return need(2), { value: decodeHalf(buf.readUInt16BE(pos)), end: pos + 2 };
       if (info === 26) return need(4), { value: buf.readFloatBE(pos), end: pos + 4 };
       if (info === 27) return need(8), { value: buf.readDoubleBE(pos), end: pos + 8 };
-      throw new WebAuthnError('CBOR: unbekannter Wert');
+      throw new WebAuthnError('CBOR: unknown value');
     }
   }
 }
@@ -100,7 +100,7 @@ function decodeHalf(h: number): number {
 
 export function cborDecode(buf: Buffer): any {
   const r = cborDecodeFirst(buf);
-  if (r.end !== buf.length) throw new WebAuthnError('CBOR: Daten nach dem Ende');
+  if (r.end !== buf.length) throw new WebAuthnError('CBOR: trailing data');
   return r.value;
 }
 
@@ -115,7 +115,7 @@ export interface AuthData {
 }
 
 export function parseAuthData(buf: Buffer): AuthData {
-  if (buf.length < 37) throw new WebAuthnError('Authenticator-Daten zu kurz');
+  if (buf.length < 37) throw new WebAuthnError('Authenticator data is too short');
   const f = buf[32];
   const out: AuthData = {
     rpIdHash: buf.subarray(0, 32),
@@ -123,13 +123,13 @@ export function parseAuthData(buf: Buffer): AuthData {
     signCount: buf.readUInt32BE(33),
   };
   if (out.flags.at) {
-    if (buf.length < 55) throw new WebAuthnError('Authenticator-Daten ohne Schlüssel');
+    if (buf.length < 55) throw new WebAuthnError('Authenticator data is missing the credential key');
     const len = buf.readUInt16BE(53);
-    if (len < 16 || len > 1023 || buf.length < 55 + len) throw new WebAuthnError('Credential-ID ungültig');
+    if (len < 16 || len > 1023 || buf.length < 55 + len) throw new WebAuthnError('Credential ID is invalid');
     out.credentialId = buf.subarray(55, 55 + len);
     const key = cborDecodeFirst(buf, 55 + len);
     out.cosePublicKey = key.value;
-    if (!out.flags.ed && key.end !== buf.length) throw new WebAuthnError('Authenticator-Daten: unerwartete Bytes');
+    if (!out.flags.ed && key.end !== buf.length) throw new WebAuthnError('Authenticator data contains unexpected bytes');
   }
   return out;
 }
@@ -144,23 +144,23 @@ export function coseToJwk(cose: Record<string, any>): { jwk: Record<string, stri
   const kty = cose['1'];
   const alg = cose['3'];
   const b = (v: unknown, len?: number) => {
-    if (!Buffer.isBuffer(v) || (len !== undefined && v.length !== len)) throw new WebAuthnError('Passkey-Schlüssel unlesbar');
+    if (!Buffer.isBuffer(v) || (len !== undefined && v.length !== len)) throw new WebAuthnError('Passkey key is unreadable');
     return v.toString('base64url');
   };
   let jwk: Record<string, string>;
   if (kty === 2 && alg === -7) {
-    if (cose['-1'] !== 1) throw new WebAuthnError('Nur P-256 wird unterstützt');
+    if (cose['-1'] !== 1) throw new WebAuthnError('Only P-256 is supported');
     jwk = { kty: 'EC', crv: 'P-256', x: b(cose['-2'], 32), y: b(cose['-3'], 32) };
   } else if (kty === 3 && alg === -257) {
     jwk = { kty: 'RSA', n: b(cose['-1']), e: b(cose['-2']) };
   } else if (kty === 1 && alg === -8) {
-    if (cose['-1'] !== 6) throw new WebAuthnError('Nur Ed25519 wird unterstützt');
+    if (cose['-1'] !== 6) throw new WebAuthnError('Only Ed25519 is supported');
     jwk = { kty: 'OKP', crv: 'Ed25519', x: b(cose['-2'], 32) };
   } else {
-    throw new WebAuthnError('Passkey-Verfahren wird nicht unterstützt (ES256, RS256 oder EdDSA)');
+    throw new WebAuthnError('Passkey algorithm is not supported (ES256, RS256, or EdDSA)');
   }
   const key = createPublicKey({ key: jwk as JsonWebKey, format: 'jwk' });
-  if (jwk.kty === 'RSA' && (key.asymmetricKeyDetails?.modulusLength ?? 0) < 2048) throw new WebAuthnError('RSA-Schlüssel zu kurz');
+  if (jwk.kty === 'RSA' && (key.asymmetricKeyDetails?.modulusLength ?? 0) < 2048) throw new WebAuthnError('RSA key is too short');
   return { jwk, alg };
 }
 
@@ -170,7 +170,7 @@ const sha256 = (b: Buffer | string) => createHash('sha256').update(b).digest();
 const bufEq = (a: Buffer, b: Buffer) => a.length === b.length && timingSafeEqual(a, b);
 
 function decodeField(v: unknown, what: string): Buffer {
-  if (typeof v !== 'string' || !/^[A-Za-z0-9_-]+={0,2}$/.test(v.replace(/\+/g, '-').replace(/\//g, '_'))) throw new WebAuthnError(`${what} fehlt`);
+  if (typeof v !== 'string' || !/^[A-Za-z0-9_-]+={0,2}$/.test(v.replace(/\+/g, '-').replace(/\//g, '_'))) throw new WebAuthnError(`${what} is missing`);
   return Buffer.from(v.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), 'base64url');
 }
 
@@ -186,13 +186,13 @@ function checkClientData(raw: Buffer, type: string, challenge: string, origins: 
   try {
     c = JSON.parse(raw.toString('utf8'));
   } catch {
-    throw new WebAuthnError('clientDataJSON unlesbar');
+    throw new WebAuthnError('clientDataJSON is unreadable');
   }
-  if (c?.type !== type) throw new WebAuthnError('Falscher Vorgang (clientData.type)');
+  if (c?.type !== type) throw new WebAuthnError('Incorrect operation (clientData.type)');
   const got = Buffer.from(String(c.challenge ?? ''));
-  if (!bufEq(got, Buffer.from(challenge))) throw new WebAuthnError('Challenge passt nicht – bitte noch einmal versuchen');
-  if (!origins.includes(String(c.origin))) throw new WebAuthnError(`Passkey von falscher Adresse (${String(c.origin).slice(0, 100)})`);
-  if (c.crossOrigin === true) throw new WebAuthnError('Passkey aus eingebettetem Fenster wird nicht angenommen');
+  if (!bufEq(got, Buffer.from(challenge))) throw new WebAuthnError('Challenge does not match. Please try again.');
+  if (!origins.includes(String(c.origin))) throw new WebAuthnError(`Passkey origin is not allowed (${String(c.origin).slice(0, 100)})`);
+  if (c.crossOrigin === true) throw new WebAuthnError('Passkeys from embedded frames are not accepted');
   return c;
 }
 
@@ -215,22 +215,22 @@ export interface RegistrationResult {
 
 /** navigator.credentials.create() result → the credential to store. */
 export function verifyRegistration(cred: CredentialJSON, o: { challenge: string; origins: string[]; rpId: string; requireUV?: boolean }): RegistrationResult {
-  if (!cred || typeof cred !== 'object' || !cred.response) throw new WebAuthnError('Passkey-Antwort fehlt');
-  if (cred.type !== undefined && cred.type !== 'public-key') throw new WebAuthnError('Falscher Credential-Typ');
+  if (!cred || typeof cred !== 'object' || !cred.response) throw new WebAuthnError('Passkey response is missing');
+  if (cred.type !== undefined && cred.type !== 'public-key') throw new WebAuthnError('Incorrect credential type');
   const clientData = decodeField(cred.response.clientDataJSON, 'clientDataJSON');
   checkClientData(clientData, 'webauthn.create', o.challenge, o.origins);
   const att = cborDecode(decodeField(cred.response.attestationObject, 'attestationObject'));
-  if (!att || !Buffer.isBuffer(att.authData) || typeof att.fmt !== 'string') throw new WebAuthnError('Attestation unlesbar');
+  if (!att || !Buffer.isBuffer(att.authData) || typeof att.fmt !== 'string') throw new WebAuthnError('Attestation is unreadable');
   // We ask for attestation "none": the statement is not verified (and not needed), the key is what counts.
-  if (att.fmt === 'none' && att.attStmt && Object.keys(att.attStmt).length) throw new WebAuthnError('Attestation „none“ mit Inhalt');
+  if (att.fmt === 'none' && att.attStmt && Object.keys(att.attStmt).length) throw new WebAuthnError('Attestation "none" must not include a statement');
   const ad = parseAuthData(att.authData);
-  if (!bufEq(ad.rpIdHash, sha256(o.rpId))) throw new WebAuthnError('Passkey gehört zu einer anderen Domain (rpId)');
-  if (!ad.flags.up) throw new WebAuthnError('Anwesenheit nicht bestätigt');
-  if (o.requireUV && !ad.flags.uv) throw new WebAuthnError('Gerät hat dich nicht verifiziert (PIN/Biometrie)');
-  if (!ad.flags.at || !ad.credentialId || !ad.cosePublicKey) throw new WebAuthnError('Kein Schlüssel in der Antwort');
+  if (!bufEq(ad.rpIdHash, sha256(o.rpId))) throw new WebAuthnError('Passkey belongs to a different domain (rpId)');
+  if (!ad.flags.up) throw new WebAuthnError('User presence was not confirmed');
+  if (o.requireUV && !ad.flags.uv) throw new WebAuthnError('The device did not verify you (PIN or biometrics)');
+  if (!ad.flags.at || !ad.credentialId || !ad.cosePublicKey) throw new WebAuthnError('Response is missing the credential key');
   const credentialId = ad.credentialId.toString('base64url');
   const claimed = decodeField(cred.rawId ?? cred.id, 'Credential-ID').toString('base64url');
-  if (claimed !== credentialId) throw new WebAuthnError('Credential-ID passt nicht');
+  if (claimed !== credentialId) throw new WebAuthnError('Credential ID does not match');
   const { jwk, alg } = coseToJwk(ad.cosePublicKey);
   const transports = Array.isArray(cred.response.transports) ? cred.response.transports.filter((t: unknown) => typeof t === 'string' && /^[a-z-]{2,20}$/.test(t)).slice(0, 8) : [];
   return { credentialId, jwk, alg, signCount: ad.signCount, uv: ad.flags.uv, backedUp: ad.flags.bs, transports };
@@ -245,15 +245,15 @@ export interface AssertionResult {
 
 /** navigator.credentials.get() result, checked against the stored key. */
 export function verifyAssertion(cred: CredentialJSON, o: { challenge: string; origins: string[]; rpId: string; jwk: Record<string, string>; alg: number; storedSignCount: number; requireUV?: boolean }): AssertionResult {
-  if (!cred || typeof cred !== 'object' || !cred.response) throw new WebAuthnError('Passkey-Antwort fehlt');
+  if (!cred || typeof cred !== 'object' || !cred.response) throw new WebAuthnError('Passkey response is missing');
   const clientData = decodeField(cred.response.clientDataJSON, 'clientDataJSON');
   checkClientData(clientData, 'webauthn.get', o.challenge, o.origins);
   const authDataRaw = decodeField(cred.response.authenticatorData, 'authenticatorData');
   const ad = parseAuthData(authDataRaw);
-  if (!bufEq(ad.rpIdHash, sha256(o.rpId))) throw new WebAuthnError('Passkey gehört zu einer anderen Domain (rpId)');
-  if (!ad.flags.up) throw new WebAuthnError('Anwesenheit nicht bestätigt');
-  if (o.requireUV && !ad.flags.uv) throw new WebAuthnError('Gerät hat dich nicht verifiziert (PIN/Biometrie)');
-  const sig = decodeField(cred.response.signature, 'Signatur');
+  if (!bufEq(ad.rpIdHash, sha256(o.rpId))) throw new WebAuthnError('Passkey belongs to a different domain (rpId)');
+  if (!ad.flags.up) throw new WebAuthnError('User presence was not confirmed');
+  if (o.requireUV && !ad.flags.uv) throw new WebAuthnError('The device did not verify you (PIN or biometrics)');
+  const sig = decodeField(cred.response.signature, "Signature");
   const data = Buffer.concat([authDataRaw, sha256(clientData)]);
   const key = createPublicKey({ key: o.jwk as JsonWebKey, format: 'jwk' });
   let ok = false;
@@ -264,9 +264,9 @@ export function verifyAssertion(cred: CredentialJSON, o: { challenge: string; or
   } catch {
     ok = false;
   }
-  if (!ok) throw new WebAuthnError('Passkey-Signatur ungültig');
+  if (!ok) throw new WebAuthnError('Passkey signature is invalid');
   // A counter that doesn't grow hints at a cloned authenticator (synced passkeys always send 0).
-  if ((ad.signCount !== 0 || o.storedSignCount !== 0) && ad.signCount <= o.storedSignCount) throw new WebAuthnError('Passkey-Zähler ist zurückgegangen – möglicherweise kopiert');
+  if ((ad.signCount !== 0 || o.storedSignCount !== 0) && ad.signCount <= o.storedSignCount) throw new WebAuthnError('Passkey counter decreased; it may have been cloned');
   const uh = cred.response.userHandle;
   return { signCount: ad.signCount, uv: ad.flags.uv, backedUp: ad.flags.bs, userHandle: typeof uh === 'string' && uh ? decodeField(uh, 'userHandle').toString('utf8') : null };
 }

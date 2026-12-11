@@ -110,17 +110,17 @@ class ApiClientTest {
         api.reopenTask("t1")
         api.moveDeal("o1", "s2")
         api.setDealStatus("o1", "won")
-        api.addNote(NoteRequest("c_1", "Notiz"))
+        api.addNote(NoteRequest("c_1", "Note"))
         api.setAppointmentStatus("a1", "showed")
         api.revokeDevice("dev_2")
         api.logout()
         api.feed(null)
         api.feed("57")
         api.feed("")
-        api.reply("conv_1", ReplyRequest(channel = "whatsapp", body = "Ja, passt!"))
-        api.createTask(CreateTaskRequest("loc_a", "Neue Aufgabe", dueAt = "2026-10-05"))
-        api.createContact(CreateContactRequest("loc_a", "Max", "Muster", note = "Kam über Messe"))
-        val cap = api.capture(CaptureRequest("loc_a", "Angebot an Meier morgen"))
+        api.reply("conv_1", ReplyRequest(channel = "whatsapp", body = "Yes, that works!"))
+        api.createTask(CreateTaskRequest("loc_a", "New task", dueAt = "2026-10-05"))
+        api.createContact(CreateContactRequest("loc_a", "Max", "Muster", note = "Met at a trade show"))
+        val cap = api.capture(CaptureRequest("loc_a", "Quote for Meier tomorrow"))
         val call = api.clickToCall("c_1")
 
         val reqs = (1..17).map { server.takeRequest() }
@@ -130,35 +130,35 @@ class ApiClientTest {
         assertEquals("POST /api/mobile/tasks/t1/reopen {}", r(2))
         assertEquals("""POST /api/mobile/deals/o1/stage {"stage_id":"s2"}""", r(3))
         assertEquals("""POST /api/mobile/deals/o1/status {"status":"won"}""", r(4))
-        assertEquals("""POST /api/mobile/notes {"contact_id":"c_1","body":"Notiz"}""", r(5))
+        assertEquals("""POST /api/mobile/notes {"contact_id":"c_1","body":"Note"}""", r(5))
         assertEquals("""POST /api/mobile/appointments/a1/status {"status":"showed"}""", r(6))
         assertEquals("DELETE /api/mobile/devices/dev_2 ", r(7))
         assertEquals("POST /api/mobile/logout {}", r(8))
         assertEquals("GET /api/mobile/feed ", r(9))
         assertEquals("GET /api/mobile/feed?since=57 ", r(10))
         assertEquals("GET /api/mobile/feed ", r(11))
-        assertEquals("""POST /api/mobile/conversations/conv_1/reply {"channel":"whatsapp","body":"Ja, passt!"}""", r(12))
-        assertEquals("""POST /api/mobile/tasks {"location_id":"loc_a","title":"Neue Aufgabe","due_at":"2026-10-05"}""", r(13))
-        assertEquals("""POST /api/mobile/contacts {"location_id":"loc_a","first_name":"Max","last_name":"Muster","note":"Kam über Messe"}""", r(14))
-        assertEquals("""POST /api/mobile/capture {"location_id":"loc_a","text":"Angebot an Meier morgen"}""", r(15))
+        assertEquals("""POST /api/mobile/conversations/conv_1/reply {"channel":"whatsapp","body":"Yes, that works!"}""", r(12))
+        assertEquals("""POST /api/mobile/tasks {"location_id":"loc_a","title":"New task","due_at":"2026-10-05"}""", r(13))
+        assertEquals("""POST /api/mobile/contacts {"location_id":"loc_a","first_name":"Max","last_name":"Muster","note":"Met at a trade show"}""", r(14))
+        assertEquals("""POST /api/mobile/capture {"location_id":"loc_a","text":"Quote for Meier tomorrow"}""", r(15))
         assertEquals("""POST /api/mobile/calls {"contact_id":"c_1"}""", r(16))
-        assertEquals("Angebot an Meier schicken", cap.label)
-        assertTrue(call.message!!.startsWith("Dein Telefon"))
+        assertEquals("Send Meier a quote", cap.label)
+        assertTrue(call.message!!.startsWith("Your phone"))
     }
 
     @Test fun unauthorizedThrowsAndNotifies() = runBlocking {
-        server.enqueue(json("""{"error":"Dieses Gerät ist abgemeldet – bitte in der App neu anmelden"}""", 401))
+        server.enqueue(json("""{"error":"This device has been signed out. Sign in to the app again."}""", 401))
         try {
             api.summary()
             fail("expected 401")
         } catch (e: ApiException.Unauthorized) {
-            assertEquals("Dieses Gerät ist abgemeldet – bitte in der App neu anmelden", e.message)
+            assertEquals("This device has been signed out. Sign in to the app again.", e.message)
         }
         assertEquals(1, unauthorizedCalls)
     }
 
     @Test fun pair401DoesNotFlipTheSession() = runBlocking {
-        server.enqueue(json("""{"error":"Nicht angemeldet"}""", 401))
+        server.enqueue(json("""{"error":"Not signed in"}""", 401))
         try {
             api.pair("pghl_session=old", PairRequest("x", appVersion = "1"))
             fail()
@@ -177,20 +177,20 @@ class ApiClientTest {
         assertEquals(0, server.requestCount)
     }
 
-    @Test fun httpErrorsCarryTheGermanServerText() = runBlocking {
-        server.enqueue(json("""{"error":"Telefonie ist auf diesem Server nicht verfügbar"}""", 400))
+    @Test fun httpErrorsCarryTheEnglishServerText() = runBlocking {
+        server.enqueue(json("""{"error":"Phone service is not available on this server"}""", 400))
         server.enqueue(MockResponse().setResponseCode(500).setBody("<html>oops</html>"))
-        server.enqueue(json("""{"error":"Zu viele Anfragen von diesem Gerät – bitte kurz warten"}""", 429))
+        server.enqueue(json("""{"error":"Too many requests from this device. Please wait a moment."}""", 429))
         try {
             api.clickToCall("c_1"); fail()
         } catch (e: ApiException.Http) {
             assertEquals(400, e.code)
-            assertEquals("Telefonie ist auf diesem Server nicht verfügbar", e.message)
+            assertEquals("Phone service is not available on this server", e.message)
         }
         try {
             api.projects(); fail()
         } catch (e: ApiException.Http) {
-            assertEquals("Serverfehler (500)", e.message)
+            assertEquals("Server error (500)", e.message)
         }
         try {
             api.projects(); fail()
@@ -205,7 +205,7 @@ class ApiClientTest {
         try {
             api.me(); fail()
         } catch (e: ApiException.Network) {
-            assertEquals("Keine Verbindung zum Server", e.message)
+            assertEquals("Could not connect to the server", e.message)
         }
         try {
             api.me(); fail()
@@ -215,7 +215,7 @@ class ApiClientTest {
 
     @Test fun appReleaseIsPublicAnd404MeansNone() = runBlocking {
         server.enqueue(json(fixture("app.json")))
-        server.enqueue(json("""{"error":"Noch keine App hochgeladen"}""", 404))
+        server.enqueue(json("""{"error":"No app has been uploaded yet."}""", 404))
         assertEquals(3, api.appRelease()?.versionCode)
         assertNull(api.appRelease())
         val req = server.takeRequest()

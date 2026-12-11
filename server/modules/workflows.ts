@@ -21,9 +21,9 @@ let stepCleaners: () => Record<string, (step: Step) => void> = () => ({});
 
 export function cleanSteps(input: unknown, depth = 0): Step[] {
   if (!Array.isArray(input)) return [];
-  if (depth > 8) throw bad('Zu tief verschachtelt');
+  if (depth > 8) throw bad("Nested too deeply");
   return input.slice(0, 300).map((s: any) => {
-    if (!STEP_TYPES.includes(s?.type) && !extraSteps().includes(s?.type)) throw bad(`Unbekannter Schritt: ${s?.type}`);
+    if (!STEP_TYPES.includes(s?.type) && !extraSteps().includes(s?.type)) throw bad(`Unknown step: ${s?.type}`);
     const out: Step = { ...s, id: String(s.id || id(8)) };
     if (s.type === 'send_email') {
       // Email builder: the step stores its design and the rendered HTML/text next to it.
@@ -48,46 +48,46 @@ export function cleanSteps(input: unknown, depth = 0): Step[] {
 type Recipe = { name: string; trigger: any; steps: Omit<Step, 'id'>[]; settings?: Record<string, unknown> };
 const RECIPES: Record<string, Recipe> = {
   new_lead: {
-    name: 'Neuer Lead: Willkommen + Follow-up',
+    name: 'New lead: welcome and follow-up',
     trigger: { type: 'form.submitted', config: {} },
     steps: [
       { type: 'add_tag', tags: ['lead'] },
-      { type: 'send_email', purpose: 'transactional', subject: 'Danke für deine Anfrage, {{contact.first_name|}}!', body: 'Hallo {{contact.first_name|du}},\n\ndanke für deine Nachricht! Wir melden uns innerhalb von 24 Stunden.\n\nViele Grüße\n{{location.name}}' },
-      { type: 'notify', subject: 'Neuer Lead: {{contact.name}}', body: '{{contact.name}} ({{contact.email}}, {{contact.phone}}) hat ein Formular ausgefüllt.' },
+      { type: 'send_email', purpose: 'transactional', subject: 'Thanks for reaching out, {{contact.first_name|}}!', body: 'Hello {{contact.first_name|}},\n\nThanks for your message. We will get back to you within 24 hours.\n\nBest regards,\n{{location.name}}' },
+      { type: 'notify', subject: 'New lead: {{contact.name}}', body: '{{contact.name}} ({{contact.email}}, {{contact.phone}}) submitted a form.' },
       { type: 'wait', amount: 2, unit: 'days' },
-      { type: 'goal', conditions: [{ field: 'tag', op: 'has', value: 'termin-gebucht' }] },
-      { type: 'send_email', subject: 'Kurze Rückfrage', body: 'Hallo {{contact.first_name|du}},\n\nmagst du direkt einen Termin buchen? Hier geht es zum Kalender: …\n\n{{location.name}}' },
+      { type: 'goal', conditions: [{ field: 'tag', op: 'has', value: 'appointment-booked' }] },
+      { type: 'send_email', subject: 'A quick follow-up', body: 'Hello {{contact.first_name|}},\n\nWould you like to book a time? Here is the calendar: …\n\n{{location.name}}' },
     ],
   },
   booked: {
-    name: 'Termin gebucht: Tag + Aufgabe',
+    name: 'Appointment booked: tag and task',
     trigger: { type: 'appointment.booked', config: {} },
     steps: [
-      { type: 'add_tag', tags: ['termin-gebucht'] },
-      { type: 'create_task', title: 'Termin mit {{contact.name}} vorbereiten', due_in_days: 0 },
+      { type: 'add_tag', tags: ['appointment-booked'] },
+      { type: 'create_task', title: 'Prepare for appointment with {{contact.name}}', due_in_days: 0 },
     ],
   },
   noshow: {
-    name: 'No-Show: neu buchen lassen',
+    name: 'No-show: invite them to rebook',
     trigger: { type: 'appointment.status_changed', config: { status: 'noshow' } },
     steps: [
-      { type: 'send_email', subject: 'Schade, dass es nicht geklappt hat', body: 'Hallo {{contact.first_name|du}},\n\nwir haben dich heute verpasst. Buch dir gern einen neuen Termin.\n\n{{location.name}}' },
+      { type: 'send_email', subject: 'Sorry we missed you', body: 'Hello {{contact.first_name|}},\n\nWe missed you today. Please book a new time that works for you.\n\n{{location.name}}' },
       { type: 'wait', amount: 1, unit: 'days' },
-      { type: 'send_sms', body: 'Hi {{contact.first_name|}}, sollen wir einen neuen Termin finden? {{location.name}}' },
+      { type: 'send_sms', body: 'Hi {{contact.first_name|}}, would you like to find a new time? {{location.name}}' },
     ],
   },
   review: {
-    name: 'Nach dem Termin: Bewertung anfragen',
+    name: 'After the appointment: request a review',
     trigger: { type: 'appointment.status_changed', config: { status: 'showed' } },
     steps: [{ type: 'wait', amount: 2, unit: 'hours' }, { type: 'review_request', channel: 'email' }],
   },
   won: {
-    name: 'Deal gewonnen: Kunde taggen',
+    name: 'Deal won: tag the customer',
     trigger: { type: 'opportunity.status_changed', config: { status: 'won' } },
     steps: [
-      { type: 'add_tag', tags: ['kunde'] },
+      { type: 'add_tag', tags: ['customer'] },
       { type: 'remove_tag', tags: ['lead'] },
-      { type: 'send_email', subject: 'Willkommen an Bord!', body: 'Hallo {{contact.first_name|du}},\n\nschön, dass wir zusammenarbeiten!\n\n{{location.name}}' },
+      { type: 'send_email', subject: 'Welcome aboard!', body: 'Hello {{contact.first_name|}},\n\nWe are glad to be working with you!\n\n{{location.name}}' },
     ],
   },
 };
@@ -151,11 +151,11 @@ export const workflowsModule: Module = {
     router.post('/api/workflows', 'location', (ctx) => {
       const recipe = recipes()[ctx.body.recipe];
       const trigger = recipe?.trigger ?? ctx.body.trigger ?? { type: 'contact.tag_added', config: {} };
-      if (!triggers().includes(trigger.type)) throw bad('Unbekannter Auslöser');
+      if (!triggers().includes(trigger.type)) throw bad("Unknown trigger");
       const row = {
         id: id(),
         location_id: ctx.locationId,
-        name: str(ctx.body.name, 'Name') || recipe?.name || 'Neuer Workflow',
+        name: str(ctx.body.name, 'Name') || recipe?.name || "New workflow",
         status: 'draft',
         trigger,
         steps: cleanSteps(recipe?.steps ?? ctx.body.steps ?? []),
@@ -173,11 +173,11 @@ export const workflowsModule: Module = {
       const patch: Record<string, any> = { updated_at: now() };
       if (ctx.body.name !== undefined) patch.name = str(ctx.body.name, 'Name', { required: true });
       if (ctx.body.status !== undefined) {
-        if (!['draft', 'active', 'paused'].includes(ctx.body.status)) throw bad('Unbekannter Status');
+        if (!['draft', 'active', 'paused'].includes(ctx.body.status)) throw bad("Unknown status");
         patch.status = ctx.body.status;
       }
       if (ctx.body.trigger !== undefined) {
-        if (!triggers().includes(ctx.body.trigger?.type)) throw bad('Unbekannter Auslöser');
+        if (!triggers().includes(ctx.body.trigger?.type)) throw bad("Unknown trigger");
         patch.trigger = { type: ctx.body.trigger.type, config: ctx.body.trigger.config ?? {} };
       }
       if (ctx.body.steps !== undefined) patch.steps = cleanSteps(ctx.body.steps);
@@ -222,7 +222,7 @@ export const workflowsModule: Module = {
     router.post('/api/workflows/:id/enroll', 'location', async (ctx) => {
       const w = getWf(ctx.locationId, ctx.params.id);
       if (!w) throw notFound();
-      if (w.status !== 'active') throw bad('Workflow ist nicht aktiv');
+      if (w.status !== 'active') throw bad("Workflow is not active");
       const ids: string[] = Array.isArray(ctx.body.contact_ids) ? ctx.body.contact_ids.map(String) : [];
       let n = 0;
       for (const cid of ids) {
@@ -238,12 +238,12 @@ export const workflowsModule: Module = {
     /** Inbound webhook trigger: any tool (Zapier-like) can push a contact into the workflow. */
     router.post('/hooks/workflow/:id', 'public', async (ctx) => {
       const w = parseJson(db.get('SELECT * FROM workflows WHERE id = ?', ctx.params.id), ['trigger', 'steps', 'settings']);
-      if (!w || w.trigger?.type !== 'webhook' || !safeEqual(ctx.query.get('key'), w.webhook_key)) throw new HttpError(404, 'Nicht gefunden');
-      if (w.status !== 'active') throw bad('Workflow ist nicht aktiv');
+      if (!w || w.trigger?.type !== 'webhook' || !safeEqual(ctx.query.get('key'), w.webhook_key)) throw new HttpError(404, "Not found");
+      if (w.status !== 'active') throw bad("Workflow is not active");
       const b = ctx.body ?? {};
       const input = b.contact ?? b;
       // Without e-mail, phone or name there is nobody to start the workflow for (a list or a text would make an empty contact).
-      if (!input || typeof input !== 'object' || Array.isArray(input) || !hasIdentity(input)) throw bad('Keine Kontaktdaten gefunden (E-Mail, Telefon oder Name)');
+      if (!input || typeof input !== 'object' || Array.isArray(input) || !hasIdentity(input)) throw bad("No contact details found (email, phone or name)");
       if (!firstSeen(app, w.location_id, `webhook:${w.id}`, deliveryIdOf(ctx.req.headers))) return { ok: true, duplicate: true };
       const { contact } = upsertContact(app, w.location_id, input, { source: `Webhook: ${w.name}`, tags: Array.isArray(b.tags) ? b.tags : [] });
       const rid = startWorkflow(app, w, contact.id, { webhook: b });

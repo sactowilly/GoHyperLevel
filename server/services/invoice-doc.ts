@@ -38,8 +38,8 @@ export function composeSnapshot(i: ComposeInput): DocSnapshot {
   const tax_mode = i.tax_mode ?? 'standard';
   const calc = i.calc ?? 'group';
   const issued_ymd = ymd(i.issued_at, tz);
-  const supply_from = cleanYmd(i.supply_from, 'Leistungsdatum') || issued_ymd;
-  const supply_to = cleanYmd(i.supply_to, 'Leistungszeitraum bis');
+  const supply_from = cleanYmd(i.supply_from, 'Supply date') || issued_ymd;
+  const supply_to = cleanYmd(i.supply_to, 'Supply period through');
   const totals = calcTotals(i.items, tax_mode, calc);
   const deductions = i.deductions ?? [];
   return {

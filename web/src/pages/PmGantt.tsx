@@ -57,7 +57,7 @@ const BAR_H = 18;
 const HEAD_H = 54;
 const GAP = 9;
 // German labels (message ids of the pm catalog), shown through t()
-const DEP_LABEL: Record<string, string> = { FS: 'Ende → Start', SS: 'Start → Start', FF: 'Ende → Ende', SF: 'Start → Ende' };
+const DEP_LABEL: Record<string, string> = { FS: "Finish → start", SS: "Start → start", FF: "Finish → finish", SF: "Start → finish" };
 
 type Row = { kind: 'section'; key: string; name: string; count: number } | { kind: 'task'; key: string; t: GTask };
 interface Drag {

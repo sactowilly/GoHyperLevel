@@ -202,7 +202,7 @@ export const ssoModule: Module = {
       list.push(t);
       starts.set(ip, list);
       if (starts.size > 20_000) starts.clear();
-      if (list.length > 40) throw new HttpError(429, 'Zu viele Anmeldeversuche – bitte kurz warten');
+      if (list.length > 40) throw new HttpError(429, "Too many sign-in attempts; please wait a moment");
     };
 
     async function authorizeUrl(p: Prov, o: { redirectUri: string; state: string; nonce: string; challenge: string }): Promise<string> {
@@ -221,10 +221,10 @@ export const ssoModule: Module = {
     async function startFlow(ctx: Ctx, key: string, mode: 'login' | 'link', next: string, userId?: string): Promise<string> {
       throttle(ctx.ip);
       const p = resolve(String(key ?? ''));
-      if (!p) throw notFound('Diese Anmeldeart ist nicht eingerichtet');
+      if (!p) throw notFound("This sign-in method is not set up");
       const h: HostInfo = lp().hostInfo(ctx);
       // Social buttons follow the client domain's settings; an OIDC provider also starts from e-mail discovery or a direct link.
-      if (mode === 'login' && p.kind === 'social' && !lp().providerAllowedHere(h, p.key)) throw new HttpError(403, 'Diese Anmeldeart gibt es auf dieser Seite nicht');
+      if (mode === 'login' && p.kind === 'social' && !lp().providerAllowedHere(h, p.key)) throw new HttpError(403, "This sign-in method does not exist on this page");
       // Redirect URIs are registered for the main address (and the live agency domain); client domains come back via a ticket.
       const callbackOrigin = h.canonical ? h.origin : app.baseUrl();
       const redirectUri = `${callbackOrigin}/auth/sso/${p.slug}/callback`;
@@ -258,7 +258,7 @@ export const ssoModule: Module = {
       try {
         return redirect(await startFlow(ctx, ctx.params.provider, 'login', String(ctx.query.get('next') ?? '/app')));
       } catch (e) {
-        return messagePage(ctx, 'Anmeldung nicht möglich', (e as Error).message, (e as HttpError).status ?? 400);
+        return messagePage(ctx, 'Sign-in unavailable', (e as Error).message, (e as HttpError).status ?? 400);
       }
     });
 
@@ -270,7 +270,7 @@ export const ssoModule: Module = {
         const d = await discovery.get(f as Fetcher, r.issuer, { allowHttp });
         const secret = r.client_secret ? lp().secret(r.client_secret) : '';
         const t = await exchangeCode(f as Fetcher, d.token_endpoint, { code, verifier: flow.verifier, redirectUri: flow.redirect_uri, clientId: r.client_id, clientSecret: secret, auth: clientAuthFor(d, !!secret) });
-        if (!t.id_token) throw new LoginError(`${r.name} hat kein ID-Token geliefert (Scope „openid“?)`);
+        if (!t.id_token) throw new LoginError(`${r.name} did not return an ID token (openid scope?)`);
         const claims = await verifyIdToken(t.id_token, jwks, d.jwks_uri, { issuer: d.issuer, audience: r.client_id, nonce: flow.nonce });
         let all = claims;
         if (r.config.use_userinfo && d.userinfo_endpoint && t.access_token) {
@@ -299,12 +299,12 @@ export const ssoModule: Module = {
       } else {
         // Google / Microsoft: the agency's OAuth app (same as for calendars), shared token helper.
         const cfg = clientConfig(app, p.key);
-        if (!cfg) throw new LoginError(`Die ${p.label}-App der Agentur fehlt`);
+        if (!cfg) throw new LoginError(`The agency’s ${p.label} app is missing`);
         audience = cfg.client_id;
         tenant = cfg.tenant;
         idToken = (await oauthExchange(f, p.key, cfg, { code, verifier: flow.verifier, redirectUri: flow.redirect_uri, scopes: ['openid', 'email', 'profile'] })).id_token;
       }
-      if (!idToken) throw new LoginError(`${p.label} hat kein ID-Token geliefert`);
+      if (!idToken) throw new LoginError(`${p.label} did not return an ID token`);
       const claims = await verifyIdToken(idToken, jwks, ep.jwks!, { issuer: socialIssuerCheck(p.key, { tenant }), audience, nonce: flow.nonce });
       return { provider: p.key, label: p.label, ...identityFromClaims(p.key, claims, appleUser), groups: [], mfa: amrIsMfa(claims) };
     }
@@ -342,41 +342,41 @@ export const ssoModule: Module = {
       const known = identityOf(i.provider, i.subject);
       if (known) {
         const u = userRow(known.user_id);
-        if (!u) throw new LoginError('Konto nicht gefunden');
+        if (!u) throw new LoginError("Account not found");
         if (p.kind === 'oidc') {
-          if (p.row.location_id && !onlyClientOf(u, p.row.location_id)) throw new LoginError(`Dieses Konto kann nicht über ${p.label} angemeldet werden`);
-          if (!mappingFor(p.row, i.groups).allowed) throw new LoginError(`Kein Zugriff: dein ${p.label}-Konto ist in keiner freigegebenen Gruppe`);
+          if (p.row.location_id && !onlyClientOf(u, p.row.location_id)) throw new LoginError(`This account cannot sign in through ${p.label}`);
+          if (!mappingFor(p.row, i.groups).allowed) throw new LoginError(`Access denied: your ${p.label} account is not in an allowed group`);
           if (p.row.config.sync_roles) syncRoles(u, p.row, i.groups);
         }
         db.run('UPDATE auth_identities SET email = ?, name = ?, last_login_at = ? WHERE id = ?', i.email, i.name, now(), known.id);
         return loginOutcome(userRow(u.id), p, i);
       }
-      if (!i.email) throw new LoginError(`${p.label} hat keine bestätigte E-Mail-Adresse übermittelt`);
-      if (!i.emailVerified) throw new LoginError(`Die E-Mail-Adresse ist bei ${p.label} nicht bestätigt`);
-      if (p.kind === 'oidc' && p.row.config.allowed_domains.length && !p.row.config.allowed_domains.includes(emailDomain(i.email))) throw new LoginError(`@${emailDomain(i.email)} ist für ${p.label} nicht freigegeben`);
+      if (!i.email) throw new LoginError(`${p.label} did not provide a verified email address`);
+      if (!i.emailVerified) throw new LoginError(`The email address is not verified by ${p.label}`);
+      if (p.kind === 'oidc' && p.row.config.allowed_domains.length && !p.row.config.allowed_domains.includes(emailDomain(i.email))) throw new LoginError(`@${emailDomain(i.email)} is not allowed for ${p.label}`);
       const existing = db.get('SELECT * FROM users WHERE email = ?', i.email);
       if (existing) {
         if (mayLink(p, existing, true)) {
           if (p.kind === 'oidc') {
-            if (!mappingFor(p.row, i.groups).allowed) throw new LoginError(`Kein Zugriff: dein ${p.label}-Konto ist in keiner freigegebenen Gruppe`);
+            if (!mappingFor(p.row, i.groups).allowed) throw new LoginError(`Access denied: your ${p.label} account is not in an allowed group`);
             if (p.row.config.sync_roles) syncRoles(existing, p.row, i.groups);
           }
           link(existing.id, i);
           return loginOutcome(userRow(existing.id), p, i);
         }
-        if (p.kind === 'oidc' && p.row.location_id) throw new LoginError(`Dieses Konto kann nicht über ${p.label} angemeldet werden`);
+        if (p.kind === 'oidc' && p.row.location_id) throw new LoginError(`This account cannot sign in through ${p.label}`);
         if (existing.password_set) return { kind: 'link_confirm', userId: existing.id, data: { identity: i } };
-        throw new LoginError(`Für ${i.email} gibt es schon ein Konto. Melde dich wie bisher an und verknüpfe ${p.label} unter Einstellungen → Mein Konto.`);
+        throw new LoginError(`An account for ${i.email} already exists. Sign in as usual and link ${p.label} under Settings → My account.`);
       }
       let u: any;
       if (p.kind === 'oidc') {
-        if (!p.row.config.jit) throw new LoginError(`Für ${i.email} gibt es noch keinen Zugang – bitte bei der Agentur melden`);
+        if (!p.row.config.jit) throw new LoginError(`No account exists yet for ${i.email}. Contact your agency administrator.`);
         const m = mappingFor(p.row, i.groups);
-        if (!m.allowed) throw new LoginError(`Kein Zugriff: dein ${p.label}-Konto ist in keiner freigegebenen Gruppe`);
+        if (!m.allowed) throw new LoginError(`Access denied: your ${p.label} account is not in an allowed group`);
         u = lp().createUser({ email: i.email, name: i.name, role: m.role, locations: m.locations, permissions: m.permissions, via: p.label });
       } else {
         u = lp().provision(i.email, i.name, p.label);
-        if (!u) throw new LoginError(`Für ${i.email} gibt es kein Konto, und neue Konten sind nicht freigegeben`);
+        if (!u) throw new LoginError(`No account exists for ${i.email}, and new accounts are not allowed`);
       }
       link(u.id, i);
       return loginOutcome(u, p, i);
@@ -384,10 +384,10 @@ export const ssoModule: Module = {
 
     function linkOutcome(p: Prov, flow: any, i: Identity): Outcome {
       const u = userRow(flow.user_id);
-      if (!u) throw new LoginError('Konto nicht gefunden');
+      if (!u) throw new LoginError("Account not found");
       const known = identityOf(i.provider, i.subject);
-      if (known && known.user_id !== u.id) throw new LoginError(`Dieses ${p.label}-Konto ist schon mit einem anderen Login verknüpft`);
-      if (!mayLink(p, u, false)) throw new LoginError(`${p.label} gehört zu einem Kunden-Konto und kann hier nicht verknüpft werden`);
+      if (known && known.user_id !== u.id) throw new LoginError(`This ${p.label} account is already linked to another login`);
+      if (!mayLink(p, u, false)) throw new LoginError(`${p.label} is assigned to a customer account and cannot be linked here`);
       return { kind: 'link', userId: u.id, data: { identity: i } };
     }
 
@@ -401,22 +401,22 @@ export const ssoModule: Module = {
       const q = ctx.method === 'POST' ? (ctx.body ?? {}) : Object.fromEntries(ctx.query);
       const state = String(q.state ?? '');
       const flow = state && state.length < 200 ? db.get('DELETE FROM sso_flows WHERE id = ? RETURNING *', sha256(state)) : undefined;
-      if (!flow || flow.expires_at < now()) return messagePage(ctx, 'Anmeldung abgelaufen', 'Dieser Anmelde-Link ist abgelaufen oder wurde schon benutzt. Bitte noch einmal anmelden.', 400, { href: '/app', label: 'Zur Anmeldung' });
+      if (!flow || flow.expires_at < now()) return messagePage(ctx, 'Sign-in expired', 'This sign-in link has expired or has already been used. Please sign in again.', 400, { href: '/app', label: 'Sign in' });
       const p = resolve(flow.provider);
       let outcome: Outcome;
       try {
-        if (!p || p.slug !== ctx.params.provider) throw new LoginError('Anmeldeart passt nicht (mehr) – bitte noch einmal anmelden');
+        if (!p || p.slug !== ctx.params.provider) throw new LoginError('The sign-in method no longer matches. Please sign in again.');
         if (q.error) {
           const denied = ['access_denied', 'user_cancelled_authorize', 'consent_required'].includes(String(q.error));
-          throw new LoginError(denied ? 'Anmeldung abgebrochen' : `${p.label}: ${String(q.error_description || q.error).slice(0, 200)}`);
+          throw new LoginError(denied ? 'Sign-in was canceled' : `${p.label}: ${String(q.error_description || q.error).slice(0, 200)}`);
         }
         const code = String(q.code ?? '');
-        if (!code || code.length > 4096) throw new LoginError('Kein Code erhalten');
+        if (!code || code.length > 4096) throw new LoginError('No authorization code was received');
         const ident = await identify(p, flow, code, q.user);
         outcome = flow.mode === 'link' ? linkOutcome(p, flow, ident) : decide(p, ident);
       } catch (e) {
         const expected = e instanceof LoginError || e instanceof JoseError || e instanceof OidcError || e instanceof PolicyError;
-        const msg = expected ? (e as Error).message : `Anmeldung fehlgeschlagen: ${(e as Error).message}`.slice(0, 300);
+        const msg = expected ? (e as Error).message : `Sign-in failed: ${(e as Error).message}`.slice(0, 300);
         if (!expected) console.error('[sso]', flow.provider, e);
         app.services.audit?.({ ctx, action: 'login.sso_failed', summary: `${labelOf(flow.provider)}: ${msg}`.slice(0, 300) });
         outcome = { kind: 'error', data: { message: msg } };
@@ -426,8 +426,8 @@ export const ssoModule: Module = {
       if (flow.app) {
         // Android app: this ran in a Custom Tab; the app's WebView picks the result up on its own.
         return outcome.kind === 'error'
-          ? messagePage(ctx, 'Anmeldung fehlgeschlagen', String(outcome.data.message), 200, { href: back, label: 'Zurück zur App' })
-          : messagePage(ctx, 'Fast geschafft', 'Du kannst dieses Fenster schließen und zur App zurückkehren.', 200, { href: back, label: 'Zurück zur App' });
+          ? messagePage(ctx, 'Sign-in failed', String(outcome.data.message), 200, { href: back, label: 'Back to app' })
+          : messagePage(ctx, 'Almost done', 'You can close this window and return to the app.', 200, { href: back, label: 'Back to app' });
       }
       return redirect(back, 303);
     }
@@ -441,7 +441,7 @@ export const ssoModule: Module = {
       return sid ? db.get('SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?', sha256(sid), now()) : undefined;
     };
     router.post('/api/auth/sso/poll', 'public', (ctx) => {
-      if (ctx.req.headers['x-pghl'] !== '1') throw new HttpError(403, 'CSRF-Schutz: Header fehlt');
+      if (ctx.req.headers['x-pghl'] !== '1') throw new HttpError(403, "CSRF protection: header missing");
       const cookie = ctx.cookies[FLOW_COOKIE];
       if (!cookie || !/^[A-Za-z0-9_-]{20,100}$/.test(cookie)) return { pending: false };
       const hash = sha256(cookie);
@@ -451,13 +451,13 @@ export const ssoModule: Module = {
       const label = labelOf(t.data.provider ?? '');
       if (t.kind === 'error') return { error: t.data.message };
       const u = t.user_id ? userRow(t.user_id) : undefined;
-      if (!u) return { error: 'Konto nicht gefunden' };
+      if (!u) return { error: "Account not found" };
       if (t.kind === 'link') {
         const me = sessionUser(ctx);
-        if (!me || me.id !== u.id) return { error: 'Bitte mit dem Konto angemeldet bleiben, mit dem du verknüpfen wolltest' };
+        if (!me || me.id !== u.id) return { error: "Please stay signed in with the account you wanted to link" };
         const i = t.data.identity as Identity;
         const known = identityOf(i.provider, i.subject);
-        if (known && known.user_id !== u.id) return { error: `Dieses ${label}-Konto ist schon mit einem anderen Login verknüpft` };
+        if (known && known.user_id !== u.id) return { error: `This ${label} account is already linked to another login` };
         if (!known) link(u.id, i);
         return { linked: label };
       }
@@ -477,24 +477,24 @@ export const ssoModule: Module = {
     router.post('/api/auth/sso/link-confirm', 'public', (ctx) => {
       const t = String(ctx.body.token ?? '');
       const tk = lp().tickets.peek(t, 'link_confirm');
-      if (!tk) throw new HttpError(410, 'Abgelaufen – bitte noch einmal anmelden');
+      if (!tk) throw new HttpError(410, "Expired; please sign in again");
       const u = userRow(tk.user_id);
-      if (!u) throw new HttpError(410, 'Konto nicht gefunden');
+      if (!u) throw new HttpError(410, "Account not found");
       const fail = (msg: string) => {
         if (lp().tickets.failed(t) >= 5) {
           lp().tickets.drop(t);
-          throw new HttpError(429, 'Zu viele Fehlversuche – bitte noch einmal anmelden');
+          throw new HttpError(429, "Too many failed attempts; please sign in again");
         }
         throw new HttpError(401, msg);
       };
-      if (!verifyPassword(String(ctx.body.password ?? ''), u.password_hash)) fail('Passwort falsch');
+      if (!verifyPassword(String(ctx.body.password ?? ''), u.password_hash)) fail("Wrong password");
       const second = app.services.secondFactor?.(u, ctx.body.code, ctx) ?? 'ok';
       if (second === 'needed') return { needs_code: true, ...(app.services.secondFactorOptions?.(u, ctx) ?? {}) };
-      if (second === 'invalid') fail('Code falsch');
-      if (!lp().tickets.take(t, 'link_confirm')) throw new HttpError(410, 'Abgelaufen – bitte noch einmal anmelden');
+      if (second === 'invalid') fail("Wrong code");
+      if (!lp().tickets.take(t, 'link_confirm')) throw new HttpError(410, "Expired; please sign in again");
       const i = tk.data.identity as Identity;
       const known = identityOf(i.provider, i.subject);
-      if (known && known.user_id !== u.id) throw bad(`Dieses ${i.label}-Konto ist schon mit einem anderen Login verknüpft`);
+      if (known && known.user_id !== u.id) throw bad(`This ${i.label} account is already linked to another login`);
       if (!known) link(u.id, i);
       return lp().finish(ctx, u, { method: 'sso', provider: i.provider, mfa: true, next: tk.data.next });
     });
@@ -518,10 +518,10 @@ export const ssoModule: Module = {
       };
     });
     router.post('/api/me/identities/link', 'user', async (ctx) => {
-      if (ctx.via !== 'session') throw new HttpError(403, 'Verknüpfen geht nur angemeldet im Browser');
+      if (ctx.via !== 'session') throw new HttpError(403, "Linking only works when signed in to the browser");
       const u = userRow(ctx.user!.id)!;
       const key = String(ctx.body.provider ?? '');
-      if (!linkable(u).some((x) => x.id === key)) throw notFound('Diese Anmeldeart kann hier nicht verknüpft werden');
+      if (!linkable(u).some((x) => x.id === key)) throw notFound("This sign-in method cannot be linked here");
       return { url: await startFlow(ctx, key, 'link', '/app/settings/account', u.id) };
     });
     router.delete('/api/me/identities/:id', 'user', (ctx) => {
@@ -530,7 +530,7 @@ export const ssoModule: Module = {
       if (!row) throw notFound();
       const others = db.get<{ n: number }>('SELECT COUNT(*) n FROM auth_identities WHERE user_id = ? AND id != ?', u.id, row.id)!.n;
       const keys = app.services.passkeys?.count?.(u.id) ?? 0;
-      if (!u.password_set && !others && !keys) throw bad('Das ist deine einzige Anmeldeart – lege erst ein Passwort oder einen Passkey an');
+      if (!u.password_set && !others && !keys) throw bad("This is your only way to sign in; create a password or a passkey first");
       db.run('DELETE FROM auth_identities WHERE id = ?', row.id);
       app.services.audit?.({ ctx, action: 'identity.unlink', summary: `${labelOf(row.provider)}: ${row.email}` });
       return { ok: true };
@@ -538,9 +538,9 @@ export const ssoModule: Module = {
     /** Accounts created by SSO/magic link have no password yet: set one (once) without the old one. */
     router.post('/api/me/password/set', 'user', (ctx) => {
       const u = userRow(ctx.user!.id)!;
-      if (u.password_set) throw bad('Du hast schon ein Passwort – ändere es mit dem aktuellen Passwort');
-      const pw = str(ctx.body.password, 'Passwort', { required: true, max: 200 });
-      if (pw.length < 8) throw bad('Passwort braucht mindestens 8 Zeichen');
+      if (u.password_set) throw bad("You already have a password; change it with the current password");
+      const pw = str(ctx.body.password, "Password", { required: true, max: 200 });
+      if (pw.length < 8) throw bad("The password needs at least 8 characters");
       db.run('UPDATE users SET password_hash = ?, password_set = 1 WHERE id = ?', hashPassword(pw), u.id);
       return { ok: true };
     });
@@ -558,28 +558,28 @@ export const ssoModule: Module = {
 
     function validate(b: any, cur?: OidcRow): Omit<OidcRow, 'id'> {
       const name = str(b.name ?? cur?.name, 'Name', { required: true, max: 80 });
-      const slug = str(b.slug ?? cur?.slug, 'Kurzname', { required: true, max: 40 }).toLowerCase();
-      if (!SLUG.test(slug) || (SOCIAL_IDS as string[]).includes(slug)) throw bad('Kurzname: Kleinbuchstaben, Ziffern, Bindestrich (nicht google/microsoft/github/apple)');
-      if (db.get('SELECT id FROM sso_providers WHERE slug = ? AND id != ?', slug, cur?.id ?? '')) throw bad('Kurzname schon vergeben');
+      const slug = str(b.slug ?? cur?.slug, "Short name", { required: true, max: 40 }).toLowerCase();
+      if (!SLUG.test(slug) || (SOCIAL_IDS as string[]).includes(slug)) throw bad("Short name: lower-case letters, digits, hyphens (not google/microsoft/github/apple)");
+      if (db.get('SELECT id FROM sso_providers WHERE slug = ? AND id != ?', slug, cur?.id ?? '')) throw bad("Short name already taken");
       const preset = String(b.preset ?? cur?.preset ?? 'generic');
-      if (!(PRESETS as readonly string[]).includes(preset)) throw bad('Unbekannte Vorlage');
-      const issuer = str(b.issuer ?? cur?.issuer, 'Issuer-URL', { required: true, max: 500 });
-      if (!/^https:\/\//.test(issuer) && !(allowHttp && /^http:\/\//.test(issuer))) throw bad('Issuer-URL muss mit https:// beginnen');
-      if (preset === 'azure' && /\/(common|organizations|consumers)\//.test(issuer)) throw bad('Entra ID: Issuer mit deiner Mandanten-ID angeben (nicht common/organizations)');
-      const client_id = str(b.client_id ?? cur?.client_id, 'Client-ID', { required: true, max: 300 });
+      if (!(PRESETS as readonly string[]).includes(preset)) throw bad("Unknown template");
+      const issuer = str(b.issuer ?? cur?.issuer, "Issuer URL", { required: true, max: 500 });
+      if (!/^https:\/\//.test(issuer) && !(allowHttp && /^http:\/\//.test(issuer))) throw bad("Issuer URL must start with https://");
+      if (preset === 'azure' && /\/(common|organizations|consumers)\//.test(issuer)) throw bad("Entra ID: give the issuer with your tenant ID (not common/organizations)");
+      const client_id = str(b.client_id ?? cur?.client_id, "Client ID", { required: true, max: 300 });
       let client_secret = cur?.client_secret ?? null;
       if (b.client_secret === null) client_secret = null;
       else if (typeof b.client_secret === 'string' && b.client_secret.trim() && b.client_secret !== MASK) client_secret = sealSecret(app, str(b.client_secret, 'Client-Secret', { max: 1000 }));
       const scopes = str(b.scopes ?? cur?.scopes ?? 'openid email profile', 'Scopes', { max: 500 }).replace(/\s+/g, ' ');
-      if (!/^[\w:./-]+( [\w:./-]+)*$/.test(scopes) || !scopes.split(' ').includes('openid')) throw bad('Scopes durch Leerzeichen getrennt, „openid“ ist Pflicht');
+      if (!/^[\w:./-]+( [\w:./-]+)*$/.test(scopes) || !scopes.split(' ').includes('openid')) throw bad("Scopes separated by spaces; “openid” is required");
       const location_id = b.location_id !== undefined ? (b.location_id ? String(b.location_id) : null) : (cur?.location_id ?? null);
-      if (location_id && !app.location(location_id)) throw notFound('Sub-Account nicht gefunden');
+      if (location_id && !app.location(location_id)) throw notFound("Sub-account not found");
       const c = { ...(cur?.config ?? DEFAULT_CONFIG), ...(typeof b.config === 'object' && b.config ? b.config : {}) };
       const claimStr = (v: unknown, d: string) => (typeof v === 'string' ? v.trim().slice(0, 200) : d);
       const locs = (v: unknown, what: string) => {
         if (!Array.isArray(v)) return [];
         const list = v.map(String).slice(0, 100);
-        for (const l of list) if (!app.location(l)) throw bad(`${what}: Sub-Account nicht gefunden`);
+        for (const l of list) if (!app.location(l)) throw bad(`${what}: sub-account not found`);
         return list;
       };
       let enforce: string[];
@@ -592,14 +592,14 @@ export const ssoModule: Module = {
       }
       for (const d of enforce) {
         const other = db.all('SELECT id, name, config FROM sso_providers WHERE id != ?', cur?.id ?? '').find((r) => (JSON.parse(r.config || '{}').enforce_domains ?? []).includes(d));
-        if (other) throw bad(`@${d} ist schon „${other.name}“ zugeordnet`);
+        if (other) throw bad(`@${d} is already assigned to “${other.name}”`);
       }
-      if (preset === 'google' && !allowed.length) throw bad('Google Workspace: erlaubte Domains eintragen (sonst kann sich jedes Google-Konto anmelden)');
+      if (preset === 'google' && !allowed.length) throw bad("Google Workspace: enter the allowed domains (otherwise any Google account can sign in)");
       const rules: GroupRule[] = (Array.isArray(c.group_rules) ? c.group_rules : []).slice(0, 100).map((r: any) => {
-        const group = str(r?.group, 'Gruppe', { required: true, max: 256 });
+        const group = str(r?.group, "Group", { required: true, max: 256 });
         const role = r?.role === 'admin' ? 'admin' : r?.role === 'member' ? 'member' : undefined;
-        if (role === 'admin' && location_id) throw bad('Der Login eines Kunden kann keine Agentur-Admins anlegen');
-        return { group, ...(role ? { role } : {}), locations: locs(r?.locations, 'Gruppe'), ...(r?.permissions !== undefined ? { permissions: cleanPerms(r.permissions) } : {}) };
+        if (role === 'admin' && location_id) throw bad("A client's login cannot create agency admins");
+        return { group, ...(role ? { role } : {}), locations: locs(r?.locations, "Group"), ...(r?.permissions !== undefined ? { permissions: cleanPerms(r.permissions) } : {}) };
       });
       const default_role = c.default_role === 'admin' && !location_id ? 'admin' : 'member';
       const config: OidcConfig = {
@@ -608,7 +608,7 @@ export const ssoModule: Module = {
         use_userinfo: !!c.use_userinfo,
         jit: !!c.jit,
         default_role,
-        default_locations: locs(c.default_locations, 'Standard'),
+        default_locations: locs(c.default_locations, "Default"),
         default_permissions: cleanPerms(c.default_permissions),
         group_rules: rules,
         require_group: !!c.require_group,

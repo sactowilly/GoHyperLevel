@@ -16,7 +16,7 @@ import { cleanSteps } from './workflows.js';
 /**
  * Tools around workflows: the catalog of steps and triggers for the editor (categories, search, docs, form fields), test
  * runs with sample data (nothing is sent or changed), the run log with inputs/outputs of every step, split-test results,
- * versions with a draft and "Veröffentlichen", import/export as JSON, and custom events from outside (REST and MCP).
+ * versions with a draft and "Publish", import/export as JSON, and custom events from outside (REST and MCP).
  * Docs: docs/workflow-actions.md.
  */
 
@@ -28,9 +28,12 @@ const REF_KEYS = ['pipeline_id', 'stage_id', 'form_id', 'calendar_id', 'workflow
 const flat = (steps: Step[]) => new Map(walk(steps).map((f) => [f.step.id, f.step]));
 const hashOf = (w: { name?: string; trigger: unknown; steps: unknown; settings: unknown }) => sha256(JSON.stringify([w.trigger, w.steps, w.settings])).slice(0, 24);
 
-/** "3 Schritte neu, 1 geändert" between two versions of a workflow. */
+/** Summarizes the differences between two workflow versions. */
 export function diffSummary(prev: { trigger: any; steps: Step[]; settings?: any } | undefined, next: { trigger: any; steps: Step[]; settings?: any }): string {
-  if (!prev) return `Erste Version · ${walk(next.steps).length} Schritte`;
+  if (!prev) {
+    const count = walk(next.steps).length;
+    return `First version · ${count} step${count === 1 ? '' : 's'}`;
+  }
   const a = flat(prev.steps);
   const b = flat(next.steps);
   let added = 0;
@@ -43,25 +46,25 @@ export function diffSummary(prev: { trigger: any; steps: Step[]; settings?: any 
   }
   for (const id of a.keys()) if (!b.has(id)) removed++;
   const parts = [
-    JSON.stringify(prev.trigger) !== JSON.stringify(next.trigger) ? 'Auslöser geändert' : '',
-    added ? `${added} Schritt${added === 1 ? '' : 'e'} neu` : '',
-    removed ? `${removed} entfernt` : '',
-    changed ? `${changed} geändert` : '',
-    JSON.stringify(prev.settings ?? {}) !== JSON.stringify(next.settings ?? {}) ? 'Einstellungen geändert' : '',
+    JSON.stringify(prev.trigger) !== JSON.stringify(next.trigger) ? 'Trigger changed' : '',
+    added ? `${added} new step${added === 1 ? '' : 's'}` : '',
+    removed ? `${removed} removed` : '',
+    changed ? `${changed} changed` : '',
+    JSON.stringify(prev.settings ?? {}) !== JSON.stringify(next.settings ?? {}) ? 'Settings changed' : '',
   ].filter(Boolean);
-  return parts.join(' · ') || 'Keine inhaltliche Änderung';
+  return parts.join(' · ') || 'No content changes';
 }
 
 const TOOLS: Tool[] = [
   {
     name: 'ghl_workflow_catalog',
-    title: 'Workflow-Schritte und -Auslöser',
+    title: 'Workflow steps and triggers',
     description:
-      'Katalog der Workflow-Aktionen und -Auslöser mit Kategorie, Beschreibung, Einstellungsfeldern (key, type, options), Beispielen und – bei Auslösern – typischen Ereignisdaten. q = Suchtext, category = Kategorie (flow, data, crm, sales, messaging, payments, content, ai, integration, apps, apps_composio), kind = actions|triggers|all, compact=true liefert nur Typ, Name und Kurztext. Nutze das, bevor du mit ghl_workflow_import einen Workflow baust.',
+      'Catalog of workflow actions and triggers with categories, descriptions, settings fields (key, type, options), examples, and typical event data for triggers. q = search text, category = category (flow, data, crm, sales, messaging, payments, content, ai, integration, apps, apps_composio), kind = actions|triggers|all, compact=true returns only the type, name, and short description. Use this before building a workflow with ghl_workflow_import.',
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
+        location_id: { type: 'string', description: 'Sub-account or project ID (from ghl_list_projects)' },
         q: { type: 'string' },
         category: { type: 'string' },
         kind: { type: 'string', enum: ['actions', 'triggers', 'all'] },
@@ -80,13 +83,13 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_workflow_test_run',
-    title: 'Workflow testen (Trockenlauf)',
+    title: 'Test a workflow (dry run)',
     description:
-      'Spielt einen Workflow mit Beispieldaten durch, ohne etwas zu senden oder zu ändern. Rechen-, Format-, Code-, Such- und Ablaufschritte laufen wirklich, Schritte mit Außenwirkung (E-Mail, SMS, Änderungen, API-Aufrufe, KI) zeigen nur, was sie tun würden. Gibt je Schritt Eingaben, Ausgaben und Fehler zurück. Optional contact_id (echter Kontakt), sample {contact, event, vars} und workflow {trigger, steps, settings} für einen noch nicht gespeicherten Entwurf.',
+      'Runs a workflow with sample data without sending messages or changing records. Calculation, formatting, code, search, and flow steps execute; steps with external effects (email, SMS, record changes, API calls, AI) show what they would do. Returns each step’s inputs, outputs, and errors. Optionally provide contact_id (a real contact), sample {contact, event, vars}, and workflow {trigger, steps, settings} for an unsaved draft.',
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
+        location_id: { type: 'string', description: 'Sub-account or project ID (from ghl_list_projects)' },
         workflow_id: { type: 'string' },
         contact_id: { type: 'string' },
         sample: { type: 'object' },
@@ -100,11 +103,11 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_workflow_export',
-    title: 'Workflow exportieren (JSON)',
-    description: 'Exportiert einen Workflow (oder mit all=true alle) als portables JSON (Format gohigh-workflow) – ohne Geheimnisse in Headern. Zum Sichern, Kopieren in einen anderen Sub-Account oder als Vorlage.',
+    title: 'Export workflow (JSON)',
+    description: 'Export one workflow, or all workflows when all=true, as portable JSON (format gohigh-workflow). Header secrets are removed. Use the export to back up, copy to another sub-account, or create a template.',
     inputSchema: {
       type: 'object',
-      properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' }, workflow_id: { type: 'string' }, all: { type: 'boolean' } },
+      properties: { location_id: { type: 'string', description: 'Sub-account or project ID (from ghl_list_projects)' }, workflow_id: { type: 'string' }, all: { type: 'boolean' } },
       required: ['location_id'],
       additionalProperties: false,
     },
@@ -113,11 +116,11 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_workflow_import',
-    title: 'Workflow importieren (JSON)',
-    description: 'Legt aus einem Export (Format gohigh-workflow oder gohigh-workflows) neue Workflows als Entwurf an (nie aktiv). Schritt-IDs werden neu vergeben, Sprungziele angepasst; Verweise auf nicht vorhandene Pipelines, Formulare usw. kommen als Warnungen zurück. name überschreibt den Namen.',
+    title: 'Import workflow (JSON)',
+    description: 'Creates new workflows as drafts (never active) from an export (format gohigh-workflow or gohigh-workflows). Step IDs are regenerated and jump targets updated. References to pipelines, forms, and other records missing from the destination are returned as warnings. name overrides the workflow name.',
     inputSchema: {
       type: 'object',
-      properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' }, data: { type: 'object', description: 'Der Export (JSON-Objekt)' }, name: { type: 'string' } },
+      properties: { location_id: { type: 'string', description: 'Sub-account or project ID (from ghl_list_projects)' }, data: { type: 'object', description: 'The export (JSON object)' }, name: { type: 'string' } },
       required: ['location_id', 'data'],
       additionalProperties: false,
     },
@@ -126,13 +129,13 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_emit_event',
-    title: 'Eigenes Ereignis auslösen',
-    description: 'Löst ein eigenes Ereignis für einen Kontakt aus; Workflows mit dem Auslöser „Eigenes Ereignis“ (Name passend) starten. Kontakt per contact_id, email oder phone; mit create=true wird er bei Bedarf angelegt. data = beliebige Zusatzdaten ({{event.…}} im Workflow).',
+    title: "Fire custom event",
+    description: 'Fires a custom event for a contact and starts workflows with a matching “Custom event” trigger. Identify the contact with contact_id, email, or phone; set create=true to create the contact if needed. data = additional event data available in the workflow as {{event.…}}.',
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
-        name: { type: 'string', description: 'Ereignisname, z. B. bestellung_versendet' },
+        location_id: { type: 'string', description: 'Sub-account or project ID (from ghl_list_projects)' },
+        name: { type: 'string', description: 'Event name, such as order_shipped' },
         contact_id: { type: 'string' },
         email: { type: 'string' },
         phone: { type: 'string' },
@@ -242,7 +245,7 @@ export const wfxToolsModule: Module = {
         `SELECT s.step_id, s.variant, s.name, COUNT(*) AS assigned,
                 SUM(CASE WHEN r.status = 'completed' THEN 1 ELSE 0 END) AS completed,
                 SUM(CASE WHEN r.status IN ('active','waiting','running') THEN 1 ELSE 0 END) AS running,
-                SUM(CASE WHEN EXISTS (SELECT 1 FROM json_each(r.log) j WHERE json_extract(j.value, '$.type') IN ('goal','goal_jump') AND json_extract(j.value, '$.result') LIKE 'erreicht%') THEN 1 ELSE 0 END) AS goals
+                SUM(CASE WHEN EXISTS (SELECT 1 FROM json_each(r.log) j WHERE json_extract(j.value, '$.type') IN ('goal','goal_jump') AND (json_extract(j.value, '$.result') LIKE 'Goal reached%' OR json_extract(j.value, '$.result') LIKE 'erreicht%')) THEN 1 ELSE 0 END) AS goals
          FROM wfx_split s JOIN workflow_runs r ON r.id = s.run_id
          WHERE s.workflow_id = ? GROUP BY s.step_id, s.variant, s.name ORDER BY s.step_id, s.variant`,
         w.id,
@@ -259,7 +262,7 @@ export const wfxToolsModule: Module = {
 
     // --- test run -----------------------------------------------------------------------------------
     const checkTrigger = (t: any) => {
-      if (!t || !triggerTypes().includes(t.type)) throw bad('Unbekannter Auslöser');
+      if (!t || !triggerTypes().includes(t.type)) throw bad("Unknown trigger");
       return { type: t.type as string, config: t.config ?? {} };
     };
     router.post('/api/workflows/:id/test-run', 'location', async (ctx) => {
@@ -272,9 +275,9 @@ export const wfxToolsModule: Module = {
       let contact: any;
       if (ctx.body?.contact_id) {
         contact = getContact(app, ctx.locationId, String(ctx.body.contact_id));
-        if (!contact) throw notFound('Kontakt nicht gefunden');
+        if (!contact) throw notFound("Contact not found");
       } else {
-        contact = { id: 'sample', location_id: ctx.locationId, first_name: 'Erika', last_name: 'Muster', email: 'erika.muster@example.com', phone: '+4915112345678', company: 'Muster GmbH', city: 'Köln', tags: ['lead'], custom: {}, dnd: 0, source: 'Testlauf', created_at: now(), updated_at: now(), ...(sample.contact ?? {}) };
+        contact = { id: 'sample', location_id: ctx.locationId, first_name: 'Erica', last_name: 'Example', email: 'erica.example@example.com', phone: '+14155550123', company: 'Example Company', city: 'Seattle', tags: ['lead'], custom: {}, dnd: 0, source: 'Test run', created_at: now(), updated_at: now(), ...(sample.contact ?? {}) };
         contact.tags = Array.isArray(contact.tags) ? contact.tags : [];
         contact.custom = contact.custom && typeof contact.custom === 'object' ? contact.custom : {};
       }
@@ -300,7 +303,7 @@ export const wfxToolsModule: Module = {
         event: run.event,
         log,
         vars: Object.fromEntries(Object.entries(run.vars).filter(([k]) => !k.startsWith('_'))),
-        summary: { steps: log.length, skipped: log.filter((l) => l.dry && String(l.result).startsWith('Trockenlauf: nicht')).length, errors: log.filter((l) => l.error).length },
+        summary: { steps: log.length, skipped: log.filter((l) => l.dry && (String(l.result).startsWith('Dry run: not executed') || String(l.result).startsWith('Trockenlauf: nicht'))).length, errors: log.filter((l) => l.error).length },
       };
     });
 
@@ -337,7 +340,7 @@ export const wfxToolsModule: Module = {
     router.get('/api/workflows/:id/versions/:version', 'location', (ctx) => {
       const w = must(ctx.locationId, ctx.params.id);
       const v = parseJson(db.get<any>('SELECT * FROM workflow_versions WHERE workflow_id = ? AND version = ?', w.id, Number(ctx.params.version)), ['trigger', 'steps', 'settings']);
-      if (!v) throw notFound('Version nicht gefunden');
+      if (!v) throw notFound("Version not found");
       return { ...versionOut(v), workflow: { name: v.name, trigger: v.trigger, steps: v.steps, settings: v.settings } };
     });
     router.get('/api/workflows/:id/draft', 'location', (ctx) => {
@@ -372,8 +375,8 @@ export const wfxToolsModule: Module = {
     router.post('/api/workflows/:id/publish', 'location', async (ctx) => {
       const w = must(ctx.locationId, ctx.params.id);
       const d = parseJson(db.get<any>('SELECT * FROM workflow_drafts WHERE workflow_id = ?', w.id), ['trigger', 'steps', 'settings']);
-      if (!d) throw bad('Kein Entwurf vorhanden – erst „Als Entwurf speichern“');
-      const note = str(ctx.body?.note, 'Notiz', { max: 300 });
+      if (!d) throw bad("No draft available; first “Save as draft”");
+      const note = str(ctx.body?.note, "Note", { max: 300 });
       pendingNote.set(w.id, note);
       let saved: any;
       try {
@@ -388,10 +391,10 @@ export const wfxToolsModule: Module = {
     router.post('/api/workflows/:id/versions/:version/restore', 'location', (ctx) => {
       const w = must(ctx.locationId, ctx.params.id);
       const v = parseJson(db.get<any>('SELECT * FROM workflow_versions WHERE workflow_id = ? AND version = ?', w.id, Number(ctx.params.version)), ['trigger', 'steps', 'settings']);
-      if (!v) throw notFound('Version nicht gefunden');
+      if (!v) throw notFound("Version not found");
       db.run('DELETE FROM workflow_drafts WHERE workflow_id = ?', w.id);
       db.insert('workflow_drafts', { workflow_id: w.id, location_id: ctx.locationId, name: v.name, trigger: v.trigger, steps: v.steps, settings: v.settings, base_version: v.version, user_id: ctx.user?.id ?? null, user_name: ctx.user?.name ?? '', updated_at: now() });
-      return { ok: true, message: `Version ${v.version} liegt jetzt als Entwurf bereit – prüfen und veröffentlichen.` };
+      return { ok: true, message: `Version ${v.version} is ready as a draft. Review and publish it when ready.` };
     });
 
     // --- export / import ----------------------------------------------------------------------------
@@ -447,35 +450,35 @@ export const wfxToolsModule: Module = {
     const warningsFor = (loc: string, steps: Step[], trigger: any): string[] => {
       const out: string[] = [];
       const exists = (table: string, v: unknown) => !!db.get(`SELECT 1 FROM ${table} WHERE id = ? AND location_id = ?`, String(v), loc);
-      const tables: Record<string, [string, string]> = { pipeline_id: ['pipelines', 'Pipeline'], form_id: ['forms', 'Formular'], calendar_id: ['calendars', 'Kalender'], workflow_id: ['workflows', 'Workflow'], product_id: ['products', 'Produkt'], group_id: ['community_groups', 'Community-Gruppe'], course_id: ['courses', 'Kurs'], link_id: ['trigger_links', 'Trigger-Link'] };
+      const tables: Record<string, [string, string]> = { pipeline_id: ['pipelines', 'Pipeline'], form_id: ['forms', "Form"], calendar_id: ['calendars', "Calendars"], workflow_id: ['workflows', "workflow"], product_id: ['products', "Product"], group_id: ['community_groups', "Community group"], course_id: ['courses', "Course"], link_id: ['trigger_links', "Trigger link"] };
       const check = (o: any, where: string) => {
         for (const [k, [table, label]] of Object.entries(tables)) {
           try {
-            if (o?.[k] && !exists(table, o[k])) out.push(`${where}: ${label} „${o[k]}“ gibt es in diesem Sub-Account nicht – bitte neu wählen`);
+            if (o?.[k] && !exists(table, o[k])) out.push(`${where}: ${label} “${o[k]}” does not exist in this sub-account; select another one`);
           } catch {
             /* table of a module that is not installed */
           }
         }
         if (o?.template_id) {
           try {
-            if (!db.get('SELECT 1 FROM contracts WHERE id = ? AND location_id = ?', String(o.template_id), loc) && !db.get('SELECT 1 FROM templates WHERE id = ? AND location_id = ?', String(o.template_id), loc)) out.push(`${where}: Vorlage „${o.template_id}“ nicht gefunden`);
+            if (!db.get('SELECT 1 FROM contracts WHERE id = ? AND location_id = ?', String(o.template_id), loc) && !db.get('SELECT 1 FROM templates WHERE id = ? AND location_id = ?', String(o.template_id), loc)) out.push(`${where}: Template “${o.template_id}” not found`);
           } catch {
             /* ignore */
           }
         }
       };
-      check(trigger?.config, 'Auslöser');
-      walk(steps).forEach((f, i) => check(f.step, `Schritt ${i + 1} (${f.step.type})`));
+      check(trigger?.config, "Trigger");
+      walk(steps).forEach((f, i) => check(f.step, `Step ${i + 1} (${f.step.type})`));
       return [...new Set(out)].slice(0, 40);
     };
     // Copy and paste of steps between workflows (modules/workflow-clipboard.ts) re-ids and checks like the import does.
     app.services.workflowImportKit = { reId, warningsFor, stripSecrets, refsOf };
     const importOne = async (ctx: Ctx, data: any, nameOverride?: string) => {
       const wf = data?.workflow ?? data;
-      if (!wf || typeof wf !== 'object' || !Array.isArray(wf.steps)) throw bad('Das ist kein Workflow-Export (Feld „workflow.steps“ fehlt)');
+      if (!wf || typeof wf !== 'object' || !Array.isArray(wf.steps)) throw bad("This is not a workflow export (field “workflow.steps” is missing)");
       const trigger = checkTrigger(wf.trigger ?? { type: 'manual', config: {} });
       const steps = reId(cleanSteps(wf.steps), new Map());
-      const name = str(nameOverride ?? wf.name, 'Name', { max: 200 }) || 'Importierter Workflow';
+      const name = str(nameOverride ?? wf.name, 'Name', { max: 200 }) || 'Imported workflow';
       const created = await callRoute(app, ctx, 'POST', '/api/workflows', { name, trigger, steps, settings: wf.settings && typeof wf.settings === 'object' ? { ...wf.settings, on_error_workflow_id: '' } : {} });
       return { id: created.id, name: created.name, steps: walk(steps).length, warnings: warningsFor(ctx.locationId, steps, trigger) };
     };
@@ -485,18 +488,18 @@ export const wfxToolsModule: Module = {
         try {
           data = JSON.parse(data);
         } catch {
-          throw bad('Das ist kein gültiges JSON');
+          throw bad("This is not valid JSON");
         }
       }
-      if (!data || typeof data !== 'object') throw bad('Keine Daten');
+      if (!data || typeof data !== 'object') throw bad("No data");
       if (data.format === BUNDLE_FORMAT || Array.isArray(data.workflows)) {
         const list = (Array.isArray(data.workflows) ? data.workflows : []).slice(0, 100);
-        if (!list.length) throw bad('Der Export enthält keine Workflows');
+        if (!list.length) throw bad("The export contains no workflows");
         const out = [];
         for (const w of list) out.push(await importOne(ctx, { workflow: w }));
         return { imported: out };
       }
-      if (data.format && data.format !== EXPORT_FORMAT) throw bad(`Unbekanntes Format „${String(data.format).slice(0, 40)}“`);
+      if (data.format && data.format !== EXPORT_FORMAT) throw bad(`Unknown format “${String(data.format).slice(0, 40)}”`);
       return { imported: [await importOne(ctx, data, ctx.body?.name ? String(ctx.body.name) : undefined)] };
     });
 
@@ -504,20 +507,20 @@ export const wfxToolsModule: Module = {
     router.post('/api/custom-events', 'location', (ctx) => {
       const b = ctx.body ?? {};
       const name = String(b.name ?? '').trim().toLowerCase().replace(/[^a-z0-9_.-]+/g, '_').slice(0, 60);
-      if (!name) throw bad('Name des Ereignisses fehlt');
+      if (!name) throw bad("Event name is missing");
       const data = b.data && typeof b.data === 'object' && !Array.isArray(b.data) ? b.data : {};
-      if (JSON.stringify(data).length > 50_000) throw bad('Die Daten sind zu groß (über 50 KB)');
+      if (JSON.stringify(data).length > 50_000) throw bad("The data is too large (over 50 KB)");
       let contactId: string | undefined;
       if (b.contact_id) {
-        if (!getContact(app, ctx.locationId, String(b.contact_id))) throw notFound('Kontakt nicht gefunden');
+        if (!getContact(app, ctx.locationId, String(b.contact_id))) throw notFound("Contact not found");
         contactId = String(b.contact_id);
       } else if (b.email || b.phone) {
         const email = String(b.email ?? '').trim().toLowerCase();
         const found = email ? db.get<any>('SELECT id FROM contacts WHERE location_id = ? AND email = ?', ctx.locationId, email) : db.get<any>('SELECT id FROM contacts WHERE location_id = ? AND phone = ?', ctx.locationId, String(b.phone));
         if (found) contactId = found.id;
         else if (b.create) contactId = upsertContact(app, ctx.locationId, { email: b.email, phone: b.phone, first_name: b.first_name, last_name: b.last_name }, { source: `Ereignis: ${name}` }).contact.id;
-        else throw notFound('Kontakt nicht gefunden (create=true legt ihn an)');
-      } else throw bad('contact_id, email oder phone angeben');
+        else throw notFound("Contact not found (create=true creates it)");
+      } else throw bad("Give contact_id, email or phone");
       app.events.emit(ctx.locationId, 'event.custom', { ...data, name, data, contactId, source: 'api' });
       return { ok: true, name, contactId };
     });

@@ -79,9 +79,9 @@ class ApiParsingTest {
 
     @Test fun conversation() {
         val c = parse("conversation.json", ConversationDetail.serializer())
-        assertEquals("Testfirma", c.locationName)
+        assertEquals("Demo Company", c.locationName)
         assertEquals(listOf("sms", "whatsapp"), c.channels)
-        assertEquals("Twilio nicht eingerichtet", c.messages[1].error)
+        assertEquals("Twilio is not configured", c.messages[1].error)
         assertNull(c.contact.email)
     }
 
@@ -114,7 +114,7 @@ class ApiParsingTest {
         assertEquals("+491701234567", c[0].otherNumber)
         assertTrue(c[1].hasVoicemail)
         assertNull(c[1].from)
-        assertEquals("Zweitfirma", c[1].locationName)
+        assertEquals("Second Company", c[1].locationName)
         // outgoing calls come as "out": the other party is the callee, not our own number
         assertEquals("+491709876543", c[2].otherNumber)
     }
@@ -177,16 +177,16 @@ class ApiParsingTest {
     }
 
     @Test fun writeResponses() {
-        assertEquals("Ja, passt!", parse("reply.json", ChatMessage.serializer()).body)
+        assertEquals("Yes, that works!", parse("reply.json", ChatMessage.serializer()).body)
         assertEquals("t9", parse("task_created.json", TaskItem.serializer()).id)
         assertEquals("Max Muster", parse("contact_created.json", ContactItem.serializer()).name)
         val task = parse("capture_task.json", CaptureResponse.serializer())
         assertEquals("task", task.kind)
         assertTrue(task.ai)
-        assertEquals("Angebot an Meier schicken", task.label)
+        assertEquals("Send Meier a quote", task.label)
         val note = parse("capture_note.json", CaptureResponse.serializer())
         assertEquals("note", note.kind)
-        assertEquals("Will das Angebot erst im März", note.label)
+        assertEquals("I'd like the quote in March", note.label)
         assertNotNull(parse("call_started.json", CallStartResponse.serializer()).message)
     }
 

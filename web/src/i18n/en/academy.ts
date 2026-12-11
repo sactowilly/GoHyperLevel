@@ -46,39 +46,13 @@ export default {
   'Wird angelegt …': 'Creating …',
   'Übungs-Firma mit Demo-Daten anlegen': 'Create a practice company with demo data',
   // badges (tour/catalog.ts)
-  'Erste Tour': 'First tour',
-  'Eine Tour bis zum Ende gemacht': 'Finished a tour to the end',
-  Orientiert: 'Found your way',
-  'Alle Touren unter „Erste Schritte“': 'All tours under “Getting started”',
-  'Firma im Griff': 'Company under control',
-  'Alle Lektionen des Kurses „Deine Firma führen“': 'All lessons of the course “Run your company”',
-  'CRM-Profi': 'CRM pro',
-  'Alle Touren zu Kunden & Tagesgeschäft': 'All tours on clients & daily business',
-  'Marketing-Profi': 'Marketing pro',
-  'Alle Marketing-Touren': 'All marketing tours',
-  'Seiten-Baumeister': 'Site builder',
-  'Alle Touren zu Websites, Kursen & Community': 'All tours on websites, courses & community',
-  'Umsatz-Profi': 'Revenue pro',
-  'Alle Umsatz-Touren': 'All revenue tours',
-  'Gut bewertet': 'Well reviewed',
-  'Alle Touren zu Bewertungen und Google': 'All tours on reviews and Google',
-  'Service-Held': 'Service hero',
-  'Alle Touren zu Service & Support': 'All tours on service & support',
-  'KI-Pionier': 'AI pioneer',
-  'Alle KI-Touren': 'All AI tours',
-  'Einstellungs-Kenner': 'Settings expert',
-  'Alle Touren zu Einstellungen & Kanälen': 'All tours on settings & channels',
-  'Agentur-Chef': 'Agency boss',
-  'Alle Agentur-Touren': 'All agency tours',
-  'Firma übernommen': 'Company taken over',
-  'Alle Kapitel von „Firma übernehmen“': 'All chapters of “Taking over the company”',
-  Absolvent: 'Graduate',
-  'Wirklich alle Touren der Akademie': 'Really every tour of the Academy',
+
+
   // the handbook and the guides from docs/ (tour/docs.tsx)
   Anleitung: 'Guide',
   '← Akademie': '← Academy',
   'Drucken / PDF': 'Print / PDF',
   'Drucken / als PDF speichern': 'Print / save as PDF',
-  'Tipp: Im Druckdialog „Als PDF speichern“ wählen – dann hast du das Handbuch als Datei. Die Markdown-Fassung liegt im Code unter docs/handbook.de.md (Englisch: docs/handbook.md).':
-    'Tip: choose “Save as PDF” in the print dialog to get the handbook as a file. The Markdown version is in the code at docs/handbook.md (German: docs/handbook.de.md).',
+  'Tipp: Im Druckdialog „Als PDF speichern“ wählen – dann hast du das Handbuch als Datei. Die Markdown-Fassung liegt im Code unter docs/handbook.md.':
+    'Tip: choose “Save as PDF” in the print dialog to get the handbook as a file. The Markdown version is in the source at docs/handbook.md.',
 } satisfies Catalog;

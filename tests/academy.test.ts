@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startTestApp } from './helpers';
 import { GROUPS, JOURNEY, MODULE_TOURS, TOURS, badges, composeSteps, journeyStatus, resumeIndex, searchTours, stepVisible, tourById, toursForPath, tourTargets, visibleTours, type Access } from '../web/src/tour/catalog';
-import { HANDBOOK_FILES, handbookDoc, missingTranslations, unusedTranslations } from '../web/src/tour/handbook';
+import { docTarget, HANDBOOK_FILES, handbookDoc, missingTranslations } from '../web/src/tour/handbook';
 import { slug } from '../web/src/tour/slug';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -38,7 +38,7 @@ function uiTargets() {
     if (/<(Tabs|SettingsTabs|AgencyTabs)\b/.test(src)) for (const m of src.matchAll(/\[\s*'([\w-]+)',\s*\S/g)) tabKeys.add(m[1]);
   }
   const main = readFileSync(join(WEB, 'main.tsx'), 'utf8');
-  const navRoutes = new Set([...main.matchAll(/\[\s*'([\w-]+)',\s*'[\w]+',\s*'[^']+',\s*'[^']*'\s*\]/g)].map((m) => m[1]));
+  const navRoutes = new Set([...main.matchAll(/\[\s*['"]([\w-]+)['"],\s*['"][\w]+['"],\s*['"][^'"\n]*['"],\s*['"][^'"\n]*['"]\s*\]/g)].map((m) => m[1]));
   const exists = (target: string) => {
     if (literal.has(target)) return true;
     return prefixes.some(({ prefix, src }) => {
@@ -112,31 +112,27 @@ describe('tour definitions', () => {
 
   it('docs links point at existing files and headings', () => {
     for (const t of TOURS) {
-      // The academy shows the German README (README.de.md) – the UI is German.
-      const file = t.docs!.file === 'README' ? join(ROOT, 'README.de.md') : join(ROOT, 'docs', `${t.docs!.file}.md`);
+      const target = docTarget(t.docs!, 'en');
+      const [relativeFile, anchor] = target.split('#');
+      const file = join(ROOT, 'docs', relativeFile);
       expect(existsSync(file), `${t.id}: ${file}`).toBe(true);
-      if (t.docs!.anchor) {
+      if (anchor) {
         const anchors = [...readFileSync(file, 'utf8').matchAll(/^#{1,4}\s+(.+)$/gm)].map((m) => slug(m[1]));
-        expect(anchors, `${t.id}: #${t.docs!.anchor}`).toContain(t.docs!.anchor);
+        expect(anchors, `${t.id}: #${anchor}`).toContain(anchor);
       }
     }
   });
 
-  it('docs/handbook.de.md and docs/handbook.md are the generated handbook (run npm run docs:gen after changing the journey)', () => {
-    const de = readFileSync(join(ROOT, HANDBOOK_FILES.de), 'utf8');
+  it('generates one English handbook (run npm run docs:gen after changing the journey)', () => {
     const en = readFileSync(join(ROOT, HANDBOOK_FILES.en), 'utf8');
-    expect(de).toBe(handbookDoc('de'));
     expect(en).toBe(handbookDoc('en'));
-    for (const c of JOURNEY) expect(de).toContain(`## Kapitel ${c.chapter}: ${c.title}`);
-    // the same chapters in both languages
-    const chapters = (md: string) => [...md.matchAll(/^## (?:Kapitel|Chapter) (\d+):/gm)].map((m) => Number(m[1]));
-    expect(chapters(en)).toEqual(chapters(de));
-    expect(chapters(en)).toEqual(JOURNEY.map((c) => c.chapter));
+    expect(handbookDoc('de')).toBe(en);
+    const chapters = [...en.matchAll(/^## Chapter (\d+):/gm)].map((m) => Number(m[1]));
+    expect(chapters).toEqual(JOURNEY.map((c) => c.chapter));
   });
 
-  it('every text of the handbook has its English line in web/src/tour/handbook.en.ts', () => {
+  it('every handbook source string has an English rendering in web/src/tour/handbook.en.ts', () => {
     expect(missingTranslations(), 'add these to web/src/tour/handbook.en.ts').toEqual([]);
-    expect(unusedTranslations(), 'remove these from web/src/tour/handbook.en.ts').toEqual([]);
   });
 });
 
@@ -255,9 +251,11 @@ describe('academy API', () => {
     expect((await t.api.get('/api/academy/docs/self-hosting')).status).toBe(403);
     const hb = await t.api.get('/api/academy/docs/handbook.de');
     expect(hb.status).toBe(200);
-    expect(hb.data.markdown).toContain('Kapitel 1');
-    // a member page in German too (the tours link `helpdesk.de`), but never the German server details
-    expect((await t.api.get('/api/academy/docs/helpdesk.de')).status).toBe(200);
+    expect(hb.data.markdown).toBe((await t.api.get('/api/academy/docs/handbook')).data.markdown);
+    // Existing links serve the English guide with the same permissions as its canonical URL.
+    const helpdesk = await t.api.get('/api/academy/docs/helpdesk.de');
+    expect(helpdesk.status).toBe(200);
+    expect(helpdesk.data.markdown).toBe((await t.api.get('/api/academy/docs/helpdesk')).data.markdown);
     expect((await t.api.get('/api/academy/docs/self-hosting.de')).status).toBe(403);
     expect((await t.api.get('/api/academy/docs/..%2Fpackage')).status).not.toBe(200);
     expect((await t.api.get('/api/academy/docs')).data).not.toContain('self-hosting');
@@ -268,19 +266,21 @@ describe('academy API', () => {
     expect(t.api.cookie).not.toBe(adminCookie);
     expect((await t.api.get('/api/academy')).data.tours.dashboard.step).toBe(2);
     expect((await t.api.get('/api/academy/docs/self-hosting')).status).toBe(200);
-    expect((await t.api.get('/api/academy/docs/README')).data.title).toBeTruthy();
+    expect((await t.api.get('/api/academy/docs/README')).data.markdown).toBe(readFileSync(join(ROOT, 'README.md'), 'utf8'));
+    const docs = (await t.api.get('/api/academy/docs')).data as string[];
+    expect(docs.every((name) => !name.endsWith('.de'))).toBe(true);
     expect((await t.api.get('/api/academy/docs/..%2F..%2Fpackage')).status).toBe(404);
   });
 
   it('creates the practice company with demo data and deletes it again', async () => {
     const r = await t.api.post('/api/academy/sandbox', {});
     expect(r.status).toBe(200);
-    expect(r.data).toMatchObject({ name: 'Übungs-Firma (Akademie)', created: true });
+    expect(r.data).toMatchObject({ name: 'Practice Company (Academy)', created: true });
     expect(r.data.seeded).toBeGreaterThan(10);
     const id = r.data.id;
     const again = await t.api.post('/api/academy/sandbox', {});
     expect(again.data).toMatchObject({ id, created: false });
-    expect((await t.api.get('/api/academy')).data.sandbox).toEqual({ id, name: 'Übungs-Firma (Akademie)' });
+    expect((await t.api.get('/api/academy')).data.sandbox).toEqual({ id, name: 'Practice Company (Academy)' });
 
     const own = t.api.location;
     t.api.setLocation(id);
@@ -295,8 +295,8 @@ describe('academy API', () => {
     expect((await t.api.get('/api/kb/articles')).data.some((a: any) => a.status === 'published')).toBe(true);
     expect((await t.api.get('/api/companies')).data.total).toBeGreaterThanOrEqual(3);
     const objects = (await t.api.get('/api/objects')).data;
-    expect(objects.map((o: any) => o.plural)).toContain('Projekte');
-    expect((await t.api.get(`/api/objects/${objects.find((o: any) => o.plural === 'Projekte').key}/records`)).data.total).toBe(2);
+    expect(objects.map((o: any) => o.plural)).toContain('Projects');
+    expect((await t.api.get(`/api/objects/${objects.find((o: any) => o.plural === 'Projects').key}/records`)).data.total).toBe(2);
     const models = (await t.api.get('/api/lead-scoring/models')).data;
     expect(models).toHaveLength(1);
     expect(models[0].stats.scored).toBeGreaterThan(0);

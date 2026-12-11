@@ -37,7 +37,7 @@ async function findOrCreate(call: Caller, name: string, locationId?: string): Pr
   const list: { id: string; name: string }[] = await call.api('GET', '/api/agency/projects');
   if (locationId) {
     const hit = list.find((l) => l.id === locationId);
-    if (!hit) throw new HttpError(404, `Sub-Account ${String(locationId).slice(0, 60)} gibt es nicht`);
+    if (!hit) throw new HttpError(404, `Sub-account ${String(locationId).slice(0, 60)} does not exist`);
     return { id: hit.id, name: hit.name, created: false };
   }
   const hit = list.find((l) => l.name === name);
@@ -57,15 +57,15 @@ async function storedText(call: Caller, loc: string, path: string): Promise<stri
 
 export const CLAUDE_IMPORT_TOOL: Tool = {
   name: 'ghl_import_claude_project',
-  title: 'Claude-Projekt übernehmen',
+  title: 'Import Claude project',
   description:
-    'Übernimmt ein claude.ai-Projekt als Sub-Account: name (exakter Projektname – gibt es den Sub-Account schon, wird er wiederverwendet, sonst angelegt; oder location_id), instructions (die Projekt-Anweisungen → Datei CLAUDE.md und, wenn dort noch nichts anderes steht, die Notizen im Steckbrief), description (→ Beschreibung im Steckbrief, wenn leer), files [{path, content} oder {path, data: Base64}] (Wissensdateien → Projektdateien, Herkunft claude-project), links [{url, title, kind: session|artifact|doc|link}] (Chats und Artefakte → Berichte & Artefakte des Projekts). Ein erneuter Aufruf mit denselben Daten ändert nichts. Ein MCP-Aufruf darf etwa 12 MB groß sein – viele große Dateien danach mit ghl_upload_files nachreichen.',
+    'Import a claude.ai project as a sub-account. Provide name (the exact project name; an existing sub-account is reused, otherwise one is created) or location_id. instructions become CLAUDE.md and, when no other notes exist, the project profile notes. description fills an empty profile description. files [{path, content}] or [{path, data: Base64}] become project files with source claude-project. links [{url, title, kind: session|artifact|doc|link}] become project reports and artifacts. Repeating the same import makes no changes. MCP calls support about 12 MB; upload additional large files with ghl_upload_files.',
   inputSchema: {
     type: 'object',
     properties: {
-      name: { type: 'string', description: 'Name des Claude-Projekts = Name des Sub-Accounts' },
-      location_id: { type: 'string', description: 'Vorhandener Sub-Account statt Suche nach dem Namen' },
-      instructions: { type: 'string', description: 'Die Projekt-Anweisungen (Custom Instructions)' },
+      name: { type: 'string', description: 'Claude project name; used to find or name the sub-account' },
+      location_id: { type: 'string', description: 'Existing sub-account ID instead of searching by name' },
+      instructions: { type: 'string', description: 'Project instructions (custom instructions)' },
       description: { type: 'string' },
       files: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' }, data: { type: 'string' }, mime: { type: 'string' } }, required: ['path'] } },
       links: { type: 'array', items: { type: 'object', properties: { url: { type: 'string' }, title: { type: 'string' }, kind: { type: 'string' } }, required: ['url'] } },
@@ -76,11 +76,11 @@ export const CLAUDE_IMPORT_TOOL: Tool = {
   agencyOnly: true,
   run: async (call, a) => {
     const name = String(a.name).trim().slice(0, 120);
-    if (!name) throw new HttpError(400, 'name fehlt');
+    if (!name) throw new HttpError(400, "name is missing");
     const files: Json[] = Array.isArray(a.files) ? a.files : [];
     const links: Json[] = Array.isArray(a.links) ? a.links : [];
-    if (files.some((f) => !f || typeof f !== 'object' || Array.isArray(f))) throw new HttpError(400, 'files: Liste von Objekten {path, content} erwartet');
-    if (links.some((l) => !l || typeof l !== 'object' || Array.isArray(l))) throw new HttpError(400, 'links: Liste von Objekten {url, title, kind} erwartet');
+    if (files.some((f) => !f || typeof f !== 'object' || Array.isArray(f))) throw new HttpError(400, "files: a list of objects {path, content} expected");
+    if (links.some((l) => !l || typeof l !== 'object' || Array.isArray(l))) throw new HttpError(400, "links: a list of objects {url, title, kind} expected");
 
     const loc = await findOrCreate(call, name, a.location_id ? String(a.location_id) : undefined);
     const instructions = typeof a.instructions === 'string' ? a.instructions.trim() : '';

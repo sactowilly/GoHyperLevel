@@ -31,12 +31,13 @@ export interface BoardState {
   spec: BoardSpec;
 }
 
-/** '' (the theme's own accent), a #rrggbb colour or one of the names above. Anything else is an error for the caller to report. */
+/** '' (the theme's own accent), a #rrggbb colour, or an English or legacy accent name. */
 export function cleanAccent(v: unknown): string | null {
   if (v === null || v === undefined || v === '') return '';
   const s = String(v).trim().toLowerCase();
   if (/^#[0-9a-f]{6}$/.test(s)) return s;
-  const named = ACCENTS[s] ?? ACCENTS[s.replace('ue', 'ü')];
+  const english: Record<string, string> = { blue: 'blau', green: 'grün', purple: 'violett', red: 'rot', teal: 'türkis', pink: 'rosa', gray: 'grau', grey: 'grau' };
+  const named = ACCENTS[english[s] ?? s] ?? ACCENTS[s.replace('ue', 'ü')];
   return named ?? null;
 }
 export const cleanIcon = (v: unknown, fallback = 'boards') => (typeof v === 'string' && (BOARD_ICONS as readonly string[]).includes(v) ? v : fallback);

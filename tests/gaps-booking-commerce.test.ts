@@ -45,7 +45,7 @@ describe('single-use discount codes', () => {
     const mine = list.find((x: any) => x.code === out.vars.coupon_code);
     expect(mine).toMatchObject({ contact_id: contactId, source: 'workflow', workflow_id: 'w1', kind: 'amount', value: 500, used: false, expires_at: null });
     expect(t.app.db.get<any>(`SELECT summary FROM activities WHERE contact_id = ? AND type = 'coupon.issued'`, contactId).summary).toContain(out.vars.coupon_code);
-    await expect(Promise.resolve().then(() => run({ id: 'r2', workflow_id: 'w1', location_id: t.api.location, contact_id: '', event: {}, vars: {}, cursor: {}, log: [] }, { product_id: productId, value: 10 }, {}, {}))).rejects.toThrow('Kein Kontakt');
+    await expect(Promise.resolve().then(() => run({ id: 'r2', workflow_id: 'w1', location_id: t.api.location, contact_id: '', event: {}, vars: {}, cursor: {}, log: [] }, { product_id: productId, value: 10 }, {}, {}))).rejects.toThrow("No contact");
   });
 
   it('a code works once on the buy page', async () => {

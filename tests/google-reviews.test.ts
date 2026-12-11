@@ -27,7 +27,7 @@ const fakeGoogle = (async (input: any, init: any = {}) => {
   if (url === 'https://places.googleapis.com/v1/places:searchText') {
     return json({ places: [{ id: PLACE, displayName: { text: 'Malerei Muster' }, formattedAddress: 'Hauptstr. 1, 10115 Berlin', rating: 4.6, userRatingCount: 12, googleMapsUri: 'https://maps.google.com/?cid=1' }] });
   }
-  if (url === `https://places.googleapis.com/v1/places/${PLACE}?languageCode=de`) return json(place);
+  if (url === `https://places.googleapis.com/v1/places/${PLACE}?languageCode=en`) return json(place);
   return json({ error: { message: 'not found' } }, 404);
 }) as unknown as typeof fetch;
 
@@ -53,7 +53,7 @@ describe('Google reviews', () => {
     requests.length = 0;
     const r = await t.api.post('/api/google-reviews/settings/find-place', { query: 'Malerei Muster Berlin', api_key: KEY });
     expect(r.data).toEqual([{ place_id: PLACE, name: 'Malerei Muster', address: 'Hauptstr. 1, 10115 Berlin', rating: 4.6, total: 12, maps_url: 'https://maps.google.com/?cid=1' }]);
-    expect(requests[0]).toMatchObject({ method: 'POST', body: { textQuery: 'Malerei Muster Berlin', languageCode: 'de', pageSize: 5 } });
+    expect(requests[0]).toMatchObject({ method: 'POST', body: { textQuery: 'Malerei Muster Berlin', languageCode: 'en', pageSize: 5 } });
     expect(requests[0].headers['X-Goog-FieldMask']).toContain('places.id');
   });
 
@@ -66,7 +66,7 @@ describe('Google reviews', () => {
     expect(r.data).toMatchObject({ api_key: '••••••', api_key_set: true, place_id: PLACE, sync: { rating: 4.5, total: 12, created: 2, new: 0 } });
     expect(JSON.stringify((await t.api.get('/api/google-reviews/settings')).data)).not.toContain(KEY);
     expect(t.app.db.get('SELECT api_key FROM google_places WHERE location_id = ?', loc)!.api_key).toMatch(/^v1:/);
-    expect(requests[0].url).toBe(`https://places.googleapis.com/v1/places/${PLACE}?languageCode=de`);
+    expect(requests[0].url).toBe(`https://places.googleapis.com/v1/places/${PLACE}?languageCode=en`);
     expect(requests[0].headers['X-Goog-Api-Key']).toBe(KEY);
     expect(requests[0].headers['X-Goog-FieldMask']).toMatch(/rating.*userRatingCount.*reviews/);
     await t.app.events.flush();

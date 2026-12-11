@@ -5,7 +5,7 @@ import { contactVars, getContact } from './contacts.js';
 import { sendToContact, type Channel } from './messaging.js';
 
 export const DEFAULT_REVIEW_MESSAGE =
-  'Hallo {{contact.first_name|du}},\n\ndanke, dass du bei {{location.name}} warst! Wie zufrieden bist du? Deine Bewertung dauert nur 30 Sekunden:\n{{review.url}}\n\nVielen Dank!';
+  'Hello {{contact.first_name|}},\n\nThank you for visiting {{location.name}}! How was your experience? Leaving a review takes only 30 seconds:\n{{review.url}}\n\nThank you!';
 
 /**
  * Sends a review request link; 4–5 stars are sent on to the public review site, lower ratings stay internal. A review request is
@@ -14,7 +14,7 @@ export const DEFAULT_REVIEW_MESSAGE =
  */
 export async function sendReviewRequest(app: App, locationId: string, contactId: string, channel: Channel = 'email') {
   const contact = getContact(app, locationId, contactId);
-  if (!contact) throw new Error('Kontakt nicht gefunden');
+  if (!contact) throw new Error("Contact not found");
   const loc = app.location(locationId)!;
   const row = { id: id(), location_id: locationId, contact_id: contactId, token: token(16), channel, rating: null, comment: '', created_at: now() };
   app.db.insert('review_requests', row);
@@ -23,7 +23,7 @@ export async function sendReviewRequest(app: App, locationId: string, contactId:
   const m = await sendToContact(app, locationId, {
     contactId,
     channel,
-    subject: render(r.subject || 'Wie war es bei {{location.name}}?', vars),
+    subject: render(r.subject || "How was it at {{location.name}}?", vars),
     body: render(r.message || DEFAULT_REVIEW_MESSAGE, vars),
     source: 'Bewertungsanfrage',
     purpose: 'marketing',
@@ -31,7 +31,7 @@ export async function sendReviewRequest(app: App, locationId: string, contactId:
   });
   if (m.status === 'failed') {
     app.db.run('DELETE FROM review_requests WHERE id = ?', row.id);
-    throw new Error(m.error || 'Bewertungsanfrage nicht gesendet');
+    throw new Error(m.error || "Review request not sent");
   }
   return row;
 }

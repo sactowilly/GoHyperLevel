@@ -3,7 +3,7 @@ import { bad, notFound, str, type Ctx } from '../core/http.js';
 import { parseRows } from '../core/db.js';
 import type { ReportField, ReportSource } from '../services/report-engine.js';
 import { locationLookup, userLookup } from '../services/report-sources.js';
-import { AREAS, WISH_BOARD, cleanArea, publicStatus, stageFromInput, type FeedbackKind } from '../services/feedback.js';
+import { AREA_LABELS, PIPELINE_NAME, WISH_BOARD, cleanArea, publicStatus, stageFromInput, type FeedbackKind } from '../services/feedback.js';
 import {
   STAGES_OF_BOARD,
   ensureSupport,
@@ -26,9 +26,9 @@ import { addTicketEvent, type Actor } from '../services/tickets.js';
 import type { Tool } from './mcp.js';
 
 /**
- * Agency side of „Fehler & Wünsche“: which sub-account receives the reports, the triage data for
- * the panel on such tickets (diagnostics, screenshots, occurrences, affected users and
- * sub-accounts, votes), the actions „Als Duplikat von …“ and „Behoben in Version …“, MCP tools so
+ * Agency side of Bugs & requests: which sub-account receives reports, ticket triage data
+ * (diagnostics, screenshots, occurrences, affected users and sub-accounts, votes), duplicate and
+ * release actions, MCP tools so
  * Claude/Codex can triage and fix agentically, and report sources for Berichte.
  */
 
@@ -36,7 +36,7 @@ const actorOf = (ctx: Ctx): Actor => ({ userId: ctx.user?.id ?? null, via: ctx.v
 
 function mustItem(app: App, ref: string): FeedbackRow {
   const f = findItem(app, ref);
-  if (!f) throw notFound('Meldung nicht gefunden');
+  if (!f) throw notFound("Report not found");
   return f;
 }
 
@@ -51,12 +51,12 @@ export function adminDetail(app: App, f: FeedbackRow, ctx: Ctx) {
        FROM feedback_links l LEFT JOIN users u ON u.id = l.user_id LEFT JOIN locations loc ON loc.id = l.location_id WHERE l.feedback_id = ? ORDER BY l.created_at`,
       f.id,
     )
-    .map((r) => ({ user_id: r.user_id, name: r.name ?? '(gelöscht)', email: r.email ?? '', role: r.role ? roleLabel({ role: r.role, permissions: r.permissions ? JSON.parse(r.permissions) : null }) : '', link: r.link_role, location_id: r.location_id, location_name: r.location_name ?? '', at: r.created_at }));
+    .map((r) => ({ user_id: r.user_id, name: r.name ?? '(deleted)', email: r.email ?? '', role: r.role ? roleLabel({ role: r.role, permissions: r.permissions ? JSON.parse(r.permissions) : null }) : '', link: r.link_role, location_id: r.location_id, location_name: r.location_name ?? '', at: r.created_at }));
   // Affected sub-accounts: from reporters plus the counters of automatic errors (also users who did not opt in).
   const counts = new Map<string, number>();
   for (const r of reporters) if (r.location_id) counts.set(r.location_id, (counts.get(r.location_id) ?? 0) + 1);
   for (const [loc, n] of Object.entries((f.diagnostics as any)?.locations ?? {})) counts.set(loc, Math.max(counts.get(loc) ?? 0, Number(n) || 0));
-  const locations = [...counts.entries()].map(([id, n]) => ({ id, name: app.location(id)?.name ?? '(gelöscht)', n })).sort((a, b) => b.n - a.n);
+  const locations = [...counts.entries()].map(([id, n]) => ({ id, name: app.location(id)?.name ?? '(deleted)', n })).sort((a, b) => b.n - a.n);
   const dup = f.duplicate_of ? getItem(app, f.duplicate_of) : undefined;
   const duplicates = db.all('SELECT id, title, ticket_id, support_location_id FROM feedback_items WHERE duplicate_of = ? ORDER BY created_at', f.id).map((d) => ({ id: d.id, title: d.title, ticket_id: d.ticket_id, number: db.get('SELECT number FROM tickets WHERE id = ?', d.ticket_id)?.number ?? null }));
   const voters = f.kind === 'wish' ? db.all('SELECT u.name FROM feedback_votes v JOIN users u ON u.id = v.user_id WHERE v.feedback_id = ? ORDER BY v.created_at LIMIT 100', f.id).map((r) => r.name as string) : [];
@@ -164,31 +164,31 @@ async function applyPatch(app: App, f: FeedbackRow, b: any, ctx: Ctx) {
   const { db } = app;
   const actor = actorOf(ctx);
   const set: Record<string, any> = {};
-  if (b.title !== undefined) set.title = str(b.title, 'Titel', { required: true, max: 200 });
+  if (b.title !== undefined) set.title = str(b.title, "Title", { required: true, max: 200 });
   if (b.area !== undefined) set.area = cleanArea(b.area);
   if (b.hidden !== undefined) set.hidden = b.hidden ? 1 : 0;
-  if (b.public_note !== undefined) set.public_note = str(b.public_note, 'Öffentlicher Hinweis', { max: 2000 });
+  if (b.public_note !== undefined) set.public_note = str(b.public_note, "Public note", { max: 2000 });
   if (Object.keys(set).length) db.update('feedback_items', f.id, { ...set, updated_at: new Date().toISOString() });
   const t = ticketOf(app, f);
-  if (b.note !== undefined && String(b.note).trim() && t) addTicketEvent(app, t, 'note', { body: str(b.note, 'Notiz', { max: 20_000 }), userId: actor.userId ?? null });
+  if (b.note !== undefined && String(b.note).trim() && t) addTicketEvent(app, t, 'note', { body: str(b.note, "Note", { max: 20_000 }), userId: actor.userId ?? null });
   if (b.reply !== undefined && String(b.reply).trim()) await publicReply(app, getItem(app, f.id)!, b.reply, actor);
   const stage = b.status !== undefined && b.status !== '' ? stageFromInput(b.status) : undefined;
-  if (b.status !== undefined && b.status !== '' && !stage) throw bad(`Unbekannter Status – erlaubt: neu, bestaetigt, in_arbeit, behoben, ausgeliefert, abgelehnt (Wünsche: ${WISH_BOARD.map((x) => x[0]).join(', ')})`);
+  if (b.status !== undefined && b.status !== '' && !stage) throw bad(`Unknown status. Allowed status IDs: \`neu\` (new), \`bestaetigt\` (confirmed), \`in_arbeit\` (in progress), \`behoben\` (resolved), \`ausgeliefert\` (released), or \`abgelehnt\` (declined). Requests: ${WISH_BOARD.map((x) => x[0]).join(', ')}`);
   const version = b.fixed_in ?? b.shipped_in ?? b.version;
   if (version !== undefined && String(version).trim()) {
     await markFixed(app, getItem(app, f.id)!, { version, note: b.changelog ?? undefined, shipped: stage ? stage !== 'behoben' : b.shipped !== false }, actor);
   } else if (stage === 'duplikat') {
-    if (!b.duplicate_of) throw bad('duplicate_of fehlt (ID oder Ticketnummer des Originals)');
+    if (!b.duplicate_of) throw bad("duplicate_of is missing (ID or ticket number of the original)");
   } else if (stage) {
     const before = statusOf(app, getItem(app, f.id)!).key;
     if (before !== stage) setStatus(app, getItem(app, f.id)!, stage, actor, { reason: b.reason });
-    else if (b.reason !== undefined) db.run('UPDATE feedback_items SET public_note = ? WHERE id = ?', str(b.reason, 'Begründung', { max: 2000 }), f.id);
+    else if (b.reason !== undefined) db.run('UPDATE feedback_items SET public_note = ? WHERE id = ?', str(b.reason, "Reason", { max: 2000 }), f.id);
   }
   if (b.duplicate_of) await markDuplicate(app, getItem(app, f.id)!, mustItem(app, String(b.duplicate_of)), actor);
   return getItem(app, f.id)!;
 }
 
-const LOC_NOTE = 'Kein location_id nötig – die Meldungen liegen im Support-Sub-Account der Agentur.';
+const LOC_NOTE = 'No location_id is required; reports are stored in the agency support sub-account.';
 const obj = (props: Record<string, any>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 const qs = (params: Record<string, unknown>) => {
   const s = new URLSearchParams();
@@ -201,8 +201,8 @@ const brief = (r: any) => ({ id: r.id, number: r.number, kind: r.kind, title: r.
 const TOOLS: Tool[] = [
   {
     name: 'ghl_list_bug_reports',
-    title: 'Fehlermeldungen auflisten',
-    description: `Fehlermeldungen, Fragen und automatisch erfasste Fehler (Browser/Server) aller HyperLevel-Nutzer. kind: reports (Standard: bug+question+auto)|bug|question|auto|all; state: open (Standard)|done|all; status: neu|bestaetigt|in_arbeit|behoben|ausgeliefert|abgelehnt; sort: updated|new|priority|occurrences; q sucht in Titel/Text/#Nummer. ${LOC_NOTE}`,
+    title: 'List bug reports',
+    description: `List bug reports, questions and automatically captured browser or server errors from all HyperLevel users. kind: reports (default: bug+question+auto)|bug|question|auto|all; state: open (default)|done|all; status: New|Confirmed|In progress|Resolved|Released|Declined; sort: updated|new|priority|occurrences; q searches title, text and ticket number. ${LOC_NOTE}`,
     inputSchema: obj({ kind: { type: 'string' }, state: { type: 'string' }, status: { type: 'string' }, sort: { type: 'string' }, q: { type: 'string' }, limit: { type: 'integer' } }),
     annotations: { readOnlyHint: true, openWorldHint: false },
     agencyOnly: true,
@@ -210,8 +210,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_get_bug_report',
-    title: 'Fehlermeldung lesen',
-    description: 'Eine Meldung mit allem für die Fehlersuche: Beschreibung, erwartet, Schritte, Diagnose (Seite, Version, Browser/Gerät, letzte Client-Fehler, fehlgeschlagene API-Aufrufe, Server-Stack + Request-ID), Häufigkeit, betroffene Nutzer/Sub-Accounts, öffentlicher Verlauf und interne Notizen. report = ID oder Ticketnummer.',
+    title: 'Read a bug report',
+    description: 'Read a report and its troubleshooting details: description, expected result, steps, diagnostics (page, version, browser/device, recent client errors, failed API calls, server stack and request ID), occurrence count, affected users and sub-accounts, public history and internal notes. report = ID or ticket number.',
     inputSchema: obj({ report: { type: 'string' } }, ['report']),
     annotations: { readOnlyHint: true, openWorldHint: false },
     agencyOnly: true,
@@ -222,8 +222,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_update_bug_report',
-    title: 'Fehlermeldung bearbeiten',
-    description: 'Triage: status (neu|bestaetigt|in_arbeit|behoben|ausgeliefert|abgelehnt; reason = öffentliche Begründung bei abgelehnt), reply = öffentliche Antwort an die Melder (App, Push, E-Mail), fixed_in = „Behoben in Version …“ (benachrichtigt alle verknüpften Melder; changelog = Zeile für „Was ist neu“; ohne status → ausgeliefert), note = interne Notiz, duplicate_of = Original (ID/Nummer).',
+    title: 'Update a bug report',
+    description: 'Triage a report. status = New, Confirmed, In progress, Resolved, Released or Declined; reason = public reason for declining; reply = public reply to reporters (in-app, push and email); fixed_in = version that fixed the issue (notifies linked reporters; changelog = line for What’s new; defaults to Released); note = internal note; duplicate_of = original report ID or ticket number.',
     inputSchema: obj({ report: { type: 'string' }, status: { type: 'string' }, reason: { type: 'string' }, reply: { type: 'string' }, fixed_in: { type: 'string' }, changelog: { type: 'string' }, note: { type: 'string' }, duplicate_of: { type: 'string' } }, ['report']),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     agencyOnly: true,
@@ -235,8 +235,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_list_wishes',
-    title: 'Feature-Wünsche (nach Stimmen)',
-    description: `Die Wunschliste aller HyperLevel-Nutzer, sortiert nach Stimmen – Grundlage für die Planung. state: open (Standard)|done|all; status: idea|planned|in_progress|done|declined; area: ${AREAS.join(', ')}; q sucht in Titel/Text.`,
+    title: 'List feature requests',
+    description: `List all HyperLevel feature requests, sorted by votes. state: open (default)|done|all; status: idea|planned|in_progress|done|declined; area: ${Object.values(AREA_LABELS).join(', ')}; q searches titles and text.`,
     inputSchema: obj({ state: { type: 'string' }, status: { type: 'string' }, area: { type: 'string' }, q: { type: 'string' }, limit: { type: 'integer' } }),
     annotations: { readOnlyHint: true, openWorldHint: false },
     agencyOnly: true,
@@ -244,8 +244,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_update_wish',
-    title: 'Feature-Wunsch bearbeiten',
-    description: 'status: idea|planned|in_progress|done|declined (reason = öffentliche Begründung bei declined), reply = öffentliche Antwort, shipped_in = „Fertig in Version …“ (benachrichtigt Autor und alle Abstimmenden; changelog = Zeile für „Was ist neu“), note = interne Notiz, duplicate_of = Original (Stimmen und Abstimmende ziehen um), hidden = aus der Liste nehmen.',
+    title: 'Update a feature request',
+    description: 'status = idea, planned, in_progress, done or declined; reason = public reason for declining; reply = public reply; shipped_in = release version (notifies the author and voters; changelog = line for What’s new); note = internal note; duplicate_of = original request (votes and voters are moved); hidden = remove from the list.',
     inputSchema: obj({ wish: { type: 'string' }, status: { type: 'string' }, reason: { type: 'string' }, reply: { type: 'string' }, shipped_in: { type: 'string' }, changelog: { type: 'string' }, note: { type: 'string' }, duplicate_of: { type: 'string' }, hidden: { type: 'boolean' } }, ['wish']),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     agencyOnly: true,
@@ -260,63 +260,63 @@ const TOOLS: Tool[] = [
 // --- report sources (Berichte) -------------------------------------------------------------------------
 
 const date = (key: string, label: string, sql: string): ReportField => ({ key, label, type: 'date', sql });
-const STATUS = { neu: 'Neu', bestaetigt: 'Bestätigt', in_arbeit: 'In Arbeit', behoben: 'Behoben', ausgeliefert: 'Ausgeliefert', abgelehnt: 'Abgelehnt', duplikat: 'Duplikat' };
+const STATUS = { neu: "New", bestaetigt: "Confirmed", in_arbeit: "In progress", behoben: "Resolved", ausgeliefert: 'Released', abgelehnt: 'Declined', duplikat: 'Duplicate' };
 const common: ReportField[] = [
-  date('created_at', 'Gemeldet am', 'f.created_at'),
-  date('fixed_at', 'Behoben am', 'f.fixed_at'),
+  date('created_at', "Reported on", 'f.created_at'),
+  date('fixed_at', "Fixed on", 'f.fixed_at'),
   { key: 'status', label: 'Status', type: 'enum', sql: 't.stage_id', options: STATUS },
-  { key: 'open', label: 'Offen', type: 'boolean', sql: `(CASE WHEN t.status_kind IN ('new','open','waiting') THEN 1 ELSE 0 END)`, options: { 1: 'Offen', 0: 'Erledigt' } },
-  { key: 'priority', label: 'Priorität', type: 'enum', sql: 't.priority', options: { niedrig: 'Niedrig', normal: 'Normal', hoch: 'Hoch', dringend: 'Dringend' } },
-  { key: 'platform', label: 'Plattform', type: 'enum', sql: 'f.platform', options: { web: 'Web', android: 'Android', server: 'Server' } },
-  { key: 'version', label: 'Behoben in Version', type: 'string', sql: 'f.version', empty: 'Noch keine' },
-  { key: 'origin', label: 'Aus Sub-Account', type: 'string', sql: 'f.origin_location_id', lookup: locationLookup, empty: 'Unbekannt' },
-  { key: 'reporter', label: 'Gemeldet von', type: 'string', sql: 'f.user_id', lookup: userLookup, empty: 'Automatisch' },
-  { key: 'days_to_fix', label: 'Tage bis behoben', type: 'number', sql: '(CASE WHEN f.fixed_at IS NOT NULL THEN julianday(f.fixed_at) - julianday(f.created_at) END)', format: 'days' },
+  { key: 'open', label: "Open", type: 'boolean', sql: `(CASE WHEN t.status_kind IN ('new','open','waiting') THEN 1 ELSE 0 END)`, options: { 1: "Open", 0: 'Done' } },
+  { key: 'priority', label: "Priority", type: 'enum', sql: 't.priority', options: { niedrig: "Low", normal: 'Normal', hoch: 'High', dringend: "Urgent" } },
+  { key: 'platform', label: "Platform", type: 'enum', sql: 'f.platform', options: { web: 'Web', android: 'Android', server: 'Server' } },
+  { key: 'version', label: 'Fixed in version', type: 'string', sql: 'f.version', empty: 'Not yet fixed' },
+  { key: 'origin', label: 'From sub-account', type: 'string', sql: 'f.origin_location_id', lookup: locationLookup, empty: "Unknown" },
+  { key: 'reporter', label: 'Reported by', type: 'string', sql: 'f.user_id', lookup: userLookup, empty: "Automatic" },
+  { key: 'days_to_fix', label: 'Days to resolution', type: 'number', sql: '(CASE WHEN f.fixed_at IS NOT NULL THEN julianday(f.fixed_at) - julianday(f.created_at) END)', format: 'days' },
 ];
 const BUGS: ReportSource = {
   key: 'feedback_bugs',
-  label: 'Fehlermeldungen',
-  description: 'Fehlermeldungen, Fragen und automatisch erfasste Fehler aller Nutzer (Support-Sub-Account)',
+  label: "Bug reports",
+  description: "Bug reports, questions and automatically captured errors of all users (support sub-account)",
   area: 'helpdesk',
   from: 'feedback_items f JOIN tickets t ON t.id = f.ticket_id',
   location: 't.location_id',
   where: `f.kind != 'wish' AND f.duplicate_of IS NULL`,
   dateField: 'created_at',
   requires: ['feedback_items', 'tickets'],
-  countLabel: 'Anzahl Meldungen',
+  countLabel: "Number of reports",
   fields: [
     ...common,
-    { key: 'kind', label: 'Art', type: 'enum', sql: 'f.kind', options: { bug: 'Fehler', question: 'Frage', auto: 'Automatisch erfasst' } },
-    { key: 'severity', label: 'Schweregrad', type: 'enum', sql: 'f.severity', options: { gering: 'Kleinigkeit', mittel: 'Stört', hoch: 'Blockiert', kritisch: 'Kritisch' }, empty: '–' },
-    { key: 'occurrences', label: 'Vorkommen', type: 'number', sql: 'f.occurrences', format: 'number' },
-    { key: 'reporters', label: 'Betroffene Nutzer', type: 'number', sql: '(SELECT COUNT(*) FROM feedback_links x WHERE x.feedback_id = f.id)', format: 'number' },
+    { key: 'kind', label: 'Type', type: 'enum', sql: 'f.kind', options: { bug: "Error", question: "Question", auto: "Captured automatically" } },
+    { key: 'severity', label: "Severity", type: 'enum', sql: 'f.severity', options: { gering: "Minor", mittel: "Annoying", hoch: 'Blocked', kritisch: "Critical" }, empty: '–' },
+    { key: 'occurrences', label: "Occurrences", type: 'number', sql: 'f.occurrences', format: 'number' },
+    { key: 'reporters', label: "Affected users", type: 'number', sql: '(SELECT COUNT(*) FROM feedback_links x WHERE x.feedback_id = f.id)', format: 'number' },
   ],
   calcs: [
-    { key: 'fix_rate', label: 'Behoben-Quote', sql: `100.0 * SUM(CASE WHEN t.stage_id IN ('behoben','ausgeliefert') THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)`, format: 'percent' },
-    { key: 'avg_days_to_fix', label: 'Ø Tage bis behoben', sql: 'AVG(CASE WHEN f.fixed_at IS NOT NULL THEN julianday(f.fixed_at) - julianday(f.created_at) END)', format: 'days' },
-    { key: 'occurrences_sum', label: 'Vorkommen gesamt', sql: 'SUM(f.occurrences)', format: 'number' },
+    { key: 'fix_rate', label: "Fix rate", sql: `100.0 * SUM(CASE WHEN t.stage_id IN ('behoben','ausgeliefert') THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)`, format: 'percent' },
+    { key: 'avg_days_to_fix', label: "Avg. days to fix", sql: 'AVG(CASE WHEN f.fixed_at IS NOT NULL THEN julianday(f.fixed_at) - julianday(f.created_at) END)', format: 'days' },
+    { key: 'occurrences_sum', label: "Total occurrences", sql: 'SUM(f.occurrences)', format: 'number' },
   ],
 };
 const WISHES: ReportSource = {
   key: 'feedback_wishes',
-  label: 'Feature-Wünsche',
-  description: 'Die Wunschliste: Stimmen, Bereiche und Umsetzung',
+  label: "Feature requests",
+  description: "The wish list: votes, areas and implementation",
   area: 'helpdesk',
   from: 'feedback_items f JOIN tickets t ON t.id = f.ticket_id',
   location: 't.location_id',
   where: `f.kind = 'wish' AND f.duplicate_of IS NULL`,
   dateField: 'created_at',
   requires: ['feedback_items', 'tickets'],
-  countLabel: 'Anzahl Wünsche',
+  countLabel: "Number of requests",
   fields: [
     ...common,
-    { key: 'area', label: 'Bereich', type: 'enum', sql: 'f.area', options: Object.fromEntries(AREAS.map((a) => [a, a])) },
-    { key: 'votes', label: 'Stimmen', type: 'number', sql: 'f.votes', format: 'number' },
-    { key: 'title', label: 'Wunsch', type: 'string', sql: 'f.title', noGroup: true },
+    { key: 'area', label: 'Area', type: 'enum', sql: 'f.area', options: AREA_LABELS },
+    { key: 'votes', label: "Votes", type: 'number', sql: 'f.votes', format: 'number' },
+    { key: 'title', label: "Request", type: 'string', sql: 'f.title', noGroup: true },
   ],
   calcs: [
-    { key: 'votes_sum', label: 'Stimmen gesamt', sql: 'SUM(f.votes)', format: 'number' },
-    { key: 'done_rate', label: 'Umgesetzt-Quote', sql: `100.0 * SUM(CASE WHEN t.stage_id IN ('behoben','ausgeliefert') THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)`, format: 'percent' },
+    { key: 'votes_sum', label: "Total votes", sql: 'SUM(f.votes)', format: 'number' },
+    { key: 'done_rate', label: "Implementation rate", sql: `100.0 * SUM(CASE WHEN t.stage_id IN ('behoben','ausgeliefert') THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)`, format: 'percent' },
   ],
 };
 
@@ -342,7 +342,7 @@ export const feedbackAdminModule: Module = {
         support_location_id: loc?.id ?? '',
         support_location_name: loc?.name ?? '',
         pipeline_id: pid || '',
-        view_id: loc ? (db.get('SELECT id FROM helpdesk_views WHERE location_id = ? AND name = ? AND user_id IS NULL', loc.id, 'Fehler & Wünsche')?.id ?? '') : '',
+        view_id: loc ? (db.get('SELECT id FROM helpdesk_views WHERE location_id = ? AND name = ? AND user_id IS NULL', loc.id, PIPELINE_NAME)?.id ?? '') : '',
         capture_server: s.capture_server,
         capture_client: s.capture_client,
         locations: db.all('SELECT id, name FROM locations ORDER BY name'),
@@ -355,7 +355,7 @@ export const feedbackAdminModule: Module = {
       const s = loadFeedbackSettings(app);
       if (b.support_location_id !== undefined) {
         const loc = String(b.support_location_id ?? '').trim();
-        if (loc && !app.location(loc)) throw bad('Sub-Account nicht gefunden');
+        if (loc && !app.location(loc)) throw bad("Sub-account not found");
         s.support_location_id = loc;
       }
       if (b.capture_server !== undefined) s.capture_server = !!b.capture_server;

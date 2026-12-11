@@ -135,13 +135,13 @@ class WebMonitor(
         generation++
         dog.cancel()
         ui.fallback = null
-        log.add("Laden", "$description ${WebLog.cleanUrl(url)}".trim())
+        log.add("Loading", "$description ${WebLog.cleanUrl(url)}".trim())
         log.setStatus(LoadState.NET_ERROR, description, url)
     }
 
     /** The certificate was refused (the page is not loaded, and the WebView says nothing more): same screen as no connection, with the reason. */
     fun sslError(primaryError: Int, url: String?) {
-        val text = "Sichere Verbindung fehlgeschlagen. ${SslProblem.describe(primaryError)}"
+        val text = "Secure connection failed. ${SslProblem.describe(primaryError)}"
         ui.loadError = text
         mainFrameError(text, url)
     }
@@ -155,15 +155,15 @@ class WebMonitor(
             mainFrameFailed = true
             generation++
             dog.cancel()
-            log.setStatus(LoadState.HTTP_ERROR, "Der Server antwortete mit Fehler ${response.statusCode}.", url)
-            showFallback(LoadState.HTTP_ERROR, "Der Server antwortete mit Fehler ${response.statusCode}.")
+            log.setStatus(LoadState.HTTP_ERROR, "The server returned error ${response.statusCode}.", url)
+            showFallback(LoadState.HTTP_ERROR, "The server returned error ${response.statusCode}.")
         }
     }
 
     /** A resource of the app failed outside the main frame (a missing script explains a blank page). */
     fun resourceError(request: WebResourceRequest, description: String) {
         if (request.isForMainFrame || !WebLog.worthLogging(false, request.url.toString())) return
-        log.add("Laden", "$description ${WebLog.cleanUrl(request.url.toString())}")
+        log.add("Loading", "$description ${WebLog.cleanUrl(request.url.toString())}")
     }
 
     fun console(message: ConsoleMessage) {
@@ -180,7 +180,7 @@ class WebMonitor(
         generation++
         dog.cancel()
         val reason = RenderCrashTracker.describe(detail.didCrash())
-        log.add("Absturz", "$reason (Priorität ${detail.rendererPriorityAtExit()})")
+        log.add("Crash", "$reason (priority ${detail.rendererPriorityAtExit()})")
         ui.progress = 0f
         when (crashes.record(now())) {
             RenderCrashTracker.Decision.REPLACE_AND_RELOAD -> {
@@ -231,7 +231,7 @@ class WebMonitor(
 
     private fun noFinish() {
         if (ui.loadError != null) return
-        log.add("Prüfung", "Seite nach 30 s nicht fertig geladen")
+        log.add("Probe", "The page did not finish loading after 30 seconds")
         log.setStatus(LoadState.NO_FINISH, url = web().url ?: lastUrl)
         showFallback(LoadState.NO_FINISH)
     }
@@ -250,7 +250,7 @@ class WebMonitor(
         dog.probeDone(now(), healthy = !state.isFailure)
         val url = web().url ?: lastUrl
         if (state.isFailure) {
-            log.add("Prüfung", "${state.label} (${probe?.ready ?: "keine Antwort"})")
+            log.add("Probe", "${state.label} (${probe?.ready ?: "No response"})")
             log.setStatus(state, url = url)
             if (ui.loadError == null) showFallback(state)
         } else {
@@ -265,7 +265,7 @@ class WebMonitor(
 
     // ------------------------------------------------------------------ actions (error screen, menu, settings)
 
-    /** „Neu laden“: reload the page – or load the start page when there is no page to reload (reload() would do nothing). */
+    /** "Reload": reload the page, or load the start page when there is no page to reload (reload() would do nothing). */
     override fun reload() {
         val neverFinished = log.status.state == LoadState.NO_FINISH
         ui.fallback = null
@@ -289,8 +289,8 @@ class WebMonitor(
 
     override fun clearData() {
         WebDataReset.clear(activity, web(), cookies = false)
-        log.add("Prüfung", "Cache und Offline-Daten gelöscht")
-        toast("Offline-Daten gelöscht")
+        log.add("Probe", "Cache and offline data cleared")
+        toast("Offline data cleared")
         afterReset()
     }
 
@@ -319,7 +319,7 @@ class WebMonitor(
         }
     }
 
-    /** The text of „Diagnose senden“ – also what the share sheet offers. */
+    /** The text of "Send diagnostics" – also what the share sheet offers. */
     fun report(): String = DiagnosticsSender.report(g, webView, reason = null)
 
     /** Sends the report as a bug report to the team (needs the app to be connected); otherwise opens the share sheet. */
@@ -342,7 +342,7 @@ class WebMonitor(
     }
 }
 
-/** „Diagnose senden“: the report text and its delivery (bug report to the team, share sheet as the fallback). */
+/** "Send diagnostics": the report text and its delivery (bug report to the team, share sheet as the fallback). */
 object DiagnosticsSender {
     fun deviceLabel(): String =
         "${Build.MANUFACTURER.orEmpty().replaceFirstChar { it.uppercase() }} ${Build.MODEL.orEmpty()}, Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})"
@@ -368,23 +368,23 @@ object DiagnosticsSender {
                 category = "bug",
                 what = text,
                 severity = "hoch",
-                screen = "Weiße Seite",
+                screen = "Blank page",
                 device = deviceDiagnostics(),
                 apiErrors = g.apiErrors.snapshot(),
                 appVersion = deviceDiagnostics().appVersion,
             ),
         )
-        if (sent.number > 0) "Gesendet – Meldung #${sent.number}" else "Gesendet"
+        if (sent.number > 0) "Sent as report #${sent.number}" else "Sent"
     } catch (e: ApiException.Unauthorized) {
         share(context, text)
-        "Die App ist nicht angemeldet – die Diagnose kannst du stattdessen teilen."
+        "The app is signed out. You can share diagnostics instead."
     } catch (e: ApiException) {
         share(context, text)
-        "Senden nicht möglich (${e.message}) – die Diagnose kannst du stattdessen teilen."
+        "Could not send (${e.message}). You can share diagnostics instead."
     }
 
     private fun share(context: Context, text: String) {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-        context.startActivity(Intent.createChooser(send, "Diagnose teilen").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(Intent.createChooser(send, "Share diagnostics").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

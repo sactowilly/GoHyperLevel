@@ -19,6 +19,7 @@ import { ContactService, HealthBadge, HealthFilter, useHealthScores } from './He
 import { ContactFollowUp, FollowUpFilter, followUpQs, type FollowUpView } from './ContactFollowUp';
 import { useTags } from '../tags';
 import { ContactTagInput, TagChips } from '../tag-chip';
+import { tagLabel } from '../tag-label';
 import { NotesPanel } from './NotesPlus';
 import { Later, PageSuspense, lazyPages } from '../lazy';
 import { IMPORT_CONSENT_DEFAULT, ImportConsentFields, type ImportConsent } from './ConsentKit';
@@ -30,28 +31,29 @@ import '../areas/easy-core.css';
 import { ContactBulkOwner } from './ContactBulkOwner';
 import { DraftNote, DraftOffer, finishDraft, useDraftFill, type ComposerDraft } from './MsgDrafts';
 import { ColumnsButton, ExtraCells, ExtraHeads, SmartListBar, SortTh, useColumnFields, type ContactView, type SmartList } from './SmartLists';
+import { sourceLabel } from '../source-label';
 
 const { ContactConsent } = lazyPages(() => import('./ConsentContact'), 'ContactConsent');
 const { ContactDupeBanner, ContactSequences } = lazyPages(() => import('./ContactSales'), 'ContactDupeBanner', 'ContactSequences');
 
 /** [field, German label] – the labels are message ids of the contacts catalog (shown through t()). */
 const FIELDS: [string, string][] = [
-  ['first_name', 'Vorname'],
-  ['last_name', 'Nachname'],
+  ['first_name', "First name"],
+  ['last_name', "Last name"],
   ['email', 'E-Mail'],
-  ['phone', 'Telefon'],
-  ['company', 'Firma'],
-  ['website', 'Webseite'],
-  ['address', 'Adresse'],
-  ['postal_code', 'PLZ'],
+  ['phone', "Phone"],
+  ['company', "Company"],
+  ['website', "Website"],
+  ['address', "Address"],
+  ['postal_code', "Postcode"],
   ['city', 'Ort'],
-  ['country', 'Land'],
-  ['date_of_birth', 'Geburtstag'],
-  ['source', 'Quelle'],
+  ['country', "Country"],
+  ['date_of_birth', "Birthday"],
+  ['source', "Source"],
 ];
 
 const OPP_STATUS: Record<string, string> = { open: 'offen', won: 'gewonnen', lost: 'verloren', abandoned: 'aufgegeben' };
-const APPT_STATUS: Record<string, string> = { confirmed: 'bestätigt', cancelled: 'abgesagt', showed: 'erschienen', noshow: 'nicht erschienen', blocked: 'blockiert' };
+const APPT_STATUS: Record<string, string> = { confirmed: 'bestätigt', cancelled: 'abgesagt', showed: 'erschienen', noshow: "no-show", blocked: 'blockiert' };
 
 export { useTags };
 
@@ -281,7 +283,7 @@ export function Contacts() {
           <Input value={q} onChange={(v) => (setQ(v), setPage(0))} placeholder={t('Name, E-Mail, Telefon, Firma…')} aria-label={t('Kontakte durchsuchen')} />
         </div>
         <div style={{ width: 200 }} data-tour="contacts-tags">
-          <Select value={tag} onChange={(v) => (setTag(v), setPage(0))} placeholder={t('Alle Tags')} aria={t('Nach Tag filtern')} options={tags} />
+          <Select value={tag} onChange={(v) => (setTag(v), setPage(0))} placeholder={t('Alle Tags')} aria={t('Nach Tag filtern')} options={tags.map((x) => [x, tagLabel(x)])} />
         </div>
         <span className="filter-fold">
           <MoreFields id="contacts-filters" label={t('Weitere Filter')} values={[extraFilters || '']} count={extraFilters}>
@@ -342,7 +344,7 @@ export function Contacts() {
                     </td>
                   )}
                   {col('score') && <td>{leadScores.map[c.id] ? <ScoreBadge score={leadScores.map[c.id].score} label={leadScores.map[c.id].label} /> : <span className="muted">–</span>}</td>}
-                  {col('source') && <td className="muted">{c.source}</td>}
+                  {col('source') && <td className="muted">{sourceLabel(c.source)}</td>}
                   {col('health') && <td>{scores[c.id] ? <HealthBadge {...scores[c.id]} compact /> : <span className="muted">–</span>}</td>}
                   {col('created') && <td className="muted">{d(c.created_at)}</td>}
                   <ExtraCells keys={visible} contact={c} fields={fields} />
@@ -516,7 +518,7 @@ export function ContactDetail({ id }: { id: string }) {
 
   return (
     <>
-      <PageHead title={c.name} sub={t('Angelegt {date} · Quelle: {source}', { date: dt(c.created_at), source: c.source || '–' })}>
+      <PageHead title={c.name} sub={t('Angelegt {date} · Quelle: {source}', { date: dt(c.created_at), source: sourceLabel(c.source) || '–' })}>
         <Link to="contacts" className="btn secondary">
           ← {t('Kontakte')}
         </Link>

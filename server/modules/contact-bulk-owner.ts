@@ -16,11 +16,11 @@ const bodyIds = (body: any): string[] => (Array.isArray(body?.ids) ? [...new Set
 const TOOLS: Tool[] = [
   {
     name: 'ghl_contacts_assign_owner',
-    title: 'Kontakten einen Zuständigen geben',
-    description: 'Gibt bis zu 1000 Kontakten (contact_ids) auf einmal einen Zuständigen (user_id, Nutzer aus ghl_pm_team bzw. /api/location-users) – oder entfernt ihn (user_id leer). Löst je Kontakt „Zuständiger geändert“ aus; rückgängig machbar.',
+    title: 'Assign an owner to contacts',
+    description: 'Assigns an owner to up to 1,000 contacts at once (contact_ids; user_id from ghl_pm_team or /api/location-users), or removes the owner when user_id is blank. Fires the "Owner changed" trigger for each contact. Reversible.',
     inputSchema: {
       type: 'object',
-      properties: { location_id: { type: 'string' }, contact_ids: { type: 'array', items: { type: 'string' } }, user_id: { type: 'string', description: 'leer = Zuständigen entfernen' } },
+      properties: { location_id: { type: 'string' }, contact_ids: { type: 'array', items: { type: 'string' } }, user_id: { type: 'string', description: 'Leave blank to remove the owner' } },
       required: ['contact_ids'],
       additionalProperties: false,
     },
@@ -37,9 +37,9 @@ export const contactBulkOwnerModule: Module = {
 
     router.post('/api/contacts/bulk-owner', 'location', (ctx) => {
       const ids = bodyIds(ctx.body);
-      if (!ids.length) throw bad('ids: die gewählten Kontakte angeben');
+      if (!ids.length) throw bad("ids: give the chosen contacts");
       const owner = ctx.body?.assigned_to ? String(ctx.body.assigned_to) : null;
-      if (owner && !db.get(`SELECT 1 AS x FROM users WHERE id = ? AND (role = 'admin' OR EXISTS (SELECT 1 FROM json_each(users.locations) WHERE value = ?))`, owner, ctx.locationId)) throw bad('Unbekannte Person');
+      if (owner && !db.get(`SELECT 1 AS x FROM users WHERE id = ? AND (role = 'admin' OR EXISTS (SELECT 1 FROM json_each(users.locations) WHERE value = ?))`, owner, ctx.locationId)) throw bad("Unknown person");
       const scope = scopeClause(resolve(app, ctx), 'contacts', 'c');
       const own = db.all<{ id: string }>(
         `SELECT c.id FROM contacts c WHERE c.location_id = ? AND c.id IN (${ids.map(() => '?').join(',')})${scope ? ` AND ${scope.sql}` : ''}`,
@@ -72,7 +72,7 @@ export const contactBulkOwnerModule: Module = {
         action: () => 'bulk',
         groupLabel: (ctx: Ctx, rows: unknown[]) => {
           const n = rows.length;
-          return `${n} ${n === 1 ? 'Kontakt' : 'Kontakte'}: ${ctx.body?.assigned_to ? 'neu zugewiesen' : 'Zuständigen entfernt'}`;
+          return `${n} ${n === 1 ? "Contact" : "Contacts"}: ${ctx.body?.assigned_to ? 'owner assigned' : 'owner removed'}`;
         },
       });
     }

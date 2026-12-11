@@ -3,11 +3,11 @@
   "id": "NZgu0lnfcDkBZZl0",
   "kind": "bug",
   "number": 1,
-  "title": "Widget zeigt keine Termine",
+  "title": "Widget shows no appointments",
   "status": {
    "key": "in_arbeit",
    "board": "",
-   "label": "In Arbeit",
+   "label": "In progress",
    "tone": "yellow",
    "done": false
   },
@@ -23,7 +23,7 @@
   "updated_at": "2026-10-04T11:12:33.917Z",
   "url": "/app/feedback/NZgu0lnfcDkBZZl0"
  },
- "body": "Widget zeigt keine Termine",
+ "body": "Widget shows no appointments",
  "expected": "",
  "steps": "",
  "diagnostics": {
@@ -41,12 +41,12 @@
     "method": "GET",
     "path": "/api/mobile/appointments?location=all",
     "status": 503,
-    "error": "Serverfehler (503)",
+    "error": "Server error (503)",
     "at": "2026-10-04T10:00:00.000Z"
    }
   ],
-  "role": "Kunden-Login",
-  "location_name": "Testfirma",
+  "role": "Customern-Login",
+  "location_name": "Demo Company",
   "location_id": "6bjxX72eTyn7mXB4",
   "server_version": "0.1.0",
   "platform": "android"
@@ -56,7 +56,7 @@
   {
    "id": "69ybnK9sDHfSrdEX",
    "type": "user",
-   "body": "Nach Neustart auch",
+   "body": "Nach Newstart auch",
    "author": "Du",
    "mine": true,
    "at": "2026-10-04T11:12:33.834Z"
@@ -64,21 +64,21 @@
   {
    "id": "pUNERyLN0OkRjAiK",
    "type": "team",
-   "body": "Danke, wir schauen es uns an.",
+   "body": "Thanks, we will look into it.",
    "author": "Team",
    "at": "2026-10-04T11:12:33.900Z"
   },
   {
    "id": "gmLABCX4WT0PEd5T",
    "type": "status",
-   "label": "Bestätigt",
+   "label": "Confirmed",
    "status": "bestaetigt",
    "at": "2026-10-04T11:12:33.903Z"
   },
   {
    "id": "SOe1PiH70CKBvilh",
    "type": "status",
-   "label": "In Arbeit",
+   "label": "In progress",
    "status": "in_arbeit",
    "at": "2026-10-04T11:12:33.908Z"
   }

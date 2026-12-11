@@ -25,13 +25,13 @@ describe('catalog', () => {
     expect(all.counts.actions).toBeGreaterThanOrEqual(60);
     expect(all.categories.map((c: any) => c.key)).toEqual(expect.arrayContaining(['flow', 'data', 'crm', 'sales', 'messaging', 'payments', 'content', 'ai', 'integration', 'apps']));
     const code = all.actions.find((a: any) => a.type === 'code');
-    expect(code).toMatchObject({ label: 'Code (Ausdruck)', category: 'data', pure: true });
-    expect(code.doc).toMatch(/kein eval/);
+    expect(code).toMatchObject({ label: 'Code (expression)', category: 'data', pure: true });
+    expect(code.doc).toMatch(/no eval/i);
     expect(code.fields.find((f: any) => f.key === 'code').type).toBe('code');
     expect(all.functions.map((f: any) => f.name)).toEqual(expect.arrayContaining(['map', 'format_date', 'regex_test']));
     // older steps appear too, marked as having their own editor
     expect(all.actions.find((a: any) => a.type === 'send_email')).toMatchObject({ category: 'messaging', custom: true });
-    const q = (await t.api.get('/api/workflow-catalog?q=geburtstag&kind=triggers')).data;
+    const q = (await t.api.get('/api/workflow-catalog?q=birthday&kind=triggers')).data;
     expect(q.actions).toEqual([]);
     expect(q.triggers.map((x: any) => x.type)).toEqual(expect.arrayContaining(['contact.birthday', 'date.reached']));
     const cat = (await t.api.get('/api/workflow-catalog?category=ai&kind=actions&compact=1')).data;
@@ -75,31 +75,31 @@ describe('test run', () => {
   it('walks the workflow with sample data: logic runs for real, side effects only show what they would do', async () => {
     const wf = await create([
       { type: 'format_text', op: 'upper', input: '{{contact.first_name}}', save_to: 'var.name' },
-      { type: 'send_email', subject: 'Hallo {{var.name}}', body: 'Text' },
-      { type: 'add_tag', tags: ['getestet'] },
-      { type: 'if', expression: 'var.name == "ERIKA"', then: [set('weg', 'then')], else: [set('weg', 'else')] },
+      { type: 'send_email', subject: 'Hello {{var.name}}', body: 'Text' },
+      { type: 'add_tag', tags: ['tested'] },
+      { type: 'if', expression: 'var.name == "ERICA"', then: [set('weg', 'then')], else: [set('weg', 'else')] },
       { type: 'wait', amount: 2, unit: 'days' },
-      { type: 'http_request', url: 'https://api.example.com/x', auth: 'bearer', auth_secret: 'geheim' },
+      { type: 'http_request', url: 'https://api.example.com/x', auth: 'bearer', auth_secret: 'secret' },
       { type: 'update_field', field: 'custom.x', value: 'y' },
       { type: 'split_test', variants: [{ name: 'A', weight: 50 }, { name: 'B', weight: 50 }], b0: [set('p', 'a')], b1: [set('p', 'b')] },
-      set('ende', 'ja'),
+      set('end', 'yes'),
     ]);
     const r = (await t.api.post(`/api/workflows/${wf.id}/test-run`, {})).data;
     expect(r.status).toBe('completed');
-    expect(r.contact).toMatchObject({ sample: true, name: 'Erika Muster' });
+    expect(r.contact).toMatchObject({ sample: true, name: 'Erica Example' });
     const byType = (type: string) => r.log.filter((l: any) => l.type === type);
-    expect(byType('format_text')[0].output).toBe('ERIKA');
-    expect(byType('send_email')[0]).toMatchObject({ result: 'Trockenlauf: nicht ausgeführt', dry: true });
-    expect(byType('send_email')[0].input.subject).toBe('Hallo ERIKA');
-    expect(byType('if')[0].result).toBe('ja');
-    expect(byType('wait')[0].result).toMatch(/^Trockenlauf: würde bis/);
-    expect(JSON.stringify(byType('http_request')[0].input)).not.toContain('geheim');
-    expect(r.vars).toMatchObject({ name: 'ERIKA', weg: 'then', ende: 'ja' });
+    expect(byType('format_text')[0].output).toBe('ERICA');
+    expect(byType('send_email')[0]).toMatchObject({ result: 'Dry run: not executed', dry: true });
+    expect(byType('send_email')[0].input.subject).toBe('Hello ERICA');
+    expect(byType('if')[0].result).toBe('Yes');
+    expect(byType('wait')[0].result).toMatch(/^Dry run: would wait until/);
+    expect(byType('http_request')[0].input.auth_secret).toBe('••••');
+    expect(r.vars).toMatchObject({ name: 'ERICA', weg: 'then', end: 'yes' });
     expect(['a', 'b']).toContain(r.vars.p);
     expect(r.summary.skipped).toBe(4); // e-mail, tag, http, field
     // nothing really happened
     expect(t.app.db.get('SELECT COUNT(*) AS n FROM workflow_runs WHERE workflow_id = ?', wf.id)!.n).toBe(0);
-    expect(t.app.db.get('SELECT COUNT(*) AS n FROM messages WHERE subject LIKE ?', 'Hallo ERIKA%')!.n).toBe(0);
+    expect(t.app.db.get('SELECT COUNT(*) AS n FROM messages WHERE subject LIKE ?', 'Hello ERICA%')!.n).toBe(0);
     expect(t.app.db.get(`SELECT COUNT(*) AS n FROM wfx_split WHERE workflow_id = ?`, wf.id)!.n).toBe(0);
   });
 
@@ -108,7 +108,7 @@ describe('test run', () => {
     const sample = (await t.api.post(`/api/workflows/${wf.id}/test-run`, { sample: { contact: { city: 'Bonn' }, event: { rating: 2 }, vars: { start: 'v' } } })).data;
     expect(sample.vars.x).toBe('2 / Bonn / v');
     const dflt = (await t.api.post(`/api/workflows/${wf.id}/test-run`, {})).data;
-    expect(dflt.vars.x).toBe('5 / Köln /'); // the sample event of the trigger (an empty field at the end leaves no trailing space)
+    expect(dflt.vars.x).toBe('5 / Seattle /'); // the sample event of the trigger (an empty field at the end leaves no trailing space)
     const real = (await t.api.post('/api/contacts', { first_name: 'Real', email: 'real-test@example.com', city: 'Essen' })).data;
     const withReal = (await t.api.post(`/api/workflows/${wf.id}/test-run`, { contact_id: real.id, sample: { event: { rating: 1 } } })).data;
     expect(withReal.contact).toMatchObject({ id: real.id, sample: false });
@@ -124,7 +124,7 @@ describe('test run', () => {
     const wf = await create([{ id: 'a', type: 'goto', target: 'a', max_jumps: 100 }, set('x', '1')], { settings: { max_steps: 30 } });
     const r = (await t.api.post(`/api/workflows/${wf.id}/test-run`, {})).data;
     expect(r.status).toBe('failed');
-    expect(r.log.at(-1).error).toMatch(/Grenze von 30 Schritten/);
+    expect(r.log.at(-1).error).toMatch(/Limit of 30 steps/);
     const bad = await create([{ type: 'math', operation: 'divide', a: '1', b: '0' }, set('weiter', 'ja')]);
     const r2 = (await t.api.post(`/api/workflows/${bad.id}/test-run`, {})).data;
     expect(r2.summary.errors).toBe(1);
@@ -164,10 +164,10 @@ describe('versions, draft and publish', () => {
     await t.api.patch(`/api/workflows/${wf.id}`, { trigger: { type: 'contact.created', config: {} }, steps: second.steps.slice(0, 1) });
     const v = (await t.api.get(`/api/workflows/${wf.id}/versions`)).data;
     expect(v.versions.map((x: any) => x.version)).toEqual([3, 2, 1]);
-    expect(v.versions[2].summary).toMatch(/^Erste Version · 1 Schritte/);
-    expect(v.versions[1].summary).toBe('1 Schritt neu');
-    expect(v.versions[0].summary).toMatch(/Auslöser geändert/);
-    expect(v.versions[0].summary).toMatch(/1 entfernt/);
+    expect(v.versions[2].summary).toMatch(/^First version · 1 step/);
+    expect(v.versions[1].summary).toBe('1 new step');
+    expect(v.versions[0].summary).toMatch(/Trigger changed/);
+    expect(v.versions[0].summary).toMatch(/1 removed/);
     const one = (await t.api.get(`/api/workflows/${wf.id}/versions/2`)).data;
     expect(one.workflow.steps).toHaveLength(2);
     expect((await t.api.get(`/api/workflows/${wf.id}/versions/99`)).status).toBe(404);
@@ -178,7 +178,7 @@ describe('versions, draft and publish', () => {
     await t.api.patch(`/api/workflows/${wf.id}`, { status: 'active' });
     expect((await t.api.get(`/api/workflows/${wf.id}/draft`)).data.draft).toBeNull();
     expect((await t.api.post(`/api/workflows/${wf.id}/publish`, {})).status).toBe(400);
-    const saved = await t.api.put(`/api/workflows/${wf.id}/draft`, { steps: [set('a', '2', 's1'), set('b', '3', 's2')], name: 'Neuer Name' });
+    const saved = await t.api.put(`/api/workflows/${wf.id}/draft`, { steps: [set('a', '2', 's1'), set('b', '3', 's2')], name: 'New name' });
     expect(saved.data.ok).toBe(true);
     // live is untouched while the draft exists
     const live = (await t.api.get(`/api/workflows/${wf.id}`)).data;
@@ -187,12 +187,12 @@ describe('versions, draft and publish', () => {
     const list = (await t.api.get(`/api/workflows/${wf.id}/versions`)).data;
     expect(list.draft).toBeTruthy();
     expect((await t.api.put(`/api/workflows/${wf.id}/draft`, { steps: [{ type: 'nope' }] })).status).toBe(400);
-    const pub = (await t.api.post(`/api/workflows/${wf.id}/publish`, { note: 'Zweiter Schritt' })).data;
-    expect(pub).toMatchObject({ name: 'Neuer Name', version: 2, status: 'active' });
+    const pub = (await t.api.post(`/api/workflows/${wf.id}/publish`, { note: 'Second step' })).data;
+    expect(pub).toMatchObject({ name: 'New name', version: 2, status: 'active' });
     expect(pub.steps).toHaveLength(2);
     expect((await t.api.get(`/api/workflows/${wf.id}/draft`)).data.draft).toBeNull();
     const v = (await t.api.get(`/api/workflows/${wf.id}/versions`)).data.versions;
-    expect(v[0]).toMatchObject({ version: 2, note: 'Zweiter Schritt', summary: expect.stringContaining('1 Schritt neu') });
+    expect(v[0]).toMatchObject({ version: 2, note: 'Second step', summary: expect.stringContaining('1 new step') });
     // restoring an old version only fills the draft
     const r = await t.api.post(`/api/workflows/${wf.id}/versions/1/restore`, {});
     expect(r.data.message).toContain('Version 1');
@@ -205,10 +205,10 @@ describe('versions, draft and publish', () => {
 
   it('summarises differences between versions', () => {
     const step = (id: string, value = '1') => ({ id, type: 'set_variable', rows: [{ name: 'a', value }] });
-    expect(diffSummary(undefined, { trigger: {}, steps: [step('a')] })).toBe('Erste Version · 1 Schritte');
-    expect(diffSummary({ trigger: { type: 'x' }, steps: [step('a')] }, { trigger: { type: 'x' }, steps: [step('a')] })).toBe('Keine inhaltliche Änderung');
-    expect(diffSummary({ trigger: {}, steps: [step('a')] }, { trigger: {}, steps: [step('a', '2'), step('b')] })).toBe('1 Schritt neu · 1 geändert');
-    expect(diffSummary({ trigger: {}, steps: [step('a')], settings: {} }, { trigger: {}, steps: [step('a')], settings: { stop_on_error: true } })).toBe('Einstellungen geändert');
+    expect(diffSummary(undefined, { trigger: {}, steps: [step('a')] })).toBe('First version · 1 step');
+    expect(diffSummary({ trigger: { type: 'x' }, steps: [step('a')] }, { trigger: { type: 'x' }, steps: [step('a')] })).toBe('No content changes');
+    expect(diffSummary({ trigger: {}, steps: [step('a')] }, { trigger: {}, steps: [step('a', '2'), step('b')] })).toBe('1 new step · 1 changed');
+    expect(diffSummary({ trigger: {}, steps: [step('a')], settings: {} }, { trigger: {}, steps: [step('a')], settings: { stop_on_error: true } })).toBe('Settings changed');
   });
 });
 
@@ -232,7 +232,7 @@ describe('import and export', () => {
     const imp = (await t.api.post('/api/workflow-import', { data: exp, name: 'Kopie' })).data;
     expect(imp.imported).toHaveLength(1);
     expect(imp.imported[0].name).toBe('Kopie');
-    expect(imp.imported[0].warnings.join(' ')).toContain('Pipeline „pipe-ghost“ gibt es in diesem Sub-Account nicht');
+    expect(imp.imported[0].warnings.join(' ')).toContain('Pipeline “pipe-ghost” does not exist in this sub-account');
     const copy = (await t.api.get(`/api/workflows/${imp.imported[0].id}`)).data;
     expect(copy.status).toBe('draft');
     const ids = copy.steps.map((s: any) => s.id);
@@ -254,11 +254,11 @@ describe('import and export', () => {
     const r = (await t.api.post('/api/workflow-import', { data: some })).data;
     expect(r.imported).toHaveLength(2);
     expect((await t.api.post('/api/workflow-import', { data: 'kein json{' })).status).toBe(400);
-    expect((await t.api.post('/api/workflow-import', { data: { format: 'etwas-anderes', workflow: { steps: [] } } })).data.error).toMatch(/Unbekanntes Format/);
+    expect((await t.api.post('/api/workflow-import', { data: { format: 'etwas-anderes', workflow: { steps: [] } } })).data.error).toMatch(/Unknown format/);
     expect((await t.api.post('/api/workflow-import', { data: { workflow: { name: 'x' } } })).status).toBe(400);
-    expect((await t.api.post('/api/workflow-import', { data: { workflow: { name: 'x', trigger: { type: 'gibt-es-nicht' }, steps: [] } } })).data.error).toMatch(/Unbekannter Auslöser/);
-    expect((await t.api.post('/api/workflow-import', { data: { workflow: { name: 'x', steps: [{ type: 'unbekannt' }] } } })).data.error).toMatch(/Unbekannter Schritt/);
-    expect((await t.api.post('/api/workflow-import', { data: { format: 'gohigh-workflows', workflows: [] } })).data.error).toMatch(/keine Workflows/);
+    expect((await t.api.post('/api/workflow-import', { data: { workflow: { name: 'x', trigger: { type: 'gibt-es-nicht' }, steps: [] } } })).data.error).toMatch(/Unknown trigger/);
+    expect((await t.api.post('/api/workflow-import', { data: { workflow: { name: 'x', steps: [{ type: 'unbekannt' }] } } })).data.error).toMatch(/Unknown step/);
+    expect((await t.api.post('/api/workflow-import', { data: { format: 'gohigh-workflows', workflows: [] } })).data.error).toMatch(/no workflows/i);
     expect((await t.api.get('/api/workflows/nope/export')).status).toBe(404);
   });
 

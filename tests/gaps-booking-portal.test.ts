@@ -44,11 +44,11 @@ describe('appointments in the customer portal', () => {
     const cookie = cookieFor(mia);
     const page = await get(`/portal/${loc}/appointments`, cookie);
     expect(page.status).toBe(200);
-    expect(page.html).toContain('Meine Termine');
+    expect(page.html).toContain('My appointments');
     expect(page.html).toContain('Praxis, Hauptstr. 1');
     expect(page.html).toContain('/book/manage/');
-    expect(page.html).toContain('Vergangene Termine');
-    expect(page.html).toContain('Wahrgenommen');
+    expect(page.html).toContain('Past appointments');
+    expect(page.html).toContain('Attended');
     expect(page.html).toContain('/book/s/alle-leistungen');
     expect(page.html).not.toContain('<b>Mia</b>');
     expect(page.html).not.toContain('Ole');
@@ -56,7 +56,7 @@ describe('appointments in the customer portal', () => {
     expect(page.html).toContain(manage.manage_token);
     // The start page shows the next appointment and the header link.
     const start = await get(`/portal/${loc}`, cookie);
-    expect(start.html).toContain('Nächster Termin');
+    expect(start.html).toContain('Next appointment');
     expect(start.html).toContain(`/portal/${loc}/appointments`);
     // Without a session: the login page.
     expect((await get(`/portal/${loc}/appointments`)).status).toBe(401);
@@ -82,7 +82,7 @@ describe('tickets and check-in', () => {
     expect(t.app.db.get<any>('SELECT status FROM appointments WHERE id = ?', a.id).status).toBe('showed');
     const again = await t.api.post('/api/appointment-checkin', { code: `${t.app.baseUrl()}/book/ticket/${tok}` });
     expect(again.data.status).toBe('already');
-    expect((await get(`/book/ticket/${tok}`)).html).toContain('Eingecheckt am');
+    expect((await get(`/book/ticket/${tok}`)).html).toContain('Checked in at');
     const sum = (await t.api.get(`/api/appointment-checkin/summary?date=2026-11-07&calendar_id=${calId}`)).data;
     expect(sum).toMatchObject({ total: 1, checked_in: 1 });
     // Another sub-account cannot check in this ticket.

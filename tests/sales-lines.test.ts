@@ -67,7 +67,7 @@ describe('totals', () => {
     const items = docItems([line({ name: 'Beratung', price_cents: 20000, discount_type: 'percent', discount_value: 12.5, tax_rate: 7 })]);
     expect(items).toEqual([
       { name: 'Beratung', qty: 1, price_cents: 20000, tax_rate: 7 },
-      { name: 'Rabatt 12,5 % auf Beratung', qty: 1, price_cents: -2500, tax_rate: 7 },
+      { name: '12.5% on Beratung', qty: 1, price_cents: -2500, tax_rate: 7 },
     ]);
   });
 });
@@ -79,7 +79,7 @@ describe('cleaning input', () => {
     const [a, b] = clean([{ product_id: 'p1', qty: 2 }, { product_id: 'p1', qty: 1, price_cents: 40000, tax_rate: 19, name: 'Wartung Sonderpreis', description: '' }], product);
     expect(a).toMatchObject({ product_id: 'p1', name: 'Wartungspaket', description: 'Jährlich', price_cents: 49900, tax_rate: 7, qty: 2, discount_type: 'none' });
     expect(b).toMatchObject({ name: 'Wartung Sonderpreis', description: '', price_cents: 40000, tax_rate: 19 });
-    expect(() => clean([{ product_id: 'weg' }], product)).toThrow(/Produkt/);
+    expect(() => clean([{ product_id: 'weg' }], product)).toThrow(/product/);
   });
 
   it('the default tax applies to a free-text position; German decimals are fine', () => {
@@ -92,13 +92,13 @@ describe('cleaning input', () => {
 
   it('refuses what cannot be calculated', () => {
     expect(() => clean('x')).toThrow(LineError);
-    expect(() => clean([{ name: '' }])).toThrow(/Name/);
-    expect(() => clean([{ name: 'a', qty: 0 }])).toThrow(/Menge/);
-    expect(() => clean([{ name: 'a', qty: -1 }])).toThrow(/Menge/);
-    expect(() => clean([{ name: 'a', tax_rate: 120 }])).toThrow(/Steuersatz/);
-    expect(() => clean([{ name: 'a', discount_type: 'percent', discount_value: 101 }])).toThrow(/Rabatt/);
-    expect(() => clean([{ name: 'a', discount_type: 'amount', discount_value: -5 }])).toThrow(/Rabatt/);
-    expect(() => clean(Array.from({ length: 101 }, () => ({ name: 'x' })))).toThrow(/Höchstens/);
+    expect(() => clean([{ name: '' }])).toThrow(/name/);
+    expect(() => clean([{ name: 'a', qty: 0 }])).toThrow(/quantity/);
+    expect(() => clean([{ name: 'a', qty: -1 }])).toThrow(/quantity/);
+    expect(() => clean([{ name: 'a', tax_rate: 120 }])).toThrow(/tax rate/);
+    expect(() => clean([{ name: 'a', discount_type: 'percent', discount_value: 101 }])).toThrow(/discount/);
+    expect(() => clean([{ name: 'a', discount_type: 'amount', discount_value: -5 }])).toThrow(/discount/);
+    expect(() => clean(Array.from({ length: 101 }, () => ({ name: 'x' })))).toThrow(/At most/);
   });
 
   it('keeps valid ids once, mints the rest', () => {
@@ -114,8 +114,8 @@ describe('deposit', () => {
   it('percent: every tax rate carries its share', () => {
     const d = depositLines(quote, { type: 'percent', value: 30 }, 'Anzahlung 30 %');
     expect(d.items).toEqual([
-      { name: 'Anzahlung 30 % (19 % USt)', qty: 1, price_cents: 30000, tax_rate: 19 },
-      { name: 'Anzahlung 30 % (7 % USt)', qty: 1, price_cents: 15000, tax_rate: 7 },
+      { name: 'Anzahlung 30 % (19% sales tax)', qty: 1, price_cents: 30000, tax_rate: 19 },
+      { name: 'Anzahlung 30 % (7% sales tax)', qty: 1, price_cents: 15000, tax_rate: 7 },
     ]);
     expect(d.totals).toMatchObject({ subtotal_cents: 45000, tax_cents: 5700 + 1050, total_cents: 45000 + 6750 });
   });
@@ -130,17 +130,17 @@ describe('deposit', () => {
       const d = depositLines(quote, { type: 'amount', value: amount }, 'Anzahlung');
       expect(d.totals.subtotal_cents).toBe(amount);
     }
-    expect(() => depositLines(quote, { type: 'amount', value: 150001 }, 'x')).toThrow(/höher/);
-    expect(() => depositLines(salesTotals([]), { type: 'percent', value: 30 }, 'x')).toThrow(/Betrag/);
+    expect(() => depositLines(quote, { type: 'amount', value: 150001 }, 'x')).toThrow(/exceed/);
+    expect(() => depositLines(salesTotals([]), { type: 'percent', value: 30 }, 'x')).toThrow(/positive total/);
   });
 
   it('is validated', () => {
     expect(cleanDeposit({ mode: 'deposit', type: 'percent', value: '30' })).toEqual({ mode: 'deposit', type: 'percent', value: 30 });
     expect(cleanDeposit({ mode: 'full' })).toMatchObject({ mode: 'full' });
     expect(cleanDeposit({}, NO_DEPOSIT)).toEqual(NO_DEPOSIT);
-    expect(() => cleanDeposit({ mode: 'deposit', type: 'percent', value: 100 })).toThrow(/Anzahlung/);
-    expect(() => cleanDeposit({ mode: 'deposit', type: 'percent', value: 0 })).toThrow(/Anzahlung/);
-    expect(() => cleanDeposit({ mode: 'deposit', type: 'amount', value: -1 })).toThrow(/Betrag/);
-    expect(() => cleanDeposit({ mode: 'deposit', value: 'x' })).toThrow(/Zahl/);
+    expect(() => cleanDeposit({ mode: 'deposit', type: 'percent', value: 100 })).toThrow(/Deposit/);
+    expect(() => cleanDeposit({ mode: 'deposit', type: 'percent', value: 0 })).toThrow(/Deposit/);
+    expect(() => cleanDeposit({ mode: 'deposit', type: 'amount', value: -1 })).toThrow(/Deposit amount/);
+    expect(() => cleanDeposit({ mode: 'deposit', value: 'x' })).toThrow(/Deposit must be a number/);
   });
 });

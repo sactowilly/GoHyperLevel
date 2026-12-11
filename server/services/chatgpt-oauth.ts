@@ -1,7 +1,7 @@
 import { createHash, createPublicKey, randomBytes, timingSafeEqual, verify as cryptoVerify } from 'node:crypto';
 
 /**
- * "Mit ChatGPT anmelden": OpenAI's official "Sign in with ChatGPT" flow for open-source and locally hosted apps
+ * "Sign in with ChatGPT": OpenAI's official flow for open-source and locally hosted apps
  * (ChatGPT plan usage). Implemented from OpenAI's published specification and reference implementation:
  *
  *   https://developers.openai.com/siwc/token-sharing-open-source            overview, client vs. agent host
@@ -33,7 +33,7 @@ export const AUTHORIZE_FALLBACK = `${ISSUER}/api/accounts/authorize`;
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
-/** A failed step with a German message that can be shown as it is. */
+/** A failed step with an English message that can be shown as it is. */
 export class OAuthError extends Error {
   constructor(
     message: string,
@@ -88,7 +88,7 @@ export async function discover(f: Fetch, fresh = false): Promise<Discovery> {
   } catch {
     data = null;
   }
-  const bad = () => new OAuthError('Die ChatGPT-Anmeldung ist gerade nicht erreichbar (OpenAI-Konfiguration nicht überprüfbar). Bitte später erneut versuchen.', 'discovery_failed', 503);
+    const bad = () => new OAuthError('ChatGPT sign-in is temporarily unavailable (OpenAI configuration could not be verified). Please try again later.', 'discovery_failed', 503);
   if (!data || data.issuer !== ISSUER) throw bad();
   for (const k of ['authorization_endpoint', 'token_endpoint', 'jwks_uri', 'revocation_endpoint']) {
     if (data[k] === undefined && k === 'revocation_endpoint') continue;
@@ -114,7 +114,7 @@ export interface AuthorizeInput {
   appName: string;
   pkce: Pick<Pkce, 'state' | 'nonce' | 'challenge'>;
   loginHint?: string;
-  /** Ask for consent again (the person chose "ChatGPT-Abo erlauben" after declining). */
+  /** Ask for consent again after the person declined to allow ChatGPT plan usage. */
   reconsent?: boolean;
   redirectUri?: string;
 }
@@ -154,7 +154,7 @@ const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(
  */
 export function parseCallback(input: string, expectedState: string, savedClientId?: string): { code: string; clientId: string } {
   const raw = String(input ?? '').trim().slice(0, 4000);
-  if (!raw) throw new OAuthError('Bitte die Adresse einfügen, auf der der Browser nach der Anmeldung gelandet ist.', 'empty', 400);
+  if (!raw) throw new OAuthError('Paste the address where the browser landed after sign-in.', 'empty', 400);
   let query = raw;
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) {
     try {
@@ -162,22 +162,22 @@ export function parseCallback(input: string, expectedState: string, savedClientI
       if (u.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(u.hostname)) throw new Error('host');
       query = u.search;
     } catch {
-      throw new OAuthError('Das ist nicht die Adresse nach der Anmeldung. Sie beginnt mit http://127.0.0.1:1455/auth/callback?code=…', 'bad_callback', 400);
+      throw new OAuthError('That is not the address shown after sign-in. It starts with http://127.0.0.1:1455/auth/callback?code=…', 'bad_callback', 400);
     }
   }
   const p = new URLSearchParams(query.replace(/^[^?]*\?/, '').replace(/^\?/, ''));
   const states = p.getAll('state');
-  if (states.length !== 1 || !same(states[0], expectedState)) throw new OAuthError('Diese Adresse gehört nicht zu der gestarteten Anmeldung (Code „state“ passt nicht). Bitte die Anmeldung neu starten und die Adresse aus dem neuen Browser-Tab einfügen.', 'state_mismatch', 400);
+  if (states.length !== 1 || !same(states[0], expectedState)) throw new OAuthError('This address does not match the sign-in attempt that was started (the “state” code does not match). Restart sign-in and paste the address from the new browser tab.', 'state_mismatch', 400);
   const err = p.get('error');
   if (err) {
-    throw err === 'access_denied' ? new OAuthError('Du hast die Freigabe in ChatGPT abgelehnt. Ohne Freigabe kann HyperLevel dein Abo nicht nutzen – du kannst die Anmeldung jederzeit neu starten.', 'access_denied', 400) : new OAuthError(`ChatGPT hat die Anmeldung abgebrochen (${err.slice(0, 80)}).`, 'oauth_error', 400);
+    throw err === 'access_denied' ? new OAuthError('You declined permission in ChatGPT. HyperLevel cannot use your subscription without permission. You can restart sign-in at any time.', 'access_denied', 400) : new OAuthError(`ChatGPT cancelled the sign-in (${err.slice(0, 80)}).`, 'oauth_error', 400);
   }
   const codes = p.getAll('code');
-  if (codes.length !== 1 || !codes[0]) throw new OAuthError('In der Adresse fehlt der Code („code=…“). Bitte die komplette Adresse aus der Adresszeile kopieren.', 'no_code', 400);
+  if (codes.length !== 1 || !codes[0]) throw new OAuthError('The address is missing the code (“code=…”). Copy the complete address from the browser address bar.', 'no_code', 400);
   const ids = p.getAll('client_id');
   const clientId = ids[0] ?? savedClientId;
   if (ids.length > 1 || !clientId || !CLIENT_ID_RE.test(clientId) || clientId === 'dynamic_agent_client' || (savedClientId && ids[0] && ids[0] !== savedClientId)) {
-    throw new OAuthError('ChatGPT hat die Registrierung nicht abgeschlossen (die Adresse enthält keine gültige client_id). Bitte die Anmeldung neu starten.', 'registration_incomplete', 400);
+    throw new OAuthError('ChatGPT did not complete registration (the address does not contain a valid client_id). Please restart sign-in.', 'registration_incomplete', 400);
   }
   return { code: codes[0], clientId };
 }
@@ -210,16 +210,16 @@ async function tokenRequest(f: Fetch, body: Record<string, string>): Promise<any
   try {
     res = await f(d.token_endpoint, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' }, body: new URLSearchParams(body).toString(), signal: AbortSignal.timeout(20_000) });
   } catch {
-    throw new OAuthError('OpenAI ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen.', 'network', 504);
+    throw new OAuthError('OpenAI is temporarily unavailable. Please try again shortly.', 'network', 504);
   }
   const data: any = await res.json().catch(() => null);
   if (!res.ok) {
     const { code, message } = errorOf(data);
-    if (REAUTH_CODES.has(code)) throw new OAuthError('Deine ChatGPT-Anmeldung ist abgelaufen oder wurde widerrufen. Bitte melde dich neu an.', code, 401, true);
-    if (code === 'invalid_client') throw new OAuthError('OpenAI kennt diese Registrierung nicht mehr. Bitte trenne die Verbindung und melde dich neu an.', code, 401, true);
-    throw new OAuthError(`OpenAI hat die Anmeldung abgelehnt${message ? `: ${message.slice(0, 200)}` : ` (${res.status})`}`, code || 'token_error', res.status >= 500 ? 503 : 400);
+    if (REAUTH_CODES.has(code)) throw new OAuthError('Your ChatGPT sign-in expired or was revoked. Please sign in again.', code, 401, true);
+    if (code === 'invalid_client') throw new OAuthError('OpenAI no longer recognizes this registration. Disconnect and sign in again.', code, 401, true);
+    throw new OAuthError(`OpenAI rejected the sign-in${message ? `: ${message.slice(0, 200)}` : ` (${res.status})`}`, code || 'token_error', res.status >= 500 ? 503 : 400);
   }
-  if (!data || typeof data !== 'object') throw new OAuthError('OpenAI hat eine ungültige Antwort geschickt. Bitte erneut anmelden.', 'invalid_token_response', 502);
+  if (!data || typeof data !== 'object') throw new OAuthError('OpenAI sent an invalid response. Please sign in again.', 'invalid_token_response', 502);
   return data;
 }
 
@@ -228,12 +228,12 @@ export function credentialsOf(data: any, previous?: Credentials, now = Date.now(
   const bad = (m: string) => new OAuthError(m, 'invalid_token_response', 502);
   // On a refresh OAuth may leave out "scope" when nothing changed.
   const scope = typeof data.scope === 'string' ? data.scope : previous ? previous.scopes.join(' ') : '';
-  if (!scope) throw bad('ChatGPT hat die erteilten Berechtigungen nicht bestätigt. Bitte erneut anmelden.');
+  if (!scope) throw bad("ChatGPT did not confirm the permissions granted. Please sign in again.");
   const expiresIn = Number(data.expires_in);
-  if (typeof data.access_token !== 'string' || !data.access_token || String(data.token_type ?? '').toLowerCase() !== 'bearer' || !Number.isFinite(expiresIn) || expiresIn <= 0) throw bad('ChatGPT hat unvollständige Zugangsdaten geschickt. Bitte erneut anmelden.');
+  if (typeof data.access_token !== 'string' || !data.access_token || String(data.token_type ?? '').toLowerCase() !== 'bearer' || !Number.isFinite(expiresIn) || expiresIn <= 0) throw bad("ChatGPT sent incomplete credentials. Please sign in again.");
   const scopes = scope.split(/\s+/).filter(Boolean);
   const refreshToken = typeof data.refresh_token === 'string' && data.refresh_token ? data.refresh_token : previous?.refreshToken;
-  if (!refreshToken) throw bad('ChatGPT hat kein Erneuerungs-Token geschickt (offline_access fehlt). Bitte erneut anmelden.');
+  if (!refreshToken) throw bad("ChatGPT did not send a refresh token (offline_access missing). Please sign in again.");
   return { accessToken: data.access_token, refreshToken, idToken: typeof data.id_token === 'string' && data.id_token ? data.id_token : (previous?.idToken ?? ''), expiresAt: now + expiresIn * 1000, scopes };
 }
 
@@ -303,7 +303,7 @@ async function jwks(f: Fetch, uri: string): Promise<any[]> {
   } catch {
     body = null;
   }
-  if (!body || !Array.isArray(body.keys)) throw new OAuthError('Die Identität konnte gerade nicht geprüft werden (OpenAI-Schlüssel nicht erreichbar). Bitte später erneut versuchen.', 'identity_verification_unavailable', 503);
+  if (!body || !Array.isArray(body.keys)) throw new OAuthError('The identity could not be verified right now (OpenAI keys are unavailable). Please try again later.', 'identity_verification_unavailable', 503);
   jwksCache = { uri, at: Date.now(), keys: body.keys };
   return body.keys;
 }
@@ -325,7 +325,7 @@ export function planOf(payload: any): string {
  * expiry, and the nonce of this attempt (Node's crypto – no JOSE library needed).
  */
 export async function verifyIdToken(f: Fetch, idToken: string, o: { clientId: string; nonce?: string; now?: number }): Promise<Identity> {
-  const invalid = () => new OAuthError('Die ChatGPT-Identität konnte nicht bestätigt werden. Bitte erneut anmelden.', 'invalid_id_token', 400);
+  const invalid = () => new OAuthError('The ChatGPT identity could not be confirmed. Please sign in again.', 'invalid_id_token', 400);
   const jwt = decodeJwt(idToken);
   if (!jwt || jwt.header?.alg !== 'RS256') throw invalid();
   const d = await discover(f);
@@ -357,14 +357,14 @@ export async function listPlanModels(f: Fetch, accessToken: string): Promise<Pla
   try {
     res = await f(`${RESOURCE}/models`, { headers: { authorization: `Bearer ${accessToken}`, accept: 'application/json' }, signal: AbortSignal.timeout(15_000) });
   } catch {
-    throw new OAuthError('ChatGPT ist gerade nicht erreichbar.', 'network', 504);
+    throw new OAuthError('ChatGPT is temporarily unavailable.', 'network', 504);
   }
   const body: any = await res.json().catch(() => null);
   if (!res.ok) {
     const { message } = errorOf(body);
-    throw new OAuthError(res.status === 401 ? 'Die ChatGPT-Anmeldung wurde nicht akzeptiert – bitte neu anmelden.' : `ChatGPT hat die Modell-Liste abgelehnt (${res.status})${message ? `: ${message.slice(0, 160)}` : ''}`, 'models_failed', res.status === 401 ? 401 : 502, res.status === 401);
+    throw new OAuthError(res.status === 401 ? 'ChatGPT did not accept the sign-in. Please sign in again.' : `ChatGPT rejected the model list request (${res.status})${message ? `: ${message.slice(0, 160)}` : ''}`, 'models_failed', res.status === 401 ? 401 : 502, res.status === 401);
   }
-  if (!body || !Array.isArray(body.models)) throw new OAuthError('ChatGPT hat eine unerwartete Modell-Liste geschickt.', 'invalid_model_catalog', 502);
+  if (!body || !Array.isArray(body.models)) throw new OAuthError('ChatGPT returned an unexpected model list.', 'invalid_model_catalog', 502);
   const out: PlanModel[] = [];
   for (const m of body.models) {
     if (!m || typeof m !== 'object' || m.visibility !== 'list') continue;

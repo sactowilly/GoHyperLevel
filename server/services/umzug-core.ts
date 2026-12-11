@@ -502,17 +502,17 @@ export const STD_TARGETS = ['first_name', 'last_name', 'email', 'phone', 'compan
 export type StdTarget = (typeof STD_TARGETS)[number];
 
 export const STD_LABELS: Record<StdTarget, string> = {
-  first_name: 'Vorname',
-  last_name: 'Nachname',
-  email: 'E-Mail',
-  phone: 'Telefon',
-  company: 'Firma',
-  address: 'Straße',
-  city: 'Ort',
-  postal_code: 'PLZ',
-  country: 'Land',
-  website: 'Webseite',
-  date_of_birth: 'Geburtstag',
+  first_name: "First name",
+  last_name: "Last name",
+  email: 'Email',
+  phone: "Phone",
+  company: "Company",
+  address: "Street",
+  city: 'City',
+  postal_code: "Postcode",
+  country: "Country",
+  website: "Website",
+  date_of_birth: "Birthday",
   source: 'Quelle',
 };
 
@@ -612,7 +612,7 @@ export function fieldValue(v: unknown, type: string): string | number | undefine
   if (v === undefined || v === null || v === '') return undefined;
   if (Array.isArray(v)) return v.map((x) => String(x)).filter(Boolean).join(', ') || undefined;
   if (typeof v === 'object') return JSON.stringify(v).slice(0, 500);
-  if (typeof v === 'boolean') return v ? 'ja' : 'nein';
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No';
   const s = String(v).trim();
   if (!s) return undefined;
   if (type === 'number') {

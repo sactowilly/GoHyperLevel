@@ -72,6 +72,9 @@ describe('svg and logo checks', () => {
       second: '<svg xmlns="http://www.w3.org/2000/svg"></svg><svg onload="x()"></svg>',
     };
     for (const [name, svg] of Object.entries(evil)) expect(svgProblem(svg), name).toBeTruthy();
+    expect(svgProblem(evil.doctype)).toContain('Not allowed');
+    expect(svgProblem(evil.notSvg)).toBe('The file is not an SVG image');
+    expect(svgProblem(evil.broken)).toBe('The SVG is not valid XML');
   });
 
   it('checks type, content and size of the data URL', () => {
@@ -173,7 +176,7 @@ describe('appearance API', () => {
 
     const refused = await t.api.patch('/api/appearance', { theme: 'wald' });
     expect(refused.status).toBe(403);
-    expect(refused.data.error).toContain('Theme und Hell/Dunkel');
+    expect(refused.data.error).toContain('Theme and light/dark mode');
     expect((await t.api.patch('/api/appearance', { mode: 'dark' })).status).toBe(403);
     expect((await t.api.patch('/api/appearance', { hidden: ['tickets'] })).status).toBe(403);
     expect((await t.api.patch('/api/appearance', { theme: null })).status).toBe(403);

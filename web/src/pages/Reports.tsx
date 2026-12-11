@@ -263,10 +263,10 @@ function Schedules() {
 // German labels (message ids of the reports catalog), shown through t()
 const TABS: [string, string, string][] = [
   ['', 'Dashboards', 'grid'],
-  ['new', 'Bericht erstellen', 'vizBar'],
-  ['library', 'Bibliothek', 'library'],
-  ['templates', 'Vorlagen', 'layers'],
-  ['schedules', 'Zeitpläne', 'schedule'],
+  ['new', "Create report", 'vizBar'],
+  ['library', "Library", 'library'],
+  ['templates', "Templates", 'layers'],
+  ['schedules', "Schedules", 'schedule'],
 ];
 
 export function Reports({ path }: { path: string[] }) {

@@ -23,14 +23,14 @@ export async function storeVersion(app: App, plugin: PluginRow, files: PluginFil
 
 /** Makes a checked version the plugin's current one. New scopes of a shared plugin need an admin (they apply to everyone using it). */
 export function activateVersion(app: App, plugin: PluginRow, version: VersionRow, user: User, consent?: string[]): { newScopes: string[] } {
-  if (version.plugin_id !== plugin.id) throw bad('Die Version gehört nicht zu diesem Plugin.');
-  if (version.status !== 'checked') throw bad('Diese Version hat die Prüfung nicht bestanden und kann nicht aktiviert werden.');
+  if (version.plugin_id !== plugin.id) throw bad("The version does not belong to this plugin.");
+  if (version.status !== 'checked') throw bad("This version did not pass the check and cannot be activated.");
   const prev = getVersion(app, plugin.active_version_id);
   const added = prev ? newScopes(prev.manifest.scopes, version.manifest.scopes) : version.manifest.scopes;
   if (added.length) {
-    if (plugin.scope !== 'private' && user.role !== 'admin') throw bad('Diese Version fragt neue Berechtigungen an – bei einem geteilten Plugin bestätigt das nur ein Admin.');
+    if (plugin.scope !== 'private' && user.role !== 'admin') throw bad("This version asks for new permissions; for a shared plugin only an admin confirms that.");
     const want = [...version.manifest.scopes].sort().join(',');
-    if (!consent || [...consent].sort().join(',') !== want) throw bad('Bitte die angefragten Berechtigungen bestätigen.');
+    if (!consent || [...consent].sort().join(',') !== want) throw bad("Please confirm the requested permissions.");
   }
   setActiveVersion(app, plugin.id, version);
   // The author's own installs consented to what the new version asks.
@@ -67,7 +67,7 @@ export function deletePlugin(app: App, pluginId: string) {
 
 export const pluginOrThrow = (app: App, id: string): PluginRow => {
   const p = getPlugin(app, id);
-  if (!p) throw notFound('Plugin nicht gefunden.');
+  if (!p) throw notFound("Plugin not found.");
   return p;
 };
 
@@ -87,16 +87,16 @@ export interface RollbackResult {
 export function rollbackPlugin(app: App, plugin: PluginRow, user: User, targetId?: string): RollbackResult {
   const { db } = app;
   const cur = getVersion(app, plugin.active_version_id);
-  if (!cur) throw bad('Das Plugin hat keine aktive Version.');
+  if (!cur) throw bad("The plugin has no active version.");
   const rows = db.all<{ id: string }>(`SELECT id FROM plugin_versions WHERE plugin_id = ? AND status = 'checked' AND id <> ? ORDER BY created_at DESC, rowid DESC`, plugin.id, cur.id);
   let target: ReturnType<typeof getVersion>;
   if (targetId) {
     target = getVersion(app, targetId);
-    if (!target || target.plugin_id !== plugin.id || target.status !== 'checked' || target.id === cur.id) throw bad('Diese Version kann nicht wiederhergestellt werden.');
+    if (!target || target.plugin_id !== plugin.id || target.status !== 'checked' || target.id === cur.id) throw bad("This version cannot be restored.");
   } else {
     // The newest checked version that is older than the active one.
     target = rows.map((r) => getVersion(app, r.id)!).find((v) => v.created_at <= cur.created_at);
-    if (!target) throw bad('Es gibt keine ältere geprüfte Version, auf die zurückgerollt werden könnte.');
+    if (!target) throw bad("There is no older checked version to roll back to.");
   }
   // The version ran before, so its permissions were accepted; a rollback never asks for new ones.
   setActiveVersion(app, plugin.id, target);

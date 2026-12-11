@@ -42,28 +42,28 @@ export interface PdfIndex {
 export function indexPdf(pdf: Buffer): PdfIndex {
   const s = pdf.toString('latin1');
   const sx = s.lastIndexOf('startxref');
-  if (sx < 0) throw new Error('PDF ohne startxref');
+  if (sx < 0) throw new Error("PDF without startxref");
   const xref = Number(/^startxref\s+(\d+)/.exec(s.slice(sx))?.[1]);
-  if (!Number.isFinite(xref) || !s.startsWith('xref', xref)) throw new Error('PDF mit Querverweis-Stream wird nicht unterstützt');
+  if (!Number.isFinite(xref) || !s.startsWith('xref', xref)) throw new Error("PDF with a cross-reference stream is not supported");
   const tp = s.indexOf('trailer', xref);
-  if (tp < 0) throw new Error('PDF ohne trailer');
+  if (tp < 0) throw new Error("PDF without trailer");
   const trailer = s.slice(tp, sx);
-  if (/\/(Prev|Encrypt)\b/.test(trailer)) throw new Error('PDF mit mehreren Revisionen oder Verschlüsselung wird nicht unterstützt');
+  if (/\/(Prev|Encrypt)\b/.test(trailer)) throw new Error("PDF with several revisions or encryption is not supported");
   const root = Number(/\/Root\s+(\d+)\s+0\s+R/.exec(trailer)?.[1]);
   const infoM = /\/Info\s+(\d+)\s+0\s+R/.exec(trailer);
   const size = Number(/\/Size\s+(\d+)/.exec(trailer)?.[1]);
-  if (!root || !size) throw new Error('PDF-Trailer unvollständig');
+  if (!root || !size) throw new Error("PDF trailer incomplete");
   const offsets: [number, number][] = [];
   const table = s.slice(xref + 4, tp);
   const lines = table.split(/\r\n|\r|\n/).map((l) => l.trim()).filter(Boolean);
   for (let i = 0; i < lines.length; ) {
     const head = /^(\d+)\s+(\d+)$/.exec(lines[i]);
-    if (!head) throw new Error('PDF-Querverweistabelle unlesbar');
+    if (!head) throw new Error("PDF cross-reference table unreadable");
     const first = Number(head[1]);
     const n = Number(head[2]);
     for (let k = 0; k < n; k++) {
       const e = /^(\d{10})\s+(\d{5})\s+([nf])$/.exec(lines[i + 1 + k] ?? '');
-      if (!e) throw new Error('PDF-Querverweistabelle unlesbar');
+      if (!e) throw new Error("PDF cross-reference table unreadable");
       if (e[3] === 'n') offsets.push([first + k, Number(e[1])]);
     }
     i += 1 + n;
@@ -71,7 +71,7 @@ export function indexPdf(pdf: Buffer): PdfIndex {
   const sorted = [...offsets].sort((a, b) => a[1] - b[1]);
   const objects = new Map<number, { start: number; end: number }>();
   sorted.forEach(([num, start], i) => {
-    if (!new RegExp(`^${num}\\s+0\\s+obj\\b`).test(s.slice(start, start + 24))) throw new Error(`PDF-Objekt ${num} steht nicht an seiner Adresse`);
+    if (!new RegExp(`^${num}\\s+0\\s+obj\\b`).test(s.slice(start, start + 24))) throw new Error(`PDF object ${num} is not at its address`);
     objects.set(num, { start, end: i + 1 < sorted.length ? sorted[i + 1][1] : xref });
   });
   return { objects, root, info: infoM ? Number(infoM[1]) : null, size, xref };
@@ -80,7 +80,7 @@ export function indexPdf(pdf: Buffer): PdfIndex {
 /** The text of an object without its stream data ("<< … >>" or a plain value). */
 export function objectText(pdf: Buffer, idx: PdfIndex, num: number): string {
   const r = idx.objects.get(num);
-  if (!r) throw new Error(`PDF-Objekt ${num} fehlt`);
+  if (!r) throw new Error(`PDF object ${num} is missing`);
   const s = pdf.subarray(r.start, r.end).toString('latin1');
   const body = s.replace(/^\d+\s+0\s+obj\s*/, '');
   const st = body.search(/\bstream\r?\n/);
@@ -90,12 +90,12 @@ export function objectText(pdf: Buffer, idx: PdfIndex, num: number): string {
 /** The decoded data of a stream object (FlateDecode or none). */
 export function streamData(pdf: Buffer, idx: PdfIndex, num: number): Buffer {
   const r = idx.objects.get(num);
-  if (!r) throw new Error(`PDF-Objekt ${num} fehlt`);
+  if (!r) throw new Error(`PDF object ${num} is missing`);
   const s = pdf.subarray(r.start, r.end).toString('latin1');
   const dict = objectText(pdf, idx, num);
   const len = Number(/\/Length\s+(\d+)/.exec(dict)?.[1]);
   const m = /\bstream(\r?\n)/.exec(s);
-  if (!m || !Number.isFinite(len)) throw new Error(`PDF-Objekt ${num} ist kein Stream`);
+  if (!m || !Number.isFinite(len)) throw new Error(`PDF object ${num} is not a stream`);
   const raw = pdf.subarray(r.start + m.index + m[0].length, r.start + m.index + m[0].length + len);
   return /\/Filter\s*\/FlateDecode/.test(dict) ? inflateSync(raw) : Buffer.from(raw);
 }
@@ -234,8 +234,8 @@ export function makeHybridPdf(pdf: Buffer, o: { xml: string; profile: FxProfile;
   const fx = FX_PROFILES[o.profile];
   const catalog = objectText(pdf, idx, idx.root);
   const inner = /^<<([\s\S]*)>>$/.exec(catalog)?.[1];
-  if (inner === undefined || !/\/Type\s*\/Catalog/.test(inner)) throw new Error('PDF-Katalog unlesbar');
-  if (/\/(AF|Names|Metadata|OutputIntents)\b/.test(inner)) throw new Error('PDF hat schon Anhänge oder Metadaten');
+  if (inner === undefined || !/\/Type\s*\/Catalog/.test(inner)) throw new Error("PDF catalogue unreadable");
+  if (/\/(AF|Names|Metadata|OutputIntents)\b/.test(inner)) throw new Error("The PDF already has attachments or metadata");
 
   const xml = Buffer.from(o.xml, 'utf8');
   const when = dates(o.meta.date).pdf;

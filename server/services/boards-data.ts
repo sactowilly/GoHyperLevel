@@ -51,8 +51,8 @@ export async function widgetData(app: App, ctx: Ctx, w: WidgetInst, reg: WidgetR
   const t0 = Date.now();
   const done = (view: View): WidgetData => ({ view, ms: Date.now() - t0 });
   const def = reg.get(w.type);
-  if (!def) return done(message(`Dieses Widget („${w.type}“) ist auf diesem Server nicht verfügbar.`, 'yellow'));
-  if (!def.data) return done(message('Dieses Widget zeigt keine Daten.'));
+  if (!def) return done(message(`This widget (“${w.type}”) is not available on this server.`, 'yellow'));
+  if (!def.data) return done(message('This widget has no data to display.'));
   if (def.access) {
     const why = denial(app, ctx, def.access);
     if (why) return done({ kind: 'locked', reason: why });
@@ -67,7 +67,7 @@ export async function widgetData(app: App, ctx: Ctx, w: WidgetInst, reg: WidgetR
       if (e.status < 500) return done(message(e.message, 'yellow'));
     }
     console.error(`[boards] widget ${w.type}:`, e);
-    return done(message('Die Daten konnten gerade nicht geladen werden.', 'red'));
+    return done(message('The data could not be loaded right now.', 'red'));
   }
 }
 

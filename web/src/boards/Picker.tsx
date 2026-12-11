@@ -7,7 +7,7 @@ import type { Catalogue, WidgetType } from './types';
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
-/** "Widget hinzufügen": every widget type, searchable, grouped by purpose. */
+/** "Add widget": every widget type, searchable, grouped by purpose. */
 export function Picker({ catalogue, onPick, onClose, full }: { catalogue: Catalogue; onPick: (t: WidgetType) => void; onClose: () => void; full: boolean }) {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('');
@@ -30,15 +30,15 @@ export function Picker({ catalogue, onPick, onClose, full }: { catalogue: Catalo
         <b>{w.label}</b>
         <span>{w.description}</span>
         <span className="bd-pick-tags">
-          {w.access_label && <i title="Wer das Widget sieht, braucht dieses Recht">Recht: {w.access_label}</i>}
-          {w.risk === 'high' && <i className="warn">zeigt Externes / startet Aktionen</i>}
-          {w.source !== 'core' && <i>Modul: {w.source}</i>}
+          {w.access_label && <i title="Viewing this widget requires this permission">Permission: {w.access_label}</i>}
+          {w.risk === 'high' && <i className="warn">Embeds external content / starts actions</i>}
+          {w.source !== 'core' && <i>Module: {w.source}</i>}
         </span>
       </span>
     </button>
   );
   return (
-    <Modal title="Widget hinzufügen" onClose={onClose} wide className="bd-picker-modal">
+    <Modal title="Add widget" onClose={onClose} wide className="bd-picker-modal">
       <div className="bd-picker" data-tour="board-picker">
         <div className="bd-picker-bar">
           <label className="bd-search">
@@ -53,13 +53,13 @@ export function Picker({ catalogue, onPick, onClose, full }: { catalogue: Catalo
                   onPick(found[0]);
                 }
               }}
-              placeholder="Suchen: Umsatz, Aufgaben, Pipeline, Kalender …"
-              aria-label="Widgets durchsuchen"
+              placeholder="Search: revenue, tasks, pipeline, calendar …"
+              aria-label="Search widgets"
             />
           </label>
-          <div className="chips" role="group" aria-label="Kategorie">
+          <div className="chips" role="group" aria-label="Category">
             <button type="button" className={`chip${cat === '' ? ' on' : ''}`} onClick={() => setCat('')}>
-              Alle
+              All
             </button>
             {catalogue.categories.map((c) => (
               <button key={c.key} type="button" className={`chip${cat === c.key ? ' on' : ''}`} onClick={() => setCat(cat === c.key ? '' : c.key)}>
@@ -68,7 +68,7 @@ export function Picker({ catalogue, onPick, onClose, full }: { catalogue: Catalo
             ))}
           </div>
         </div>
-        {full && <p className="bd-callout">Das Board hat schon {catalogue.limits.widgets} Widgets – entferne eines, um ein neues hinzuzufügen.</p>}
+        {full && <p className="bd-callout">This board already has {catalogue.limits.widgets} widgets. Remove one to add another.</p>}
         {groups.map((g) => (
           <section key={g.key} className="bd-pick-group">
             <h4>{g.label}</h4>
@@ -78,10 +78,10 @@ export function Picker({ catalogue, onPick, onClose, full }: { catalogue: Catalo
         {!groups.length && (
           <div className="bd-pick-none">
             <p>
-              Kein Widget passt zu „{q}“.
+              No widgets match “{q}”.
             </p>
-            <button type="button" className="btn secondary" onClick={() => openBuild({ title: `Board-Widget: ${q.slice(0, 60)}`, text: `Ich hätte gern ein Widget für Living Boards: ${q}` })}>
-              <Icon name="hammer" size={15} /> In der Werkstatt bauen lassen
+            <button type="button" className="btn secondary" onClick={() => openBuild({ title: `Board widget: ${q.slice(0, 60)}`, text: `I would like a Living Boards widget for: ${q}` })}>
+              <Icon name="hammer" size={15} /> Request it from the Workshop
             </button>
           </div>
         )}

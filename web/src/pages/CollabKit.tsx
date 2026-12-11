@@ -250,7 +250,7 @@ export interface EmbedCard {
 }
 
 /** German labels (message ids of the collab catalog), shown through t(). */
-export const KIND_LABEL: Record<string, string> = { contact: 'Kontakt', company: 'Firma', deal: 'Deal', pipeline: 'Pipeline', task: 'Aufgabe', ticket: 'Ticket', canvas: 'Canvas-Board', doc: 'Dokument', wiki: 'Wiki-Seite' };
+export const KIND_LABEL: Record<string, string> = { contact: "Contact", company: "Company", deal: 'Deal', pipeline: 'Pipeline', task: "Task", ticket: 'Ticket', canvas: "Canvas board", doc: "Document", wiki: "Wiki page" };
 
 /** Looks cards up in batches (one request for everything a page or a chat window asks for within a moment) and keeps them. */
 export class CardStore {
@@ -484,7 +484,7 @@ interface AutoProps {
   value: string;
   onChange: (v: string) => void;
   people?: Person[];
-  /** Offer "@alle" (everybody in the channel). */
+  /** Offer the English @everyone mention and keep the legacy @alle alias supported. */
   groupMention?: boolean;
   slash?: SlashItem[];
   /** "line": a "/" at the start of any line; "start": only at the very start of the text (chat commands). */
@@ -535,7 +535,9 @@ export const AutoTextarea = forwardRef<HTMLTextAreaElement, AutoProps>(function 
       const cands = people.filter((p) => p.name.toLowerCase().includes(q));
       cands.sort((a, b) => Number(b.name.toLowerCase().startsWith(q)) - Number(a.name.toLowerCase().startsWith(q)) || a.name.localeCompare(b.name));
       const items: PopItem[] = cands.slice(0, 8).map((p) => ({ key: p.id, label: p.name, insert: `[@${cleanName(p.name)}](user:${p.id}) ` }));
-      if (groupMention && 'alle'.startsWith(q)) items.push({ key: '@alle', label: 'alle', insert: '@alle ', sub: t('ganzer Kanal') });
+      if (groupMention && ['everyone', 'alle'].some((token) => token.startsWith(q))) {
+        items.push({ key: '@everyone', label: 'Everyone', insert: '@everyone ', sub: t('ganzer Kanal') });
+      }
       if (items.length) {
         const from = pos - mm[2].length - 1;
         const c = caretXY(el, from);
@@ -680,14 +682,14 @@ export interface Picked {
 }
 // German labels (message ids of the collab catalog), shown through t()
 const PICK_KINDS: [string, string][] = [
-  ['contact', 'Kontakte'],
-  ['company', 'Firmen'],
+  ['contact', "Contacts"],
+  ['company', "Companies"],
   ['deal', 'Deals'],
-  ['task', 'Aufgaben'],
+  ['task', "Tasks"],
   ['ticket', 'Tickets'],
-  ['canvas', 'Canvas-Boards'],
-  ['doc', 'Dokumente'],
-  ['wiki', 'Wiki-Seiten'],
+  ['canvas', "Canvas boards"],
+  ['doc', "Documents"],
+  ['wiki', "Wiki pages"],
 ];
 
 /** Choose a record, board, document or wiki page (read with the caller's own rights on the server). */

@@ -166,6 +166,8 @@ describe('EXTF ↔ document.xml', () => {
   it('uses the archived ZUGFeRD PDF of an invoice, renders one that was never archived, and lists GUIDs in the index', async () => {
     const files = await zipOf();
     const xml = files.get('document.xml')!.toString('utf8');
+    expect(xml).toContain('<description>Documents ');
+    expect(xml).not.toContain('<description>Belege ');
     const rows = await extfRows();
     const guidOf = (number: string) => /"(.+)"/.exec(rows.find((r) => r[10] === number && r[19])![19])![1];
     const fileFor = (guid: string) => /name="([^"]+)"/.exec(xml.split(`guid="${guid}"`)[1])![1];
@@ -176,11 +178,16 @@ describe('EXTF ↔ document.xml', () => {
     const pfile = files.get(fileFor(guidOf(invP.number)))!;
     expect(pfile.subarray(0, 5).toString()).toBe('%PDF-');
     const index = files.get('index.csv')!.toString('utf8');
-    expect(index).toContain('"Beleglink (GUID)"');
+    expect(index).toContain('"Document link (GUID)"');
     expect(index).toContain(guidOf(invZ.number));
-    expect(index).toContain('neu erzeugt (nicht archiviert)');
-    expect(index).toContain('Rechnungseingang');
-    expect(index).toContain('Hash stimmt');
+    expect(index).toContain('generated now (not archived)');
+    expect(index).toContain('Incoming invoice');
+    expect(index).toContain('Outgoing invoice');
+    expect(index).toContain('Hash matches');
+    expect(index).toContain('Entry number');
+    expect(index).not.toContain('Rechnungseingang');
+    expect(index).not.toContain('Hash stimmt');
+    expect(index).not.toContain('Buchungsnummer');
   });
 
   it('options: no index, archive documents, no Beleglink; only the own sub-account', async () => {
@@ -195,6 +202,6 @@ describe('EXTF ↔ document.xml', () => {
     expect((await t.api.raw('/api/accounting/setup', { method: 'POST', headers: hdr, body: JSON.stringify({ standard: 'skr03' }) })).status).toBe(200);
     const res = await t.api.raw(`/api/accounting/datev/documents?${RANGE}`, { headers: hdr });
     expect(res.status).toBe(400);
-    expect(((await res.json()) as any).error).toMatch(/keine Belege/);
+    expect(((await res.json()) as any).error).toMatch(/no documents/i);
   });
 });

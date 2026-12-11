@@ -47,13 +47,13 @@ const BACKDROP_TYPES: Record<string, string> = { 'image/jpeg': '.jpg', 'image/pn
 /** Checks an uploaded background picture (a data: URL): raster only – no SVG, nothing that could carry a script. */
 export function checkBackdropDataUrl(dataUrl: unknown): { ok: true; mime: string; ext: string; buf: Buffer } | { ok: false; error: string } {
   const m = String(dataUrl ?? '').match(/^data:([\w/+.-]+);base64,([A-Za-z0-9+/=\s]+)$/);
-  if (!m) return { ok: false, error: 'Erwarte eine data:-URL' };
+  if (!m) return { ok: false, error: "A data: URL is expected" };
   const mime = m[1].toLowerCase();
-  if (!BACKDROP_TYPES[mime]) return { ok: false, error: 'Nur JPG, PNG oder WebP' };
+  if (!BACKDROP_TYPES[mime]) return { ok: false, error: 'Only JPG, PNG, or WebP files are supported' };
   const buf = Buffer.from(m[2], 'base64');
-  if (!buf.length) return { ok: false, error: 'Die Datei ist leer' };
-  if (buf.length > BACKDROP_MAX) return { ok: false, error: 'Bild größer als 4 MB' };
-  if (!contentMatches(mime, buf)) return { ok: false, error: 'Dateiinhalt passt nicht zum Dateityp' };
+  if (!buf.length) return { ok: false, error: "The file is empty" };
+  if (buf.length > BACKDROP_MAX) return { ok: false, error: 'Image is larger than 4 MB' };
+  if (!contentMatches(mime, buf)) return { ok: false, error: "The file content does not match the file type" };
   return { ok: true, mime, ext: BACKDROP_TYPES[mime], buf };
 }
 
@@ -160,7 +160,7 @@ function applyChanges(target: Record<string, unknown>, changes: Record<string, u
 
 const lockMessage = (keys: string[]) => {
   const groups = [...new Set(keys.map((k) => LOCK_OF[k as keyof Prefs]).filter(Boolean))].map((l) => LOCK_LABELS[l!]);
-  return `Von deiner Agentur festgelegt: ${groups.join(', ')}`;
+  return `Set by your agency: ${groups.join(', ')}`;
 };
 
 export const appearanceModule: Module = {
@@ -189,7 +189,7 @@ export const appearanceModule: Module = {
         throw bad((e as Error).message);
       }
       const keys = Object.keys(changes);
-      if (!keys.length) throw bad('Nichts zu speichern');
+      if (!keys.length) throw bad("Nothing to save");
       const before = state(app, ctx);
       const locks = look(app, scopeOf(app, ctx)).locks;
       if (ctx.user!.role !== 'admin') {
@@ -261,7 +261,7 @@ export const appearanceModule: Module = {
 
     // --- logo / mark / favicon upload --------------------------------------------------------------
     router.post('/api/agency/branding/logo', 'admin', (ctx) => {
-      const name = str(ctx.body?.name, 'Dateiname', { required: true, max: 200 });
+      const name = str(ctx.body?.name, "File name", { required: true, max: 200 });
       const check = checkLogoDataUrl(ctx.body?.data);
       if (!check.ok) throw bad(check.error);
       mkdirSync(uploadDir, { recursive: true });
@@ -277,7 +277,7 @@ export const appearanceModule: Module = {
     // Any login may upload one for itself (agency admins also for their defaults). The answer is the path the
     // preference `backdrop_image` takes – relative, so it works on every domain of the instance.
     router.post('/api/appearance/backdrop', 'user', (ctx) => {
-      const name = str(ctx.body?.name ?? 'hintergrund.jpg', 'Dateiname', { max: 200 }) || 'hintergrund.jpg';
+      const name = str(ctx.body?.name ?? 'hintergrund.jpg', "File name", { max: 200 }) || 'hintergrund.jpg';
       const check = checkBackdropDataUrl(ctx.body?.data);
       if (!check.ok) throw bad(check.error);
       mkdirSync(uploadDir, { recursive: true });
@@ -289,4 +289,3 @@ export const appearanceModule: Module = {
     });
   },
 };
-

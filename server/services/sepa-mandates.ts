@@ -86,11 +86,11 @@ export function creditorOf(app: App, loc: string, s: SepaSettings = settingsOf(a
     bic: s.iban ? s.bic : s.bic || bank.bic,
     problems: [],
   };
-  if (!out.creditor_id) out.problems.push('Gläubiger-ID fehlt (SEPA → Einstellungen)');
-  else if (!creditorIdCheck(out.creditor_id).valid) out.problems.push('Die Gläubiger-ID ist ungültig');
+  if (!out.creditor_id) out.problems.push("Creditor ID is missing (SEPA → Settings)");
+  else if (!creditorIdCheck(out.creditor_id).valid) out.problems.push("The creditor ID is not valid");
   const i = ibanInfo(iban);
-  if (!i.ok) out.problems.push(iban ? `Empfänger-Konto: ${i.reason}` : 'Empfänger-IBAN fehlt (SEPA → Einstellungen oder Rechnungs-Einstellungen)');
-  if (!out.name) out.problems.push('Name des Zahlungsempfängers fehlt');
+  if (!i.ok) out.problems.push(iban ? `Recipient account: ${i.reason}` : "Payee IBAN is missing (SEPA → Settings or invoice settings)");
+  if (!out.name) out.problems.push("Name of the payee is missing");
   return out;
 }
 
@@ -135,7 +135,7 @@ export const getMandate = (app: App, loc: string, mandateId: string): MandateRow
 
 export function mustMandate(app: App, loc: string, mandateId: string): MandateRow {
   const m = getMandate(app, loc, mandateId);
-  if (!m) throw notFound('Mandat nicht gefunden');
+  if (!m) throw notFound("Mandate not found");
   return m;
 }
 
@@ -159,7 +159,7 @@ export function mandateOut(app: App, m: MandateRow, opts: { today?: string; full
   return {
     id: m.id,
     contact_id: m.contact_id,
-    contact: c ? { id: m.contact_id, name: [c.first_name, c.last_name].filter(Boolean).join(' ') || c.company || c.email || 'Kontakt', company: c.company ?? '', email: c.email ?? '' } : null,
+    contact: c ? { id: m.contact_id, name: [c.first_name, c.last_name].filter(Boolean).join(' ') || c.company || c.email || "Contact", company: c.company ?? '', email: c.email ?? '' } : null,
     reference: m.reference,
     scheme: m.scheme,
     scheme_label: SCHEME_LABELS[m.scheme] ?? m.scheme,
@@ -203,7 +203,7 @@ export function nextReference(app: App, loc: string, s: SepaSettings = settingsO
       const ref = makeRef(s.mandate_prefix, year, seq);
       if (!app.db.get('SELECT 1 AS x FROM sepa_mandates WHERE location_id = ? AND reference = ?', loc, ref)) return ref;
     }
-    throw new HttpError(409, 'Keine freie Mandatsreferenz gefunden – bitte eine eigene angeben');
+    throw new HttpError(409, "No free mandate reference found; please give your own");
   });
 }
 
@@ -211,7 +211,7 @@ function takeReference(app: App, loc: string, raw: unknown, s: SepaSettings): st
   if (raw === undefined || raw === null || String(raw).trim() === '') return nextReference(app, loc, s);
   const r = refCheck(raw);
   if (!r.valid) throw bad(r.reason!);
-  if (app.db.get('SELECT 1 AS x FROM sepa_mandates WHERE location_id = ? AND reference = ?', loc, r.ref)) throw new HttpError(409, `Die Mandatsreferenz ${r.ref} ist schon vergeben`);
+  if (app.db.get('SELECT 1 AS x FROM sepa_mandates WHERE location_id = ? AND reference = ?', loc, r.ref)) throw new HttpError(409, `The mandate reference ${r.ref} is already taken`);
   return r.ref;
 }
 
@@ -228,39 +228,39 @@ export interface AccountInput {
 /** Holder, IBAN, optional BIC and address of the debtor – validated (BIC and town/country are mandatory outside the EEA). */
 export function cleanAccount(i: AccountInput): { holder: string; iban: string; bic: string; street: string; postal_code: string; city: string; country: string } {
   const holder = clip(i.holder, 70);
-  if (!holder) throw bad('Bitte den Namen des Kontoinhabers angeben');
+  if (!holder) throw bad("Please give the account holder's name");
   const info = ibanInfo(i.iban);
   if (!info.ok) throw bad(info.reason!);
   const bic = normalizeBic(i.bic);
-  if (bic && !checkBic(bic)) throw bad('Die BIC ist ungültig (8 oder 11 Zeichen)');
-  if (info.bicRequired && !bic) throw bad(`Für Konten aus ${info.country} ist die BIC Pflicht`);
+  if (bic && !checkBic(bic)) throw bad("The BIC is invalid (8 or 11 characters)");
+  if (info.bicRequired && !bic) throw bad(`For accounts from ${info.country} the BIC is required`);
   const country = String(i.country ?? '').trim().toUpperCase().slice(0, 2) || (NON_EEA.includes(info.country) ? info.country : '');
   const city = clip(i.city, 35);
-  if (info.bicRequired && (!city || !country)) throw bad(`Für Konten aus ${info.country} sind Ort und Land des Kontoinhabers Pflicht`);
-  if (country && !/^[A-Z]{2}$/.test(country)) throw bad('Land: zweistelliger Ländercode (z. B. DE)');
+  if (info.bicRequired && (!city || !country)) throw bad(`For accounts from ${info.country} the account holder's town and country are required`);
+  if (country && !/^[A-Z]{2}$/.test(country)) throw bad("Country: two-letter country code (e.g. GB)");
   return { holder, iban: info.iban, bic, street: clip(i.street, 70), postal_code: clip(i.postal_code, 16), city, country };
 }
 
 function contactOrFail(app: App, loc: string, contactId: unknown) {
   const c = typeof contactId === 'string' && contactId ? getContact(app, loc, contactId) : undefined;
-  if (!c) throw bad('Bitte einen Kontakt wählen');
+  if (!c) throw bad("Please choose a contact");
   return c;
 }
 
 const textFor = (app: App, loc: string, s: SepaSettings, ref: string, scheme: Scheme, kind: MandateKind) => {
   const cr = creditorOf(app, loc, s);
-  return mandateText({ creditor_name: cr.name, creditor_address: cr.address, creditor_id: cr.creditor_id || '(Gläubiger-ID folgt)', reference: ref, scheme, kind, prenotify_days: s.prenotify_days });
+  return mandateText({ creditor_name: cr.name, creditor_address: cr.address, creditor_id: cr.creditor_id || '(creditor ID pending)', reference: ref, scheme, kind, prenotify_days: s.prenotify_days });
 };
 
 /** A mandate signed on paper (or imported): active at once. */
 export function createMandate(app: App, loc: string, body: Record<string, any>, userId: string | null): MandateRow {
   const s = settingsOf(app, loc);
   const c = contactOrFail(app, loc, body.contact_id);
-  const scheme: Scheme = body.scheme === undefined ? s.default_scheme : isScheme(body.scheme) ? body.scheme : (() => { throw bad('Lastschriftart: CORE oder B2B'); })();
-  const kind: MandateKind = body.kind === undefined ? 'RCUR' : isKind(body.kind) ? body.kind : (() => { throw bad('Mandatsart: RCUR (wiederkehrend) oder OOFF (einmalig)'); })();
+  const scheme: Scheme = body.scheme === undefined ? s.default_scheme : isScheme(body.scheme) ? body.scheme : (() => { throw bad("Direct debit type: CORE or B2B"); })();
+  const kind: MandateKind = body.kind === undefined ? 'RCUR' : isKind(body.kind) ? body.kind : (() => { throw bad("Mandate type: RCUR (recurring) or OOFF (one-off)"); })();
   const acc = cleanAccount(body);
-  if (!isYmd(body.signed_at)) throw bad('Bitte das Datum der Unterschrift angeben (JJJJ-MM-TT)');
-  if (body.signed_at > todayOf(app, loc)) throw bad('Das Datum der Unterschrift liegt in der Zukunft');
+  if (!isYmd(body.signed_at)) throw bad("Please give the date of signature (YYYY-MM-DD)");
+  if (body.signed_at > todayOf(app, loc)) throw bad("The date of signature is in the future");
   const ref = takeReference(app, loc, body.reference, s);
   const text = textFor(app, loc, s, ref, scheme, kind);
   const t = now();
@@ -285,7 +285,7 @@ export function createMandate(app: App, loc: string, body: Record<string, any>, 
     updated_at: t,
   };
   app.db.insert('sepa_mandates', row);
-  logActivity(app, loc, c.id, 'sepa.mandate', `SEPA-Mandat ${ref} erfasst (${SCHEME_LABELS[scheme]}, ${KIND_LABELS[kind].toLowerCase()})`);
+  logActivity(app, loc, c.id, 'sepa.mandate', `SEPA mandate ${ref} recorded (${SCHEME_LABELS[scheme]}, ${KIND_LABELS[kind].toLowerCase()})`);
   app.events.emit(loc, 'sepa.mandate_signed', { contactId: c.id, mandate: { id: row.id, reference: ref, scheme, kind, source: row.source } });
   return mustMandate(app, loc, row.id);
 }
@@ -294,10 +294,10 @@ export function createMandate(app: App, loc: string, body: Record<string, any>, 
 export function requestMandate(app: App, loc: string, body: Record<string, any>, userId: string | null): MandateRow {
   const s = settingsOf(app, loc);
   const cr = creditorOf(app, loc, s);
-  if (!cr.creditor_id) throw bad('Für ein Online-Mandat zuerst die Gläubiger-ID eintragen (SEPA → Einstellungen)');
+  if (!cr.creditor_id) throw bad("For an online mandate, enter the creditor ID first (SEPA → Settings)");
   const c = contactOrFail(app, loc, body.contact_id);
-  const scheme: Scheme = body.scheme === undefined ? s.default_scheme : isScheme(body.scheme) ? body.scheme : (() => { throw bad('Lastschriftart: CORE oder B2B'); })();
-  const kind: MandateKind = body.kind === undefined ? 'RCUR' : isKind(body.kind) ? body.kind : (() => { throw bad('Mandatsart: RCUR oder OOFF'); })();
+  const scheme: Scheme = body.scheme === undefined ? s.default_scheme : isScheme(body.scheme) ? body.scheme : (() => { throw bad("Direct debit type: CORE or B2B"); })();
+  const kind: MandateKind = body.kind === undefined ? 'RCUR' : isKind(body.kind) ? body.kind : (() => { throw bad("Mandate type: RCUR or OOFF"); })();
   const ref = takeReference(app, loc, body.reference, s);
   const t = now();
   const row = {
@@ -318,14 +318,14 @@ export function requestMandate(app: App, loc: string, body: Record<string, any>,
     updated_at: t,
   };
   app.db.insert('sepa_mandates', row);
-  logActivity(app, loc, c.id, 'sepa.mandate', `Online-SEPA-Mandat ${ref} angefordert`);
+  logActivity(app, loc, c.id, 'sepa.mandate', `Online SEPA mandate ${ref} requested`);
   return mustMandate(app, loc, row.id);
 }
 
 /** A new link for a pending mandate (the old one stops working). */
 export function renewLink(app: App, loc: string, mandateId: string): MandateRow {
   const m = mustMandate(app, loc, mandateId);
-  if (m.status !== 'pending') throw new HttpError(409, 'Nur für Mandate, die noch auf die Unterschrift warten');
+  if (m.status !== 'pending') throw new HttpError(409, "Only for mandates still waiting for a signature");
   const s = settingsOf(app, loc);
   app.db.run('UPDATE sepa_mandates SET capture_token = ?, capture_expires_at = ?, updated_at = ? WHERE id = ?', token(24), new Date(Date.now() + s.capture_days * 864e5).toISOString(), now(), m.id);
   return mustMandate(app, loc, m.id);
@@ -337,7 +337,7 @@ export interface SignInput extends AccountInput {
 
 /** The person agreed on the public page: account, text and proof (time, IP network, browser fingerprint, SHA-256 of the text). */
 export function signOnline(app: App, m: MandateRow, input: SignInput, proof: { ip_net: string; ua_digest: string; url: string }): MandateRow {
-  if (m.status !== 'pending') throw new HttpError(409, 'Dieses Mandat wurde schon erteilt oder ist nicht mehr gültig');
+  if (m.status !== 'pending') throw new HttpError(409, "This mandate has already been granted or is no longer valid");
   const loc = m.location_id;
   const s = settingsOf(app, loc);
   const acc = cleanAccount(input);
@@ -350,9 +350,9 @@ export function signOnline(app: App, m: MandateRow, input: SignInput, proof: { i
     acc.holder, acc.iban, acc.bic, acc.street, acc.postal_code, acc.city, acc.country, todayOf(app, loc), clip(input.signed_place, 60),
     text, hash, JSON.stringify({ method: 'online', signed_at: t, ip_net: proof.ip_net, ua_digest: proof.ua_digest, text_hash: hash, page: proof.url }), t, m.id,
   ).changes;
-  if (!changed) throw new HttpError(409, 'Dieses Mandat wurde schon erteilt');
+  if (!changed) throw new HttpError(409, "This mandate has already been granted");
   const out = mustMandate(app, loc, m.id);
-  if (out.contact_id) logActivity(app, loc, out.contact_id, 'sepa.mandate', `SEPA-Mandat ${out.reference} online erteilt (${maskIban(out.iban)})`);
+  if (out.contact_id) logActivity(app, loc, out.contact_id, 'sepa.mandate', `SEPA mandate ${out.reference} authorized online (${maskIban(out.iban)})`);
   app.events.emit(loc, 'sepa.mandate_signed', { contactId: out.contact_id, mandate: { id: out.id, reference: out.reference, scheme: out.scheme, kind: out.kind, source: 'online' } });
   return out;
 }
@@ -363,12 +363,12 @@ export function patchMandate(app: App, loc: string, mandateId: string, body: Rec
   const patch: Record<string, any> = { updated_at: now() };
   if (body.note !== undefined) patch.note = clip(body.note, 500);
   if (body.final_next !== undefined) {
-    if (m.kind === 'OOFF') throw bad('Ein Einmal-Mandat hat keine Folgelastschriften');
+    if (m.kind === 'OOFF') throw bad("A one-off mandate has no follow-up direct debits");
     patch.final_next = body.final_next ? 1 : 0;
   }
   if (body.holder !== undefined || body.bic !== undefined) {
-    if (mandateUsed(app, m.id)) throw new HttpError(409, 'Nach dem ersten Einzug lassen sich Kontodaten nicht mehr ändern – bitte ein neues Mandat erfassen');
-    if (m.status === 'pending') throw new HttpError(409, 'Die Kontodaten trägt der Kontoinhaber über den Link ein');
+    if (mandateUsed(app, m.id)) throw new HttpError(409, "Account details cannot be changed after the first collection; please record a new mandate");
+    if (m.status === 'pending') throw new HttpError(409, "The account holder enters the account details via the link");
     const acc = cleanAccount({ holder: body.holder ?? m.holder, iban: m.iban, bic: body.bic ?? m.bic, street: m.street, postal_code: m.postal_code, city: m.city, country: m.country });
     patch.holder = acc.holder;
     patch.bic = acc.bic;
@@ -380,17 +380,17 @@ export function patchMandate(app: App, loc: string, mandateId: string, body: Rec
 export function endMandate(app: App, loc: string, mandateId: string, status: 'revoked' | 'suspended', reason: string): MandateRow {
   const m = mustMandate(app, loc, mandateId);
   if (status === 'suspended' && m.status !== 'active') return m;
-  if (['revoked', 'used', 'final'].includes(m.status) && status === 'revoked') throw new HttpError(409, 'Dieses Mandat ist schon beendet');
+  if (['revoked', 'used', 'final'].includes(m.status) && status === 'revoked') throw new HttpError(409, "This mandate has already ended");
   const t = now();
   app.db.run(`UPDATE sepa_mandates SET status = ?, ended_at = ?, end_reason = ?, capture_token = CASE WHEN ? = 'revoked' THEN NULL ELSE capture_token END, updated_at = ? WHERE id = ?`, status, t, clip(reason, 300), status, t, m.id);
-  if (m.contact_id) logActivity(app, loc, m.contact_id, 'sepa.mandate', `SEPA-Mandat ${m.reference} ${status === 'revoked' ? 'widerrufen' : 'gesperrt'}${reason ? `: ${clip(reason, 120)}` : ''}`);
+  if (m.contact_id) logActivity(app, loc, m.contact_id, 'sepa.mandate', `SEPA mandate ${m.reference} ${status === 'revoked' ? 'revoked' : 'suspended'}${reason ? `: ${clip(reason, 120)}` : ''}`);
   return mustMandate(app, loc, m.id);
 }
 
 export function reactivateMandate(app: App, loc: string, mandateId: string): MandateRow {
   const m = mustMandate(app, loc, mandateId);
-  if (m.status !== 'suspended') throw new HttpError(409, 'Nur gesperrte Mandate lassen sich wieder freigeben');
-  if (effectiveStatus({ ...m, status: 'active' }, todayOf(app, loc)) === 'expired') throw new HttpError(409, 'Das Mandat ist abgelaufen (36 Monate ohne Einzug) – bitte ein neues erfassen');
+  if (m.status !== 'suspended') throw new HttpError(409, "Only blocked mandates can be released again");
+  if (effectiveStatus({ ...m, status: 'active' }, todayOf(app, loc)) === 'expired') throw new HttpError(409, "The mandate has expired (36 months without a collection); please record a new one");
   app.db.run(`UPDATE sepa_mandates SET status = 'active', ended_at = NULL, end_reason = '', updated_at = ? WHERE id = ?`, now(), m.id);
   return mustMandate(app, loc, m.id);
 }
@@ -402,7 +402,7 @@ export function expireSweep(app: App, todayUtc: string): number {
     return new Date(Date.UTC(y - 3, mo - 1, d)).toISOString().slice(0, 10);
   })();
   return app.db.run(
-    `UPDATE sepa_mandates SET status = 'expired', ended_at = ?, end_reason = '36 Monate ohne Einzug', updated_at = ? WHERE status = 'active' AND substr(COALESCE(last_used_at, signed_at), 1, 10) <= ?`,
+    `UPDATE sepa_mandates SET status = 'expired', ended_at = ?, end_reason = '36 months without a collection', updated_at = ? WHERE status = 'active' AND substr(COALESCE(last_used_at, signed_at), 1, 10) <= ?`,
     now(), now(), cutoff,
   ).changes;
 }

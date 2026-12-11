@@ -9,7 +9,7 @@ import { FIRST_TOUR } from './learn';
 import { useAcademy } from './progress';
 import type { Tour } from './types';
 
-/** „?“ in the top bar: the tours for the page you are on, „Weitermachen“ and the way to the academy. */
+/** The help menu shows tours for the current page, a resume action, and a link to the Academy. */
 export function HelpButton() {
   const session = useSession();
   const route = useRoute();
@@ -22,7 +22,7 @@ export function HelpButton() {
   const progress = academy?.tours ?? {};
   const active = academy?.active ? tourById(academy.active.tour) : undefined;
   const journey = journeyStatus(progress, access);
-  // „In 10 Minuten startklar“ until the first tour is done (unless the page offers it anyway).
+  // Offer the introductory tour until it is complete or already listed for this page.
   const first = !progress[FIRST_TOUR]?.done && !tours.some((t) => t.id === FIRST_TOUR) ? tourById(FIRST_TOUR) : undefined;
 
   useEffect(() => {
@@ -45,14 +45,14 @@ export function HelpButton() {
 
   return (
     <div className="help-wrap" ref={ref}>
-      <button className="btn secondary small help-btn" data-tour="help" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Hilfe und Touren" title="Hilfe: geführte Tour für diese Seite">
+      <button className="btn secondary small help-btn" data-tour="help" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Help and tours" title="Help and guided tours for this page">
         <Icon name="help" size={16} />
       </button>
       {open && (
-        <div className="help-pop" role="dialog" aria-label="Hilfe">
+        <div className="help-pop" role="dialog" aria-label="Help">
           <div className="help-head">
-            <strong>Hilfe zu dieser Seite</strong>
-            <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Schließen">
+            <strong>Help for this page</strong>
+            <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Close">
               ✕
             </button>
           </div>
@@ -60,8 +60,8 @@ export function HelpButton() {
             <button className="help-row resume" onClick={() => begin(active, academy!.active!.step)}>
               <Icon name="play" size={15} />
               <span className="grow">
-                Weitermachen: {active.title}
-                <small>Schritt {academy!.active!.step + 1}</small>
+                Resume: {active.title}
+                <small>Step {academy!.active!.step + 1}</small>
               </span>
             </button>
           )}
@@ -69,8 +69,8 @@ export function HelpButton() {
             <button className="help-row" onClick={() => begin(first, resumeStep(first))} data-tour="help-first-tour">
               <Icon name="academy" size={15} />
               <span className="grow">
-                Lernen: In 10 Minuten startklar
-                <small>Geführte Tour „{first.title}“ · ca. {first.minutes} Min.</small>
+                Get started in 10 minutes
+                <small>{first.title} · about {first.minutes} min</small>
               </span>
               <Icon name="play" size={14} className="ico muted" />
             </button>
@@ -82,7 +82,7 @@ export function HelpButton() {
                 <span className="grow">
                   {t.title}
                   <small>
-                    {t.steps.length} Schritte · ca. {t.minutes} Min.{progress[t.id]?.done ? ' · ✓ erledigt' : resumeStep(t) ? ' · angefangen' : ''}
+                    {t.steps.length} steps · about {t.minutes} min{progress[t.id]?.done ? ' · ✓ complete' : resumeStep(t) ? ' · in progress' : ''}
                   </small>
                 </span>
                 <Icon name="play" size={14} className="ico muted" />
@@ -90,16 +90,16 @@ export function HelpButton() {
             ))
           ) : (
             <p className="muted small" style={{ margin: '6px 10px' }}>
-              Für diese Seite gibt es keine eigene Tour – in der Akademie findest du alle.
+              There is no tour for this page. Browse all tours in the Academy.
             </p>
           )}
           {journey.next && (
             <button className="help-row" onClick={() => begin(journey.next!, resumeStep(journey.next!))}>
               <Icon name="trophy" size={15} />
               <span className="grow">
-                Gesamt-Guide „Firma übernehmen“
+                Taking over the company
                 <small>
-                  {journey.done}/{journey.total} Kapitel · weiter mit {journey.next.title}
+                  {journey.done}/{journey.total} chapters · next: {journey.next.title}
                 </small>
               </span>
             </button>
@@ -113,7 +113,7 @@ export function HelpButton() {
               navigate('academy');
             }}
           >
-            Alle Touren in der Akademie →
+            All Academy tours →
           </a>
         </div>
       )}

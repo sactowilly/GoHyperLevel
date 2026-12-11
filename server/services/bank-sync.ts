@@ -71,9 +71,9 @@ export function ebJwt(c: EbCreds, nowSec = Math.floor(Date.now() / 1000)): strin
 export function checkPrivateKey(pem: string): string | null {
   try {
     const k = createPrivateKey(pem);
-    return k.asymmetricKeyType === 'rsa' ? null : 'Der Schlüssel muss ein RSA-Schlüssel sein (Enable Banking erzeugt ihn so)';
+    return k.asymmetricKeyType === 'rsa' ? null : 'The key must be an RSA key (Enable Banking creates it in this format)';
   } catch {
-    return 'Das ist kein gültiger privater Schlüssel – bitte die ganze .pem-Datei einfügen (-----BEGIN PRIVATE KEY----- …)'; // oss-check: allow (hint text, no key)
+    return 'This is not a valid private key. Paste the entire .pem file (-----BEGIN PRIVATE KEY----- …)'; // oss-check: allow (hint text, no key)
   }
 }
 
@@ -84,9 +84,9 @@ const isExpired = (status: number, j: any) => status !== 401 && /EXPIRED|CLOSED_
 
 function errorText(status: number, j: any): string {
   const detail = String(j?.message || j?.detail || j?.error_description || j?.error || '').slice(0, 200);
-  if (status === 401) return 'Enable Banking lehnt den Zugang ab – App-ID und privaten Schlüssel der Agentur prüfen';
-  if (status === 429) return 'Die Bank erlaubt gerade keinen weiteren Abruf (ohne dich höchstens vier am Tag) – später noch einmal';
-  if (isExpired(status, j)) return 'Die Freigabe bei der Bank ist abgelaufen oder wurde widerrufen – bitte die Bank neu verbinden';
+  if (status === 401) return 'Enable Banking rejected access. Check the agency app ID and private key.';
+  if (status === 429) return 'The bank has reached its daily request limit (up to four requests without you). Try again later.';
+  if (isExpired(status, j)) return 'The bank authorization expired or was revoked. Reconnect the bank.';
   return `Enable Banking (${status})${detail ? `: ${detail}` : ''}`;
 }
 
@@ -104,7 +104,7 @@ export function ebClient(f: typeof fetch, c: EbCreds) {
         signal: AbortSignal.timeout(30_000),
       });
     } catch (e) {
-      throw new BankSyncError(`Enable Banking ist nicht erreichbar (${(e as Error).message})`, 502);
+      throw new BankSyncError(`Enable Banking is unreachable (${(e as Error).message})`, 502);
     }
     const text = await r.text();
     let j: any = {};

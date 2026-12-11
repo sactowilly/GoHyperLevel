@@ -57,18 +57,18 @@ export type Reason =
   | 'human';
 
 export const REASON_LABEL: Record<Reason, string> = {
-  'head-request': 'Prüfabruf ohne Inhalt (HEAD)',
-  prefetch: 'Vorab-Abruf des Browsers oder Mailprogramms',
-  'scanner-ua': 'Sicherheits-Scanner (z. B. Defender, Mimecast, Proofpoint)',
-  'bot-ua': 'Bot oder Link-Vorschau',
-  'proxy-ua': 'Bild-Proxy des Mailanbieters (z. B. Gmail, Yahoo)',
-  'apple-mpp': 'Apple Mail Datenschutz (lädt Bilder vorab)',
-  'no-user-agent': 'Ohne Browserkennung',
-  'fast-open': 'Sofort nach dem Versand geladen (Vorab-Abruf)',
-  'fast-click': 'Sofort nach dem Versand geklickt (Sicherheits-Scanner)',
-  'link-burst': 'Mehrere Links innerhalb von Sekunden (Scanner)',
-  'no-browser-headers': 'Kein Browser (typische Kopfzeilen fehlen)',
-  human: 'Mensch',
+  'head-request': 'Content-free probe request (HEAD)',
+  prefetch: 'Browser or email client prefetch',
+  'scanner-ua': 'Security scanner (e.g. Defender, Mimecast, Proofpoint)',
+  'bot-ua': 'Bot or link preview',
+  'proxy-ua': 'Image proxy from the email provider (e.g. Gmail, Yahoo)',
+  'apple-mpp': 'Apple Mail Privacy Protection (preloads images)',
+  'no-user-agent': 'No browser identification',
+  'fast-open': 'Loaded immediately after sending (prefetch)',
+  'fast-click': 'Clicked immediately after sending (security scanner)',
+  'link-burst': 'Multiple links clicked within seconds (scanner)',
+  'no-browser-headers': 'No browser (typical headers missing)',
+  human: 'Human',
 };
 
 /**

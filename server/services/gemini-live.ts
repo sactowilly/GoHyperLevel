@@ -84,7 +84,7 @@ export function parseServerMessage(raw: unknown): LiveEvent[] {
   try {
     m = JSON.parse(asText(raw));
   } catch {
-    return [{ type: 'error', message: 'Ungültige Nachricht vom Live-Dienst' }];
+    return [{ type: 'error', message: 'Invalid message from the live service' }];
   }
   const out: LiveEvent[] = [];
   if (m?.setupComplete) out.push({ type: 'ready' });
@@ -127,7 +127,7 @@ export class GeminiLiveSession {
       let ready = false;
       const timer = setTimeout(() => {
         if (ready) return;
-        reject(new Error('Der Live-Dienst hat nicht rechtzeitig geantwortet'));
+        reject(new Error('The live service did not respond in time'));
         this.close();
       }, this.o.timeoutMs ?? 8000);
       let ws: WsClientLike;
@@ -157,7 +157,7 @@ export class GeminiLiveSession {
       ws.onerror = () => {
         if (!ready) {
           clearTimeout(timer);
-          reject(new Error('Live-Dienst nicht erreichbar'));
+          reject(new Error('The live service is unreachable'));
         }
       };
       ws.onclose = (ev) => {
@@ -165,7 +165,7 @@ export class GeminiLiveSession {
         this.closed = true;
         if (!ready) {
           clearTimeout(timer);
-          reject(new Error(`Live-Dienst hat die Verbindung beendet${ev?.reason ? `: ${String(ev.reason).slice(0, 120)}` : ''}`));
+          reject(new Error(`The live service closed the connection${ev?.reason ? `: ${String(ev.reason).slice(0, 120)}` : ''}`));
         }
         if (wasOpen) this.o.onClose?.(Number(ev?.code ?? 1006), String(ev?.reason ?? ''));
       };

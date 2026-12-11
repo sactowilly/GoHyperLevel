@@ -39,7 +39,7 @@ export interface Session {
 
 export const LATE_ANYTIME = 9999;
 export const DAYS: DayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-export const DAY_LABELS: Record<DayKey, string> = { mon: 'Montag', tue: 'Dienstag', wed: 'Mittwoch', thu: 'Donnerstag', fri: 'Freitag', sat: 'Samstag', sun: 'Sonntag' };
+export const DAY_LABELS: Record<DayKey, string> = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" };
 
 export const DEFAULT_SCHEDULE: Schedule = {
   tz: '',
@@ -69,26 +69,26 @@ export class ScheduleError extends Error {}
 const days = (v: unknown, fallback: DayKey[]): DayKey[] => {
   if (!Array.isArray(v)) return fallback;
   const out = DAYS.filter((d) => v.includes(d));
-  if (!out.length && v.length) throw new ScheduleError('Wochentage: mon, tue, wed, thu, fri, sat oder sun');
+  if (!out.length && v.length) throw new ScheduleError('Weekdays must be one of: mon, tue, wed, thu, fri, sat, sun');
   return out;
 };
 const bool = (v: unknown, fallback: boolean) => (v === undefined || v === null ? fallback : v === true || v === 1 || v === 'true');
 const int = (v: unknown, fallback: number, min: number, max: number, what: string) => {
   if (v === undefined || v === null || v === '') return fallback;
   const n = Math.round(Number(v));
-  if (!Number.isFinite(n) || n < min || n > max) throw new ScheduleError(`${what}: Zahl von ${min} bis ${max} erwartet`);
+  if (!Number.isFinite(n) || n < min || n > max) throw new ScheduleError(`${what}: a number from ${min} to ${max} expected`);
   return n;
 };
 
-/** Validates a schedule from the editor/API on top of `base` (what was stored before). Throws ScheduleError with a German message. */
+/** Validates a schedule from the editor/API on top of `base` (what was stored before). Throws ScheduleError with an English message. */
 export function cleanSchedule(input: unknown, base: Schedule = DEFAULT_SCHEDULE): Schedule {
   if (input === undefined || input === null) return base;
-  if (typeof input !== 'object' || Array.isArray(input)) throw new ScheduleError('Termine: Objekt erwartet');
+  if (typeof input !== 'object' || Array.isArray(input)) throw new ScheduleError('Schedule must be an object');
   const i = input as Record<string, any>;
   const out: Schedule = JSON.parse(JSON.stringify(base));
   if (i.tz !== undefined) {
     const tz = String(i.tz ?? '').trim();
-    if (tz && !isValidTz(tz)) throw new ScheduleError(`Zeitzone „${tz.slice(0, 40)}“ gibt es nicht (z. B. Europe/Berlin)`);
+    if (tz && !isValidTz(tz)) throw new ScheduleError(`Time zone “${tz.slice(0, 40)}” is not recognized (for example, Europe/Berlin)`);
     out.tz = tz;
   }
   if (i.fixed !== undefined) {
@@ -96,18 +96,18 @@ export function cleanSchedule(input: unknown, base: Schedule = DEFAULT_SCHEDULE)
     out.fixed.enabled = bool(f.enabled, out.fixed.enabled);
     if (f.weekdays !== undefined) out.fixed.weekdays = days(f.weekdays, out.fixed.weekdays);
     if (f.times !== undefined) {
-      if (!Array.isArray(f.times)) throw new ScheduleError('Uhrzeiten: Liste erwartet');
+      if (!Array.isArray(f.times)) throw new ScheduleError('Times must be a list');
       const times = f.times.map((t: unknown) => normHm(t));
-      if (times.some((t: string | undefined) => !t)) throw new ScheduleError('Uhrzeiten: bitte als HH:MM angeben (z. B. 19:00)');
+      if (times.some((t: string | undefined) => !t)) throw new ScheduleError('Times must use the HH:MM format (for example, 19:00)');
       out.fixed.times = [...new Set(times as string[])].sort().slice(0, 12);
     }
-    if (out.fixed.enabled && (!out.fixed.weekdays.length || !out.fixed.times.length)) throw new ScheduleError('Feste Termine: mindestens ein Wochentag und eine Uhrzeit nötig');
+    if (out.fixed.enabled && (!out.fixed.weekdays.length || !out.fixed.times.length)) throw new ScheduleError('Fixed sessions require at least one weekday and one time');
   }
   if (i.dates !== undefined) {
-    if (!Array.isArray(i.dates)) throw new ScheduleError('Einzeltermine: Liste erwartet');
+    if (!Array.isArray(i.dates)) throw new ScheduleError('Individual dates must be a list');
     const list = i.dates.map((d: unknown) => {
       const m = LOCAL.exec(String(d ?? '').trim());
-      if (!m || !validYmd(m[1])) throw new ScheduleError(`Einzeltermin „${String(d).slice(0, 30)}“: bitte als JJJJ-MM-TTTHH:MM angeben`);
+      if (!m || !validYmd(m[1])) throw new ScheduleError(`Individual date “${String(d).slice(0, 30)}” must use YYYY-MM-DDTHH:MM`);
       return `${m[1]}T${pad(m[2])}:${m[3]}`;
     });
     out.dates = [...new Set(list as string[])].sort().slice(0, 200);
@@ -115,30 +115,30 @@ export function cleanSchedule(input: unknown, base: Schedule = DEFAULT_SCHEDULE)
   if (i.jit !== undefined) {
     const j = i.jit ?? {};
     out.jit.enabled = bool(j.enabled, out.jit.enabled);
-    out.jit.every_min = int(j.every_min, out.jit.every_min, 5, 720, 'Abstand der Starts (Minuten)');
+    out.jit.every_min = int(j.every_min, out.jit.every_min, 5, 720, 'Start interval (minutes)');
     if (j.from !== undefined) {
       const hm = normHm(j.from);
-      if (!hm) throw new ScheduleError('Zeitfenster „von“: bitte als HH:MM angeben');
+      if (!hm) throw new ScheduleError('Window start must use the HH:MM format');
       out.jit.from = hm;
     }
     if (j.to !== undefined) {
       const hm = String(j.to).trim() === '24:00' ? '24:00' : normHm(j.to);
-      if (!hm) throw new ScheduleError('Zeitfenster „bis“: bitte als HH:MM angeben');
+      if (!hm) throw new ScheduleError('Window end must use the HH:MM format');
       out.jit.to = hm;
     }
     if (j.weekdays !== undefined) out.jit.weekdays = days(j.weekdays, out.jit.weekdays);
-    if (out.jit.enabled && out.jit.from >= out.jit.to) throw new ScheduleError('Zeitfenster: „von“ muss vor „bis“ liegen');
-    if (out.jit.enabled && !out.jit.weekdays.length) throw new ScheduleError('Zeitfenster: mindestens ein Wochentag nötig');
+    if (out.jit.enabled && out.jit.from >= out.jit.to) throw new ScheduleError('The window start must be earlier than its end');
+    if (out.jit.enabled && !out.jit.weekdays.length) throw new ScheduleError('The window requires at least one weekday');
   }
   if (i.ondemand !== undefined) out.ondemand.enabled = bool(i.ondemand?.enabled, out.ondemand.enabled);
   if (i.blackout !== undefined) {
-    if (!Array.isArray(i.blackout)) throw new ScheduleError('Sperrtage: Liste erwartet');
+    if (!Array.isArray(i.blackout)) throw new ScheduleError('Blackout dates must be a list');
     out.blackout = [
       ...new Set(
         i.blackout.map((b: unknown) => {
           const s = String(b ?? '').trim();
           const [a, z] = s.split('..');
-          if (!validYmd(a) || (z !== undefined && (!validYmd(z) || z < a))) throw new ScheduleError(`Sperrtag „${s.slice(0, 30)}“: JJJJ-MM-TT oder JJJJ-MM-TT..JJJJ-MM-TT erwartet`);
+          if (!validYmd(a) || (z !== undefined && (!validYmd(z) || z < a))) throw new ScheduleError(`Blackout date “${s.slice(0, 30)}” must use YYYY-MM-DD or YYYY-MM-DD..YYYY-MM-DD`);
           return s;
         }) as string[],
       ),
@@ -146,9 +146,9 @@ export function cleanSchedule(input: unknown, base: Schedule = DEFAULT_SCHEDULE)
       .sort()
       .slice(0, 200);
   }
-  if (i.horizon_days !== undefined) out.horizon_days = int(i.horizon_days, out.horizon_days, 1, 90, 'Vorschau (Tage)');
-  if (i.max_per_session !== undefined) out.max_per_session = int(i.max_per_session, out.max_per_session, 0, 1_000_000, 'Plätze pro Termin');
-  if (i.late_join_min !== undefined) out.late_join_min = int(i.late_join_min, out.late_join_min, 0, LATE_ANYTIME, 'Einlass nach Beginn (Minuten)');
+  if (i.horizon_days !== undefined) out.horizon_days = int(i.horizon_days, out.horizon_days, 1, 90, 'Scheduling horizon (days)');
+  if (i.max_per_session !== undefined) out.max_per_session = int(i.max_per_session, out.max_per_session, 0, 1_000_000, 'Seats per session');
+  if (i.late_join_min !== undefined) out.late_join_min = int(i.late_join_min, out.late_join_min, 0, LATE_ANYTIME, 'Late-entry window (minutes)');
   return out;
 }
 

@@ -72,13 +72,13 @@ describe('sharing a contact document in the portal', () => {
     const miaCookie = cookieFor(mia);
     const oleCookie = cookieFor(ole);
     const html = await page(`/portal/${loc}/documents`, miaCookie);
-    expect(html).toContain('Meine Dateien');
+    expect(html).toContain('My files');
     expect(html).toContain('Angebot &lt;Mia&gt;.pdf');
     expect(html).not.toContain('Ole-Vertrag');
     // Start page: header link and the "new files" block.
     const start = await page(`/portal/${loc}`, miaCookie);
     expect(start).toContain(`/portal/${loc}/documents`);
-    expect(start).toContain('Neue Dateien für dich (1)');
+    expect(start).toContain('New files for you (1)');
 
     const dl = await get(`/portal/${loc}/documents/${offer.id}`, miaCookie);
     expect(dl.status).toBe(200);
@@ -153,7 +153,7 @@ describe('customer uploads', () => {
     expect(events.some((e) => e.data?.documentId === doc.id || e.documentId === doc.id)).toBe(true);
     expect(t.app.db.get<any>(`SELECT COUNT(*) AS n FROM pm_notifications WHERE ref = ?`, `portal-file:${doc.id}`).n).toBe(1);
     // The customer sees their own upload, Mia does not.
-    expect(await page(`/portal/${loc}/documents`, cookie)).toContain('Von dir gesendet');
+    expect(await page(`/portal/${loc}/documents`, cookie)).toContain('Files you sent');
     expect((await get(`/portal/${loc}/documents/${doc.id}`, cookieFor(mia))).status).toBe(404);
   });
 

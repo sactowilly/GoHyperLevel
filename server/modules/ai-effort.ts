@@ -114,13 +114,13 @@ export const aiEffortModule: Module = {
       if (!ctx.user) throw new HttpError(403, 'Nur mit Anmeldung');
       const b = ctx.body ?? {};
       const agency = b.scope === 'agency';
-      if (agency && ctx.user.role !== 'admin') throw new HttpError(403, 'Die Denkstufe der Agentur ändert nur ein Admin.');
+      if (agency && ctx.user.role !== 'admin') throw new HttpError(403, "Only an admin changes the agency's reasoning level.");
       const scope = agency ? AGENCY : ctx.locationId;
       const cur = load(scope);
       const next: EffortSettings = { ...(cur.default ? { default: cur.default } : {}), caps: { ...(cur.caps ?? {}) } };
       const level = (v: unknown, what: string): Effort | null => {
         if (v === '' || v === null) return null;
-        if (!isEffort(v)) throw bad(`${what}: ${EFFORTS.join(', ')} oder leer (= Standard).`);
+        if (!isEffort(v)) throw bad(`${what}: ${EFFORTS.join(', ')} or empty (= default).`);
         return v;
       };
       if (b.default !== undefined) {
@@ -129,9 +129,9 @@ export const aiEffortModule: Module = {
         else delete next.default;
       }
       if (b.caps !== undefined) {
-        if (!b.caps || typeof b.caps !== 'object' || Array.isArray(b.caps)) throw bad('Denkstufen je Bereich als Objekt angeben.');
+        if (!b.caps || typeof b.caps !== 'object' || Array.isArray(b.caps)) throw bad("Give the reasoning levels per area as an object.");
         for (const [k, v] of Object.entries(b.caps)) {
-          if (!isEffortCap(k)) throw bad(`Unbekannter Bereich: ${k} (erlaubt: ${EFFORT_CAP_IDS.join(', ')}).`);
+          if (!isEffortCap(k)) throw bad(`Unknown area: ${k} (allowed: ${EFFORT_CAP_IDS.join(', ')}).`);
           const e = level(v, EFFORT_CAPS.find((c) => c.id === k)!.label);
           if (e) next.caps![k] = e;
           else delete next.caps![k];

@@ -68,7 +68,7 @@ const titleOf = (page: Json): string => {
   for (const p of Object.values((page.properties ?? {}) as Record<string, Json>)) if (p?.type === 'title') return plain(p.title);
   return '';
 };
-const dbTitle = (db: Json): string => plain(db.title).trim() || 'Ohne Namen';
+const dbTitle = (db: Json): string => plain(db.title).trim() || "No name";
 
 /** One property value as something simple (strings, numbers, booleans, lists). */
 export function propValue(p: Json, users?: Map<string, string>): unknown {
@@ -260,7 +260,7 @@ export async function blocksMd(blocks: Json[], env: BlockEnv, depth = 0, indent 
       case 'image': {
         const url = d.external?.url ?? d.file?.url;
         if (url) {
-          out.push(`${indent}![${plain(d.caption) || 'Bild bei Notion'}](${url})`);
+          out.push(`${indent}![${plain(d.caption) || 'File in Notion'}](${url})`);
           if (d.file?.url) env.images.n++;
         }
         break;
@@ -295,10 +295,10 @@ export async function blocksMd(blocks: Json[], env: BlockEnv, depth = 0, indent 
         out.push(await kids(''));
         break;
       case 'child_database':
-        out.push(`${indent}Datenbank „${d.title ?? ''}“ (liegt bei Notion bzw. wurde als Projekt / eigenes Objekt übernommen)`);
+        out.push(`${indent}Database “${d.title ?? ''}” (kept in Notion or imported as a project / custom object)`);
         break;
       case 'link_to_page':
-        out.push(`${indent}Link zu einer anderen Notion-Seite`);
+        out.push(`${indent}Link to another Notion page`);
         break;
       default:
         break;
@@ -463,7 +463,7 @@ export function notionTask(page: Json, db: Json, L: Layout, users: Map<string, s
     kind: 'pm_task',
     ext: `pg:${page.id}`,
     project: `db:${db.id}`,
-    title: titleOf(page) || 'Ohne Titel',
+    title: titleOf(page) || 'Untitled',
     description: body || undefined,
     status: typeof status === 'string' ? status : undefined,
     done: statusCat === 'done',
@@ -574,7 +574,7 @@ const refused = (e: unknown, ctx: StepCtx, db: Json): boolean => {
 const steps = (): StepDef[] => [
   {
     id: 'projects',
-    label: 'Datenbanken mit Status → Projekte',
+    label: 'Databases with status → projects',
     part: 'projects',
     async *run(ctx): AsyncGenerator<Batch> {
       const dbs = (await databases(ctx.http, ctx)).filter(isProject);
@@ -582,14 +582,14 @@ const steps = (): StepDef[] => [
       for (const db of dbs) {
         const L = notionLayout(db);
         records.push(notionProject(db, L));
-        if (L.skipped.length) ctx.warn(`Datenbank „${clip(dbTitle(db), 40)}“: Eigenschaften ohne Gegenstück (nicht übernommen): ${L.skipped.slice(0, 6).join(', ')}${L.skipped.length > 6 ? ' …' : ''}`);
+        if (L.skipped.length) ctx.warn(`Database “${clip(dbTitle(db), 40)}”: unsupported properties (not imported): ${L.skipped.slice(0, 6).join(', ')}${L.skipped.length > 6 ? ' …' : ''}`);
       }
       if (records.length) yield { records };
     },
   },
   {
     id: 'tasks',
-    label: 'Zeilen → Aufgaben',
+    label: 'Rows → tasks',
     part: 'projects',
     async *run(ctx): AsyncGenerator<Batch> {
       const users = await usersOf(ctx.http, ctx);
@@ -622,7 +622,7 @@ const steps = (): StepDef[] => [
           yield { records: [], cursor: { db: String(db.id), done: true } };
         }
       }
-      if (images.n) ctx.warn(`${images.n} Bilder und Dateien in Seiteninhalten liegen bei Notion (die Adressen laufen nach einer Stunde ab) – vor dem Kündigen herunterladen`);
+      if (images.n) ctx.warn(`${images.n} images and files in page content remain in Notion (their URLs expire after one hour). Download them before closing your account.`);
     },
   },
   {
@@ -633,19 +633,19 @@ const steps = (): StepDef[] => [
       const records: RObjectType[] = [];
       for (const db of (await databases(ctx.http, ctx)).filter((d) => !isProject(d))) {
         const o = notionObject(db);
-        if (ctx.parts.includes('docs')) o.rec.properties.push({ ext: '__inhalt', label: 'Inhalt', type: 'textarea' });
+        if (ctx.parts.includes('docs')) o.rec.properties.push({ ext: '__inhalt', label: 'Content', type: 'textarea' });
         records.push(o.rec);
         const skipped = Object.entries((db.properties ?? {}) as Record<string, Json>)
           .filter(([, p]) => !OBJECT_TYPES[String(p.type)] && !['title', 'relation', 'formula'].includes(String(p.type)))
           .map(([n, p]) => `${n} (${p.type})`);
-        if (skipped.length) ctx.warn(`Datenbank „${clip(dbTitle(db), 40)}“: Eigenschaften ohne Gegenstück (nicht übernommen): ${skipped.slice(0, 6).join(', ')}`);
+        if (skipped.length) ctx.warn(`Database “${clip(dbTitle(db), 40)}”: unsupported properties (not imported): ${skipped.slice(0, 6).join(', ')}`);
       }
       if (records.length) yield { records };
     },
   },
   {
     id: 'object_records',
-    label: 'Zeilen → Datensätze',
+    label: 'Rows → records',
     part: 'objects',
     async *run(ctx): AsyncGenerator<Batch> {
       const users = await usersOf(ctx.http, ctx);
@@ -678,7 +678,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'object_links',
-    label: 'Relationen → Verknüpfungen',
+        label: 'Relations → links',
     part: 'objects',
     async *run(ctx): AsyncGenerator<Batch> {
       const dbs = (await databases(ctx.http, ctx)).filter((d) => !isProject(d));
@@ -712,7 +712,7 @@ const steps = (): StepDef[] => [
   },
   {
     id: 'docs',
-    label: 'Seiten → Wiki-Seiten',
+    label: 'Pages → wiki pages',
     part: 'docs',
     async *run(ctx): AsyncGenerator<Batch> {
       const all: Json[] = [];
@@ -728,14 +728,14 @@ const steps = (): StepDef[] => [
           try {
             body = await bodyOf(ctx.http, String(page.id), ctx, images);
           } catch (e) {
-            if (e instanceof UmzugError && e.skippable) ctx.warn(`Seite „${clip(titleOf(page), 50)}“ nicht lesbar: ${e.message}`);
+            if (e instanceof UmzugError && e.skippable) ctx.warn(`Could not read page “${clip(titleOf(page), 50)}”: ${e.message}`);
             else throw e;
           }
-          records.push({ kind: 'doc', ext: `pg:${page.id}`, title: titleOf(page) || 'Ohne Titel', body, parent: parent ? `pg:${parent}` : undefined, icon: page.icon?.emoji });
+          records.push({ kind: 'doc', ext: `pg:${page.id}`, title: titleOf(page) || 'Untitled', body, parent: parent ? `pg:${parent}` : undefined, icon: page.icon?.emoji });
         }
         yield { records, cursor: at + 5 < order.length ? at + 5 : undefined };
       }
-      if (images.n) ctx.warn(`${images.n} Bilder und Dateien in Seiten liegen bei Notion (die Adressen laufen nach einer Stunde ab) – vor dem Kündigen herunterladen`);
+      if (images.n) ctx.warn(`${images.n} images and files on pages remain in Notion (their URLs expire after one hour). Download them before closing your account.`);
     },
   },
 ];
@@ -791,7 +791,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
   const s = stubCtx(h, parts);
   if (parts.includes('projects') || parts.includes('objects')) {
     const dbs = await databases(h, s);
-    if (!dbs.length) warnings.push('Notion zeigt HyperLevel keine Datenbank: Öffne in Notion die Seite oder Datenbank → „…“ → „Verbindungen“ → deine Integration hinzufügen. Nur was du freigibst, kann übernommen werden.');
+    if (!dbs.length) warnings.push('Notion has not shared any databases with HyperLevel. In Notion, open the page or database → “…” → “Connections” → add your integration. Only shared content can be imported.');
     const rows = async (db: Json) => {
       let n = 0;
       let pages = 0;
@@ -803,10 +803,10 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     };
     if (parts.includes('projects')) {
       const list = dbs.filter(isProject);
-      await count('projects', 'databases', 'Datenbanken mit Status-Eigenschaft (werden Projekte)', async () => list.length);
+      await count('projects', 'databases', 'Databases with a status property (imported as projects)', async () => list.length);
       let n = 0;
       let capped = false;
-      await count('projects', 'rows', 'Zeilen in diesen Datenbanken (werden Aufgaben)', async () => {
+      await count('projects', 'rows', 'Rows in these databases (imported as tasks)', async () => {
         for (const db of list) {
           const r = await rows(db);
           n += r.n;
@@ -817,10 +817,10 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
     }
     if (parts.includes('objects')) {
       const list = dbs.filter((d) => !isProject(d));
-      await count('objects', 'object_databases', 'Datenbanken ohne Status-Eigenschaft (werden eigene Objekte)', async () => list.length);
+      await count('objects', 'object_databases', 'Databases without a status property (imported as custom objects)', async () => list.length);
       let n = 0;
       let capped = false;
-      await count('objects', 'object_rows', 'Zeilen in diesen Datenbanken (werden Datensätze)', async () => {
+      await count('objects', 'object_rows', 'Rows in these databases (imported as records)', async () => {
         for (const db of list) {
           const r = await rows(db);
           n += r.n;
@@ -828,11 +828,11 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
         }
         return { n, capped };
       });
-      if (list.length > 50) warnings.push('HyperLevel legt höchstens 50 eigene Objekte an – die übrigen Datenbanken werden übersprungen.');
+      if (list.length > 50) warnings.push('HyperLevel creates at most 50 custom objects; additional databases are skipped.');
     }
   }
   if (parts.includes('docs')) {
-    await count('docs', 'pages', 'Seiten (ohne Datenbank-Zeilen)', async () => {
+    await count('docs', 'pages', 'Pages (excluding database rows)', async () => {
       let n = 0;
       let pages = 0;
       for await (const pg of paged(h, searchOf(h, 'page'), s)) {
@@ -841,7 +841,7 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
       }
       return { n, capped: false };
     });
-    warnings.push('Zu jeder Seite liest HyperLevel die Blöcke einzeln (Notion erlaubt im Schnitt drei Anfragen pro Sekunde) – bei vielen Seiten dauert das. Der Umzug lässt sich jederzeit pausieren und fortsetzen.');
+    warnings.push('HyperLevel reads each page block separately (Notion allows an average of three requests per second). Large imports take longer and can be paused and resumed at any time.');
   }
   return { counts, fields: [] as SourceField[], warnings };
 }
@@ -849,38 +849,38 @@ async function describe(h: VendorHttp, parts: PartKey[]) {
 export const NOTION: SourceDef = {
   key: 'notion',
   label: 'Notion',
-  tagline: 'Datenbanken als Projekte oder eigene Objekte, Seiten als Wiki, Kommentare',
-  credentials: [{ key: 'token', label: 'Integrations-Token', secret: true, placeholder: 'ntn_… oder secret_…', hint: 'notion.so/profile/integrations → „Neue Integration“ → Typ „Intern“ → Token kopieren' }],
+  tagline: 'Import databases as projects or custom objects, pages as wiki entries, and comments',
+  credentials: [{ key: 'token', label: 'Integration token', secret: true, placeholder: 'ntn_… or secret_…', hint: 'notion.so/profile/integrations → “New integration” → type “Internal” → copy the token' }],
   howto: [
-    'In Notion unter notion.so/profile/integrations eine neue Integration vom Typ „Intern“ anlegen (nur Lese-Rechte nötig: „Inhalt lesen“, optional „Kommentare lesen“ und „Nutzerinformationen mit E-Mail-Adressen“) und den Token kopieren.',
-    'Die Seiten und Datenbanken, die mitkommen sollen, mit der Integration teilen: Seite öffnen → „…“ → „Verbindungen“ → die Integration hinzufügen (Unterseiten sind damit automatisch dabei).',
-    'Den Token hier einfügen. Nach dem Umzug die Integration in Notion löschen.',
+    'At notion.so/profile/integrations, create an “Internal” integration (read access is enough: “Read content”; “Read comments” and “Read user information including email addresses” are optional), then copy its token.',
+    'Share the pages and databases to import with the integration: open a page → “…” → “Connections” → add the integration. Subpages are included automatically.',
+    'Paste the token here. Delete the integration in Notion after the import.',
   ],
   limits: [
-    'Nur was du mit der Integration teilst, ist sichtbar – alles andere kommt nicht mit',
-    'Dateien, Bilder und Anhänge (die Adressen laufen bei Notion nach einer Stunde ab): Namen und Verweise stehen im Text, die Dateien bleiben bei Notion',
-    'Ansichten, Filter und Sortierungen, Formeln und Rollups (es kommt der aktuelle Wert), Vorlagen, Automationen und verknüpfte Datenbank-Ansichten',
-    'Uhrzeiten und Enddaten in Datumsfeldern von eigenen Objekten (es kommt das Anfangsdatum); Relationen zu mehr als 25 Zeilen',
-    'Zuständige: nur Personen, deren E-Mail in HyperLevel ein Teammitglied hat, werden zugewiesen – alle anderen stehen mit Namen in der Beschreibung',
-    'Datenbanken mit mehreren Datenquellen und der Papierkorb',
+    'Only content shared with the integration is visible; everything else is excluded.',
+    'Files, images, and attachments remain in Notion (their URLs expire after one hour); names and references appear in the text.',
+    'Views, filters, sorting, formulas and rollups (only the current value is imported), templates, automations, and linked database views.',
+    'Times and end dates in custom object date fields (only the start date is imported); relations to more than 25 rows.',
+    'Assignees: only people whose email belongs to a HyperLevel team member are assigned. Others are listed by name in the description.',
+    'Databases with multiple data sources and the trash.',
   ],
   parts: [
     {
       key: 'projects',
-      label: 'Datenbanken mit Status → Projekte und Aufgaben',
+      label: 'Databases with status → projects and tasks',
       on: true,
-      note: 'Der Inhalt der Seite hinter jeder Zeile wird zur Beschreibung; Status, Frist, Zuständige, Priorität und Tags kommen mit, weitere Eigenschaften werden Projektfelder.',
+      note: 'The page content behind each row becomes the description. Status, due date, assignees, priority, and tags are imported; other properties become project fields.',
     },
-    { key: 'objects', label: 'Andere Datenbanken → eigene Objekte', on: true, note: 'Jede Datenbank wird ein eigenes Objekt mit passenden Eigenschaften; Relationen zwischen den Datenbanken werden Verknüpfungen.' },
-    { key: 'docs', label: 'Seiten → Wiki-Seiten', on: true, note: 'Mit der Seitenhierarchie im Wiki-Bereich „Notion“. Zusammen mit den Datenbanken wird auch der Seiteninhalt der Zeilen gelesen (eine Anfrage je Zeile und Block-Ebene).' },
-    { key: 'comments', label: 'Kommentare zu den Aufgaben', on: false, note: 'Eine Anfrage je Aufgabe; braucht das Recht „Kommentare lesen“ für die Integration.' },
+    { key: 'objects', label: 'Other databases → custom objects', on: true, note: 'Each database becomes a custom object with matching properties; relations between databases become links.' },
+    { key: 'docs', label: 'Pages → wiki pages', on: true, note: 'The page hierarchy is preserved in the “Notion” wiki section. Page content for database rows is also read (one request per row and block level).' },
+    { key: 'comments', label: 'Comments on tasks', on: false, note: 'One request per task; the integration needs “Read comments” access.' },
   ],
   exports: [],
   http,
   async connect(creds, deps): Promise<Account> {
     const h = http(creds, {}, deps);
     const me = await h.get('/users/me');
-    if (!me?.id) throw new UmzugError(401, 'Notion: Zugangsdaten ungültig oder abgelaufen');
+    if (!me?.id) throw new UmzugError(401, 'Notion: credentials are invalid or expired');
     const ws = me.bot?.workspace_name ?? me.name ?? 'Notion';
     return { account: `n-${me.bot?.workspace_id ?? me.id}`, label: String(ws), meta: {} };
   },

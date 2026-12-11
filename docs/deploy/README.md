@@ -26,7 +26,7 @@ state lives in one data folder (`PGHL_DATA_DIR`, `/data` in the container). Pick
 3. **Back up the data folder** (database, uploads and the `secret` that encrypts stored credentials). HyperLevel
    makes a daily SQLite backup into `<data>/backups`; copy it off the server too.
 4. **Check the deploy:** `curl https://crm.your-domain.com/api/version` → `{"name":"HyperLevel","version":"…"}`.
-5. Turn on two-factor login for admins (*Einstellungen → Mein Konto*).
+5. Turn on two-factor login for admins (*Settings → My account*).
 
-All options: [`.env.example`](../../.env.example) · German reference: [docs/self-hosting.md](../self-hosting.md) ·
+All options: [`.env.example`](../../.env.example) · [self-hosting reference](../self-hosting.md) ·
 Public demo instance: [docs/demo-mode.md](../demo-mode.md).

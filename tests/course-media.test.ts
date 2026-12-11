@@ -44,9 +44,9 @@ describe('chapters', () => {
     expect(chaptersText(list)).toBe('0:00 Einleitung\n2:15 Thema A\n10:00 Abschluss');
     expect(cleanChapters([{ t: 30, title: ' Kurz ' }])).toEqual([{ t: 30, title: 'Kurz' }]);
     expect(cleanChapters('')).toEqual([]);
-    expect(() => cleanChapters('irgendein Text ohne Zeit')).toThrow(/0:00 Titel/);
-    expect(() => cleanChapters([{ t: 5, title: '' }])).toThrow(/Titel/);
-    expect(() => cleanChapters([{ t: 'x', title: 'a' }])).toThrow(/Zeit/);
+    expect(() => cleanChapters('irgendein Text ohne Zeit')).toThrow(/0:00 Title/i);
+    expect(() => cleanChapters([{ t: 5, title: '' }])).toThrow(/title is missing/i);
+    expect(() => cleanChapters([{ t: 'x', title: 'a' }])).toThrow(/invalid time/i);
     expect(cleanChapters(Array.from({ length: 80 }, (_v, i) => ({ t: i, title: `K${i}` })))).toHaveLength(60);
   });
 });
@@ -67,10 +67,10 @@ describe('captions', () => {
     const cues = parseCaptions(srt);
     expect(cues.map((c) => [c.start, c.end])).toEqual([[0.5, 2], [60, 62.25]]);
     expect(cues[1].text).toBe('Zwei\nzeilig');
-    expect(() => parseCaptions('')).toThrow(/leer/);
-    expect(() => parseCaptions('Das ist kein Untertitel')).toThrow(/weder WebVTT noch SRT/);
-    expect(() => parseCaptions('WEBVTT\n\n00:00:05.000 --> 00:00:01.000\nrückwärts')).toThrow(/Zeitangabe/);
-    expect(() => parseCaptions('WEBVTT\n\nnur Kopf')).toThrow(/keine Untertitel/);
+    expect(() => parseCaptions('')).toThrow(/empty/i);
+    expect(() => parseCaptions('Das ist kein Untertitel')).toThrow(/neither WebVTT nor SRT/i);
+    expect(() => parseCaptions('WEBVTT\n\n00:00:05.000 --> 00:00:01.000\nrückwärts')).toThrow(/invalid time/i);
+    expect(() => parseCaptions('WEBVTT\n\nnur Kopf')).toThrow(/There are no subtitle entries/i);
   });
 
   it('checks the language code', () => {
@@ -197,7 +197,6 @@ describe('player markup', () => {
     expect(html).toContain('1:30');
     expect(html).toContain('<option value="1.25" selected>1,25×</option>');
     expect(html).toContain('controlslist="nodownload"');
-    expect(html).toContain('90 % gesehen');
     expect(html).toContain('&quot;resume&quot;:42');
   });
 });

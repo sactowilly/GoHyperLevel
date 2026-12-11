@@ -65,10 +65,10 @@ describe('pure helpers', () => {
     expect(redirectUriProblem('http://127.0.0.1:43123/callback')).toBeNull();
     expect(redirectUriProblem('http://localhost:8080/cb')).toBeNull();
     expect(redirectUriProblem('cursor://anysphere.cursor-retrieval/oauth/callback')).toBeNull();
-    expect(redirectUriProblem('http://evil.example.com/cb')).toContain('http nur');
-    expect(redirectUriProblem('javascript:alert(1)')).toContain('Schema');
-    expect(redirectUriProblem('https://x.example/cb#frag')).toContain('#');
-    expect(redirectUriProblem('https://user:pw@x.example/cb')).toContain('Zugangsdaten');
+    expect(redirectUriProblem('http://evil.example.com/cb')).toContain('HTTP is allowed only for localhost/127.0.0.1');
+    expect(redirectUriProblem('javascript:alert(1)')).toContain('scheme');
+    expect(redirectUriProblem('https://x.example/cb#frag')).toContain('fragment');
+    expect(redirectUriProblem('https://user:pw@x.example/cb')).toContain('credentials');
     const v = verifier();
     expect(verifyPkce(v, s256(v))).toBe(true);
     expect(verifyPkce(v, s256(`${v}x`))).toBe(false);
@@ -138,7 +138,7 @@ describe('authorization endpoint', () => {
     const unknown = await authorize({ ...base(), client_id: 'ghc_nope' });
     expect(unknown.status).toBe(400);
     expect(unknown.location).toBe('');
-    expect(unknown.text).toContain('Unbekannte App');
+    expect(unknown.text).toContain("Unknown app");
     const other = await authorize({ ...base(), redirect_uri: `${CB}/x` });
     expect(other.status).toBe(400);
     expect(other.location).toBe('');
@@ -217,7 +217,7 @@ describe('full flow', () => {
   it('expired codes and wrong resources are refused', async () => {
     const c = await consent(publicClient, { target: loc1 });
     t.app.db.run('UPDATE mcp_oauth_codes SET expires_at = ? WHERE code_hash = ?', new Date(Date.now() - 1000).toISOString(), createHash('sha256').update(c.code).digest('hex'));
-    expect((await tokenCall({ grant_type: 'authorization_code', code: c.code, redirect_uri: CB, client_id: publicClient, code_verifier: c.verifier })).data.error_description).toContain('abgelaufen');
+    expect((await tokenCall({ grant_type: 'authorization_code', code: c.code, redirect_uri: CB, client_id: publicClient, code_verifier: c.verifier })).data.error_description).toContain('expired');
     const d = await consent(publicClient, { target: loc1 });
     expect((await tokenCall({ grant_type: 'authorization_code', code: d.code, redirect_uri: CB, client_id: publicClient, code_verifier: d.verifier, resource: 'https://other.example/mcp' })).data.error).toBe('invalid_target');
     expect((await tokenCall({ grant_type: 'password', client_id: publicClient })).data.error).toBe('unsupported_grant_type');
@@ -236,7 +236,7 @@ describe('full flow', () => {
     expect((await call(ro.access_token, 'ghl_search_contacts', { location_id: loc1 })).isError).toBe(false);
     const w = await call(ro.access_token, 'ghl_upsert_contact', { location_id: loc1, first_name: 'X', email: 'x@example.com' });
     expect(w.isError).toBe(true);
-    expect(w.content[0].text).toContain('nur lesen');
+    expect(w.content[0].text).toContain("read-only");
     // an app asking for mcp:read cannot be widened on the consent screen
     const ro2 = await connect(publicClient, { target: loc1, access: 'write' }, { scope: 'mcp:read' });
     expect(ro2.scope).toBe('mcp:read');

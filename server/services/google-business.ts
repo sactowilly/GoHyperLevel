@@ -11,7 +11,7 @@ const V4 = 'https://mybusiness.googleapis.com/v4';
 export const STAR: Record<string, number> = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
 export const CTA_TYPES = ['LEARN_MORE', 'BOOK', 'ORDER', 'SHOP', 'SIGN_UP', 'CALL'] as const;
 export type CtaType = (typeof CTA_TYPES)[number];
-export const CTA_LABEL: Record<CtaType, string> = { LEARN_MORE: 'Mehr erfahren', BOOK: 'Buchen', ORDER: 'Bestellen', SHOP: 'Kaufen', SIGN_UP: 'Registrieren', CALL: 'Anrufen' };
+export const CTA_LABEL: Record<CtaType, string> = { LEARN_MORE: "Learn more", BOOK: "Book", ORDER: 'Order', SHOP: 'Shop', SIGN_UP: 'Sign up', CALL: 'Call' };
 
 export const isAccountName = (s: unknown) => typeof s === 'string' && /^accounts\/[0-9]{1,30}$/.test(s);
 export const isLocationName = (s: unknown) => typeof s === 'string' && /^locations\/[0-9]{1,30}$/.test(s);
@@ -60,7 +60,7 @@ export function normalizeReview(r: any): GbpReview | null {
   return {
     name: String(r.name).slice(0, 300),
     review_id: String(r.reviewId ?? String(r.name).split('/').pop()),
-    author: r.reviewer?.isAnonymous ? 'Google-Nutzer' : String(r.reviewer?.displayName ?? '').slice(0, 200) || 'Google-Nutzer',
+    author: r.reviewer?.isAnonymous ? 'Google user' : String(r.reviewer?.displayName ?? '').slice(0, 200) || 'Google user',
     author_photo: /^https:\/\//.test(String(r.reviewer?.profilePhotoUrl ?? '')) ? String(r.reviewer.profilePhotoUrl) : '',
     rating,
     text: text.slice(0, 5000),
@@ -85,7 +85,7 @@ export interface LocalPostInput {
 
 export function localPostBody(p: LocalPostInput) {
   return {
-    languageCode: 'de',
+    languageCode: 'en',
     summary: p.summary,
     topicType: 'STANDARD',
     ...(p.cta_type ? { callToAction: { actionType: p.cta_type, ...(p.cta_type !== 'CALL' && p.cta_url ? { url: p.cta_url } : {}) } } : {}),
@@ -106,20 +106,20 @@ export function businessApi(fetcher: typeof fetch, token: TokenFn) {
           signal: AbortSignal.timeout(20_000),
         });
       } catch (e) {
-        throw new BusinessError(`Google nicht erreichbar: ${(e as Error).message}`, 0);
+        throw new BusinessError(`Google not reachable: ${(e as Error).message}`, 0);
       }
       if (r.status === 401 && attempt === 0) continue;
       const j: any = r.status === 204 ? {} : await r.json().catch(() => ({}));
       if (r.ok || allow.includes(r.status)) return { status: r.status, json: j };
-      const msg = String(j?.error?.message ?? `Fehler ${r.status}`);
+      const msg = String(j?.error?.message ?? `Error ${r.status}`);
       if (r.status === 403 && /has not been used|disabled|not been enabled|PERMISSION_DENIED/i.test(`${msg} ${j?.error?.status ?? ''}`))
-        throw new BusinessError(`Google Unternehmensprofil: kein API-Zugriff (${msg.slice(0, 160)}) – die Business Profile APIs müssen für das Cloud-Projekt freigeschaltet sein`, 403);
-      throw new BusinessError(`Google Unternehmensprofil: ${msg.slice(0, 300)}`, r.status);
+        throw new BusinessError(`Google Business Profile: no API access (${msg.slice(0, 160)}) – enable the Business Profile APIs for the Cloud project`, 403);
+      throw new BusinessError(`Google Business Profile: ${msg.slice(0, 300)}`, r.status);
     }
-    throw new BusinessError('Google Unternehmensprofil: Anmeldung abgelehnt', 401);
+    throw new BusinessError('Google Business Profile: authentication was rejected', 401);
   }
   const path = (account: string, location: string) => {
-    if (!isAccountName(account) || !isLocationName(location)) throw new BusinessError('Unternehmensprofil: Standort nicht gewählt', 400);
+    if (!isAccountName(account) || !isLocationName(location)) throw new BusinessError('Business Profile: choose a location', 400);
     return `${V4}/${account}/${location}`;
   };
 
@@ -129,7 +129,7 @@ export function businessApi(fetcher: typeof fetch, token: TokenFn) {
       return (json.accounts ?? []).filter((a: any) => isAccountName(a.name)).map((a: any) => ({ name: a.name, title: String(a.accountName ?? a.name), type: String(a.type ?? '') }));
     },
     async listLocations(account: string): Promise<GbpLocation[]> {
-      if (!isAccountName(account)) throw new BusinessError('Unternehmensprofil: Konto ungültig', 400);
+      if (!isAccountName(account)) throw new BusinessError('Business Profile: invalid account', 400);
       const out: GbpLocation[] = [];
       let page = '';
       for (let i = 0; i < 5; i++) {
@@ -183,7 +183,7 @@ export function businessApi(fetcher: typeof fetch, token: TokenFn) {
       return { name: String(json.name ?? ''), state: String(json.state ?? ''), search_url: /^https:\/\//.test(String(json.searchUrl ?? '')) ? String(json.searchUrl) : '' };
     },
     async deletePost(postName: string): Promise<void> {
-      if (!/^accounts\/[0-9]+\/locations\/[0-9]+\/localPosts\/[\w-]+$/.test(postName)) throw new BusinessError('Beitrag ungültig', 400);
+      if (!/^accounts\/[0-9]+\/locations\/[0-9]+\/localPosts\/[\w-]+$/.test(postName)) throw new BusinessError('Invalid post', 400);
       await req(`${V4}/${postName}`, { method: 'DELETE' }, [404]);
     },
   };

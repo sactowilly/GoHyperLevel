@@ -55,9 +55,9 @@ const hostGet = (host: string, path: string) =>
 
 describe('B2B-only signup', () => {
   it('checks VAT ID or the business confirmation (pure)', () => {
-    expect(checkBusiness({}, true).error).toMatch(/nur an Unternehmen/);
+    expect(checkBusiness({}, true).error).toMatch(/businesses only/i);
     expect(checkBusiness({ vat_id: 'DE 123.456.789' }, true).data).toEqual({ vat_id: 'DE123456789', confirmed: false });
-    expect(checkBusiness({ vat_id: '12345' }, true).error).toMatch(/USt-IdNr/);
+    expect(checkBusiness({ vat_id: '12345' }, true).error).toMatch(/VAT number/);
     expect(checkBusiness({ business: '1' }, true).data).toEqual({ vat_id: '', confirmed: true });
     expect(checkBusiness({}, false)).toEqual({});
   });
@@ -68,14 +68,14 @@ describe('B2B-only signup', () => {
     const b = browser(t.base);
     const page = await b.get('/start');
     expect(page.text).toContain('name="vat_id"');
-    expect(page.text).toContain('Ich bestelle als Unternehmen');
+    expect(page.text).toContain('I am placing this order as a business');
     const tok = /name="t" value="([^"]+)"/.exec(page.text)![1];
     const base = { plan: 'solo', interval: 'month', company: 'Privat', email: 'privat@example.de', password: 'geheim1234', agb: '1', avv: '1', datenschutz: '1', t: tok, via: 'email' };
     const r = await b.form('/start', base);
     expect(r.status).toBe(400);
-    expect(r.text).toContain('nur an Unternehmen');
-    expect((await b.form('/start', { ...base, vat_id: 'XX1' })).text).toContain('USt-IdNr. sieht nicht gültig aus');
-    expect((await b.get('/cloud/legal/agb')).text).toContain('nur B2B');
+    expect(r.text).toContain('businesses only');
+    expect((await b.form('/start', { ...base, vat_id: 'XX1' })).text).toContain('VAT number does not look valid');
+    expect((await b.get('/cloud/legal/agb')).text).toContain('B2B only');
     // switched off: no question asked
     expect((await t.api.put('/api/cloud/console/settings', { b2b_only: false })).status).toBe(200);
     expect((await b.get('/start')).text).not.toContain('name="vat_id"');
@@ -86,7 +86,7 @@ describe('B2B-only signup', () => {
   it('keeps the VAT ID / confirmation in the customer history', async () => {
     const c = await createCustomer({ company: 'Firma Mit USt GmbH', email: 'ust@firma.de', plan: 'solo' });
     const ev = t.app.db.get<{ detail: string }>(`SELECT detail FROM cloud_events WHERE tenant_id = ? AND type = 'b2b_confirmed'`, c.tenantId)!;
-    expect(ev.detail).toContain('Bestellung als Unternehmen bestätigt');
+    expect(ev.detail).toContain('Business order confirmed');
   });
 });
 
@@ -104,9 +104,9 @@ describe('abuse handling', () => {
     const ok = { category: 'phishing', urls: 'https://x.example/p/a', explanation: 'Das ist eine gefälschte Bank-Anmeldeseite.', name: 'Max', email: 'max@example.org', good_faith: '1' };
     expect(cleanReport(ok).error).toBeUndefined();
     expect(cleanReport({ ...ok, urls: '' }).error).toMatch(/URL/);
-    expect(cleanReport({ ...ok, explanation: 'kurz' }).error).toMatch(/begründe/);
-    expect(cleanReport({ ...ok, good_faith: '' }).error).toMatch(/gutem Glauben|bestem Wissen/);
-    expect(cleanReport({ ...ok, name: '', email: '' }).error).toMatch(/Namen und E-Mail/);
+    expect(cleanReport({ ...ok, explanation: 'kurz' }).error).toMatch(/briefly explain/);
+    expect(cleanReport({ ...ok, good_faith: '' }).error).toMatch(/accurate and complete to the best of your knowledge/);
+    expect(cleanReport({ ...ok, name: '', email: '' }).error).toMatch(/name and email address/);
     expect(cleanReport({ ...ok, category: 'csam', name: '', email: '' }).error).toBeUndefined();
   });
 
@@ -116,18 +116,18 @@ describe('abuse handling', () => {
     expect(page.status).toBe(200);
     expect(page.headers.get('set-cookie')).toBeNull();
     expect(page.text).not.toMatch(/<script/i);
-    expect(page.text).toContain('Missbrauch melden');
+    expect(page.text).toContain('Report abuse');
     expect((await b.get('/cloud')).text).toContain('href="/abuse"');
     const tok = /name="t" value="([^"]+)"/.exec(page.text)![1];
     const bad = await b.form('/abuse', { category: 'phishing', urls: 'kein link', explanation: 'x', t: tok });
     expect(bad.status).toBe(400);
     const r = await b.form('/abuse', { category: 'phishing', urls: `${t.app.baseUrl()}/p/${slug}`, explanation: 'Gefälschte Bank-Anmeldeseite, fragt nach PIN und TAN.', name: 'Erika Muster', email: 'erika@example.org', good_faith: '1', t: tok });
     expect(r.status, r.text.slice(0, 300)).toBe(200);
-    expect(r.text).toContain('Aktenzeichen');
+    expect(r.text).toContain('reference');
     const rep = t.app.db.get<{ id: string; tenant_id: string; status: string }>(`SELECT * FROM abuse_reports WHERE reporter_email = 'erika@example.org'`)!;
     expect(rep).toMatchObject({ tenant_id: c.tenantId, status: 'new' });
-    expect(lastMail('erika@example.org', /Eingang deiner Meldung/)?.text).toContain(rep.id);
-    expect(alerts.some((a) => a.title.includes('Missbrauchsmeldung'))).toBe(true);
+    expect(lastMail('erika@example.org', /We received your report/)?.text).toContain(rep.id);
+    expect(alerts.some((a) => a.title.includes('Abuse report'))).toBe(true);
     // the customer's history knows, the console lists it – customers do not reach the console
     expect(t.app.db.get(`SELECT 1 AS x FROM cloud_events WHERE tenant_id = ? AND type = 'abuse_reported'`, c.tenantId)).toBeTruthy();
     const list = (await t.api.get('/api/cloud/console/abuse')).data;
@@ -141,7 +141,7 @@ describe('abuse handling', () => {
     const r = await t.api.patch(`/api/cloud/console/abuse/${rep.id}`, { status: 'actioned', decision: 'Seite offline genommen, Kunde informiert.' });
     expect(r.status).toBe(200);
     expect(r.data).toMatchObject({ status: 'actioned', decided_by: 'Chef' });
-    expect(lastMail('erika@example.org', /Entscheidung zu deiner Meldung/)?.text).toContain('Seite offline genommen');
+    expect(lastMail('erika@example.org', /Decision on your report/)?.text).toContain('Seite offline genommen');
   });
 
   it('operator measures: pause sending, sites offline, suspend – each with reasons to the owner', async () => {
@@ -151,21 +151,21 @@ describe('abuse handling', () => {
     expect((await t.api.post(`/api/cloud/console/tenants/${c.tenantId}/abuse`, { action: 'pause_sending', reason: '' })).status).toBe(400);
     expect((await t.api.post(`/api/cloud/console/tenants/${c.tenantId}/abuse`, { action: 'pause_sending', reason: 'Phishing-Mails an Bankkunden' })).status).toBe(200);
     const paused = (await send()).data;
-    expect(paused).toMatchObject({ status: 'failed', error: expect.stringContaining('Versand pausiert: Phishing-Mails') });
-    expect(lastMail('boss@phish.de', /Versand pausiert/)?.text).toContain('Phishing-Mails an Bankkunden');
+    expect(paused).toMatchObject({ status: 'failed', error: expect.stringContaining('Sending paused: Phishing-Mails') });
+    expect(lastMail('boss@phish.de', /Sending paused/)?.text).toContain('Phishing-Mails an Bankkunden');
     // sites offline: every public page of the customer answers 410
     expect((await t.api.post(`/api/cloud/console/tenants/${c.tenantId}/abuse`, { action: 'unpublish_sites', reason: 'Gefälschte Bank-Anmeldeseite' })).status).toBe(200);
     process.env.PGHL_CLOUD_SITES_DOMAIN = 'kundenseiten.example';
     const off = await hostGet(`${slug}.kundenseiten.example`, '/');
     expect(off.status).toBe(410);
-    expect(off.body).toContain('nicht verfügbar');
+    expect(off.body).toContain('currently unavailable');
     expect((await t.api.post(`/api/cloud/console/tenants/${c.tenantId}/abuse`, { action: 'publish_sites', reason: '' })).status).toBe(200);
     expect((await hostGet(`${slug}.kundenseiten.example`, '/')).status).toBe(200);
     // suspended: no customer route but the export and who-am-I
     expect((await t.api.post(`/api/cloud/console/tenants/${c.tenantId}/abuse`, { action: 'suspend', reason: 'Wiederholter Missbrauch' })).status).toBe(200);
     const blocked = await c.b.api('GET', '/api/contacts', undefined, c.h);
     expect(blocked.status).toBe(403);
-    expect(blocked.data.error).toContain('gesperrt: Wiederholter Missbrauch');
+    expect(blocked.data.error).toContain('suspended: Wiederholter Missbrauch');
     expect((await c.b.api('GET', '/api/cloud/me')).status).toBe(200);
     expect((await c.b.api('GET', '/api/me')).status).toBe(200);
     expect((await hostGet(`${slug}.kundenseiten.example`, '/')).status).toBe(410);
@@ -182,18 +182,18 @@ describe('abuse handling', () => {
     expect(pauseReason(Array(99).fill('bounced'))).toBeUndefined();
     expect(pauseReason(Array(500).fill('delivered'))).toBeUndefined();
     // in a window of 500 one complaint is already 0.2 % – above the 0.1 % limit
-    expect(pauseReason([...Array(499).fill('delivered'), 'complained'])).toMatch(/Beschwerderate 0,2 %/);
-    expect(pauseReason([...Array(498).fill('delivered'), 'complained', 'complained'])).toMatch(/Beschwerderate 0,4 %/);
-    expect(pauseReason([...Array(94).fill('delivered'), ...Array(6).fill('bounced')])).toMatch(/Bounce-Rate 6 %/);
+    expect(pauseReason([...Array(499).fill('delivered'), 'complained'])).toMatch(/Complaint rate 0.2%/);
+    expect(pauseReason([...Array(498).fill('delivered'), 'complained', 'complained'])).toMatch(/Complaint rate 0.4%/);
+    expect(pauseReason([...Array(94).fill('delivered'), ...Array(6).fill('bounced')])).toMatch(/Bounce rate 6%/);
     const contact = t.app.db.get<{ id: string; conversation: string }>(`SELECT id FROM contacts WHERE location_id = ? LIMIT 1`, c.loc)!;
     const conv = t.app.db.get<{ id: string }>('SELECT id FROM conversations WHERE location_id = ? LIMIT 1', c.loc)!;
     const at = (i: number) => new Date(Date.now() + 1000 + i).toISOString();
     for (let i = 0; i < 200; i++)
       t.app.db.insert('messages', { id: `abusemsg${i}`, location_id: c.loc, conversation_id: conv.id, contact_id: contact.id, channel: 'email', direction: 'out', subject: 'Newsletter', body: 'x', status: i < 2 ? 'complained' : 'delivered', error: '', source: 'kampagne', created_at: at(i) });
     const paused = await t.app.services.cloudAbuse.autoPause();
-    expect(paused).toEqual([{ tenant: c.tenantId, reason: expect.stringContaining('Beschwerderate 1 %') }]);
+    expect(paused).toEqual([{ tenant: c.tenantId, reason: expect.stringContaining('Complaint rate 1%') }]);
     expect(t.app.db.get(`SELECT sending_auto FROM cloud_abuse_flags WHERE tenant_id = ?`, c.tenantId)).toEqual({ sending_auto: 1 });
-    expect(lastMail('boss@phish.de', /Versand pausiert/)?.text).toContain('Beschwerderate');
+    expect(lastMail('boss@phish.de', /Sending paused/)?.text).toContain('Complaint rate');
     // resumed by the operator: only mails after that count – the old complaints do not pause it again
     await t.api.post(`/api/cloud/console/tenants/${c.tenantId}/abuse`, { action: 'resume_sending', reason: '' });
     t.app.db.run(`UPDATE cloud_abuse_flags SET window_from = ? WHERE tenant_id = ?`, at(500), c.tenantId);
@@ -215,7 +215,7 @@ describe('customer sites: own origin, verified domains', () => {
     expect((await t.api.raw(`/p/${own.slug}`)).status).toBe(200);
     const r = await t.api.raw(`/p/${f.slug}`, { redirect: 'manual' });
     expect(r.status).toBe(404);
-    expect(await r.text()).toContain('nur über ihre eigene Adresse');
+    expect(await r.text()).toContain('This website is only available at its own address.');
     process.env.PGHL_CLOUD_SITES_DOMAIN = 'kundenseiten.example';
     const moved = await t.api.raw(`/p/${f.slug}/danke?x=1`, { redirect: 'manual' });
     expect(moved.status).toBe(301);
@@ -236,7 +236,7 @@ describe('customer sites: own origin, verified domains', () => {
     expect((await c.b.api('PATCH', `/api/funnels/${f.id}`, { domain: 'www.shop-gmbh.example' }, c.h)).status).toBe(200);
     const pending = await hostGet('www.shop-gmbh.example', '/');
     expect(pending.status).toBe(503);
-    expect(pending.body).toContain('Domain wird geprüft');
+    expect(pending.body).toContain('Domain verification pending');
     expect((await t.api.raw('/api/tls/ask?domain=www.shop-gmbh.example')).status).toBe(404);
     const st = (await c.b.api('GET', `/api/funnels/${f.id}`, undefined, c.h)).data.domain_status;
     expect(st.status).toBe('unverified');

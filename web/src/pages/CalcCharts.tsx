@@ -1,9 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Month, Projection, Step, Tornado } from '../../../server/services/calc-engine';
-import { money } from '../../../server/services/calc-engine';
 
 /**
- * Hand-made SVG charts of the Gewinnrechner (no chart library): waterfall, tornado and the projection lines.
+ * Hand-made SVG charts for the calculator (no chart library): waterfall, tornado and projection lines.
  * They measure their container and lay out in real pixels, so text stays readable on a phone; colours are the
  * theme's tokens (--viz-*, --red), so light, dark and every theme work. Every chart has a text alternative.
  */
@@ -30,14 +29,14 @@ const fit = (s: string, px: number, bold = false) => {
   return s.length > n ? `${s.slice(0, n - 1)}…` : s;
 };
 /** "−1.234 €" with a real minus sign. */
-const eur = (v: number) => money(v).replace(/^-/, '−');
+const eur = (v: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v).replace(/^-/, '−');
 
-/** Short axis label: 1.200 · 12 Tsd. · 1,2 Mio. */
+/** Compact axis labels: 1,200 · 12K · 1.2M. */
 export function axisLabel(v: number): string {
   const a = Math.abs(v);
-  const f = (x: number, d: number) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: d }).format(x).replace(/^-/, '−');
-  if (a >= 1e6) return `${f(v / 1e6, 1)} Mio.`;
-  if (a >= 1e4) return `${f(v / 1e3, 0)} Tsd.`;
+  const f = (x: number, d: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: d }).format(x).replace(/^-/, '−');
+  if (a >= 1e6) return `${f(v / 1e6, 1)}M`;
+  if (a >= 1e4) return `${f(v / 1e3, 0)}K`;
   return f(v, a < 10 && !Number.isInteger(v) ? 1 : 0);
 }
 
@@ -149,15 +148,15 @@ export function TornadoChart({ t, title, caption }: { t: Tornado; title: string;
   const x0 = labelW + pad;
   const x1 = w - pad;
   const x = (v: number) => x0 + ((v - lo) / span) * (x1 - x0);
-  const alt = bars.map((b) => `${b.label}: ${eur(Math.min(b.low, b.high))} bis ${eur(Math.max(b.low, b.high))}`).join('; ');
-  if (!bars.length) return <p className="muted small">Keine Hebel mit Wirkung – es gibt nichts zu vergleichen.</p>;
+  const alt = bars.map((b) => `${b.label}: ${eur(Math.min(b.low, b.high))} to ${eur(Math.max(b.low, b.high))}`).join('; ');
+  if (!bars.length) return <p className="muted small">No drivers have an effect to compare.</p>;
   return (
     <Figure title={title} caption={caption} tour="calc-tornado">
       <div ref={ref} className="calc-chart">
-        <svg width={w} height={H} role="img" aria-label={`${title}. Basis ${eur(t.base)} pro Jahr. ${alt}`}>
+        <svg width={w} height={H} role="img" aria-label={`${title}. Baseline ${eur(t.base)} per year. ${alt}`}>
           <title>{title}</title>
           <text x={x(t.base)} y={11} textAnchor="middle" fontSize={11} fill="var(--viz-ink2)">
-            Basis {eur(t.base)}
+            Basic {eur(t.base)}
           </text>
           <line x1={x(t.base)} x2={x(t.base)} y1={16} y2={H - 2} stroke="var(--viz-axis)" strokeWidth={1.5} />
           {spans.map(({ b, lo: l, hi: h, lowIsMinus }, i) => {
@@ -169,10 +168,10 @@ export function TornadoChart({ t, title, caption }: { t: Tornado; title: string;
                   <title>{b.label}</title>
                 </text>
                 <rect x={x(l)} y={y + 2} width={Math.max(1, x(t.base) - x(l))} height={18} fill="var(--red)" opacity={0.9} rx={2}>
-                  <title>{`${b.label} ${lowIsMinus ? '−' : '+'}${Math.round(t.pct)} %: Nettogewinn ${eur(l)} pro Jahr`}</title>
+                  <title>{`${b.label} ${lowIsMinus ? '−' : '+'}${Math.round(t.pct)}%: annual net profit ${eur(l)}`}</title>
                 </rect>
                 <rect x={x(t.base)} y={y + 2} width={Math.max(1, x(h) - x(t.base))} height={18} fill="var(--viz-3)" rx={2}>
-                  <title>{`${b.label} ${lowIsMinus ? '+' : '−'}${Math.round(t.pct)} %: Nettogewinn ${eur(h)} pro Jahr`}</title>
+                  <title>{`${b.label} ${lowIsMinus ? '+' : '−'}${Math.round(t.pct)}%: annual net profit ${eur(h)}`}</title>
                 </rect>
                 <text x={x(l) - 4} y={y + 15} textAnchor="end" fontSize={11} fill="var(--viz-ink2)">
                   {axisLabel(l)}
@@ -185,7 +184,7 @@ export function TornadoChart({ t, title, caption }: { t: Tornado; title: string;
           })}
         </svg>
       </div>
-      <Legend items={[['var(--red)', 'schlechter als die Basis'], ['var(--viz-3)', 'besser als die Basis']]} />
+      <Legend items={[['var(--red)', 'Below baseline'], ['var(--viz-3)', 'Above baseline']]} />
     </Figure>
   );
 }
@@ -231,7 +230,7 @@ function LineChart({ title, caption, series, months, marker, readout, tour }: { 
     const f = (e.clientX - r.left - m.l) / Math.max(1, r.width - m.l - m.r);
     setHover(Math.min(n - 1, Math.max(0, Math.round(f * (n - 1)))));
   };
-  const alt = `${title}. ${series.map((s) => `${s.label}: Monat 1 ${eur(s.values[0])}, Monat ${n} ${eur(s.values[n - 1])}`).join('; ')}`;
+  const alt = `${title}. ${series.map((s) => `${s.label}: month 1 ${eur(s.values[0])}, month ${n} ${eur(s.values[n - 1])}`).join('; ')}`;
   return (
     <Figure title={title} caption={caption} tour={tour}>
       <div className="calc-readout" aria-live="polite">
@@ -279,7 +278,7 @@ function LineChart({ title, caption, series, months, marker, readout, tour }: { 
   );
 }
 
-const de = (v: number, d = 0) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: d }).format(v);
+const de = (v: number, d = 0) => new Intl.NumberFormat('en-US', { maximumFractionDigits: d }).format(v);
 
 /** MRR and monthly net profit, and the cumulative result with the break-even month. */
 export function ProjectionCharts({ p }: { p: Projection }) {
@@ -289,23 +288,23 @@ export function ProjectionCharts({ p }: { p: Projection }) {
   return (
     <>
       <LineChart
-        title="Monatlicher Umsatz und Gewinn"
-        caption="Prognose nach Monaten"
+        title="Monthly revenue and profit"
+        caption="Monthly projection"
         tour="calc-projection"
         months={t}
         series={[
-          { key: 'mrr', label: 'Wiederkehrender Umsatz (MRR)', color: 'var(--viz-1)', values: ms.map((x) => x.mrr) },
-          { key: 'net', label: 'Nettogewinn im Monat', color: 'var(--viz-3)', values: ms.map((x) => x.net_profit) },
+          { key: 'mrr', label: 'Monthly recurring revenue (MRR)', color: 'var(--viz-1)', values: ms.map((x) => x.mrr) },
+          { key: 'net', label: 'Monthly net profit', color: 'var(--viz-3)', values: ms.map((x) => x.net_profit) },
         ]}
-        readout={(i) => `Monat ${ms[i].t}: ${de(ms[i].customers)} Kunden · MRR ${eur(ms[i].mrr)} · Nettogewinn ${eur(ms[i].net_profit)}`}
+        readout={(i) => `Month ${ms[i].t}: ${de(ms[i].customers)} customers · MRR ${eur(ms[i].mrr)} · net profit ${eur(ms[i].net_profit)}`}
       />
       <LineChart
-        title="Gewinn kumuliert"
-        caption="inklusive einmaliger Investition"
+        title="Cumulative profit"
+        caption="including one-time investment"
         months={t}
-        marker={p.breakeven_month ? { x: p.breakeven_month, label: `im Plus ab Monat ${p.breakeven_month}` } : null}
-        series={[{ key: 'cum', label: 'Gewinn seit Start', color: 'var(--viz-2)', values: ms.map((x) => x.cum_net) }]}
-        readout={(i) => `Monat ${ms[i].t}: seit Start ${eur(ms[i].cum_net)} · EBIT im Monat ${eur(ms[i].ebit)}`}
+        marker={p.breakeven_month ? { x: p.breakeven_month, label: `Break-even in month ${p.breakeven_month}` } : null}
+        series={[{ key: 'cum', label: 'Cumulative profit', color: 'var(--viz-2)', values: ms.map((x) => x.cum_net) }]}
+        readout={(i) => `Month ${ms[i].t}: cumulative ${eur(ms[i].cum_net)} · monthly EBIT ${eur(ms[i].ebit)}`}
       />
     </>
   );

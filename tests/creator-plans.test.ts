@@ -39,12 +39,12 @@ describe('plan maths', () => {
   const plan = { installments: 3, interval: 'month' as const, interval_count: 1, amount_cents: 9900, first_amount_cents: null };
 
   it('labels, totals and schedule', () => {
-    expect(planLabel(plan)).toMatch(/^3 × 99,00\s€ monatlich$/);
-    expect(lumpLabel(29700)).toMatch(/^297,00\s€ einmalig$/);
-    expect(planLabel({ ...plan, interval_count: 2 })).toContain('alle 2 Monate');
-    expect(planLabel({ ...plan, interval: 'week' })).toContain('wöchentlich');
-    expect(planLabel({ ...plan, first_amount_cents: 15000 })).toMatch(/^150,00\s€ \+ 2 × 99,00\s€ monatlich$/);
-    expect(planLabel({ ...plan, installments: 2, first_amount_cents: 15000 })).toMatch(/^150,00\s€ \+ 99,00\s€ monatlich$/);
+    expect(planLabel(plan)).toMatch(/^3 × €99\.00 monthly$/);
+    expect(lumpLabel(29700)).toMatch(/^€297\.00 one-time$/);
+    expect(planLabel({ ...plan, interval_count: 2 })).toContain('every 2 months');
+    expect(planLabel({ ...plan, interval: 'week' })).toContain('weekly');
+    expect(planLabel({ ...plan, first_amount_cents: 15000 })).toMatch(/^€150\.00 \+ 2 × €99\.00 monthly$/);
+    expect(planLabel({ ...plan, installments: 2, first_amount_cents: 15000 })).toMatch(/^€150\.00 \+ €99\.00 monthly$/);
     expect(totalCents(plan)).toBe(29700);
     expect(totalCents({ ...plan, first_amount_cents: 15000 })).toBe(15000 + 2 * 9900);
     const s = scheduleOf(plan, new Date('2026-01-31T10:00:00Z'));
@@ -67,11 +67,11 @@ describe('plan maths', () => {
   it('validates input', () => {
     const ok = { installments: 3, amount_cents: 9900 };
     expect(cleanPlan(ok)).toMatchObject({ installments: 3, interval: 'month', interval_count: 1, on_default: 'pause', first_amount_cents: null });
-    expect(() => cleanPlan({ ...ok, installments: 1 })).toThrow('Raten');
-    expect(() => cleanPlan({ ...ok, installments: 61 })).toThrow('Raten');
-    expect(() => cleanPlan({ ...ok, amount_cents: 10 })).toThrow('Rate');
-    expect(() => cleanPlan({ ...ok, interval_count: 13 })).toThrow('Abstand');
-    expect(() => cleanPlan({ ...ok, on_default: 'burn' })).toThrow('Zahlungsausfall');
+    expect(() => cleanPlan({ ...ok, installments: 1 })).toThrow('Instalments');
+    expect(() => cleanPlan({ ...ok, installments: 61 })).toThrow('Instalments');
+    expect(() => cleanPlan({ ...ok, amount_cents: 10 })).toThrow('Instalment');
+    expect(() => cleanPlan({ ...ok, interval_count: 13 })).toThrow('Interval');
+    expect(() => cleanPlan({ ...ok, on_default: 'burn' })).toThrow('On payment failure');
     expect(cleanPlan({ ...ok, first_amount_cents: 9900 }).first_amount_cents).toBeNull();
   });
 });
@@ -85,7 +85,7 @@ describe('plans API', () => {
     const r = await t.api.post('/api/payment-plans', { product_id: p.id, installments: 3, amount_cents: 9900 });
     expect(r.status).toBe(200);
     expect(r.data).toMatchObject({ installments: 3, amount_cents: 9900, interval: 'month', on_default: 'pause', active: true, total_cents: 29700, purchases: 0 });
-    expect(r.data.label).toMatch(/3 × 99,00\s€ monatlich/);
+    expect(r.data.label).toMatch(/3 × €99\.00 monthly/);
     const up = await t.api.patch(`/api/payment-plans/${r.data.id}`, { installments: 6, amount_cents: 5000, on_default: 'revoke' });
     expect(up.data).toMatchObject({ installments: 6, amount_cents: 5000, on_default: 'revoke', total_cents: 30000 });
     expect((await t.api.patch(`/api/payment-plans/${r.data.id}`, { installments: 1 })).status).toBe(400);
@@ -105,10 +105,10 @@ describe('buy page and Checkout', () => {
     p = await product({ name: 'Online-Kurs', description: 'Alle Lektionen', price_cents: 24958, tax_rate: 19 }); // gross 297,00
     plan = (await t.api.post('/api/payment-plans', { product_id: p.id, installments: 3, amount_cents: 9900, name: 'In 3 Raten' })).data;
     const page = await (await t.api.raw(`/buy/${p.id}`)).text();
-    expect(page).toContain('Zahlungsweise');
-    expect(page).toMatch(/297,00\s€ einmalig/);
+    expect(page).toContain('Billing options');
+    expect(page).toMatch(/€297\.00 one-time/);
     expect(page).toMatch(/In 3 Raten/);
-    expect(page).toMatch(/3 × 99,00\s€ monatlich/);
+    expect(page).toMatch(/3 × €99\.00 monthly/);
     expect(page).toContain('name="plan" value=""');
     expect(page).toContain(`name="plan" value="${plan.id}"`);
     // ?plan= preselects (funnel links)
@@ -128,7 +128,7 @@ describe('buy page and Checkout', () => {
     expect(c.get('line_items[0][price_data][unit_amount]')).toBe('9900');
     expect(c.get('line_items[0][price_data][recurring][interval]')).toBe('month');
     expect(c.get('line_items[0][price_data][recurring][interval_count]')).toBe('1');
-    expect(c.get('line_items[0][price_data][product_data][description]')).toContain('Ratenzahlung');
+    expect(c.get('line_items[0][price_data][product_data][description]')).toContain('Installment plan');
     expect(c.has('line_items[1][quantity]')).toBe(false);
     expect(c.has('payment_intent_data[description]')).toBe(false);
     expect(c.has('customer_creation')).toBe(false);
@@ -141,11 +141,11 @@ describe('buy page and Checkout', () => {
   it('rejects unknown or foreign plans, discount codes with a plan, plans on subscriptions', async () => {
     const r = await t.api.raw(`/buy/${p.id}`, formPost({ email: 'x@kunde.de', plan: 'doesnotexist' }));
     expect(r.status).toBe(400); // error page
-    expect(await r.text()).toContain('Zahlungsplan');
+    expect(await r.text()).toContain('payment plan');
     await t.api.put(`/api/buy-offers/${p.id}`, {});
     expect((await t.api.post(`/api/buy-offers/${p.id}/coupons`, { code: 'SPAR10', kind: 'percent', value: 10 })).status).toBe(200);
     const withCode = await t.api.raw(`/buy/${p.id}`, formPost({ email: 'x@kunde.de', plan: plan.id, coupon: 'SPAR10' }));
-    expect(await withCode.text()).toContain('Rabattcodes gelten nicht bei Ratenzahlung');
+    expect(await withCode.text()).toContain('Discount codes do not apply');
     // the same code still works for the lump sum
     const lump = await t.api.raw(`/buy/${p.id}`, formPost({ email: 'x@kunde.de', coupon: 'SPAR10' }));
     expect(lump.status).toBe(303);
@@ -192,7 +192,7 @@ describe('a plan from first payment to the last', () => {
     // the first invoice shows instalment 1
     const inv1 = t.app.db.get<any>('SELECT * FROM invoices WHERE title = ?', 'Kurs 3 Raten');
     expect(inv1.status).toBe('paid');
-    expect(JSON.parse(inv1.items)[0].name).toBe('Kurs 3 Raten – Rate 1/3');
+    expect(JSON.parse(inv1.items)[0].name).toBe('Kurs 3 Raten – installment 1/3');
     expect(inv1.total_cents).toBe(9900);
 
     let ps = planSub(sub);
@@ -211,13 +211,13 @@ describe('a plan from first payment to the last', () => {
     expect((await sendEvent(t, 'invoice.paid', stripeInvoice({ id: 'in_1', sub, amount: 9900, reason: 'subscription_create', metadata: meta }), 'evt_again')).data.handled).toBe('duplicate');
     expect(planSub(sub).paid_count).toBe(1);
 
-    // second instalment: our own invoice "Rate 2/3"
+    // second instalment: our own invoice "installment 2/3"
     const second = await sendEvent(t, 'invoice.paid', stripeInvoice({ id: 'in_2', sub, amount: 9900, metadata: meta }));
     expect(second.data).toMatchObject({ handled: 'plan_payment', paid: 2 });
     await t.app.services.creatorPlans.reconcile(planSub(sub).id);
-    const inv2 = t.app.db.get<any>(`SELECT * FROM invoices WHERE title LIKE '%Rate 2/3'`);
+    const inv2 = t.app.db.get<any>(`SELECT * FROM invoices WHERE title LIKE '%installment 2/3'`);
     expect(inv2).toMatchObject({ status: 'paid', total_cents: 9900 });
-    expect(JSON.parse(inv2.items)[0]).toMatchObject({ name: 'Rate 2 von 3', price_cents: 8319, tax_rate: 19 });
+    expect(JSON.parse(inv2.items)[0]).toMatchObject({ name: 'Installment 2 of 3', price_cents: 8319, tax_rate: 19 });
     expect(planSub(sub).status).toBe('active');
     expect(events.filter((e) => e.type === 'payment_plan.completed')).toHaveLength(0);
 
@@ -242,13 +242,13 @@ describe('a plan from first payment to the last', () => {
     const list = (await t.api.get('/api/payment-plans/subscriptions?status=completed')).data;
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ product_name: 'Kurs 3 Raten', paid_count: 3, total_cents: 29700, open_cents: 0, contact: { email: 'kim@kunde.de' } });
-    expect(list[0].label).toMatch(/3 × 99,00\s€ monatlich/);
+    expect(list[0].label).toMatch(/3 × €99\.00 monthly/);
     const detail = (await t.api.get(`/api/payment-plans/subscriptions/${list[0].id}`)).data;
     expect(detail.payments.map((x: any) => x.number)).toEqual([1, 2, 3]);
     expect((await t.api.get('/api/payment-plans/subscriptions/nope')).status).toBe(404);
   });
 
-  it('an instalment is capped by what the plan still asks for: one beyond the last is no "Rate 4 von 3", it is flagged and the subscription ends', async () => {
+  it('an instalment is capped by what the plan still asks for: one beyond the last is no "installment 4 of 3", it is flagged and the subscription ends', async () => {
     const ps = planSub(sub);
     const invoices = () => t.app.db.get<any>(`SELECT COUNT(*) AS n FROM invoices WHERE title LIKE 'Kurs 3 Raten%'`)!.n as number;
     const before = invoices();
@@ -259,11 +259,11 @@ describe('a plan from first payment to the last', () => {
     expect(planSub(sub)).toMatchObject({ status: 'completed', paid_count: 3, paid_cents: 29700 });
     await t.app.services.creatorPlans.reconcile(ps.id);
     expect(invoices()).toBe(before);
-    expect(t.app.db.get<any>(`SELECT COUNT(*) AS n FROM invoices WHERE title LIKE '%Rate 4/3'`)!.n).toBe(0);
+    expect(t.app.db.get<any>(`SELECT COUNT(*) AS n FROM invoices WHERE title LIKE '%installment 4/3'`)!.n).toBe(0);
     expect(jobs()).toBe(jobsBefore + 1);
     const activity = t.app.db.all<any>('SELECT summary FROM activities WHERE contact_id = ? AND type = ?', ps.contact_id, 'payment_plan.overpaid').map((a) => a.summary.replace(/ /g, ' '));
     expect(activity).toHaveLength(1);
-    expect(activity[0]).toContain('99,00 € nicht als Rate gebucht');
+    expect(activity[0]).toContain('not counted as an installment');
     // reported again: nothing more
     expect((await sendEvent(t, 'invoice.paid', stripeInvoice({ id: 'in_4', sub, amount: 9900 }), 'evt_in4_again')).data.handled).toBe('duplicate');
   });

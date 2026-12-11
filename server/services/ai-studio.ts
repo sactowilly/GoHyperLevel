@@ -25,15 +25,15 @@ const SEG = /^[A-Za-z0-9_@][A-Za-z0-9._@-]{0,79}$/;
 export function cleanPath(raw: unknown): string {
   const p = String(raw ?? '').trim().replace(/^\.?\/+/, '');
   const segs = p.split('/');
-  if (!p || p.length > 200 || segs.length > 8 || segs.some((s) => !SEG.test(s))) throw bad(`Ungültiger Dateipfad: ${String(raw ?? '').slice(0, 80)}`);
-  if (segs[0] === 'dist' || segs[0] === 'node_modules') throw bad('dist/ und node_modules/ sind reserviert.');
+  if (!p || p.length > 200 || segs.length > 8 || segs.some((s) => !SEG.test(s))) throw bad(`Invalid file path: ${String(raw ?? '').slice(0, 80)}`);
+  if (segs[0] === 'dist' || segs[0] === 'node_modules') throw bad("dist/ and node_modules/ are reserved.");
   return p;
 }
 
 export class Workspace {
   readonly root: string;
   constructor(dataDir: string, locationId: string, projectId: string) {
-    if (!SAFE_ID.test(locationId) || !SAFE_ID.test(projectId)) throw bad('Ungültige ID');
+    if (!SAFE_ID.test(locationId) || !SAFE_ID.test(projectId)) throw bad("Invalid ID");
     this.root = join(dataDir, 'ai-studio', locationId, projectId);
   }
   get src() {
@@ -62,18 +62,18 @@ export class Workspace {
   }
   read(path: string): string {
     const f = join(this.src, cleanPath(path));
-    if (!existsSync(f)) throw new HttpError(404, `Datei nicht gefunden: ${path}`);
+    if (!existsSync(f)) throw new HttpError(404, `File not found: ${path}`);
     return readFileSync(f, 'utf8');
   }
   write(path: string, content: string): number {
     const p = cleanPath(path);
     const bytes = Buffer.byteLength(String(content ?? ''));
-    if (bytes > MAX_FILE_BYTES) throw bad(`Datei zu groß (höchstens ${MAX_FILE_BYTES / 1024} KB).`);
+    if (bytes > MAX_FILE_BYTES) throw bad(`File too large (at most ${MAX_FILE_BYTES / 1024} KB).`);
     const list = this.files();
     const old = list.find((f) => f.path === p);
-    if (!old && list.length >= MAX_FILES) throw bad(`Zu viele Dateien (höchstens ${MAX_FILES}).`);
+    if (!old && list.length >= MAX_FILES) throw bad(`Too many files (at most ${MAX_FILES}).`);
     const total = list.reduce((n, f) => n + f.size, 0) - (old?.size ?? 0) + bytes;
-    if (total > QUOTA_BYTES) throw new HttpError(413, `Speicher des Projekts voll (${Math.round(QUOTA_BYTES / 1048576)} MB).`);
+    if (total > QUOTA_BYTES) throw new HttpError(413, `Project storage full (${Math.round(QUOTA_BYTES / 1048576)} MB).`);
     const f = join(this.src, p);
     mkdirSync(dirname(f), { recursive: true });
     writeFileSync(f, String(content ?? ''));
@@ -109,7 +109,7 @@ export class Workspace {
   }
   loadVersion(n: number): Record<string, string> {
     const f = join(this.root, 'versions', `${n}.json.gz`);
-    if (!existsSync(f)) throw new HttpError(404, 'Version nicht gefunden');
+    if (!existsSync(f)) throw new HttpError(404, "Version not found");
     return JSON.parse(gunzipSync(readFileSync(f)).toString('utf8'));
   }
   dropVersion(n: number) {
@@ -126,14 +126,14 @@ export function starterFiles(stack: Stack, name: string): Record<string, string>
   const title = name.replace(/[<>&"]/g, '');
   if (stack === 'html')
     return {
-      'index.html': `<!doctype html>\n<html lang="de">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>${title}</title>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <main>\n    <h1>${title}</h1>\n    <p>Beschreibe im Chat, was hier entstehen soll.</p>\n  </main>\n  <script src="script.js" defer></script>\n</body>\n</html>\n`,
+      'index.html': `<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>${title}</title>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <main>\n    <h1>${title}</h1>\n    <p>Describe what you want to create in the chat.</p>\n  </main>\n  <script src="script.js" defer></script>\n</body>\n</html>\n`,
       'style.css': 'body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }\nmain { max-width: 720px; margin: 10vh auto; padding: 24px; }\n',
       'script.js': '// Your JavaScript\n',
     };
   return {
-    'index.html': `<!doctype html>\n<html lang="de">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>${title}</title>\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.jsx"></script>\n  </body>\n</html>\n`,
+    'index.html': `<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>${title}</title>\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.jsx"></script>\n  </body>\n</html>\n`,
     'src/main.jsx': "import { createRoot } from 'react-dom/client';\nimport App from './App.jsx';\nimport './index.css';\n\ncreateRoot(document.getElementById('root')).render(<App />);\n",
-    'src/App.jsx': `export default function App() {\n  return (\n    <main className="page">\n      <h1>${title}</h1>\n      <p>Beschreibe im Chat, was hier entstehen soll.</p>\n    </main>\n  );\n}\n`,
+    'src/App.jsx': `export default function App() {\n  return (\n    <main className="page">\n      <h1>${title}</h1>\n      <p>Describe what you want to create in the chat.</p>\n    </main>\n  );\n}\n`,
     'src/index.css': 'body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }\n.page { max-width: 720px; margin: 10vh auto; padding: 24px; }\n',
     'package.json': `${JSON.stringify({ name: 'studio-app', private: true, type: 'module', scripts: { dev: 'vite', build: 'vite build' }, dependencies: { react: '^19.0.0', 'react-dom': '^19.0.0' }, devDependencies: { vite: '^7.0.0', '@vitejs/plugin-react': '^5.0.0' } }, null, 2)}\n`,
     'vite.config.js': "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\n\nexport default defineConfig({ plugins: [react()], base: './' });\n",
@@ -168,7 +168,7 @@ process.once('message', async (m) => {
     const ext = ['', '.jsx', '.js', '.tsx', '.ts', '/index.jsx', '/index.js'];
     const norm = (p) => { const out = []; for (const s of p.split('/')) { if (!s || s === '.') continue; if (s === '..') out.pop(); else out.push(s); } return out.join('/'); };
     const loaders = { js: 'jsx', jsx: 'jsx', ts: 'ts', tsx: 'tsx', css: 'css', json: 'json', svg: 'dataurl', txt: 'text' };
-    const inPkgs = (f) => f.startsWith(m.nodeModules + path.sep) ? { path: f, namespace: 'pkg' } : { errors: [{ text: 'Paket-Datei außerhalb: ' + f }] };
+    const inPkgs = (f) => f.startsWith(m.nodeModules + path.sep) ? { path: f, namespace: 'pkg' } : { errors: [{ text: 'Package file is outside the workspace: ' + f }] };
     const plugin = { name: 'studio', setup(b) {
       b.onResolve({ filter: /.*/ }, (a) => {
         if (a.namespace === 'pkg' && a.path.startsWith('.')) return inPkgs(require.resolve(path.join(a.resolveDir, a.path)));
@@ -176,10 +176,10 @@ process.once('message', async (m) => {
           const base = a.kind === 'entry-point' ? '' : a.resolveDir.replace(/^\\/ws\\/?/, '');
           const want = norm(a.path.startsWith('/') ? a.path : base + '/' + a.path);
           for (const e of ext) if (Object.prototype.hasOwnProperty.call(files, want + e)) return { path: '/ws/' + want + e, namespace: 'ws' };
-          return { errors: [{ text: 'Datei nicht gefunden: ' + a.path }] };
+          return { errors: [{ text: 'File not found: ' + a.path }] };
         }
         const pkg = a.path.split('/')[0];
-        if (!m.packages.includes(pkg)) return { errors: [{ text: 'Paket nicht verfügbar: ' + pkg + ' (eingebaut: ' + m.packages.join(', ') + ')' }] };
+        if (!m.packages.includes(pkg)) return { errors: [{ text: 'Package not available: ' + pkg + ' (available: ' + m.packages.join(', ') + ')' }] };
         return inPkgs(require.resolve(a.path, { paths: [m.nodeModules] }));
       });
       b.onLoad({ filter: /.*/, namespace: 'ws' }, (a) => {
@@ -237,11 +237,11 @@ function runChild(msg: Record<string, unknown>, nodeModules: string, timeoutMs: 
       child.kill('SIGKILL');
       resolve(r);
     };
-    const timer = setTimeout(() => finish({ ok: false, errors: [`Zeitlimit des Builds überschritten (${timeoutMs / 1000} s).`] }), timeoutMs);
+    const timer = setTimeout(() => finish({ ok: false, errors: [`Build timed out after ${timeoutMs / 1000} seconds.`] }), timeoutMs);
     child.stderr?.on('data', (d: Buffer) => (stderr = (stderr + d.toString()).slice(-1500)));
     child.on('message', finish);
-    child.on('error', (e) => finish({ ok: false, errors: [`Build konnte nicht starten: ${e.message}`] }));
-    child.on('exit', (code) => finish({ ok: false, errors: [`Build-Prozess beendet (${code}). ${stderr.split('\n').find((l) => l.trim()) ?? ''}`.trim()] }));
+    child.on('error', (e) => finish({ ok: false, errors: [`Could not start the build: ${e.message}`] }));
+    child.on('exit', (code) => finish({ ok: false, errors: [`Build process exited (${code}). ${stderr.split('\n').find((l) => l.trim()) ?? ''}`.trim()] }));
     child.send(msg);
   });
 }
@@ -254,19 +254,19 @@ export async function buildProject(ws: Workspace, stack: Stack, timeoutMs = 60_0
   const log: string[] = [];
   if (stack === 'html') {
     for (const [p, c] of Object.entries(files)) out[p] = c;
-    if (!out['index.html']) return { ok: false, ms: Date.now() - t0, errors: ['index.html fehlt.'], log, bytes: 0 };
+    if (!out['index.html']) return { ok: false, ms: Date.now() - t0, errors: ['index.html is missing.'], log, bytes: 0 };
   } else {
     const engine = buildEngine(engineName);
     const react = tryResolve('react/package.json');
-    if (!engine || !react) return { ok: false, ms: Date.now() - t0, errors: ['Keine Build-Engine installiert (esbuild-wasm und react gehören zu den dependencies – npm ci ohne --omit=prod).'], log, bytes: 0 };
+    if (!engine || !react) return { ok: false, ms: Date.now() - t0, errors: ['No build engine installed (esbuild-wasm and react are dependencies; run npm ci without --omit=prod).'], log, bytes: 0 };
     const html = files['index.html'] ?? '<!doctype html><html><head><meta charset="utf-8"></head><body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body></html>';
     const entry = /<script[^>]*type="module"[^>]*src="\/?([^"]+)"/i.exec(html)?.[1] ?? 'src/main.jsx';
     const nodeModules = dirname(dirname(react));
     // esbuild-wasm: its browser build runs the WebAssembly in the sandboxed child itself (no service process, no file access).
     const wasm = engine.includes(`${sep}esbuild-wasm${sep}`) ? { engine: join(dirname(engine), 'browser.js'), wasm: join(dirname(dirname(engine)), 'esbuild.wasm') } : { engine };
     const r = await runChild({ ...wasm, files, entry: `/${entry}`, packages: ['react', 'react-dom', 'scheduler'], nodeModules }, nodeModules, timeoutMs);
-    if (!r?.ok) return { ok: false, ms: Date.now() - t0, errors: r?.errors?.length ? r.errors : [String(r?.message ?? 'Build fehlgeschlagen')], log, bytes: 0 };
-    log.push(...(r.warnings ?? []).slice(0, 20).map((w: string) => `Warnung: ${w}`));
+    if (!r?.ok) return { ok: false, ms: Date.now() - t0, errors: r?.errors?.length ? r.errors : [String(r?.message ?? 'Build failed')], log, bytes: 0 };
+    log.push(...(r.warnings ?? []).slice(0, 20).map((w: string) => `Warning: ${w}`));
     let css = false;
     for (const o of r.outputs as { path: string; text: string }[]) {
       const name = o.path.split('/').pop()!;
@@ -287,7 +287,7 @@ export async function buildProject(ws: Workspace, stack: Stack, timeoutMs = 60_0
   }
   rmSync(ws.dist, { recursive: true, force: true });
   renameSync(tmp, ws.dist);
-  log.push(`Build ok: ${Object.keys(out).length} Dateien, ${Math.round(bytes / 1024)} KB`);
+  log.push(`Build complete: ${Object.keys(out).length} files, ${Math.round(bytes / 1024)} KB`);
   return { ok: true, ms: Date.now() - t0, errors: [], log, bytes };
 }
 
@@ -306,8 +306,8 @@ export const TOOLS: ToolDef[] = [
 export const systemPrompt = (stack: Stack) =>
   `You are AI Studio, a builder of static websites and web apps inside a CRM. Work only through the tools on the project files.
 Stack: ${stack === 'react' ? 'React 19 bundled by esbuild (entry src/main.jsx from index.html; only the packages react and react-dom exist; plain CSS files imported from JS)' : 'plain HTML, CSS and JavaScript (index.html at the root)'}.
-Rules: the app runs fully client-side and static; never put secrets or API keys in files; keep files small and focused; after changes run_build and fix errors.
-Finish with a short summary for the user, in the user's language.`;
+Rules: the app runs fully client-side and static; never put secrets or API keys in files; keep files small and focused; write all generated UI copy and summaries in English, translating non-English requests as needed; after changes run_build and fix errors.
+Finish with a short summary for the user in English.`;
 
 export interface ToolCard {
   id: string;
@@ -375,7 +375,7 @@ export async function runTurn(d: TurnDeps, prompt: string, history: { prompt: st
         const a = call.args as Record<string, any>;
         switch (call.name) {
           case 'list_files':
-            content = d.ws.files().map((f) => `${f.path} (${f.size} B)`).join('\n') || '(leer)';
+            content = d.ws.files().map((f) => `${f.path} (${f.size} B)`).join('\n') || "(empty)";
             break;
           case 'read_file':
             content = d.ws.read(a.path).slice(0, 60_000);
@@ -385,31 +385,31 @@ export async function runTurn(d: TurnDeps, prompt: string, history: { prompt: st
             o.files.push({ action: 'write', path: cleanPath(a.path), bytes });
             o.changed = true;
             builtAfterChange = false;
-            content = `ok, ${bytes} Bytes`;
+            content = `ok, ${bytes} bytes`;
             break;
           }
           case 'delete_file':
-            content = d.ws.remove(a.path) ? 'gelöscht' : 'nicht vorhanden';
+            content = d.ws.remove(a.path) ? 'Deleted' : 'Not found';
             o.files.push({ action: 'delete', path: cleanPath(a.path), bytes: 0 });
             o.changed = true;
             builtAfterChange = false;
             break;
           case 'search_files':
-            content = d.ws.search(a.query).join('\n') || 'keine Treffer';
+            content = d.ws.search(a.query).join('\n') || 'No matches';
             break;
           case 'run_build': {
             const b = await d.build();
             builtAfterChange = true;
             ok = b.ok;
-            content = b.ok ? b.log.join('\n') : `Build fehlgeschlagen:\n${b.errors.join('\n')}`;
+            content = b.ok ? b.log.join('\n') : `Build failed:\n${b.errors.join('\n')}`;
             break;
           }
           case 'read_logs':
-            content = d.logs() || '(keine Logs)';
+            content = d.logs() || '(no logs)';
             break;
           default:
             ok = false;
-            content = `Unbekanntes Werkzeug ${call.name}`;
+            content = `Unknown tool: ${call.name}`;
         }
       } catch (e) {
         ok = false;
@@ -421,7 +421,7 @@ export async function runTurn(d: TurnDeps, prompt: string, history: { prompt: st
     messages.push({ role: 'user', content: results });
   }
   if (o.changed && !builtAfterChange) await d.build();
-  if (!o.reply && !o.error) o.reply = 'Schrittlimit erreicht – schreib „weiter“, um fortzufahren.';
+  if (!o.reply && !o.error) o.reply = 'Step limit reached – type “continue” to keep going.';
   return o;
 }
 
@@ -430,18 +430,18 @@ export async function stubChat(req: ChatRequest): Promise<ChatResult> {
   const results = req.messages.filter((m) => m.role === 'user' && m.content.some((p) => p.type === 'tool_result')).length;
   const firstUser = [...req.messages].reverse().find((m) => m.role === 'user' && m.content[0]?.type === 'text');
   const prompt = firstUser?.content[0]?.type === 'text' ? firstUser.content[0].text : '';
-  const title = prompt.replace(/[<>&"{}`$\\]/g, '').slice(0, 60) || 'Meine App';
+  const title = prompt.replace(/[<>&"{}`$\\]/g, '').slice(0, 60) || 'My App';
   const react = req.system.includes('React');
   const usage = { input_tokens: 1200, output_tokens: 160, cache_read_tokens: 0, cache_write_tokens: 0 };
   const calls =
     results === 0
       ? [{ id: 'stub_1', name: 'list_files', args: {} }]
       : results === 1
-        ? [react ? { id: 'stub_2', name: 'write_file', args: { path: 'src/App.jsx', content: `export default function App() {\n  return (\n    <main className="page">\n      <h1>${title}</h1>\n      <p>Gebaut vom Stub-Modell.</p>\n    </main>\n  );\n}\n` } } : { id: 'stub_2', name: 'write_file', args: { path: 'index.html', content: `<!doctype html>\n<html><head><meta charset="utf-8"><title>${title}</title><link rel="stylesheet" href="style.css"></head><body><main><h1>${title}</h1><p>Gebaut vom Stub-Modell.</p></main></body></html>\n` } }]
+        ? [react ? { id: 'stub_2', name: 'write_file', args: { path: 'src/App.jsx', content: `export default function App() {\n  return (\n    <main className="page">\n      <h1>${title}</h1>\n      <p>Built by the stub model.</p>\n    </main>\n  );\n}\n` } } : { id: 'stub_2', name: 'write_file', args: { path: 'index.html', content: `<!doctype html>\n<html><head><meta charset="utf-8"><title>${title}</title><link rel="stylesheet" href="style.css"></head><body><main><h1>${title}</h1><p>Built by the stub model.</p></main></body></html>\n` } }]
         : results === 2
           ? [{ id: 'stub_3', name: 'run_build', args: {} }]
           : [];
-  const text = calls.length ? '' : `Fertig: „${title}“ ist gebaut.`;
+  const text = calls.length ? '' : `Done: “${title}” has been built.`;
   const content: Part[] = [...(text ? [{ type: 'text' as const, text }] : []), ...calls.map((c) => ({ type: 'tool_call' as const, ...c }))];
   return { message: { role: 'assistant', content }, text, toolCalls: calls, stopReason: calls.length ? 'tool_use' : 'end_turn', usage, model: 'stub-1', ms: 5 };
 }

@@ -3,7 +3,7 @@ import type { Catalog } from '../registry';
 /**
  * English – forms & surveys: the list, the builder (field types and their options, conditions, jumps), layout & flow, design,
  * points & results, spam protection, analytics, submissions, the template gallery and the advertising consent setting
- * (pages/Forms.tsx, FormFields.tsx, FormDesign.tsx, FormConsent.tsx). The gallery's templates come from the server in German.
+ * (pages/Forms.tsx, FormFields.tsx, FormDesign.tsx, FormConsent.tsx). The gallery's starter templates are English.
  */
 export default {
   // list
@@ -79,26 +79,14 @@ export default {
   // field types (Forms.tsx TYPES)
   'E-Mail': 'Email',
   Telefon: 'Phone',
-  Mehrzeilig: 'Multi-line',
-  'Auswahl (Dropdown)': 'Choice (dropdown)',
-  'Auswahl (Radio)': 'Choice (radio)',
-  'Checkbox(en)': 'Checkbox(es)',
+
+
   Datum: 'Date',
   Zahl: 'Number',
-  'Einwilligung (DSGVO)': 'Consent (GDPR)',
-  'Datei-Upload': 'File upload',
-  'Verstecktes Feld': 'Hidden field',
+
+
   Überschrift: 'Heading',
-  '— Seitenumbruch (Umfrage) —': '— Page break (survey) —',
-  'Bewertung (Sterne)': 'Rating (stars)',
-  'Weiterempfehlung (NPS 0–10)': 'Recommendation (NPS 0–10)',
-  'Skala / Schieberegler': 'Scale / slider',
-  Bildauswahl: 'Picture choice',
-  'Rangfolge (sortieren)': 'Ranking (sort)',
-  'Zeitraum (von – bis)': 'Date range (from – to)',
-  Unterschrift: 'Signature',
-  'Zahlung (Stripe)': 'Payment (Stripe)',
-  'Rechner (berechnetes Ergebnis)': 'Calculator (computed result)',
+
 
   // conditions and jumps (OPS, RULE_OPS)
   '+ Nur anzeigen, wenn…': '+ Only show if…',
@@ -106,26 +94,15 @@ export default {
   Wert: 'Value',
   'Bedingung entfernen': 'Remove condition',
   ist: 'is',
-  'ist nicht': 'is not',
+
   enthält: 'contains',
-  'ist größer als': 'is greater than',
-  'ist mindestens': 'is at least',
-  'ist kleiner als': 'is less than',
-  'ist höchstens': 'is at most',
-  'ist ausgefüllt': 'is filled in',
-  'ist leer': 'is empty',
+
 
   // mapping to contact fields (MAP)
-  'Kontakt: Vorname': 'Contact: first name',
-  'Kontakt: Nachname': 'Contact: last name',
-  'Kontakt: voller Name': 'Contact: full name',
-  'Kontakt: E-Mail': 'Contact: email',
-  'Kontakt: Telefon': 'Contact: phone',
+
+
   'Kontakt: Firma': 'Contact: company',
-  'Kontakt: Adresse': 'Contact: address',
-  'Kontakt: Ort': 'Contact: city',
-  'Kontakt: PLZ': 'Contact: postcode',
-  'Kontakt: Webseite': 'Contact: website',
+
 
   // FormFields.tsx – options per field type
   'Hinweis unter der Frage (optional)': 'Note below the question (optional)',
@@ -214,21 +191,15 @@ export default {
   'Lege zuerst unter Umsatz → Produkte ein Produkt an.': 'First create a product under Revenue → Products.',
   'Formular anlegen': 'Create form',
   // categories and features of the templates (server: services/form-templates.ts – the templates themselves stay German)
-  Allgemein: 'General',
+
   Coaching: 'Coaching',
   Events: 'Events',
-  'Handwerk & Dienstleistung': 'Trades & services',
+
   Marketing: 'Marketing',
   Personal: 'HR',
   Shop: 'Shop',
   Support: 'Support',
-  Umfragen: 'Surveys',
-  Vertrieb: 'Sales',
-  'Eine Frage nach der anderen': 'One question after another',
-  Sprünge: 'Jumps',
-  'Punkte & Auswertung': 'Points & scoring',
-  Rechner: 'Calculator',
-  Zahlung: 'Payment',
+
 
   // FormDesign.tsx – layout & flow
   'Layout & Ablauf': 'Layout & flow',
@@ -287,20 +258,18 @@ export default {
   'Karte / Frage': 'Card / question',
   Hintergrund: 'Background',
   // presets and fonts (server: services/form-themes.ts)
-  Standard: 'Standard',
-  Dunkel: 'Dark',
+
+
   Minimal: 'Minimal',
   Warm: 'Warm',
-  Ozean: 'Ocean',
-  Wald: 'Forest',
-  Pastell: 'Pastel',
+
+
   Elegant: 'Elegant',
-  'Hoher Kontrast': 'High contrast',
-  Knallig: 'Vivid',
-  'Serif (Buch)': 'Serif (book)',
+
+
   Rund: 'Rounded',
-  Humanistisch: 'Humanist',
-  Schreibmaschine: 'Typewriter',
+
+
   Ausrichtung: 'Alignment',
   Linksbündig: 'Left-aligned',
   Zentriert: 'Centred',
@@ -356,9 +325,8 @@ export default {
   'Am längsten dauert „{label}“ (Ø {time}).': '“{label}” takes longest (avg. {time}).',
   Trichter: 'Funnel',
   // the funnel's fixed steps (server: services/form-analytics.ts)
-  Geöffnet: 'Opened',
-  Begonnen: 'Started',
-  Abgeschickt: 'Submitted',
+
+
   'Je Frage': 'Per question',
   Frage: 'Question',
   Gesehen: 'Seen',
@@ -389,7 +357,7 @@ export default {
   'Das erste Einwilligungs-Feld': 'The first consent field',
   Wofür: 'For what',
   Newsletter: 'Newsletter',
-  'Werbung & Angebote': 'Advertising & offers',
+
   'Zusätzlich für': 'Also for',
   'Die Person braucht dafür eine Telefonnummer im Formular. Der Text des Feldes sollte den Kanal nennen.': 'For this the person needs a phone number in the form. The field’s text should name the channel.',
   'SMS-Werbung': 'SMS advertising',

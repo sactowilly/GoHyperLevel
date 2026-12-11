@@ -70,14 +70,14 @@ export function updateProfile(app: App, locationId: string, contact: Contact, in
   const patch: Record<string, any> = { updated_at: now() };
   if (input.display_name !== undefined) {
     const n = String(input.display_name ?? '').replace(/\s+/g, ' ').trim();
-    if (n.length < 2) throw bad('Anzeigename: mindestens 2 Zeichen');
-    if (n.length > 60) throw bad('Anzeigename ist zu lang');
-    if (/[<>@]/.test(n)) throw bad('Anzeigename: bitte ohne < > @');
+    if (n.length < 2) throw bad("Display name: at least 2 characters");
+    if (n.length > 60) throw bad("The display name is too long");
+    if (/[<>@]/.test(n)) throw bad("Display name: please without < > @");
     patch.display_name = n;
   }
   if (input.bio !== undefined) {
     const b = String(input.bio ?? '').trim();
-    if (b.length > 500) throw bad('Über mich: höchstens 500 Zeichen');
+    if (b.length > 500) throw bad("About me: at most 500 characters");
     patch.bio = b;
   }
   if (input.digest !== undefined) patch.digest = input.digest ? 1 : 0;
@@ -141,7 +141,7 @@ export function joinGroup(app: App, g: any, contact: Contact): boolean {
     return false;
   }
   ensureProfile(app, g.location_id, contact);
-  logActivity(app, g.location_id, contact.id, 'community.joined', `Community-Gruppe „${g.name}“ beigetreten`);
+  logActivity(app, g.location_id, contact.id, 'community.joined', `Joined community group “${g.name}”`);
   app.events.emit(g.location_id, 'community.member_joined', { contactId: contact.id, groupId: g.id, group: { id: g.id, name: g.name } });
   return true;
 }
@@ -162,9 +162,9 @@ export function checkLevel(app: App, g: any, contactId: string) {
   app.db.run('UPDATE community_members SET level = ? WHERE group_id = ? AND contact_id = ?', lvl, g.id, contactId);
   for (let l = member.level + 1; l <= lvl; l++) {
     const name = s.levels[l - 1]?.name ?? `Level ${l}`;
-    logActivity(app, g.location_id, contactId, 'community.level', `Community „${g.name}“: ${name} erreicht`);
+    logActivity(app, g.location_id, contactId, 'community.level', `Reached “${name}” in community “${g.name}”`);
     app.events.emit(g.location_id, 'community.level_reached', { contactId, groupId: g.id, level: l, level_name: name, group: { id: g.id, name: g.name } });
-    notify(app, g, [contactId], { kind: 'level', text: `Glückwunsch! Du hast ${name} erreicht.` });
+    notify(app, g, [contactId], { kind: 'level', text: `Congratulations! You reached ${name}.` });
     for (const u of s.level_unlocks.filter((x) => x.level === l)) {
       try {
         grantAccess(app, g.location_id, u.course_id, contactId, 'community', g.id);
@@ -182,7 +182,7 @@ export function checkRate(app: App, g: any, contactId: string, kind: 'post' | 'c
   if (!max) return;
   const table = kind === 'post' ? 'community_posts' : 'community_comments';
   const n = app.db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE group_id = ? AND contact_id = ? AND created_at > ?`, g.id, contactId, new Date(Date.now() - 36e5).toISOString())!.n;
-  if (n >= max) throw new HttpError(429, kind === 'post' ? `Du kannst höchstens ${max} Beiträge pro Stunde schreiben – bitte später noch einmal.` : `Du kannst höchstens ${max} Kommentare pro Stunde schreiben – bitte später noch einmal.`);
+  if (n >= max) throw new HttpError(429, kind === 'post' ? `You can write at most ${max} posts per hour; please try again later.` : `You can write at most ${max} comments per hour; please try again later.`);
 }
 
 // --- notifications ---------------------------------------------------------------------------
@@ -226,12 +226,12 @@ export function markRead(app: App, contactId: string, postId: string) {
 
 function cleanText(g: any, text: string, field: string, max: number, required: boolean, filter: boolean): string {
   const s = String(text ?? '').replace(/\r\n?/g, '\n').trim();
-  if (!s && required) throw bad(`${field} fehlt`);
-  if (s.length > max) throw bad(`${field} ist zu lang (höchstens ${max} Zeichen)`);
+  if (!s && required) throw bad(`${field} is missing`);
+  if (s.length > max) throw bad(`${field} is too long (at most ${max} characters)`);
   if (!filter) return s;
   const st = groupSettings(g);
   const r = applyWordFilter(s, st.word_filter, st.filter_mode);
-  if (r.blocked) throw bad('Dein Text enthält Wörter, die in dieser Gruppe nicht erlaubt sind.');
+  if (r.blocked) throw bad("Your text contains words that are not allowed in this group.");
   return r.text;
 }
 
@@ -242,13 +242,13 @@ export function getPost(app: App, groupId: string, postId: string) {
 export function createPost(app: App, g: any, channel: any, author: Author, input: { title?: unknown; body?: unknown; images?: string[] }, opts: { pinned?: boolean; notifyAll?: boolean; bypassLock?: boolean } = {}) {
   const member = author.kind === 'member';
   if (member) {
-    if (channel.admin_only && !opts.bypassLock) throw new HttpError(403, 'In diesem Kanal schreibt nur das Team.');
+    if (channel.admin_only && !opts.bypassLock) throw new HttpError(403, "Only the team writes in this channel.");
     checkRate(app, g, author.contact.id, 'post');
   }
-  const title = cleanText(g, String(input.title ?? ''), 'Titel', TITLE_MAX, true, member);
+  const title = cleanText(g, String(input.title ?? ''), "Title", TITLE_MAX, true, member);
   const body = cleanText(g, String(input.body ?? ''), 'Text', BODY_MAX, false, member);
   const images = (input.images ?? []).slice(0, MAX_POST_IMAGES + 1);
-  if (images.length > MAX_POST_IMAGES) throw bad(`Höchstens ${MAX_POST_IMAGES} Bilder pro Beitrag`);
+  if (images.length > MAX_POST_IMAGES) throw bad(`At most ${MAX_POST_IMAGES} images per post`);
   const name = authorName(app, g.location_id, author);
   const post = {
     id: id(),
@@ -276,11 +276,11 @@ export function createPost(app: App, g: any, channel: any, author: Author, input
   });
   if (member) {
     award(app, g, author.contact.id, groupSettings(g).points.post, 'post', post.id);
-    logActivity(app, g.location_id, author.contact.id, 'community.post', `Community-Beitrag „${title}“ in „${g.name}“`);
+      logActivity(app, g.location_id, author.contact.id, 'community.post', `Community post “${title}” in “${g.name}”`);
   }
   const short = title.length > 60 ? `${title.slice(0, 60)}…` : title;
   const tagged = mentioned(app, g, `${title}\n${body}`).filter((c) => c !== post.contact_id);
-  notify(app, g, tagged, { kind: 'mention', postId: post.id, actor: name, text: `${name} hat dich in „${short}“ erwähnt` });
+  notify(app, g, tagged, { kind: 'mention', postId: post.id, actor: name, text: `${name} mentioned you in “${short}”` });
   if (opts.notifyAll && !member) {
     const all = app.db.all<{ contact_id: string }>('SELECT contact_id FROM community_members WHERE group_id = ? AND banned_at IS NULL', g.id).map((r) => r.contact_id);
     notify(app, g, stillMembers(app, g, all).filter((c) => !tagged.includes(c)), { kind: 'announcement', postId: post.id, actor: name, text: `${name}: „${short}“` });
@@ -298,7 +298,7 @@ export function createPost(app: App, g: any, channel: any, author: Author, input
 
 export function editPost(app: App, g: any, post: any, input: { title?: unknown; body?: unknown }, byTeam: boolean) {
   const patch: Record<string, any> = { updated_at: now(), edited_at: now() };
-  if (input.title !== undefined) patch.title = cleanText(g, String(input.title ?? ''), 'Titel', TITLE_MAX, true, !byTeam);
+  if (input.title !== undefined) patch.title = cleanText(g, String(input.title ?? ''), "Title", TITLE_MAX, true, !byTeam);
   if (input.body !== undefined) patch.body = cleanText(g, String(input.body ?? ''), 'Text', BODY_MAX, false, !byTeam);
   app.db.update('community_posts', post.id, patch);
   return getPost(app, g.id, post.id)!;
@@ -306,14 +306,14 @@ export function editPost(app: App, g: any, post: any, input: { title?: unknown; 
 
 export function addComment(app: App, g: any, post: any, author: Author, input: { body?: unknown; parent_id?: unknown }) {
   const member = author.kind === 'member';
-  if (post.status !== 'visible') throw bad('Dieser Beitrag ist ausgeblendet.');
+  if (post.status !== 'visible') throw bad("This post is hidden.");
   if (member) checkRate(app, g, author.contact.id, 'comment');
-  const body = cleanText(g, String(input.body ?? ''), 'Kommentar', COMMENT_MAX, true, member);
+  const body = cleanText(g, String(input.body ?? ''), "Comment", COMMENT_MAX, true, member);
   // One level of threads: a reply to a reply goes under the same top-level comment.
   const direct = input.parent_id ? app.db.get('SELECT * FROM community_comments WHERE id = ? AND post_id = ?', String(input.parent_id), post.id) : undefined;
-  if (input.parent_id && !direct) throw bad('Kommentar nicht gefunden');
+  if (input.parent_id && !direct) throw bad("Comment not found");
   const parent = direct?.parent_id ? app.db.get('SELECT * FROM community_comments WHERE id = ?', direct.parent_id) : direct;
-  if (parent && parent.status !== 'visible') throw bad('Auf diesen Kommentar kann man nicht mehr antworten.');
+  if (parent && parent.status !== 'visible') throw bad("You can no longer reply to this comment.");
   const name = authorName(app, g.location_id, author);
   const c = {
     id: id(),
@@ -340,20 +340,20 @@ export function addComment(app: App, g: any, post: any, author: Author, input: {
   const me = member ? author.contact.id : '';
   const short = post.title.length > 50 ? `${post.title.slice(0, 50)}…` : post.title;
   const tagged = new Set(mentioned(app, g, body).filter((x) => x !== me));
-  notify(app, g, tagged, { kind: 'mention', postId: post.id, commentId: c.id, actor: name, text: `${name} hat dich in einem Kommentar zu „${short}“ erwähnt` });
+  notify(app, g, tagged, { kind: 'mention', postId: post.id, commentId: c.id, actor: name, text: `${name} mentioned you in a comment on “${short}”` });
   // The author of the comment that was answered (before flattening) hears about the reply.
   const replyTo = direct?.contact_id && direct.contact_id !== me && !tagged.has(direct.contact_id) ? stillMembers(app, g, [direct.contact_id]) : [];
-  notify(app, g, replyTo, { kind: 'reply', postId: post.id, commentId: c.id, actor: name, text: `${name} hat auf deinen Kommentar zu „${short}“ geantwortet` });
+  notify(app, g, replyTo, { kind: 'reply', postId: post.id, commentId: c.id, actor: name, text: `${name} replied to your comment on “${short}”` });
   const followers = app.db.all<{ contact_id: string }>('SELECT contact_id FROM community_follows WHERE post_id = ?', post.id).map((r) => r.contact_id);
   const rest = followers.filter((x) => x !== me && !tagged.has(x) && !replyTo.includes(x));
-  notify(app, g, stillMembers(app, g, rest), { kind: 'comment', postId: post.id, commentId: c.id, actor: name, text: `${name} hat „${short}“ kommentiert` });
+  notify(app, g, stillMembers(app, g, rest), { kind: 'comment', postId: post.id, commentId: c.id, actor: name, text: `${name} commented on “${short}”` });
   return c;
 }
 
 /** Like / unlike a post or comment; the author gets (or loses) the like points. */
 export function toggleLike(app: App, g: any, kind: 'post' | 'comment', target: any, contact: Contact): { liked: boolean; count: number } {
-  if (target.contact_id === contact.id) throw bad('Eigene Beiträge kann man nicht liken.');
-  if (target.status !== 'visible') throw bad('Ausgeblendet.');
+  if (target.contact_id === contact.id) throw bad("You cannot like your own posts.");
+  if (target.status !== 'visible') throw bad("Hidden.");
   const table = kind === 'post' ? 'community_posts' : 'community_comments';
   const had = app.db.get('SELECT 1 FROM community_likes WHERE target_id = ? AND contact_id = ?', target.id, contact.id);
   app.db.tx(() => {
@@ -368,7 +368,7 @@ export function toggleLike(app: App, g: any, kind: 'post' | 'comment', target: a
       const name = ensureProfile(app, g.location_id, contact).display_name;
       const post = kind === 'post' ? target : app.db.get('SELECT id, title FROM community_posts WHERE id = ?', target.post_id);
       const short = post.title.length > 50 ? `${post.title.slice(0, 50)}…` : post.title;
-      notify(app, g, stillMembers(app, g, [target.contact_id]), { kind: 'like', postId: post.id, commentId: kind === 'comment' ? target.id : undefined, actor: name, text: kind === 'post' ? `${name} gefällt dein Beitrag „${short}“` : `${name} gefällt dein Kommentar zu „${short}“` });
+      notify(app, g, stillMembers(app, g, [target.contact_id]), { kind: 'like', postId: post.id, commentId: kind === 'comment' ? target.id : undefined, actor: name, text: kind === 'post' ? `${name} liked your post “${short}”` : `${name} liked your comment on “${short}”` });
     }
   }
   const count = app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM community_likes WHERE target_id = ?', target.id)!.n;
@@ -422,7 +422,7 @@ export function deleteComment(app: App, comment: any) {
 
 /** A member reports a post or comment; enough reports hide it until the team looks at it. */
 export function report(app: App, g: any, kind: 'post' | 'comment', target: any, contactId: string, reason: unknown): { created: boolean; hidden: boolean } {
-  if (target.contact_id === contactId) throw bad('Eigene Beiträge kann man nicht melden.');
+  if (target.contact_id === contactId) throw bad("You cannot report your own posts.");
   const r = app.db.run(
     'INSERT OR IGNORE INTO community_reports (id, location_id, group_id, kind, target_id, contact_id, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     id(),
@@ -438,10 +438,10 @@ export function report(app: App, g: any, kind: 'post' | 'comment', target: any, 
   const limit = groupSettings(g).auto_hide_reports;
   let hidden = false;
   if (r.changes && limit && open >= limit && target.status === 'visible') {
-    setHidden(app, kind, target, true, `${open} Meldungen`);
+    setHidden(app, kind, target, true, `${open} reports`);
     hidden = true;
   }
-  if (r.changes) logActivity(app, g.location_id, contactId, 'community.report', `${kind === 'post' ? 'Beitrag' : 'Kommentar'} in „${g.name}“ gemeldet`);
+  if (r.changes) logActivity(app, g.location_id, contactId, 'community.report', `Reported a ${kind === 'post' ? "post" : "comment"} in “${g.name}”`);
   return { created: r.changes > 0, hidden };
 }
 
@@ -459,15 +459,15 @@ export function setBan(app: App, g: any, contactId: string, ban: boolean, opts: 
       opts.by ?? '',
     );
     if (opts.hideContent) {
-      app.db.run(`UPDATE community_posts SET status = 'hidden', hidden_reason = 'Mitglied gesperrt', pinned = 0 WHERE group_id = ? AND contact_id = ?`, g.id, contactId);
+      app.db.run(`UPDATE community_posts SET status = 'hidden', hidden_reason = 'Member banned', pinned = 0 WHERE group_id = ? AND contact_id = ?`, g.id, contactId);
       const posts = app.db.all<{ post_id: string }>(`SELECT DISTINCT post_id FROM community_comments WHERE group_id = ? AND contact_id = ?`, g.id, contactId);
       app.db.run(`UPDATE community_comments SET status = 'hidden' WHERE group_id = ? AND contact_id = ?`, g.id, contactId);
       for (const p of posts) recount(app, p.post_id);
     }
-    logActivity(app, g.location_id, contactId, 'community.banned', `Aus Community-Gruppe „${g.name}“ ausgeschlossen${opts.reason ? ` (${opts.reason})` : ''}`);
+    logActivity(app, g.location_id, contactId, 'community.banned', `Removed from community group “${g.name}”${opts.reason ? ` (${opts.reason})` : ''}`);
   } else {
     app.db.run(`UPDATE community_members SET banned_at = NULL, ban_reason = '', banned_by = '' WHERE group_id = ? AND contact_id = ?`, g.id, contactId);
-    logActivity(app, g.location_id, contactId, 'community.unbanned', `Sperre in Community-Gruppe „${g.name}“ aufgehoben`);
+    logActivity(app, g.location_id, contactId, 'community.unbanned', `Ban lifted in community group “${g.name}”`);
   }
 }
 
@@ -530,16 +530,16 @@ export async function runDigest(app: App, at = new Date(), portalUrl: (locationI
       if (!items.length) continue;
       const link = (n: any) => `${base}/community/notifications/${encodeURIComponent(n.id)}`;
       const shown = items.slice(0, 20);
-      const hello = contact.first_name ? `Hallo ${contact.first_name}` : 'Hallo';
-      const text = `${hello},\n\ndas ist neu in der Community:\n\n${shown.map((n) => `• ${n.text}${n.group_name ? ` (${n.group_name})` : ''}\n  ${link(n)}`).join('\n')}${items.length > shown.length ? `\n…und ${items.length - shown.length} weitere.` : ''}\n\nAlle Benachrichtigungen: ${base}/community/notifications\nDiese Zusammenfassung abbestellen: ${base}/community/profile\n\n${brand}`;
+      const hello = contact.first_name ? `Hi ${contact.first_name}` : 'Hello';
+      const text = `${hello},\n\nHere is what is new in your community:\n\n${shown.map((n) => `• ${n.text}${n.group_name ? ` (${n.group_name})` : ''}\n  ${link(n)}`).join('\n')}${items.length > shown.length ? `\n…and ${items.length - shown.length} more.` : ''}\n\nAll notifications: ${base}/community/notifications\nUnsubscribe from this summary: ${base}/community/profile\n\n${brand}`;
       const htmlMail = `<!doctype html><html><body style="margin:0;background:#f6f7fb;font-family:Arial,sans-serif;color:#0f172a"><div style="max-width:560px;margin:0 auto;padding:28px 18px"><div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:26px">
-<h2 style="margin:0 0 6px;font-size:20px">Neu in der Community</h2><p style="margin:0 0 18px;color:#64748b">${escapeHtml(hello)}, das ist seit gestern passiert:</p>
+<h2 style="margin:0 0 6px;font-size:20px">New in your community</h2><p style="margin:0 0 18px;color:#64748b">${escapeHtml(hello)}, here is what happened since yesterday:</p>
 ${shown.map((n) => `<p style="margin:0 0 12px;line-height:1.45"><a href="${escapeHtml(link(n))}" style="color:#0f172a;text-decoration:none"><strong>${escapeHtml(n.text)}</strong></a>${n.group_name ? `<br><span style="font-size:13px;color:#64748b">${escapeHtml(n.group_name)}</span>` : ''}</p>`).join('')}
-${items.length > shown.length ? `<p style="color:#64748b">…und ${items.length - shown.length} weitere.</p>` : ''}
-<p style="margin:22px 0 0"><a href="${escapeHtml(`${base}/community/notifications`)}" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:10px">Zur Community</a></p>
-</div><p style="font-size:12px;color:#94a3b8;text-align:center">${escapeHtml(brand)} · <a href="${escapeHtml(`${base}/community/profile`)}" style="color:#94a3b8">Zusammenfassung abbestellen</a></p></div></body></html>`;
+${items.length > shown.length ? `<p style="color:#64748b">…and ${items.length - shown.length} more.</p>` : ''}
+<p style="margin:22px 0 0"><a href="${escapeHtml(`${base}/community/notifications`)}" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:10px">Go to the community</a></p>
+</div><p style="font-size:12px;color:#94a3b8;text-align:center">${escapeHtml(brand)} · <a href="${escapeHtml(`${base}/community/profile`)}" style="color:#94a3b8">Unsubscribe from this summary</a></p></div></body></html>`;
       try {
-        await mailer(loc, { to: contact.email, subject: `${items.length} ${items.length === 1 ? 'Neuigkeit' : 'Neuigkeiten'} in der Community`, text, html: htmlMail });
+        await mailer(loc, { to: contact.email, subject: `${items.length} new ${items.length === 1 ? 'item' : 'items'} in your community`, text, html: htmlMail });
       } catch (e) {
         console.error('[community] digest', (e as Error).message);
         continue;

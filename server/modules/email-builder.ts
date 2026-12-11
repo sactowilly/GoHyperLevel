@@ -16,7 +16,7 @@ import type { Tool } from './mcp.js';
  * see services/email-design.ts); this module only adds what the editor needs around them.
  */
 
-const SAMPLE_CONTACT = { first_name: 'Max', last_name: 'Mustermann', name: 'Max Mustermann', full_name: 'Max Mustermann', email: 'max@example.com', phone: '+49 151 23456789', company_name: 'Musterfirma', custom: {} };
+const SAMPLE_CONTACT = { first_name: 'Alex', last_name: 'Morgan', name: 'Alex Morgan', full_name: 'Alex Morgan', email: 'alex@example.com', phone: '+1 555 010 2000', company_name: 'Sample Ltd', custom: {} };
 
 /** At most this many test mails per sub-account and 10 minutes (no misuse as a mail relay). */
 const TEST_LIMIT = 20;
@@ -25,9 +25,9 @@ const testHits = new Map<string, number[]>();
 const TOOLS: Tool[] = [
   {
     name: 'ghl_list_email_templates',
-    title: 'E-Mail-Vorlagen',
-    description: 'E-Mail- und SMS-Vorlagen eines Projekts (ohne HTML). has_design = mit dem Drag-and-drop-Builder gestaltet. Startvorlagen des Builders: starters.',
-    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' } }, additionalProperties: false },
+    title: 'Email templates',
+    description: 'List email and SMS templates for a project (without HTML). has_design indicates a template created with the drag-and-drop builder. Builder starter templates are returned in starters.',
+    inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
     run: async (call, a) => {
       const list: any[] = await call.api('GET', '/api/templates', { location: a.location_id });
@@ -40,14 +40,14 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'ghl_save_email_template',
-    title: 'E-Mail-Vorlage speichern',
+    title: 'Save email template',
     description:
-      'Legt eine E-Mail-Vorlage an (ohne id) oder ändert sie. Entweder body (Text oder HTML mit is_html) oder design (Builder-JSON: {settings: {width, background, contentBackground, fontFamily, textColor, linkColor, fontSize, preheader}, sections: [{columns: [{blocks: [{type: heading|text|image|button|divider|spacer|social|video|html|footer, props, style}]}], widths}]}) oder starter (Schlüssel aus ghl_list_email_templates → starters) als Ausgangspunkt. Text-Blöcke: **fett**, *kursiv*, [Link](https://…), Listen mit "- ". Platzhalter wie {{contact.first_name|du}} bleiben erhalten; das HTML rendert der Server.',
+      'Create an email template (omit id) or update an existing one. Provide body (text or HTML with is_html), design (builder JSON: {settings: {width, background, contentBackground, fontFamily, textColor, linkColor, fontSize, preheader}, sections: [{columns: [{blocks: [{type: heading|text|image|button|divider|spacer|social|video|html|footer, props, style}]}], widths}]}), or a starter key from starters returned by ghl_list_email_templates. Text blocks support **bold**, *italic*, [links](https://…), and lists using "- ". Placeholders such as {{contact.first_name}} are preserved; the server renders the HTML.',
     inputSchema: {
       type: 'object',
       properties: {
         location_id: { type: 'string' },
-        id: { type: 'string', description: 'Vorlage ändern statt neu anlegen' },
+        id: { type: 'string', description: 'Update an existing template instead of creating one' },
         name: { type: 'string' },
         subject: { type: 'string' },
         body: { type: 'string' },
@@ -63,13 +63,13 @@ const TOOLS: Tool[] = [
       let subject = a.subject;
       if (!design && a.starter) {
         const st = STARTERS.find((s) => s.key === a.starter);
-        if (!st) throw new HttpError(400, 'Unbekannte Startvorlage');
+        if (!st) throw new HttpError(400, "Unknown starter template");
         design = st.build();
         subject ??= st.subject;
       }
       const body: Record<string, unknown> = { channel: 'email' };
       for (const [k, v] of Object.entries({ name: a.name, subject, body: a.body, is_html: a.is_html, design })) if (v !== undefined) body[k] = v;
-      if (!a.id && !body.name) throw new HttpError(400, 'name fehlt');
+      if (!a.id && !body.name) throw new HttpError(400, "name is missing");
       const saved = a.id ? await call.api('PATCH', `/api/templates/${encodeURIComponent(a.id)}`, { body, location: a.location_id }) : await call.api('POST', '/api/templates', { body, location: a.location_id });
       return { id: saved.id, name: saved.name, subject: saved.subject, has_design: !!saved.design, text: saved.body_text || undefined };
     },
@@ -104,15 +104,15 @@ export const emailBuilderModule: Module = {
 
     router.post('/api/email-builder/test', 'location', async (ctx) => {
       const loc = app.location(ctx.locationId)!;
-      const to = normalizeEmail(str(ctx.body.to, 'Empfänger', { required: true, max: 200 }));
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw bad('Ungültige E-Mail-Adresse');
+      const to = normalizeEmail(str(ctx.body.to, 'Recipient', { required: true, max: 200 }));
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw bad("Invalid email address");
       const design: EmailDesign = parseDesign(ctx.body.design);
       const t = Date.now();
       const hits = (testHits.get(ctx.locationId) ?? []).filter((x) => t - x < 10 * 60_000);
-      if (hits.length >= TEST_LIMIT) throw new HttpError(429, 'Zu viele Testmails – bitte in ein paar Minuten noch einmal');
+      if (hits.length >= TEST_LIMIT) throw new HttpError(429, "Too many test emails; please try again in a few minutes");
       testHits.set(ctx.locationId, [...hits, t]);
       const contact = ctx.body.contact_id ? getContact(app, ctx.locationId, String(ctx.body.contact_id)) : undefined;
-      if (ctx.body.contact_id && !contact) throw notFound('Kontakt nicht gefunden');
+      if (ctx.body.contact_id && !contact) throw notFound("Contact not found");
       const vars = { contact: contact ? contactVars(contact) : SAMPLE_CONTACT, location: loc };
       const mail = composeEmail({
         body: render(renderEmailHtml(design), vars, { escape: true }),
@@ -123,10 +123,10 @@ export const emailBuilderModule: Module = {
         address: loc.address,
       });
       try {
-        const r = await deliverEmail(loc, { to, subject: `[TEST] ${render(str(ctx.body.subject, 'Betreff', { max: 300 }) || 'Test-E-Mail', vars)}`, html: mail.html, text: mail.text });
+        const r = await deliverEmail(loc, { to, subject: `[TEST] ${render(str(ctx.body.subject, "Subject", { max: 300 }) || 'Test-E-Mail', vars)}`, html: mail.html, text: mail.text });
         return { ...r, to };
       } catch (e) {
-        throw bad(`Versand fehlgeschlagen: ${(e as Error).message}`);
+        throw bad(`Sending failed: ${(e as Error).message}`);
       }
     });
 
@@ -141,8 +141,8 @@ export const emailBuilderModule: Module = {
       } catch (e) {
         throw bad((e as Error).message);
       }
-      if (!section) throw bad('Abschnitt fehlt');
-      if ((db.get<{ n: number }>('SELECT COUNT(*) n FROM email_sections WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= 200) throw bad('Höchstens 200 gespeicherte Abschnitte');
+      if (!section) throw bad("Section is missing");
+      if ((db.get<{ n: number }>('SELECT COUNT(*) n FROM email_sections WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= 200) throw bad("At most 200 saved sections");
       const row = { id: id(), location_id: ctx.locationId, name, section, created_at: now() };
       db.insert('email_sections', row);
       return out(row);

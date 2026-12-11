@@ -6,7 +6,7 @@ import { getContact, logActivity } from './contacts.js';
 export const OPP_STATUSES = ['open', 'won', 'lost', 'abandoned'] as const;
 
 /** Reasons offered when a deal is lost, until a pipeline brings its own list (pipelines.lost_reasons). */
-export const DEFAULT_LOST_REASONS = ['Preis zu hoch', 'Kein Budget', 'Mitbewerber gewählt', 'Kein Bedarf mehr', 'Keine Rückmeldung', 'Zeitpunkt passt nicht', 'Sonstiges'];
+export const DEFAULT_LOST_REASONS = ['Price too high', 'No budget', 'Chose a competitor', 'No longer needed', 'No response', 'Bad timing', 'Other'];
 /** Reason of a deal that a workflow, which has no person to ask, marks as lost. */
 export const AUTO_LOST_REASON = 'Per Automation';
 export const DEAL_CURRENCIES = ['EUR', 'USD', 'CHF', 'GBP'];
@@ -23,13 +23,13 @@ export const lostReasonsOf = (pipeline: { lost_reasons?: unknown } | undefined |
 export function cleanLostReasons(input: unknown): string[] | null {
   if (input === null || input === undefined) return null;
   const list = Array.isArray(input) ? input : typeof input === 'string' ? input.split('\n') : null;
-  if (!list) throw new Error('Verlustgründe: Liste erwartet');
+  if (!list) throw new Error("Reasons lost: a list expected");
   const out: string[] = [];
   for (const r of list) {
     const v = String(r ?? '').trim().slice(0, 80);
     if (v && !out.some((x) => x.toLowerCase() === v.toLowerCase())) out.push(v);
   }
-  if (out.length > 20) throw new Error('Höchstens 20 Verlustgründe');
+  if (out.length > 20) throw new Error("At most 20 reasons lost");
   return out.length ? out : null;
 }
 
@@ -37,7 +37,7 @@ export function cleanLostReasons(input: unknown): string[] | null {
 export function cleanCloseDate(v: unknown): string | null {
   if (v === null || v === undefined || v === '') return null;
   const s = String(v).trim().slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(`${s}T00:00:00Z`)) || new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) !== s) throw new Error('Erwarteter Abschluss: Datum als JJJJ-MM-TT angeben');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(`${s}T00:00:00Z`)) || new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) !== s) throw new Error("Expected close: give the date as YYYY-MM-DD");
   return s;
 }
 
@@ -47,9 +47,9 @@ export function cleanCurrency(v: unknown): string {
   if (!c) return 'EUR';
   try {
     if (!/^[A-Z]{3}$/.test(c)) throw new Error();
-    new Intl.NumberFormat('de-DE', { style: 'currency', currency: c });
+    new Intl.NumberFormat('en-GB', { style: 'currency', currency: c });
   } catch {
-    throw new Error('Währung: dreistelligen Code wie EUR, USD oder CHF angeben');
+    throw new Error("Currency: give a three-letter code such as GBP, EUR or USD");
   }
   return c;
 }
@@ -78,13 +78,13 @@ export function createOpportunity(
   },
 ) {
   const p = getPipeline(app, locationId, input.pipeline_id);
-  if (!p) throw new Error('Pipeline nicht gefunden');
+  if (!p) throw new Error("Pipeline not found");
   const stageId = input.stage_id && p.stages.some((s: any) => s.id === input.stage_id) ? input.stage_id : p.stages[0]?.id;
   const contact = getContact(app, locationId, input.contact_id);
-  if (!contact) throw new Error('Kontakt nicht gefunden');
+  if (!contact) throw new Error("Contact not found");
   const status = OPP_STATUSES.includes(input.status as any) ? (input.status as string) : 'open';
   const lostReason = cleanReason(input.lost_reason);
-  if (status === 'lost' && !lostReason) throw new Error('Verlustgrund fehlt');
+  if (status === 'lost' && !lostReason) throw new Error("Reason lost is missing");
   const opp = {
     id: id(),
     location_id: locationId,
@@ -112,7 +112,7 @@ export function createOpportunity(
 
 export function updateOpportunity(app: App, locationId: string, oppId: string, patch: Record<string, any>) {
   const cur = getOpportunity(app, locationId, oppId);
-  if (!cur) throw new Error('Opportunity nicht gefunden');
+  if (!cur) throw new Error("Opportunity not found");
   const next: Record<string, any> = { updated_at: now() };
   for (const k of ['name', 'assigned_to', 'source']) if (patch[k] !== undefined) next[k] = patch[k];
   // A deal with positions keeps the amount they add up to (modules/deal-lines.ts); a workflow's value is ignored then.
@@ -121,17 +121,17 @@ export function updateOpportunity(app: App, locationId: string, oppId: string, p
   if (patch.currency !== undefined) next.currency = cleanCurrency(patch.currency);
   if (patch.pipeline_id !== undefined && patch.pipeline_id !== cur.pipeline_id) {
     const p = getPipeline(app, locationId, patch.pipeline_id);
-    if (!p) throw new Error('Pipeline nicht gefunden');
+    if (!p) throw new Error("Pipeline not found");
     next.pipeline_id = p.id;
     if (!patch.stage_id) next.stage_id = p.stages[0]?.id;
   }
   if (patch.stage_id !== undefined) {
     const p = getPipeline(app, locationId, next.pipeline_id ?? cur.pipeline_id)!;
-    if (!p.stages.some((s: any) => s.id === patch.stage_id)) throw new Error('Stufe gehört nicht zur Pipeline');
+    if (!p.stages.some((s: any) => s.id === patch.stage_id)) throw new Error("The stage does not belong to the pipeline");
     next.stage_id = patch.stage_id;
   }
   if (patch.status !== undefined) {
-    if (!OPP_STATUSES.includes(patch.status)) throw new Error('Unbekannter Status');
+    if (!OPP_STATUSES.includes(patch.status)) throw new Error("Unknown status");
     next.status = patch.status;
   }
   // Moving a deal to lost always says why (reports group by it); any other status clears the reason again.
@@ -140,7 +140,7 @@ export function updateOpportunity(app: App, locationId: string, oppId: string, p
   if (status === 'lost') {
     if (patch.lost_reason !== undefined || cur.status !== 'lost') {
       const reason = cleanReason(patch.lost_reason);
-      if (!reason) throw new Error('Verlustgrund fehlt – bitte angeben, warum der Deal verloren ging');
+      if (!reason) throw new Error("Reason lost is missing; please say why the deal was lost");
       next.lost_reason = reason;
     }
   } else if (cur.lost_reason) next.lost_reason = '';

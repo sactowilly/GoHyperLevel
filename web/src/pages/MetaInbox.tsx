@@ -12,14 +12,14 @@ import { DraftOffer, finishDraft, useDraftFill, type ComposerDraft } from './Msg
  */
 
 export const META_CHANNELS = ['whatsapp', 'messenger', 'instagram'] as const;
-export const CHANNEL_LABELS: Record<string, string> = { email: 'E-Mail', sms: 'SMS', chat: 'Website-Chat', call: 'Anruf', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', telegram: 'Telegram', discord: 'Discord', push: 'Push', comment: 'Kommentare' };
+export const CHANNEL_LABELS: Record<string, string> = { email: 'E-Mail', sms: 'SMS', chat: "Website chat", call: "Call", whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', telegram: 'Telegram', discord: 'Discord', push: 'Push', comment: "Comments" };
 
 /** Channel icon in the platform's colour. */
 export function ChannelIcon({ channel, size = 14 }: { channel: string; size?: number }) {
   return <Icon name={channelIcon(channel)} size={size} className={`ico chan-ico chan-${channel}`} aria-label={CHANNEL_LABELS[channel] ?? channel} />;
 }
 
-const FILTERS: [string, string][] = [['', 'Alle'], ['email', ''], ['sms', ''], ['chat', ''], ['call', ''], ['whatsapp', ''], ['messenger', ''], ['instagram', ''], ['telegram', ''], ['discord', ''], ['comment', '']];
+const FILTERS: [string, string][] = [['', "All"], ['email', ''], ['sms', ''], ['chat', ''], ['call', ''], ['whatsapp', ''], ['messenger', ''], ['instagram', ''], ['telegram', ''], ['discord', ''], ['comment', '']];
 
 /** Chips above the conversation list: all channels or just one. */
 export function ChannelFilter({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -52,16 +52,16 @@ export function MessageMedia({ m }: { m: any }) {
   if (a.kind === 'location' && Number.isFinite(a.lat) && Number.isFinite(a.lng)) {
     return (
       <a className="media-link" href={`https://www.openstreetmap.org/?mlat=${a.lat}&mlon=${a.lng}#map=17/${a.lat}/${a.lng}`} target="_blank" rel="noreferrer">
-        <Icon name="location" size={14} /> Karte öffnen
+        <Icon name="location" size={14} /> Open map
       </a>
     );
   }
   const src = `/api/messages/meta/media/${encodeURIComponent(m.id)}?locationId=${encodeURIComponent(currentLocation())}`;
-  if (broken) return <div className="media-link muted">Datei bei Meta nicht mehr verfügbar</div>;
+  if (broken) return <div className="media-link muted">File no longer available at Meta</div>;
   if (a.kind === 'image' || a.kind === 'sticker') {
     return (
       <a href={src} target="_blank" rel="noreferrer" className="media-wrap">
-        <img className={`media-img${a.kind === 'sticker' ? ' sticker' : ''}`} src={src} alt={a.kind === 'sticker' ? 'Sticker' : 'Bild'} loading="lazy" onError={() => setBroken(true)} />
+        <img className={`media-img${a.kind === 'sticker' ? ' sticker' : ''}`} src={src} alt={a.kind === 'sticker' ? 'Sticker' : "Image"} loading="lazy" onError={() => setBroken(true)} />
       </a>
     );
   }
@@ -69,7 +69,7 @@ export function MessageMedia({ m }: { m: any }) {
   if (a.kind === 'video') return <video className="media-video" controls preload="none" src={src} onError={() => setBroken(true)} />;
   return (
     <a className="media-link" href={src} target="_blank" rel="noreferrer">
-      <Icon name="file" size={14} /> {a.filename || 'Datei öffnen'}
+      <Icon name="file" size={14} /> {a.filename || 'Open file'}
     </a>
   );
 }
@@ -114,7 +114,7 @@ export function useMetaComposer(contact: any, messages: any[] | undefined) {
 function left(ends: string) {
   const ms = new Date(ends).getTime() - Date.now();
   const h = Math.floor(ms / 3600_000);
-  return h >= 1 ? `noch ${h} Std.` : `noch ${Math.max(1, Math.round(ms / 60_000))} Min.`;
+  return h >= 1 ? `in ${h} hr` : `in ${Math.max(1, Math.round(ms / 60_000))} min`;
 }
 
 /** Shows whether free text is allowed right now. */
@@ -123,7 +123,7 @@ export function WindowState({ channel, st }: { channel: string; st: any }) {
   if (w.open) {
     return (
       <div className="win-state open">
-        <Icon name="ok" size={14} /> 24-Stunden-Fenster offen · {left(w.ends_at)}
+        <Icon name="ok" size={14} /> 24-hour window open · {left(w.ends_at)}
       </div>
     );
   }
@@ -133,9 +133,9 @@ export function WindowState({ channel, st }: { channel: string; st: any }) {
       <Icon name="pending" size={14} />{' '}
       {channel === 'whatsapp'
         ? w.last_inbound_at
-          ? 'Fenster geschlossen (letzte Nachricht vor über 24 Std.) – nur freigegebene Vorlagen'
-          : 'Der Kontakt hat noch nicht per WhatsApp geschrieben – die erste Nachricht muss eine Vorlage sein'
-        : `Fenster geschlossen – über ${label} geht es erst weiter, wenn der Kontakt wieder schreibt`}
+          ? 'Window closed (last message was over 24 hours ago). Only approved templates can be sent.'
+          : 'The contact has not messaged on WhatsApp yet. The first message must use a template.'
+        : `Window closed. You can message on ${label} again after the contact replies.`}
     </div>
   );
 }
@@ -147,7 +147,7 @@ export function TemplatePreview({ t, values }: { t: any; values: Record<string, 
   return (
     <div className="tpl-preview">
       {t.header && <strong>{fill(t.header, values, 'header')}</strong>}
-      {t.header_format && t.header_format !== 'TEXT' && <div className="muted small">[{t.header_format === 'IMAGE' ? 'Bild' : t.header_format === 'VIDEO' ? 'Video' : 'Dokument'}]</div>}
+      {t.header_format && t.header_format !== 'TEXT' && <div className="muted small">[{t.header_format === 'IMAGE' ? "Image" : t.header_format === 'VIDEO' ? 'Video' : "Document"}]</div>}
       <div>{fill(t.body, values, 'body')}</div>
       {t.footer && <div className="muted small">{t.footer}</div>}
       {t.buttons?.length > 0 && (
@@ -163,7 +163,7 @@ export function TemplatePreview({ t, values }: { t: any; values: Record<string, 
 
 /** Inputs for the template's placeholders (header, body, link buttons, header media). */
 export function TemplateSlots({ t, values, onChange, hint }: { t: any; values: Record<string, string>; onChange: (v: Record<string, string>) => void; hint?: string }) {
-  if (!t.slots?.length) return <p className="muted small">Diese Vorlage hat keine Platzhalter.</p>;
+  if (!t.slots?.length) return <p className="muted small">This template has no placeholders.</p>;
   return (
     <div className="tpl-slots">
       {t.slots.map((s: any) => (
@@ -196,7 +196,7 @@ function MetaComposerPanel({ channel, contact, st, onSent, draft }: { channel: s
   const send = async () => {
     let ignoreDnd = false;
     if (contact.dnd) {
-      if (!confirmAsk('Kontakt hat „Nicht stören“. Trotzdem senden?')) return;
+      if (!confirmAsk("This contact has “Do not disturb” on. Send anyway?")) return;
       ignoreDnd = true;
     }
     setBusy(true);
@@ -210,9 +210,9 @@ function MetaComposerPanel({ channel, contact, st, onSent, draft }: { channel: s
     );
     setBusy(false);
     if (!r) return;
-    if (r.status === 'failed') toast(`Nicht gesendet: ${r.error}`);
+    if (r.status === 'failed') toast(`Not sent: ${r.error}`);
     else {
-      toast(`Per ${CHANNEL_LABELS[channel]} gesendet`);
+      toast(`Sent via ${CHANNEL_LABELS[channel]}`);
       if (draft && mode === 'text') await finishDraft(draft.id);
     }
     setBody('');
@@ -236,7 +236,7 @@ function MetaComposerPanel({ channel, contact, st, onSent, draft }: { channel: s
               Text
             </button>
             <button type="button" className={mode === 'template' ? 'on' : ''} onClick={() => setMode('template')}>
-              <Icon name="template" size={13} /> Vorlage
+              <Icon name="template" size={13} /> Template
             </button>
           </div>
         )}
@@ -247,25 +247,25 @@ function MetaComposerPanel({ channel, contact, st, onSent, draft }: { channel: s
           onChange={setBody}
           rows={4}
           disabled={!open}
-          placeholder={open ? `${CHANNEL_LABELS[channel]}-Nachricht an ${contact.first_name || 'den Kontakt'}` : channel === 'whatsapp' ? 'Freier Text erst wieder nach einer Nachricht des Kontakts – bitte „Vorlage“ wählen' : 'Freier Text erst wieder nach einer Nachricht des Kontakts'}
+          placeholder={open ? `Message to ${contact.first_name || 'the contact'} on ${CHANNEL_LABELS[channel]}` : channel === 'whatsapp' ? 'Free text is available after the contact replies. Choose a template to message now.' : 'Free text is available after the contact replies.'}
         />
       ) : !st.templates ? (
         <p className="muted small">
-          Für Vorlagen fehlt die WhatsApp-Business-Konto-ID – <Link to="settings/channels">Einstellungen → Kanäle</Link>.
+          WhatsApp Business Account ID is required for templates. Add it under <Link to="settings/channels">Settings → Channels</Link>.
         </p>
       ) : templates.loading && !templates.data ? (
         <Spinner />
       ) : templates.error ? (
-        <p className="muted small">Vorlagen nicht geladen: {templates.error}</p>
+        <p className="muted small">Could not load templates: {templates.error}</p>
       ) : !templates.data?.length ? (
-        <p className="muted small">Keine freigegebenen Vorlagen. Vorlagen legst du im WhatsApp Manager von Meta an; nach der Freigabe erscheinen sie hier.</p>
+        <p className="muted small">No approved templates. Create templates in Meta's WhatsApp Manager; they will appear here after approval.</p>
       ) : (
         <>
           <Select
             value={tpl}
             onChange={(v) => (setTpl(v), setValues({}))}
-            placeholder="Vorlage wählen…"
-            options={templates.data.map((t) => [`${t.name}|${t.language}`, `${t.name} (${t.language}, ${t.category === 'MARKETING' ? 'Marketing' : t.category === 'UTILITY' ? 'Service' : t.category === 'AUTHENTICATION' ? 'Code' : t.category})${t.supported ? '' : ' – nicht unterstützt'}`])}
+            placeholder="Choose a template…"
+            options={templates.data.map((t) => [`${t.name}|${t.language}`, `${t.name} (${t.language}, ${t.category === 'MARKETING' ? 'Marketing' : t.category === 'UTILITY' ? 'Service' : t.category === 'AUTHENTICATION' ? 'Code' : t.category})${t.supported ? '' : ' – unsupported'}`])}
           />
           {chosen && !chosen.supported && <p className="muted small">{chosen.reason}</p>}
           {chosen?.supported && (
@@ -278,10 +278,10 @@ function MetaComposerPanel({ channel, contact, st, onSent, draft }: { channel: s
       )}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <small className="muted">
-          {mode === 'text' ? `${body.length} / ${st.limit} Zeichen` : chosen ? 'Vorlagen kosten je nach Kategorie eine Meta-Gebühr.' : ''}
+          {mode === 'text' ? `${body.length} / ${st.limit} characters` : chosen ? 'Meta charges a fee for templates based on their category.' : ''}
         </small>
         <button className="btn" disabled={!canSend} onClick={send}>
-          <ChannelIcon channel={channel} /> Senden
+          <ChannelIcon channel={channel} /> Send
         </button>
       </div>
     </>

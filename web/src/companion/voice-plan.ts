@@ -67,7 +67,7 @@ export function companionConnection(p: Pick<VoicePrefs, 'tts_provider' | 'tts_co
   return (p.tts_connection_id && usable.find((c) => c.id === p.tts_connection_id && c.provider === p.tts_provider)) || usable.find((c) => c.provider === p.tts_provider) || null;
 }
 
-export function speechPlan(p: VoicePrefs, info: VoiceInfo, lang: Lang = 'de'): SpeechPlan {
+export function speechPlan(p: VoicePrefs, info: VoiceInfo, lang: Lang = 'en'): SpeechPlan {
   const provider = p.tts_provider || DEFAULT_TTS_PROVIDER;
   const conn = companionConnection(p, info.connections);
   const chosen = p.tts_voice || '';

@@ -26,7 +26,7 @@ const fake = (async (input: any, init: any = {}) => {
   if (url === 'https://api.yelp.com/v3/businesses/malerei-x') return json({ name: 'Malerei X', url: 'https://www.yelp.com/biz/malerei-x', rating: 3.5, review_count: 12 });
   if (url.startsWith('https://api.yelp.com/v3/businesses/malerei-x/reviews')) return json({ reviews: yelpReviews, total: 12 });
   if (url.startsWith('https://api.content.tripadvisor.com/api/v1/location/123/details')) return json({ name: 'Pension', web_url: 'https://www.tripadvisor.com/x', rating: '4.0', num_reviews: '88' });
-  if (url.startsWith('https://api.content.tripadvisor.com/api/v1/location/123/reviews')) return json({ data: [{ id: 901, lang: 'de', published_date: old, rating: 5, url: 'https://www.tripadvisor.com/r901', text: 'Sehr schön', title: 'Urlaub', user: { username: 'reisende' } }] });
+  if (url.startsWith('https://api.content.tripadvisor.com/api/v1/location/123/reviews')) return json({ data: [{ id: 901, lang: 'de', published_date: old, rating: 5, url: 'https://www.tripadvisor.com/r901', text: 'Sehr schön', title: 'Urlaub', user: {} }] });
   if (url === 'https://www.provenexpert.com/api/v1/rating/summary/get') return h.authorization === `Basic ${Buffer.from('pe-id:pe-key').toString('base64')}` ? json({ status: 'success', ratingValue: 4.86, reviewCount: 57 }) : json({ status: 'error', errors: ['auth'] }, 401);
   if (url === 'https://feeds.example.com/jameda.xml')
     return new Response(`<?xml version="1.0"?><rss><channel><item><title>Sehr gut (5/5)</title><description><![CDATA[<p>Kompetent &amp; freundlich</p>]]></description><link>https://www.jameda.de/r/1</link><guid>j1</guid><pubDate>Mon, 05 Oct 2026 10:00:00 GMT</pubDate></item></channel></rss>`, { status: 200 });
@@ -44,7 +44,7 @@ beforeAll(async () => {
   loc = t.api.location;
   t.app.services.reviewSourceFetch = fake;
   t.app.services.aiReady = () => null;
-  t.app.services.aiRun = async (input: any) => (aiPrompts.push(input), { text: 'Vielen Dank für die ehrliche Rückmeldung!', model: 'fake' });
+  t.app.services.aiRun = async (input: any) => (aiPrompts.push(input), { text: 'Thank you for your honest feedback!', model: 'fake' });
   t.app.events.on('*', (e) => void events.push(e));
 });
 afterAll(async () => t?.close());
@@ -95,11 +95,11 @@ describe('review sources', () => {
     const no = await t.api.post(`/api/review-items/${item.id}/reply`, { text: 'Danke' });
     expect(no.status).toBe(409);
     expect(no.data.reply_link).toContain('trustpilot');
-    const d = await t.api.post(`/api/review-items/${item.id}/suggest-reply`, { instruction: 'Rückruf anbieten' });
+    const d = await t.api.post(`/api/review-items/${item.id}/suggest-reply`, { instruction: 'Offer a callback' });
     expect(d.status, JSON.stringify(d.data)).toBe(200);
-    expect(d.data.item.reply_draft).toBe('Vielen Dank für die ehrliche Rückmeldung!');
-    expect(aiPrompts.at(-1).system[0].text).toContain('auf eine Trustpilot-Bewertung');
-    expect(aiPrompts.at(-1).user).toContain('Rückruf anbieten');
+    expect(d.data.item.reply_draft).toBe('Thank you for your honest feedback!');
+    expect(aiPrompts.at(-1).system[0].text).toContain('to a Trustpilot review');
+    expect(aiPrompts.at(-1).user).toContain('Offer a callback');
     await t.api.patch(`/api/review-sources/${tp}`, { api_secret: 'tp-secret', username: 'chef@malerei.example', password: 'pw-123456' });
     const r = await t.api.post(`/api/review-items/${item.id}/reply`, { text: 'Das tut uns leid – wir rufen Sie an.' });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
@@ -111,6 +111,14 @@ describe('review sources', () => {
   });
 
   it('Yelp and Tripadvisor are read-only, Yelp keeps only the latest answer', async () => {
+    const adapters = (await t.api.get('/api/review-sources')).data.adapters;
+    const tripadvisor = adapters.find((x: any) => x.id === 'tripadvisor');
+    expect(tripadvisor.fields).toEqual(expect.arrayContaining([
+      expect.objectContaining({ key: 'location_id', label: 'Location ID', placeholder: 'e.g. 1234567' }),
+      expect.objectContaining({ key: 'api_key', label: 'API key' }),
+      expect.objectContaining({ key: 'language', placeholder: 'en' }),
+    ]));
+    expect(JSON.stringify(adapters)).not.toMatch(/z\. B\.|beispiel|API-Key|API-ID/i);
     const y = (await t.api.post('/api/review-sources', { source: 'yelp', business_id: 'malerei-x', api_key: 'yelp-key' })).data;
     expect(y).toMatchObject({ rating: 3.5, total: 12, stored: 2, mirror: true, can_reply: false });
     expect(requests.find((x) => x.url.includes('api.yelp.com'))!.headers.authorization).toBe('Bearer yelp-key');
@@ -121,7 +129,8 @@ describe('review sources', () => {
     expect(item.reply_link).toBe('https://www.yelp.com/biz/x?hrid=y1');
     const ta = (await t.api.post('/api/review-sources', { source: 'tripadvisor', location_id: '123', api_key: 'ta-key' })).data;
     expect(ta).toMatchObject({ rating: 4, total: 88, stored: 1 });
-    expect(requests.find((x) => x.url.includes('tripadvisor'))!.url).toContain('key=ta-key&language=de');
+    expect(requests.find((x) => x.url.includes('/reviews?key=ta-key'))!.url).toContain('key=ta-key&language=en');
+    expect((await t.api.get(`/api/review-items?connection_id=${ta.id}`)).data.items[0].author).toBe('Tripadvisor user');
   });
 
   it('ProvenExpert gives the summary; the import adapter takes CSV, RSS and a web hook', async () => {

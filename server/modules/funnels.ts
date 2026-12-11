@@ -28,39 +28,39 @@ const TEMPLATES: Record<string, { name: string; slug: string; blocks: Omit<Block
       name: 'Opt-in',
       slug: 'start',
       blocks: [
-        { type: 'hero', heading: 'Der kostenlose Leitfaden für dein Ziel', subheading: 'Trag dich ein und erhalte ihn sofort per E-Mail.', button_text: '', button_url: '', align: 'center', bg: '#eff6ff' },
-        { type: 'form', form_id: '', heading: 'Jetzt kostenlos sichern' },
-        { type: 'features', heading: 'Das lernst du', items: [{ icon: '🚀', title: 'Schnell starten', text: 'In 10 Minuten zum ersten Ergebnis.' }, { icon: '🎯', title: 'Klarer Plan', text: 'Schritt für Schritt erklärt.' }, { icon: '💡', title: 'Praxis', text: 'Mit Beispielen und Vorlagen.' }] },
+        { type: 'hero', heading: 'A free guide to help you reach your goal', subheading: 'Sign up and receive it by email right away.', button_text: '', button_url: '', align: 'center', bg: '#eff6ff' },
+        { type: 'form', form_id: '', heading: 'Get your free copy' },
+        { type: 'features', heading: 'What you will learn', items: [{ icon: '🚀', title: 'Get started quickly', text: 'Get your first result in 10 minutes.' }, { icon: '🎯', title: 'A clear plan', text: 'Explained step by step.' }, { icon: '💡', title: 'Practical advice', text: 'With examples and templates.' }] },
       ],
     },
-    { name: 'Danke', slug: 'danke', blocks: [{ type: 'hero', heading: 'Danke! 🎉', subheading: 'Schau in dein Postfach – der Leitfaden ist unterwegs.', align: 'center' }] },
+    { name: "Thank you", slug: 'danke', blocks: [{ type: 'hero', heading: 'Thank you! 🎉', subheading: 'Check your inbox – your guide is on its way.', align: 'center' }] },
   ],
   booking: [
     {
-      name: 'Termin',
+      name: 'Appointment',
       slug: 'termin',
       blocks: [
-        { type: 'hero', heading: 'Kostenloses Erstgespräch', subheading: 'Such dir einen Termin aus, der dir passt.', align: 'center', bg: '#f0fdf4' },
+        { type: 'hero', heading: 'Free introductory call', subheading: 'Choose a time that works for you.', align: 'center', bg: '#f0fdf4' },
         { type: 'calendar', calendar_slug: '' },
-        { type: 'faq', heading: 'Häufige Fragen', items: [{ q: 'Was kostet das Gespräch?', a: 'Nichts. Es ist unverbindlich.' }, { q: 'Wie lange dauert es?', a: 'Etwa 30 Minuten.' }] },
+        { type: 'faq', heading: "Frequently asked questions", items: [{ q: 'How much does the call cost?', a: 'Nothing. It is non-binding.' }, { q: 'How long does it take?', a: 'About 30 minutes.' }] },
       ],
     },
   ],
   website: [
     {
-      name: 'Startseite',
+      name: "Start page",
       slug: 'home',
       blocks: [
-        { type: 'hero', heading: 'Willkommen bei uns', subheading: 'Wir helfen dir, mehr Kunden zu gewinnen.', button_text: 'Kontakt aufnehmen', button_url: '#kontakt', align: 'center' },
-        { type: 'features', heading: 'Leistungen', items: [{ icon: '⭐', title: 'Leistung 1', text: 'Kurze Beschreibung.' }, { icon: '⚡', title: 'Leistung 2', text: 'Kurze Beschreibung.' }, { icon: '🤝', title: 'Leistung 3', text: 'Kurze Beschreibung.' }] },
-        { type: 'testimonial', quote: 'Großartige Zusammenarbeit!', author: 'Zufriedener Kunde' },
-        { type: 'form', form_id: '', heading: 'Kontakt' },
+        { type: 'hero', heading: 'Welcome', subheading: 'We help you win more customers.', button_text: "Get in touch", button_url: '#contact', align: 'center' },
+        { type: 'features', heading: "Services", items: [{ icon: '⭐', title: 'Service 1', text: 'A short description.' }, { icon: '⚡', title: 'Service 2', text: 'A short description.' }, { icon: '🤝', title: 'Service 3', text: 'A short description.' }] },
+        { type: 'testimonial', quote: 'A great experience working together!', author: 'Happy customer' },
+        { type: 'form', form_id: '', heading: "Contact us" },
       ],
     },
-    { name: 'Impressum', slug: 'impressum', blocks: [{ type: 'heading', text: 'Impressum', level: 1 }, { type: 'text', text: 'Angaben gemäß § 5 DDG\n\nName\nStraße\nPLZ Ort' }] },
-    { name: 'Datenschutz', slug: 'datenschutz', blocks: [{ type: 'heading', text: 'Datenschutzerklärung', level: 1 }, { type: 'text', text: 'Hier deine Datenschutzerklärung einfügen.' }] },
+    { name: "Legal notice", slug: 'impressum', blocks: [{ type: 'heading', text: "Legal notice", level: 1 }, { type: 'text', text: 'Information pursuant to § 5 DDG\n\nName\nStreet\nPostal code, city' }] },
+    { name: 'Privacy', slug: 'datenschutz', blocks: [{ type: 'heading', text: 'Privacy policy', level: 1 }, { type: 'text', text: 'Add your privacy policy here.' }] },
   ],
-  blank: [{ name: 'Seite 1', slug: 'start', blocks: [{ type: 'hero', heading: 'Überschrift', subheading: 'Unterzeile', align: 'center' }] }],
+  blank: [{ name: 'Page 1', slug: 'start', blocks: [{ type: 'hero', heading: "Heading", subheading: "Subheading", align: 'center' }] }],
 };
 
 export const funnelsModule: Module = {
@@ -119,7 +119,7 @@ export const funnelsModule: Module = {
           db.insert('funnel_pages', { id: id(), location_id: ctx.locationId, funnel_id: f.id, name: p.name, slug: p.slug, position: i, blocks: p.blocks.map((b) => ({ ...b, id: id(8) })), seo: { title: p.name }, created_at: now(), updated_at: now() }),
         );
       });
-      // A new website: its Impressum and Datenschutz pages are filled from the company data (modules/legal-pages.ts) instead of "Hier einfügen".
+      // A new website: its legal notice and privacy policy pages are filled from the company data (modules/legal-pages.ts).
       if (tpl === TEMPLATES.website) app.services.legalTexts?.prefill?.(ctx.locationId, f.id);
       return { ...f, url: urlOf(f), pages: pagesOf(f.id) };
     });
@@ -137,10 +137,10 @@ export const funnelsModule: Module = {
       if (ctx.body.domain !== undefined) {
         const d = normalizeDomain(ctx.body.domain);
         const alias = d ? domainAlias(d) : undefined;
-        if (d && db.get('SELECT id FROM funnels WHERE (domain = ? OR domain = ?) AND id != ?', d, alias ?? d, f.id)) throw bad('Domain schon verbunden');
-        if (d && d === new URL(app.config.baseUrl).hostname) throw bad('Das ist die Adresse der App selbst');
+        if (d && db.get('SELECT id FROM funnels WHERE (domain = ? OR domain = ?) AND id != ?', d, alias ?? d, f.id)) throw bad("Domain already connected");
+        if (d && d === new URL(app.config.baseUrl).hostname) throw bad("This is the address of the app itself");
         // Not a login domain of the agency or of a client, not a help center's, nothing the host service reserves (a host decides which pages it serves).
-        if (d && d !== f.domain && app.services.domainTaken?.(d, { funnel: f.id }, ctx)) throw bad('Diese Domain ist schon vergeben');
+        if (d && d !== f.domain && app.services.domainTaken?.(d, { funnel: f.id }, ctx)) throw bad("This domain is already taken");
         patch.domain = d || null;
       }
       if (ctx.body.settings) patch.settings = { ...f.settings, ...cleanSiteSettings(ctx.body.settings, f.settings) };
@@ -171,7 +171,7 @@ export const funnelsModule: Module = {
       if (ctx.body.name !== undefined) patch.name = str(ctx.body.name, 'Name', { required: true });
       if (ctx.body.slug !== undefined) {
         const slug = slugify(ctx.body.slug);
-        if (db.get('SELECT id FROM funnel_pages WHERE funnel_id = ? AND slug = ? AND id != ?', p.funnel_id, slug, p.id)) throw bad('Pfad schon vergeben');
+        if (db.get('SELECT id FROM funnel_pages WHERE funnel_id = ? AND slug = ? AND id != ?', p.funnel_id, slug, p.id)) throw bad("Path already taken");
         patch.slug = slug;
       }
       if (ctx.body.position !== undefined) patch.position = num(ctx.body.position);
@@ -203,11 +203,11 @@ export const funnelsModule: Module = {
       const home = pageUrl(app, f, pages[0], true);
       const page = chosen ?? {
         id: '404',
-        name: 'Seite nicht gefunden',
+        name: "Page not found",
         slug: '404',
-        seo: { title: 'Seite nicht gefunden' },
+        seo: { title: "Page not found" },
         layout: {},
-        blocks: [{ id: 'nf1', type: 'hero', heading: nf.heading || 'Seite nicht gefunden', subheading: nf.text || 'Diese Seite gibt es nicht (mehr).', button_text: 'Zur Startseite', button_url: home, align: 'center', padding: 96 }],
+        blocks: [{ id: 'nf1', type: 'hero', heading: nf.heading || "Page not found", subheading: nf.text || 'This page is no longer available.', button_text: 'Go to home page', button_url: home, align: 'center', padding: 96 }],
       };
       app.services.siteMissed?.(ctx, f);
       const r = html(renderPage(app, f, page, false, { ctx, noindex: true }), 404);
@@ -277,7 +277,7 @@ export const funnelsModule: Module = {
       return r;
     };
     const bySlug = (slug: string) => parseJson(db.get('SELECT * FROM funnels WHERE slug = ?', slug), ['settings']);
-    const gone = () => html(messagePage('Nicht gefunden', 'Diese Seite gibt es nicht.'), 404);
+    const gone = () => html(messagePage("Not found", 'This page could not be found.'), 404);
     router.get('/p/:funnel', 'public', (ctx) => {
       const f = bySlug(ctx.params.funnel);
       return f ? servePage(ctx, f) : gone();

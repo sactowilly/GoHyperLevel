@@ -10,7 +10,7 @@ describe('path and cohort rules', () => {
     const items = [{ course_id: 'a', title: 'A', percent: 100 }, { course_id: 'b', title: 'B', percent: 40 }, { course_id: 'c', title: 'C', percent: 0 }];
     const seq = pathSteps(items, { sequential: true, unlockPercent: 100 });
     expect(seq.map((s) => s.state)).toEqual(['done', 'open', 'locked']);
-    expect(seq[2].reason).toBe('Schließe zuerst den Kurs „B“ ab (40 % von 100 %).');
+    expect(seq[2].reason).toBe('Complete the “B” course first (40% of 100%).');
     expect(pathPercent(seq)).toBe(33);
     // 40 % is enough when the rule says 40
     expect(pathSteps(items, { sequential: true, unlockPercent: 40 }).map((s) => s.state)).toEqual(['done', 'open', 'open']);
@@ -23,9 +23,9 @@ describe('path and cohort rules', () => {
 
   it('reads dates, states and picks the cohort for a new member', () => {
     expect(cleanYmd('2026-10-05', 'Start')).toBe('2026-10-05');
-    expect(() => cleanYmd('05.10.2026', 'Start')).toThrow(/JJJJ-MM-TT/);
+    expect(() => cleanYmd('05.10.2026', 'Start')).toThrow(/YYYY-MM-DD/i);
     expect(() => cleanYmd('2026-02-31', 'Start')).toThrow();
-    expect(() => cleanYmd('', 'Start')).toThrow(/fehlt/);
+    expect(() => cleanYmd('', 'Start')).toThrow(/missing/i);
     expect(cleanYmd('', 'Ende', false)).toBe('');
     expect(cohortState({ starts_at: '2026-10-10' }, '2026-10-05')).toBe('upcoming');
     expect(cohortState({ starts_at: '2026-10-01', ends_at: '2026-10-04' }, '2026-10-05')).toBe('ended');
@@ -118,13 +118,13 @@ describe('cohorts', () => {
     [doraC, emilC, finnC] = [await memberLogin(t, dora), await memberLogin(t, emil), await memberLogin(t, finn)];
     // Dora: the cohort has not started – even the first lesson waits
     const wait = await html(lessonPath(co, co.lessons[0]), doraC);
-    expect(wait).toContain('Noch nicht freigeschaltet');
-    expect(wait).toMatch(/steht dir ab dem <strong>\d{2}\.\d{2}\.\d{4}<\/strong>/);
+    expect(wait).toContain('Not available yet');
+    expect(wait).toMatch(/This lesson will be available on <strong>[A-Z][a-z]{2} \d{1,2}, \d{4}<\/strong>/);
     // Emil joined a cohort that started ten days ago: week 1 (drip 3) is open though he was enrolled just now
-    expect(await html(lessonPath(co, co.lessons[1]), emilC)).not.toContain('Noch nicht freigeschaltet');
+    expect(await html(lessonPath(co, co.lessons[1]), emilC)).not.toContain('Not available yet');
     // Finn has no cohort: his drip counts from today
-    expect(await html(lessonPath(co, co.lessons[0]), finnC)).not.toContain('Noch nicht freigeschaltet');
-    expect(await html(lessonPath(co, co.lessons[1]), finnC)).toContain('Noch nicht freigeschaltet');
+    expect(await html(lessonPath(co, co.lessons[0]), finnC)).not.toContain('Not available yet');
+    expect(await html(lessonPath(co, co.lessons[1]), finnC)).toContain('Not available yet');
     // the origin the server uses
     const en = t.app.db.get<any>('SELECT * FROM course_enrollments WHERE contact_id = ? AND course_id = ?', emil, co.id);
     expect(dripOrigin(t.app, en).slice(0, 10) <= berlinDay(-10)).toBe(true);
@@ -132,14 +132,14 @@ describe('cohorts', () => {
 
   it('shows the cohort on the course page with the link to its community channel', async () => {
     const d = await html(`/portal/${loc}/c/${co.slug}`, doraC);
-    expect(d).toContain('Dein Cohort: Herbst 2026');
-    expect(d).toMatch(/startet am \d{2}\.\d{2}\.\d{4}/);
-    expect(d).toMatch(/href="\/portal\/[^"]+\/community\/g\/herbst-club\?ch=allgemein">Zum Cohort-Chat<\/a>/);
+    expect(d).toContain('Your cohort: Herbst 2026');
+    expect(d).toMatch(/Starts [A-Z][a-z]+ \d{1,2}, \d{4}/);
+    expect(d).toContain('>Open cohort chat</a>');
     const e = await html(`/portal/${loc}/c/${co.slug}`, emilC);
-    expect(e).toContain('Dein Cohort: Sommer-Cohort');
-    expect(e).toMatch(/läuft seit \d{2}\.\d{2}\.\d{4}/);
-    expect(e).not.toContain('Zum Cohort-Chat');
-    expect(await html(`/portal/${loc}/c/${co.slug}`, finnC)).not.toContain('Dein Cohort');
+    expect(e).toContain('Your cohort: Sommer-Cohort');
+    expect(e).toMatch(/running since [A-Z][a-z]+ \d{1,2}, \d{4}/);
+    expect(e).not.toContain('Open cohort chat');
+    expect(await html(`/portal/${loc}/c/${co.slug}`, finnC)).not.toContain('Your cohort');
   });
 
   it('respects the capacity and lists the members', async () => {
@@ -147,7 +147,7 @@ describe('cohorts', () => {
     expect(hanna.status).toBe(200);
     const full = await t.api.post(`/api/courses/${co.id}/cohorts/${running.id}/members`, { email: 'ida@example.de' });
     expect(full.status).toBe(409);
-    expect(full.data.error).toMatch(/voll/);
+    expect(full.data.error).toMatch(/full/i);
     // the same person again is not "one more"
     expect((await t.api.post(`/api/courses/${co.id}/cohorts/${running.id}/members`, { contact_id: hanna.data.contact_id })).status).toBe(200);
     const members = (await t.api.get(`/api/courses/${co.id}/cohorts/${running.id}/members`)).data;
@@ -175,7 +175,7 @@ describe('cohorts', () => {
     expect((await t.api.del(`/api/courses/${co.id}/cohorts/${upcoming.id}`)).status).toBe(200);
     expect(t.app.db.all('SELECT 1 FROM course_enrollments WHERE cohort_id = ?', upcoming.id)).toHaveLength(0);
     // Dora's lessons now count from her enrolment date: open
-    expect(await html(lessonPath(co, co.lessons[0]), doraC)).not.toContain('Noch nicht freigeschaltet');
+    expect(await html(lessonPath(co, co.lessons[0]), doraC)).not.toContain('Not available yet');
     expect((await t.api.del(`/api/courses/${co.id}/cohorts/${upcoming.id}`)).status).toBe(404);
   });
 });
@@ -263,7 +263,7 @@ describe('course analytics', () => {
     expect(csv.status).toBe(200);
     expect(csv.headers.get('content-disposition')).toContain('attachment');
     const text = await csv.text();
-    expect(text.split('\n')[0]).toContain('Abbruch gegenüber Vorgänger %');
+    expect(text.split('\n')[0]).toContain('Drop-off vs. previous %');
     expect(text.split('\n').filter(Boolean)).toHaveLength(4);
     // a title that looks like a formula is defused
     expect(text).toContain(`"'=HYPERLINK(""http://x"")"`);
@@ -272,18 +272,18 @@ describe('course analytics', () => {
 });
 
 describe('installable member app', () => {
-  it('opens on the member home and offers "Meine Kurse" when courses exist', async () => {
+  it('opens on the member home and offers "My courses" when courses exist', async () => {
     const m = await (await t.api.raw(`/portal/${loc}/manifest.webmanifest`)).json();
     expect(m.start_url).toBe(`/portal/${loc}/?source=app`);
-    expect(m.shortcuts[0]).toMatchObject({ name: 'Meine Kurse', url: `/portal/${loc}/` });
-    expect(m.shortcuts.some((s: any) => s.name === 'Nachrichten')).toBe(true);
-    expect(m.description).toMatch(/^Kurse und Community von /);
+    expect(m.shortcuts[0]).toMatchObject({ name: 'My courses', url: `/portal/${loc}/` });
+    expect(m.shortcuts.some((s: any) => s.name === 'Messages')).toBe(true);
+    expect(m.description).toMatch(/^Courses and community from /);
     expect(m.scope).toBe(`/portal/${loc}/`);
     // a sub-account without a published course keeps the plain community app
     const other = (await t.api.post('/api/locations', { name: 'Ohne Kurse' })).data.id;
     const o = await (await t.api.raw(`/portal/${other}/manifest.webmanifest`)).json();
     expect(o.start_url).toBe(`/portal/${other}/community?source=app`);
-    expect(o.shortcuts[0].name).toBe('Nachrichten');
+    expect(o.shortcuts[0].name).toBe('Messages');
   });
 
   it('puts the app tags and script on the course pages and allows only our own files to run', async () => {

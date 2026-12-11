@@ -58,7 +58,7 @@ export const aiStudioModule: Module = {
     const ws = (p: { id: string; location_id: string }) => new Workspace(app.config.dataDir, p.location_id, p.id);
     const project = (ctx: Ctx) => {
       const p = db.get<any>('SELECT * FROM studio_projects WHERE id = ? AND location_id = ?', ctx.params.id, ctx.locationId);
-      if (!p) throw notFound('Projekt nicht gefunden');
+      if (!p) throw notFound("Project not found");
       return p;
     };
 
@@ -90,14 +90,14 @@ export const aiStudioModule: Module = {
     const servePreview = (ctx: Ctx): RawResult => {
       const [pid, exp, sig] = String(ctx.params.token).split('.');
       const want = pid && exp ? Buffer.from(sign(pid, Number(exp))) : Buffer.alloc(0);
-      if (!sig || Number(exp) < Date.now() / 1000 || want.length !== Buffer.from(sig).length || !timingSafeEqual(want, Buffer.from(sig))) throw notFound('Vorschau abgelaufen – bitte neu laden');
+      if (!sig || Number(exp) < Date.now() / 1000 || want.length !== Buffer.from(sig).length || !timingSafeEqual(want, Buffer.from(sig))) throw notFound("Preview expired; please reload");
       const p = db.get<any>('SELECT id, location_id FROM studio_projects WHERE id = ?', pid);
       if (!p) throw notFound();
       const dist = ws(p).dist;
       const rel = [ctx.params.a, ctx.params.b].filter(Boolean).join('/') || 'index.html';
       let file = normalize(join(dist, rel));
       if (!file.startsWith(dist) || !existsSync(file) || !statSync(file).isFile()) file = join(dist, 'index.html');
-      if (!existsSync(file)) throw notFound('Noch kein Build');
+      if (!existsSync(file)) throw notFound("No build yet");
       const type = TYPES[extname(file)] ?? 'application/octet-stream';
       let body: string | Buffer = readFileSync(file);
       if (type.startsWith('text/html')) body = body.toString('utf8').replace(/<head>/i, `<head>\n<base href="/studio-preview/${ctx.params.token}/">`);
@@ -119,11 +119,11 @@ export const aiStudioModule: Module = {
     router.post('/api/ai-studio/projects', 'location', async (ctx) => {
       const name = str(ctx.body?.name, 'Name', { required: true, max: 80 });
       const stack: Stack = ctx.body?.stack === 'html' ? 'html' : 'react';
-      if ((db.get<{ n: number }>('SELECT COUNT(*) AS n FROM studio_projects WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= 50) throw bad('Höchstens 50 Projekte je Sub-Account.');
-      const p = { id: id(), location_id: ctx.locationId, name, stack, connection_id: str(ctx.body?.connection_id, 'Verbindung', { max: 64 }), created_by: ctx.user?.id ?? null, created_at: now(), updated_at: now() };
+      if ((db.get<{ n: number }>('SELECT COUNT(*) AS n FROM studio_projects WHERE location_id = ?', ctx.locationId)?.n ?? 0) >= 50) throw bad("At most 50 projects per sub-account.");
+      const p = { id: id(), location_id: ctx.locationId, name, stack, connection_id: str(ctx.body?.connection_id, "Connection", { max: 64 }), created_by: ctx.user?.id ?? null, created_at: now(), updated_at: now() };
       db.insert('studio_projects', p);
       ws(p).replaceAll(starterFiles(stack, name));
-      snapshot(p, 'Vorlage');
+      snapshot(p, "Template");
       await build(p);
       return view(db.get('SELECT * FROM studio_projects WHERE id = ?', p.id));
     });
@@ -145,7 +145,7 @@ export const aiStudioModule: Module = {
     router.patch('/api/ai-studio/projects/:id', 'location', (ctx) => {
       const p = project(ctx);
       const name = ctx.body?.name !== undefined ? str(ctx.body.name, 'Name', { required: true, max: 80 }) : p.name;
-      const conn = ctx.body?.connection_id !== undefined ? str(ctx.body.connection_id, 'Verbindung', { max: 64 }) : p.connection_id;
+      const conn = ctx.body?.connection_id !== undefined ? str(ctx.body.connection_id, "Connection", { max: 64 }) : p.connection_id;
       db.run('UPDATE studio_projects SET name = ?, connection_id = ?, updated_at = ? WHERE id = ?', name, conn, now(), p.id);
       return view(db.get('SELECT * FROM studio_projects WHERE id = ?', p.id));
     });
@@ -170,7 +170,7 @@ export const aiStudioModule: Module = {
     router.post('/api/ai-studio/projects/:id/versions/:n/restore', 'location', async (ctx) => {
       const p = project(ctx);
       const n = Number(ctx.params.n);
-      if (!db.get('SELECT 1 AS x FROM studio_versions WHERE project_id = ? AND n = ?', p.id, n)) throw notFound('Version nicht gefunden');
+      if (!db.get('SELECT 1 AS x FROM studio_versions WHERE project_id = ? AND n = ?', p.id, n)) throw notFound("Version not found");
       const w = ws(p);
       w.replaceAll(w.loadVersion(n));
       const version = snapshot(p, `Wiederhergestellt: Version ${n}`);
@@ -195,12 +195,12 @@ export const aiStudioModule: Module = {
     };
     router.post('/api/ai-studio/projects/:id/turns', 'location', async (ctx) => {
       const p = project(ctx);
-      const prompt = str(ctx.body?.prompt, 'Nachricht', { required: true, max: 8000 });
+      const prompt = str(ctx.body?.prompt, "Message", { required: true, max: 8000 });
       const stub = app.services.aiStudioChat as ((req: ChatRequest) => Promise<ChatResult>) | undefined;
       const resolved: Resolved | null = app.services.aiConnections?.resolve(ctx.locationId, 'text', p.connection_id || undefined) ?? null;
       const target = resolved ?? (stub ? ({ connectionId: 'stub', provider: 'stub', baseUrl: '', apiKey: '', headers: {}, authStyle: 'none', model: 'stub-1', label: 'Stub', wire: 'openai', capabilities: ['text'], options: {} } as unknown as Resolved) : null);
-      if (!target || (target.wire !== 'openai' && target.wire !== 'anthropic')) throw new HttpError(409, 'Kein Text-Modell verbunden – bitte unter Einstellungen → KI-Anbieter eine Verbindung (Claude, OpenAI, OpenRouter …) anlegen.');
-      if (busy.has(p.id)) throw new HttpError(409, 'In diesem Projekt läuft schon eine Anfrage.');
+      if (!target || (target.wire !== 'openai' && target.wire !== 'anthropic')) throw new HttpError(409, "No text model connected; please add a connection (Claude, OpenAI, OpenRouter …) under Settings → AI providers.");
+      if (busy.has(p.id)) throw new HttpError(409, "A request is already running in this project.");
       busy.add(p.id);
       try {
         const fetchImpl = (app.services.aiStudioFetch as FetchLike | undefined) ?? app.services.aiConnections?.fetchFor(target);

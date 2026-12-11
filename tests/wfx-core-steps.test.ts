@@ -21,15 +21,15 @@ describe('tags, DND and goal', () => {
     const c = contactOf(t, r.contact.id);
     expect([...c.tags].sort()).toEqual(['kunde', 'lead', 'vip']);
     expect(c.dnd).toBe(1);
-    expect(results(r.log)).toEqual(['kunde, vip, alt', 'alt, gibt-es-nicht', 'DND an']);
+    expect(results(r.log)).toEqual(['kunde, vip, alt', 'alt, gibt-es-nicht', 'Do not disturb on']);
     const again = await runWorkflow(t, [{ type: 'set_dnd', value: false }], { contact: { dnd: 1 } });
     expect(contactOf(t, again.contact.id).dnd).toBe(0);
-    expect(results(again.log)).toEqual(['DND aus']);
+    expect(results(again.log)).toEqual(['Do not disturb off']);
   });
 
   it('a goal that is reached ends the flow early, otherwise it goes on', async () => {
     const reached = await runWorkflow(t, [{ type: 'goal', conditions: [{ field: 'tag', op: 'has', value: 'termin' }] }, set('danach', 'ja')], { contact: { tags: ['termin'] } });
-    expect(reached.log.map((l) => l.result)).toEqual(['erreicht']);
+    expect(reached.log.map((l) => l.result)).toEqual(['Goal reached']);
     expect(reached.vars.danach).toBeUndefined();
     expect(reached.run.status).toBe('completed');
     const open = await runWorkflow(t, [{ type: 'goal', conditions: [{ field: 'tag', op: 'has', value: 'termin' }] }, set('danach', 'ja')]);
@@ -43,13 +43,13 @@ describe('deals and the review request', () => {
     const r = await runWorkflow(t, [{ type: 'create_opportunity', pipeline_id: pipe.id, stage_id: pipe.stages[1].id, name: 'Paket für {{contact.first_name}}', value: '1.200' }, { type: 'set_opportunity_status', pipeline_id: pipe.id, status: 'won' }, { type: 'set_opportunity_status', pipeline_id: 'andere-pipeline', status: 'lost' }]);
     const deal = t.app.db.get<any>('SELECT * FROM opportunities WHERE contact_id = ?', r.contact.id)!;
     expect(deal).toMatchObject({ name: 'Paket für Erika', stage_id: pipe.stages[1].id, status: 'won', pipeline_id: pipe.id });
-    expect(results(r.log)[2]).toBe('keine Opportunity');
+    expect(results(r.log)[2]).toBe('No deal found');
     expect(t.app.db.all('SELECT id FROM opportunities WHERE location_id = ? AND contact_id = ?', loc, r.contact.id)).toHaveLength(1);
   });
 
   it('sends a review request by e-mail with a personal link and records it for the sub-account', async () => {
     const r = await runWorkflow(t, [{ type: 'review_request', channel: 'email' }]);
-    expect(results(r.log)).toEqual(['Bewertungsanfrage gesendet']);
+    expect(results(r.log)).toEqual(['Review request sent']);
     const req = t.app.db.all<any>('SELECT * FROM review_requests WHERE contact_id = ?', r.contact.id);
     expect(req).toHaveLength(1);
     const msg = t.app.db.get<any>(`SELECT * FROM messages WHERE contact_id = ? AND direction = 'out' ORDER BY created_at DESC`, r.contact.id)!;
@@ -71,7 +71,7 @@ describe('workflow membership', () => {
     const paused = await mk('Pausiert', 'draft', [set('x', '1')]);
     const r = await runWorkflow(t, [{ type: 'add_to_workflow', workflow_id: target.id }, { type: 'add_to_workflow', workflow_id: target.id }, { type: 'add_to_workflow', workflow_id: paused.id }]);
     await new Promise((res) => setTimeout(res, 30));
-    expect(results(r.log)).toEqual(['gestartet', 'schon drin', 'Ziel-Workflow nicht aktiv']);
+    expect(results(r.log)).toEqual(['Started', 'Already in workflow', 'Target workflow not active']);
     expect(readRun(t, target.id, r.contact.id).run.status).toBe('waiting');
     expect(readRun(t, paused.id, r.contact.id).run).toBeUndefined();
   });
@@ -85,7 +85,7 @@ describe('workflow membership', () => {
     expect(readRun(t, target.id, b.contact.id).run.status).toBe('waiting');
     const rm = await mk('Raus', 'active', [{ type: 'remove_from_workflow', workflow_id: target.id }]);
     await t.api.post(`/api/workflows/${rm.id}/enroll`, { contact_ids: [a.contact.id] });
-    expect(results(readRun(t, rm.id, a.contact.id).log)).toEqual(['entfernt']);
+    expect(results(readRun(t, rm.id, a.contact.id).log)).toEqual(['Removed from workflow']);
     expect(readRun(t, target.id, a.contact.id).run.status).toBe('stopped');
     expect(readRun(t, target.id, b.contact.id).run.status).toBe('waiting');
   });
@@ -94,12 +94,12 @@ describe('workflow membership', () => {
 describe('team notice and steps whose service is not set up', () => {
   it('"Team benachrichtigen" reaches the team without a contact name in the way', async () => {
     const r = await runWorkflow(t, [{ type: 'notify', subject: 'Neuer Lead {{contact.first_name}}', body: 'Bitte melden.' }]);
-    expect(results(r.log)).toEqual(['Team benachrichtigt']);
+    expect(results(r.log)).toEqual(['Team notified']);
   });
 
   it('creates a ticket for the contact', async () => {
     const r = await runWorkflow(t, [{ type: 'ticket_create', subject: 'Rückruf für {{contact.first_name}}', description: 'Automatisch angelegt', priority: 'hoch' }]);
-    expect(results(r.log)[0]).toMatch(/^Ticket #\d+ angelegt$/);
+    expect(results(r.log)[0]).toMatch(/^Ticket #\d+ created$/);
     const ticket = t.app.db.get<any>('SELECT * FROM tickets WHERE contact_id = ?', r.contact.id)!;
     expect(ticket).toMatchObject({ subject: 'Rückruf für Erika', priority: 'hoch', location_id: loc });
   });

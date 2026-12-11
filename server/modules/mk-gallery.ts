@@ -6,7 +6,7 @@ import { CATEGORIES, TEMPLATES, categoryLabel, metaOf, preview, searchTemplates,
 import type { Tool } from './mcp.js';
 
 /**
- * Template gallery (docs/email-marketing.md): about sixty finished German e-mail designs by occasion, searchable, with a preview. A
+ * Template gallery (docs/email-marketing.md): about sixty finished English e-mail designs by occasion, searchable, with a preview. A
  * template is copied into the sub-account's own templates or onto a campaign draft – from there it is an ordinary design that is
  * edited in the designer. The designs live in code (services/mk-gallery*.ts), nothing is stored per sub-account until it is used.
  */
@@ -14,12 +14,12 @@ import type { Tool } from './mcp.js';
 const TOOLS: Tool[] = [
   {
     name: 'ghl_email_gallery',
-    title: 'E-Mail-Vorlagengalerie',
+    title: 'Email template gallery',
     description:
-      'Die Vorlagengalerie: fertige deutsche E-Mail-Designs (Newsletter, Angebot, Willkommen, Event, Webinar, Kurs, Rechnung & Zahlung, Feiertage, B2B, Coach, Handwerk, E-Commerce, Feedback). Ohne use: Liste mit optionaler Suche (q) und Kategorie. Mit use (Schlüssel): legt daraus eine eigene E-Mail-Vorlage an (name optional), die sich im Designer weiter bearbeiten lässt.',
+      'Browse ready-made English email designs for newsletters, offers, welcome messages, events, webinars, courses, invoices and payments, holidays, B2B, coaching, trades, e-commerce, and feedback. Without use, returns a list with optional query (q) and category filters. With use (a template key), creates an editable email template; name is optional.',
     inputSchema: {
       type: 'object',
-      properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, q: { type: 'string', description: 'Suchwörter, z. B. „Rabatt“ oder „Webinar“' }, category: { type: 'string', enum: CATEGORIES.map((c) => c.key) }, use: { type: 'string', description: 'Schlüssel einer Vorlage aus der Liste' }, name: { type: 'string', description: 'Name der neuen Vorlage (mit use)' } },
+      properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, q: { type: 'string', description: 'Search terms, for example “discount” or “webinar”' }, category: { type: 'string', enum: CATEGORIES.map((c) => c.key) }, use: { type: 'string', description: 'Template key from the list' }, name: { type: 'string', description: 'Name for the new template (when using use)' } },
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
@@ -60,7 +60,7 @@ export const mkGalleryModule: Module = {
     /** One template with its design (for the editor and the API) and a finished preview with sample data. */
     router.get('/api/email-gallery/:key', 'location', (ctx) => {
       const t = templateByKey(ctx.params.key);
-      if (!t) throw notFound('Vorlage nicht gefunden');
+      if (!t) throw notFound("Template not found");
       const design = t.build();
       const loc = app.location(ctx.locationId);
       return { ...metaOf(t), design, ...preview(design, { name: loc?.name, address: loc?.address }, t.subject) };
@@ -72,14 +72,14 @@ export const mkGalleryModule: Module = {
      */
     router.post('/api/email-gallery/:key/use', 'location', (ctx) => {
       const t = templateByKey(ctx.params.key);
-      if (!t) throw notFound('Vorlage nicht gefunden');
+      if (!t) throw notFound("Template not found");
       const design = t.build();
       if (ctx.body?.target === 'campaign' || ctx.body?.campaign_id) {
-        const cid = str(ctx.body.campaign_id, 'Kampagne', { required: true });
+        const cid = str(ctx.body.campaign_id, "Campaign", { required: true });
         const c = db.get<any>('SELECT * FROM campaigns WHERE id = ? AND location_id = ?', cid, ctx.locationId);
-        if (!c) throw notFound('Kampagne nicht gefunden');
-        if (c.channel !== 'email') throw bad('Vorlagen aus der Galerie gibt es nur für E-Mail-Kampagnen');
-        if (!['draft', 'scheduled'].includes(c.status)) throw new HttpError(400, 'Versendete Kampagnen lassen sich nicht ändern');
+        if (!c) throw notFound("Campaign not found");
+        if (c.channel !== 'email') throw bad("Gallery templates only exist for email campaigns");
+        if (!['draft', 'scheduled'].includes(c.status)) throw new HttpError(400, "Sent campaigns cannot be changed");
         const patch: Record<string, any> = { updated_at: now(), ...designPatch({ design }, { design: c.design }) };
         if (!c.subject || ctx.body.replace_subject) patch.subject = t.subject;
         db.update('campaigns', c.id, patch, ctx.locationId);

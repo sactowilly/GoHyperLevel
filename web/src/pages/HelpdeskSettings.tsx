@@ -10,18 +10,18 @@ import { MoreFields } from '../areas/fields';
 /** Einstellungen → Service: SLAs, business hours, pipelines, teams & assignment, email → ticket, replies, CSAT, portal & help center, health score. */
 
 // German labels (message ids of the helpdesk catalog), shown through t()
-const DAYS: [string, string][] = [['mon', 'Montag'], ['tue', 'Dienstag'], ['wed', 'Mittwoch'], ['thu', 'Donnerstag'], ['fri', 'Freitag'], ['sat', 'Samstag'], ['sun', 'Sonntag']];
-const PRIOS: [string, string][] = [['dringend', 'Dringend'], ['hoch', 'Hoch'], ['normal', 'Normal'], ['niedrig', 'Niedrig']];
-const KINDS: [string, string][] = [['new', 'Neu'], ['open', 'Offen / in Arbeit'], ['waiting', 'Wartet'], ['resolved', 'Gelöst'], ['closed', 'Geschlossen']];
+const DAYS: [string, string][] = [['mon', "Monday"], ['tue', "Tuesday"], ['wed', "Wednesday"], ['thu', "Thursday"], ['fri', "Friday"], ['sat', "Saturday"], ['sun', "Sunday"]];
+const PRIOS: [string, string][] = [['dringend', "Urgent"], ['hoch', 'Hoch'], ['normal', 'Normal'], ['niedrig', "Low"]];
+const KINDS: [string, string][] = [['new', "New"], ['open', "Open / in progress"], ['waiting', "Waiting"], ['resolved', "Resolved"], ['closed', "Closed"]];
 const SIGNALS: [string, string][] = [
-  ['open_tickets', 'Offene Tickets'],
-  ['overdue_tickets', 'Überfällige Tickets (SLA)'],
-  ['csat', 'Letzte Zufriedenheit (CSAT)'],
-  ['nps', 'Letzter NPS'],
-  ['activity', 'Tage seit letzter Aktivität'],
-  ['overdue_invoices', 'Überfällige Rechnungen'],
-  ['deals', 'Deal-Status'],
-  ['engagement', 'E-Mail-Öffnungen/Klicks'],
+  ['open_tickets', "Open tickets"],
+  ['overdue_tickets', "Overdue tickets (SLA)"],
+  ['csat', 'Latest customer satisfaction (CSAT)'],
+  ['nps', 'Latest NPS'],
+  ['activity', "Days since last activity"],
+  ['overdue_invoices', "Overdue invoices"],
+  ['deals', "Deal status"],
+  ['engagement', "Email opens/clicks"],
 ];
 
 /** Minutes ↔ "h" input in hours with decimals. */
@@ -451,13 +451,13 @@ export function HelpdeskSettings() {
             {s.email_to_ticket.mode === 'rules' && (
               <>
                 <Field label={t('An diese Adressen (Komma-getrennt)')}>
-                  <Input value={s.email_to_ticket.addresses.join(', ')} onChange={(v) => set('email_to_ticket', { addresses: v.split(',').map((x: string) => x.trim()).filter(Boolean) })} placeholder={t('support@firma.de, hilfe@firma.de')} />
+                  <Input value={s.email_to_ticket.addresses.join(', ')} onChange={(v) => set('email_to_ticket', { addresses: v.split(',').map((x: string) => x.trim()).filter(Boolean) })} placeholder="support@example.com, help@example.com" />
                 </Field>
                 <Field label={t('…oder Betreff enthält')}>
-                  <Input value={s.email_to_ticket.keywords.join(', ')} onChange={(v) => set('email_to_ticket', { keywords: v.split(',').map((x: string) => x.trim()).filter(Boolean) })} placeholder={t('hilfe, problem, reklamation')} />
+                  <Input value={s.email_to_ticket.keywords.join(', ')} onChange={(v) => set('email_to_ticket', { keywords: v.split(',').map((x: string) => x.trim()).filter(Boolean) })} placeholder="help, issue, complaint" />
                 </Field>
                 <Field label={t('…oder Absender-Domain')}>
-                  <Input value={s.email_to_ticket.domains.join(', ')} onChange={(v) => set('email_to_ticket', { domains: v.split(',').map((x: string) => x.trim()).filter(Boolean) })} placeholder="kunde.de" />
+                  <Input value={s.email_to_ticket.domains.join(', ')} onChange={(v) => set('email_to_ticket', { domains: v.split(',').map((x: string) => x.trim()).filter(Boolean) })} placeholder="customer.example.com" />
                 </Field>
               </>
             )}
@@ -515,7 +515,7 @@ export function HelpdeskSettings() {
             <Field label={t('Betreff')}>
               <Input value={s.csat.subject} onChange={(v) => set('csat', { subject: v })} />
             </Field>
-            <Field label={t('Text')} hint="{{csat_link}} ist Pflicht – per E-Mail erscheinen dort fünf Smiley-Knöpfe. Der Link ist signiert und gilt nur für dieses Ticket.">
+            <Field label={t('Text')} hint="{{csat_link}} is required. Five rating buttons appear there in the email. The link is signed and only valid for this ticket.">
               <Textarea value={s.csat.body} onChange={(v) => set('csat', { body: v })} rows={7} />
             </Field>
             {saveBtn}
@@ -728,7 +728,7 @@ export function TicketTriggerFilter({ type, config, set }: { type: string; confi
         )}
         {type === 'ticket.assigned' && (
           <Field label={t('Zugewiesen an')}>
-            <Select value={config.owner_id} onChange={(v) => set({ owner_id: v })} placeholder="jede/n" options={m.agents.map((a: any) => [a.id, a.name])} />
+            <Select value={config.owner_id} onChange={(v) => set({ owner_id: v })} placeholder="Any agent" options={m.agents.map((a: any) => [a.id, a.name])} />
           </Field>
         )}
         {type.startsWith('sla.') && (

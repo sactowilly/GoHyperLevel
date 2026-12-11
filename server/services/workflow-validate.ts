@@ -51,25 +51,25 @@ export type IssueCode =
   | 'split_paths'
   | 'target_missing';
 
-/** German texts of the issues ({field} = the field's label). The web editor has the same list in web/src/workflow-canvas/issues.ts. */
+/** English issue text ({field} = the field's label). The web editor has the same list in web/src/workflow-canvas/issues.ts. */
 export const ISSUE_TEXT: Record<IssueCode, string> = {
-  required: 'Pflichtfeld fehlt: {field}',
-  email_empty: 'Betreff und Text fehlen',
-  text_missing: 'Text fehlt',
-  tags_empty: 'Mindestens einen Tag angeben',
-  field_missing: 'Feld wählen',
-  wait_amount: 'Dauer fehlt',
-  wait_date: 'Datum fehlt',
-  conditions_empty: 'Bedingung fehlt',
-  condition_incomplete: 'Bedingung unvollständig (Feld oder Wert fehlt)',
-  pipeline_missing: 'Pipeline wählen',
-  status_missing: 'Status wählen',
-  title_missing: 'Titel fehlt',
-  url_invalid: 'URL fehlt oder beginnt nicht mit http(s)://',
-  workflow_missing: 'Workflow wählen',
-  channels_missing: 'Mindestens einen Kanal wählen',
-  split_paths: 'Mindestens zwei Pfade anlegen',
-  target_missing: 'Sprungziel gibt es nicht (mehr) – Schritt neu wählen',
+  required: "Required field missing: {field}",
+  email_empty: "Subject and text are missing",
+  text_missing: "Text is missing",
+  tags_empty: "Enter at least one tag",
+  field_missing: "Choose a field",
+  wait_amount: "Duration is missing",
+  wait_date: "Date is missing",
+  conditions_empty: "Condition is missing",
+  condition_incomplete: "Condition incomplete (field or value missing)",
+  pipeline_missing: "Choose a pipeline",
+  status_missing: "Choose a status",
+  title_missing: "Title is missing",
+  url_invalid: "URL is missing or does not start with http(s)://",
+  workflow_missing: "Choose a workflow",
+  channels_missing: "Choose at least one channel",
+  split_paths: "Add at least two paths",
+  target_missing: "The jump target does not exist (any more) – choose the step again",
 };
 
 export const issueText = (i: Issue): string => ISSUE_TEXT[i.code].replace(/\{(\w+)\}/g, (_, k) => i.params?.[k] ?? '');

@@ -118,7 +118,7 @@ describe('ghl_draft_message (agent / MCP)', () => {
     expect(open.data.hint).toBeUndefined();
     const closed = await mcp(key, 'ghl_draft_message', { contact_id: ben, channel: 'whatsapp', body: 'Hallo Ben' });
     expect(closed.data).toMatchObject({ draft: true, window_open: false });
-    expect(closed.data.hint).toContain('24-Stunden-Fenster');
+    expect(closed.data.hint).toContain('24-hour window');
     expect(graph.length).toBe(before);
     expect(messagesOf(anna).filter((m) => m.direction === 'out').map((m) => m.status)).toEqual(['draft']);
   });
@@ -127,10 +127,10 @@ describe('ghl_draft_message (agent / MCP)', () => {
     const conv = t.app.db.get<any>('SELECT id FROM conversations WHERE contact_id = ?', anna).id;
     const r = await mcp(key, 'ghl_draft_message', { conversation_id: conv, channel: 'sms', body: 'Per SMS' });
     expect(r.data).toMatchObject({ contact_id: anna, conversation_id: conv, channel: 'sms' });
-    expect((await mcp(key, 'ghl_draft_message', { channel: 'sms', body: 'x' })).text).toContain('contact_id oder conversation_id');
-    expect((await mcp(key, 'ghl_draft_message', { contact_id: noPhone, channel: 'sms', body: 'x' })).text).toContain('Telefonnummer');
+    expect((await mcp(key, 'ghl_draft_message', { channel: 'sms', body: 'x' })).text).toContain('contact_id or conversation_id');
+    expect((await mcp(key, 'ghl_draft_message', { contact_id: noPhone, channel: 'sms', body: 'x' })).text).toContain('phone number');
     expect((await mcp(key, 'ghl_draft_message', { contact_id: ben, channel: 'sms', body: 'x'.repeat(1601) })).error).toBe(true);
-    expect((await mcp(key, 'ghl_draft_message', { contact_id: ben, conversation_id: conv, channel: 'sms', body: 'x' })).text).toContain('passt nicht');
+    expect((await mcp(key, 'ghl_draft_message', { contact_id: ben, conversation_id: conv, channel: 'sms', body: 'x' })).text).toContain('does not match the conversation');
     expect((await t.api.post('/api/conversations/drafts', { contact_id: ben, channel: 'email', body: 'x' })).status).toBe(400);
     expect((await t.api.post('/api/conversations/drafts', { contact_id: ben, channel: 'sms', body: '   ' })).status).toBe(400);
   });
@@ -141,7 +141,7 @@ describe('sending and discarding use the existing paths and rules', () => {
     const draft = messagesOf(ben).find((m) => m.channel === 'whatsapp' && m.status === 'draft')!;
     const r = await t.api.post('/api/messages/meta', { contact_id: ben, channel: 'whatsapp', body: draft.body });
     expect(r.status).toBe(400);
-    expect(r.data.error).toContain('24-Stunden-Fenster');
+    expect(r.data.error).toContain('24-hour window');
     expect(t.app.db.get('SELECT status FROM messages WHERE id = ?', draft.id)).toEqual({ status: 'draft' });
   });
 

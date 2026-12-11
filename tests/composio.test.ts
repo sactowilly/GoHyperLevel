@@ -237,10 +237,10 @@ describe('composio helpers (pure)', () => {
     const rendered = renderArgs({ channel: '#{{contact.city}}', text: 'Hi {{contact.first_name|du}}', unfurl: 'ja', priority: '2' }, { contact: { city: 'leipzig', first_name: '' } });
     expect(rendered).toEqual({ channel: '#leipzig', text: 'Hi du', unfurl: 'ja', priority: '2' });
     expect(coerceArgs(schema, rendered)).toEqual({ args: { channel: '#leipzig', text: 'Hi du', unfurl: true, priority: 2 }, errors: [] });
-    expect(coerceArgs(schema, { channel: '', priority: 7 }).errors).toEqual(['channel: Pflichtfeld fehlt', 'text: Pflichtfeld fehlt', 'priority: erlaubt sind 1, 2, 3']);
+    expect(coerceArgs(schema, { channel: '', priority: 7 }).errors).toEqual(['channel: required field is missing', 'text: required field is missing', 'priority: allowed values are 1, 2, 3']);
     expect(coerceArgs({ type: 'object', properties: { ids: { type: 'array', items: { type: 'integer' } }, meta: { type: 'object' } } }, { ids: '1, 2,3', meta: '{"a":1}' }).args).toEqual({ ids: [1, 2, 3], meta: { a: 1 } });
-    expect(coerceArgs({ type: 'object', properties: { n: { type: ['number', 'null'] } }, additionalProperties: false }, { n: 'x', extra: 1 })).toEqual({ args: {}, errors: ['n: Zahl erwartet'] });
-    expect(schemaSummary(schema)).toContain('- channel (string, Pflicht): Channel name');
+    expect(coerceArgs({ type: 'object', properties: { n: { type: ['number', 'null'] } }, additionalProperties: false }, { n: 'x', extra: 1 })).toEqual({ args: {}, errors: ['n: a number expected'] });
+    expect(schemaSummary(schema)).toContain('- channel (string, required): Channel name');
     expect(schemaPaths({ type: 'object', properties: { email: { type: 'string' }, customer: { type: 'object', properties: { first_name: { type: 'string' } } } } }).map((p) => p.path)).toEqual(['email', 'customer.first_name']);
   });
 
@@ -252,9 +252,9 @@ describe('composio helpers (pure)', () => {
     expect(isAllowed(['SLACK_SEND_MESSAGE'], 'SLACK_LIST_CHANNELS', 'slack')).toBe(false);
     const st = signLinkState('s', { n: 'n1', l: 'loc', u: 'u1', s: 'hash', e: Date.now() + 1000 });
     expect(verifyLinkState('s', st, 'hash').n).toBe('n1');
-    expect(() => verifyLinkState('s', st, 'other')).toThrow(/anderen Anmeldung/);
-    expect(() => verifyLinkState('x', st, 'hash')).toThrow(/state passt nicht/);
-    expect(() => verifyLinkState('s', signLinkState('s', { n: 'n', l: 'l', u: 'u', s: 'hash', e: 1 }), 'hash')).toThrow(/zu lange/);
+    expect(() => verifyLinkState('s', st, 'other')).toThrow(/another sign-in/i);
+    expect(() => verifyLinkState('x', st, 'hash')).toThrow(/state does not match/);
+    expect(() => verifyLinkState('s', signLinkState('s', { n: 'n', l: 'l', u: 'u', s: 'hash', e: 1 }), 'hash')).toThrow(/too long/i);
     expect(mapResult({ id: 7, order: { total: '9.90' } }, [{ from: 'id', to: 'custom.shop_id' }, { from: 'order.total', to: 'website' }, { from: 'nope', to: 'city' }, { from: 'id', to: 'source' }])).toEqual({ fields: { website: '9.90' }, custom: { shop_id: '7' }, skipped: ['nope', 'source'] });
     expect(slimPayload({ a: 'x'.repeat(60_000), b: 1 })).toEqual({ truncated: true, a: 'x'.repeat(2000), b: 1 });
   });
@@ -285,7 +285,7 @@ describe('composio: keys and catalogue', () => {
     await t.api.put('/api/composio/settings', { api_key: 'ak_wrong_key_1234' });
     const bad = await t.api.post('/api/composio/test');
     expect(bad.status).toBe(502);
-    expect(bad.data.error).toContain('ungültig');
+    expect(bad.data.error).toContain('invalid');
     await t.api.put('/api/composio/settings', { api_key: null });
   });
 
@@ -336,7 +336,7 @@ describe('composio: connecting apps (hosted link flow)', () => {
     expect(t.app.db.get('SELECT status FROM composio_connections WHERE connected_account_id = ?', ca)!.status).toBe('failed');
     // state is single-use
     const again = await t.api.get(`${cb.pathname}${cb.search}&status=success&connected_account_id=${ca}`);
-    expect(decodeURIComponent(again.headers.get('location')!)).toContain('abgelaufen');
+    expect(decodeURIComponent(again.headers.get('location')!)).toContain('expired');
     // tampered state
     const bad = await t.api.get(`/composio/callback?state=${cb.searchParams.get('state')!.slice(0, -3)}abc&status=success`);
     expect(bad.status).toBe(400);
@@ -347,7 +347,7 @@ describe('composio: connecting apps (hosted link flow)', () => {
     await t.api.post('/api/composio/connections', { toolkit: 'notion' });
     const l2 = new URL(fake.reqs.filter((q) => q.path === '/connected_accounts/link').at(-1)!.body.callback_url);
     const cancelled = await t.api.get(`${l2.pathname}${l2.search}&status=failed`);
-    expect(decodeURIComponent(cancelled.headers.get('location')!)).toContain('abgebrochen');
+    expect(decodeURIComponent(cancelled.headers.get('location')!)).toContain('canceled');
     // only in the browser
     const key = (await t.api.post('/api/api-keys', { name: 'x' })).data.key;
     const viaKey = await t.api.raw('/api/composio/connections', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ toolkit: 'notion' }) });
@@ -361,7 +361,7 @@ describe('composio: connecting apps (hosted link flow)', () => {
     await t.api.post('/api/composio/connections', { toolkit: 'notion' });
     let cb = new URL(fake.reqs.filter((q) => q.path === '/connected_accounts/link').at(-1)!.body.callback_url);
     const foreign = await t.api.get(`${cb.pathname}${cb.search}&status=success&connected_account_id=ca_foreign`);
-    expect(new URL(foreign.headers.get('location')!, 'http://x').searchParams.get('msg')).toContain('kennt dieses Konto');
+    expect(new URL(foreign.headers.get('location')!, 'http://x').searchParams.get('msg')).toContain('does not recognize this account');
     await t.api.post('/api/composio/connections', { toolkit: 'notion' });
     cb = new URL(fake.reqs.filter((q) => q.path === '/connected_accounts/link').at(-1)!.body.callback_url);
     const own = await t.api.get(`${cb.pathname}${cb.search}&status=success&connected_account_id=${fake.s.lastLinkId}`);
@@ -407,8 +407,8 @@ describe('composio: running actions', () => {
   it('reports schema errors, unknown tools, missing connections and retries outages', async () => {
     const miss = await t.api.post('/api/composio/execute', { tool: 'SLACK_SEND_MESSAGE', arguments: { channel: '#x' } });
     expect(miss.status).toBe(400);
-    expect(miss.data.error).toContain('text: Pflichtfeld fehlt');
-    expect((await t.api.post('/api/composio/execute', { tool: 'NOPE_TOOL', arguments: {} })).data.error).toContain('Unbekannte Aktion');
+    expect(miss.data.error).toContain('text: required field is missing');
+    expect((await t.api.post('/api/composio/execute', { tool: 'NOPE_TOOL', arguments: {} })).data.error).toContain('Unknown action');
     fake.s.fail503 = 2;
     const ok = await t.api.post('/api/composio/execute', { tool: 'SLACK_SEND_MESSAGE', arguments: { channel: '#x', text: 'y' } });
     expect(ok.status).toBe(200);
@@ -426,7 +426,7 @@ describe('composio: running actions', () => {
     t.app.db.run(`UPDATE composio_connections SET status = 'expired' WHERE toolkit = 'slack'`);
     const off = await t.api.post('/api/composio/execute', { tool: 'SLACK_SEND_MESSAGE', arguments: { channel: '#x', text: 'y' } });
     expect(off.status).toBe(409);
-    expect(off.data.error).toContain('nicht verbunden');
+    expect(off.data.error).toContain('not connected');
     t.app.db.run(`UPDATE composio_connections SET status = 'active' WHERE toolkit = 'slack'`);
   });
 
@@ -447,8 +447,8 @@ describe('composio: running actions', () => {
     expect(fake.s.executed.at(-1)!.body.arguments).toEqual({ channel: '#leads', text: 'Neu: Anna (anna@example.com)' });
     const runs = (await t.api.get(`/api/workflows/${wf.data.id}/runs`)).data.runs;
     const log = runs[0].log;
-    expect(log[0].result).toMatch(/^SLACK_SEND_MESSAGE: OK · übernommen: company, custom\.slack_ts/);
-    expect(log[2].error).toContain('text: Pflichtfeld fehlt');
+    expect(log[0].result).toMatch(/^SLACK_SEND_MESSAGE: OK · mapped: company, custom\.slack_ts/);
+    expect(log[2].error).toContain('text: required field is missing');
     const c = (await t.api.get(`/api/contacts/${contactId}`)).data;
     expect(c.custom.slack_ts).toBe('1712.0001');
     expect(c.company).toBe('C1');
@@ -467,7 +467,7 @@ describe('composio: app events (trigger → contact → workflow)', () => {
   const event = (data: unknown, extra: Record<string, unknown> = {}) => ({ id: 'evt', type: 'composio.trigger.message', timestamp: new Date().toISOString(), metadata: { trigger_id: composioTriggerId, trigger_slug: 'SHOPIFY_NEW_ORDER', connected_account_id: 'ca_x', user_id: `gohigh:${loc()}`, ...extra }, data });
 
   it('subscribes: webhook subscription, trigger instance and config validation', async () => {
-    expect((await t.api.post('/api/composio/triggers', { toolkit: 'shopify', trigger_slug: 'SHOPIFY_NEW_ORDER', config: { min_total: 'viel' } })).data.error).toContain('min_total: Zahl erwartet');
+    expect((await t.api.post('/api/composio/triggers', { toolkit: 'shopify', trigger_slug: 'SHOPIFY_NEW_ORDER', config: { min_total: 'viel' } })).data.error).toContain('min_total: a number expected');
     expect((await t.api.post('/api/composio/triggers', { toolkit: 'notion', trigger_slug: 'NOTION_X' })).status).toBe(409);
     const types = (await t.api.get('/api/composio/triggers/types?toolkit=shopify')).data;
     expect(types[0]).toMatchObject({ slug: 'SHOPIFY_NEW_ORDER', payload_paths: [{ path: 'email' }, { path: 'customer.email' }, { path: 'customer.first_name' }].map((p) => expect.objectContaining(p)) });
@@ -564,7 +564,7 @@ describe('composio: allow-list for MCP and AI', () => {
     expect(list.structuredContent.tools).toEqual([]);
     const denied = await mcp(apiKey, 'ghl_app_action', { location_id: t.api.location, mode: 'execute', tool: 'SLACK_SEND_MESSAGE', arguments: { channel: '#x', text: 'hi' } });
     expect(denied.isError).toBe(true);
-    expect(denied.content[0].text).toContain('nicht freigegeben');
+    expect(denied.content[0].text).toContain("not permitted");
     const viaRest = await t.api.raw('/api/composio/execute', { method: 'POST', headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' }, body: JSON.stringify({ tool: 'SLACK_SEND_MESSAGE', arguments: { channel: '#x', text: 'hi' } }) });
     expect(viaRest.status).toBe(403);
     expect((await t.api.put('/api/composio/allow', { allow: ['bad entry!'] })).status).toBe(400);
@@ -620,6 +620,6 @@ describe('composio: allow-list for MCP and AI', () => {
     expect(usage).toHaveLength(4);
     // nothing allowed → clear message
     await t.api.put('/api/composio/allow', { allow: [] });
-    expect((await t.api.post('/api/composio/ai', { prompt: 'x' })).data.error).toContain('freigegeben');
+    expect((await t.api.post('/api/composio/ai', { prompt: 'x' })).data.error).toContain('permitted');
   });
 });

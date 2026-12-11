@@ -10,7 +10,7 @@ import { ACCOUNT_SID, E164 } from './twilio.js';
 
 export const NUMBER_TYPES = { local: 'Local', mobile: 'Mobile', toll_free: 'TollFree' } as const;
 export type NumberType = keyof typeof NUMBER_TYPES;
-export const NUMBER_TYPE_LABEL: Record<NumberType, string> = { local: 'Ortsnummer', mobile: 'Mobilnummer', toll_free: 'Gebührenfrei' };
+export const NUMBER_TYPE_LABEL: Record<NumberType, string> = { local: 'Local number', mobile: 'Mobile number', toll_free: 'Toll-free number' };
 export const ADDRESS_SID = /^AD[0-9a-fA-F]{32}$/;
 export const BUNDLE_SID = /^BU[0-9a-fA-F]{32}$/;
 export const COUNTRY = /^[A-Z]{2}$/;
@@ -85,10 +85,10 @@ export const COUNTRY_RULES: Record<string, CountryRule> = {
   DE: {
     address: true,
     bundle: true,
-    text: 'Für Rufnummern in Deutschland verlangt Twilio (nach den Regeln der Bundesnetzagentur) eine Adresse in Deutschland und ein genehmigtes „Regulatory Bundle“ mit Nachweisen (Handelsregisterauszug oder Gewerbeanmeldung bzw. Ausweis und Adressnachweis). Beides legst du einmal in der Twilio-Konsole an (Phone Numbers → Regulatory Compliance); die Prüfung dauert meist einige Werktage. Danach wählst du hier Adresse und Bundle aus.',
+    text: 'For German phone numbers, Twilio requires a German address and an approved Regulatory Bundle with supporting documents (commercial register extract or business registration, or an identity document and proof of address), under rules set by the German Federal Network Agency. Create both once in the Twilio Console (Phone Numbers → Regulatory Compliance); review usually takes a few business days. Then select the address and bundle here.',
   },
-  AT: { address: true, bundle: true, text: 'Für österreichische Rufnummern verlangt Twilio eine Adresse und ein genehmigtes „Regulatory Bundle“. Beides legst du in der Twilio-Konsole an (Phone Numbers → Regulatory Compliance).' },
-  CH: { address: true, bundle: true, text: 'Für Schweizer Rufnummern verlangt Twilio eine Adresse und ein genehmigtes „Regulatory Bundle“. Beides legst du in der Twilio-Konsole an (Phone Numbers → Regulatory Compliance).' },
+  AT: { address: true, bundle: true, text: 'For Austrian phone numbers, Twilio requires an address and an approved Regulatory Bundle. Create both in the Twilio Console (Phone Numbers → Regulatory Compliance).' },
+  CH: { address: true, bundle: true, text: 'For Swiss phone numbers, Twilio requires an address and an approved Regulatory Bundle. Create both in the Twilio Console (Phone Numbers → Regulatory Compliance).' },
 };
 export const regulatoryRule = (country: string): CountryRule | null => COUNTRY_RULES[country.toUpperCase()] ?? null;
 
@@ -102,7 +102,7 @@ export function regulatoryError(code: unknown, message: string, country: string)
   const c = Number(code);
   if (!REGULATORY_CODES.has(c) && !/\b(address|bundle|regulat)/i.test(message)) return null;
   const rule = regulatoryRule(country);
-  return `Twilio verkauft diese Nummer erst, wenn die gesetzlichen Nachweise stimmen (${message.replace(/^Twilio:\s*/, '')}). ${rule?.text ?? 'Lege Adresse und Regulatory Bundle in der Twilio-Konsole an (Phone Numbers → Regulatory Compliance) und wähle sie hier aus.'}`;
+  return `Twilio can sell this number only after the required documents are approved (${message.replace(/^Twilio:\s*/, '')}). ${rule?.text ?? 'Create an address and Regulatory Bundle in the Twilio Console (Phone Numbers → Regulatory Compliance), then select them here.'}`;
 }
 
 // --- requests -------------------------------------------------------------------------------------------------------
@@ -112,7 +112,7 @@ export type TwilioHost = keyof typeof HOSTS;
 
 /** One Twilio REST call to one of the three fixed hosts with the sub-account's credentials. Never follows a user-supplied URL. */
 export async function twilioHostRequest(app: App, cfg: { accountSid: string; token: string }, host: TwilioHost, method: string, path: string, query?: [string, string][]): Promise<any> {
-  if (!ACCOUNT_SID.test(cfg.accountSid) || !cfg.token) throw new HttpError(400, 'Twilio-Zugangsdaten fehlen (Einstellungen → Telefonie)');
+  if (!ACCOUNT_SID.test(cfg.accountSid) || !cfg.token) throw new HttpError(400, "Twilio credentials are missing (Settings → Telephony)");
   const fetcher: typeof fetch = app.services.twilioFetch ?? fetch;
   const qs = query?.length ? `?${new URLSearchParams(query)}` : '';
   const r = await fetcher(`${HOSTS[host]}${path}${qs}`, {
@@ -121,7 +121,7 @@ export async function twilioHostRequest(app: App, cfg: { accountSid: string; tok
     signal: AbortSignal.timeout(15_000),
   });
   const j: any = r.status === 204 ? {} : await r.json().catch(() => ({}));
-  if (!r.ok) throw new HttpError(502, `Twilio: ${j.message || `Fehler ${r.status}`}`, { twilio_code: j.code ?? null });
+  if (!r.ok) throw new HttpError(502, `Twilio: ${j.message || `Error ${r.status}`}`, { twilio_code: j.code ?? null });
   return j;
 }
 

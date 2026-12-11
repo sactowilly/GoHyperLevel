@@ -71,22 +71,22 @@ describe('Brevo: import', () => {
     const anna = h.email('anna@example.com');
     expect(anna).toMatchObject({ first_name: 'Anna', last_name: 'Alt', company: 'Muster GmbH', phone: '+4915112345678', date_of_birth: '1985-05-17', dnd: 0 });
     expect(JSON.parse(anna.custom)).toMatchObject({ anzahl_kaeufe: 3, geschlecht: 'Weiblich' });
-    expect(h.tags('anna@example.com').sort()).toEqual(['Liste: Kunden', 'Liste: Newsletter', 'Segment: Aktive']);
-    expect(h.tags('cleo@example.com').sort()).toEqual(['Abgemeldet von Liste: Kunden', 'Liste: Newsletter']);
+    expect(h.tags('anna@example.com').sort()).toEqual(['List: Kunden', 'List: Newsletter', 'Segment: Aktive']);
+    expect(h.tags('cleo@example.com').sort()).toEqual(['Unsubscribed from list: Kunden', 'List: Newsletter']);
     expect(h.count('contacts')).toBe(5);
   });
   it('treats the blocklist as do-not-disturb with a tag', () => {
     expect(h.email('ben@example.com').dnd).toBe(1);
-    expect(h.tags('ben@example.com')).toContain('Brevo: gesperrt');
+    expect(h.tags('ben@example.com')).toContain('Brevo: blocked');
     expect(h.email('cleo@example.com').dnd).toBe(0);
     expect(h.email('dora@example.com').dnd).toBe(0); // only the SMS blocklist
   });
   it('writes ledger lines: confirmed for a double opt-in, legacy for the rest, revoked for blocklists (also SMS only)', () => {
     const anna = h.ledger('anna@example.com');
-    expect(anna).toMatchObject([{ channel: 'email', action: 'granted', purpose: 'newsletter', source_label: 'Umzug aus Brevo' }]);
+    expect(anna).toMatchObject([{ channel: 'email', action: 'granted', purpose: 'newsletter', source_label: 'Import from Brevo' }]);
     expect(anna[0].note).toContain('DOUBLE_OPT-IN');
     expect(h.ledger('ben@example.com')).toMatchObject([{ action: 'revoked' }]);
-    expect(h.ledger('ben@example.com')[0].note).toContain('Sperrliste');
+    expect(h.ledger('ben@example.com')[0].note).toContain('listed as blocked in Brevo');
     expect(h.ledger('cleo@example.com')).toMatchObject([{ action: 'legacy' }]);
     expect(h.ledger('dora@example.com').map((e) => `${e.channel}:${e.action}`)).toEqual(expect.arrayContaining(['email:legacy', 'sms:revoked']));
     const c = h.t.app.services.consent;
@@ -104,8 +104,8 @@ describe('Brevo: import', () => {
     expect(t.body).toContain('%%unsubscribe_url%%');
     expect(h.one("SELECT body FROM templates WHERE location_id = ? AND name = 'Schlicht'").body).toContain('{{contact.email}}');
     const w = imported.warnings.join('\n');
-    expect(w).toContain('Segment „Aktive“ ist bei Brevo eine Regel');
-    expect(w).toContain('keinen HTML-Inhalt');
+    expect(w).toContain('Segment “Aktive” is a rule in Brevo');
+    expect(w).toContain('has no HTML content');
     expect(w).toContain('{{ contact.CITY }}');
   });
 });

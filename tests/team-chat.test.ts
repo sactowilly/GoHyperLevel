@@ -5,6 +5,7 @@ import { startTestApp } from './helpers.js';
 import { client, type Call } from './security-fixtures.js';
 import { requiredPermission } from '../server/core/permissions.js';
 import { parseTaskArgs } from '../server/modules/teamchat-commands.js';
+import { messagePreview } from '../server/services/teamchat-notify.js';
 import { BYE, expireSession, loginAgain, openSse } from './sse-fixtures.js';
 
 const REAL_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -23,6 +24,12 @@ const ids: Record<string, string> = {};
 let key = '';
 const realFetch = globalThis.fetch;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe('team chat notifications', () => {
+  it('uses an English fallback for attachment-only messages', () => {
+    expect(messagePreview({ body: '' } as any, 1)).toBe('📎 Attachment');
+  });
+});
 
 const channels = async (c: Call) => (await c('GET', '/api/team-chat/channels')).data.channels as any[];
 const mkChannel = async (c: Call, name: string, kind = 'public', extra: Record<string, unknown> = {}) => {
@@ -110,17 +117,17 @@ afterAll(async () => {
 });
 
 describe('team chat: channels and access', () => {
-  it('maps its routes to the teamchat area and creates #allgemein on first use', async () => {
+  it('maps its routes to the teamchat area and creates #general on first use', async () => {
     expect(requiredPermission('GET', '/api/team-chat/channels')).toBe('teamchat');
     expect((await nina('GET', '/api/team-chat/channels')).status).toBe(403);
     const list = await channels(admin);
-    expect(list.map((c) => c.name)).toEqual(['allgemein']);
-    expect(list[0]).toMatchObject({ kind: 'public', label: '#allgemein', joined: true, role: 'member' });
-    ids.allgemein = list[0].id;
+    expect(list.map((c) => c.name)).toEqual(['general']);
+    expect(list[0]).toMatchObject({ kind: 'public', label: '#general', joined: true, role: 'member' });
+    ids.general = list[0].id;
     // another sub-account gets its own
     const otherList = await channels(adminOther);
-    expect(otherList.map((c) => c.name)).toEqual(['allgemein']);
-    expect(otherList[0].id).not.toBe(ids.allgemein);
+    expect(otherList.map((c) => c.name)).toEqual(['general']);
+    expect(otherList[0].id).not.toBe(ids.general);
   });
 
   it('public channels are open to the sub-account, private ones to their members only – agency admins included', async () => {
@@ -352,7 +359,7 @@ describe('team chat: files', () => {
     expect(up.data).toMatchObject({ name: 'foto.png', mime: 'image/png', image: true });
     // checks like the media library: real content, no SVG/HTML, size
     const html = `data:image/png;base64,${Buffer.from('<html><script>alert(1)</script>').toString('base64')}`;
-    expect((await maria('POST', `/api/team-chat/channels/${priv.id}/files`, { name: 'x.png', data: html })).data.error).toContain('passt nicht');
+    expect((await maria('POST', `/api/team-chat/channels/${priv.id}/files`, { name: 'x.png', data: html })).data.error).toContain("does not match");
     expect((await maria('POST', `/api/team-chat/channels/${priv.id}/files`, { name: 'x.svg', data: `data:image/svg+xml;base64,${Buffer.from('<svg onload="alert(1)"/>').toString('base64')}` })).status).toBe(400);
     expect((await maria('POST', `/api/team-chat/channels/${priv.id}/files`, { name: 'x.exe', data: `data:application/octet-stream;base64,${Buffer.from('MZ').toString('base64')}` })).status).toBe(400);
     expect((await maria('POST', `/api/team-chat/channels/${priv.id}/files`, { name: 'x.png', data: 'data:image/png;base64,' })).status).toBe(400);
@@ -415,7 +422,7 @@ describe('team chat: mentions, unread counters and notifications', () => {
     await t.app.services.collabIdle();
     const pushed = t.app.db.all(`SELECT user_id, title, url FROM push_log WHERE kind = 'chat' ORDER BY user_id`);
     expect(pushed.map((p: any) => p.user_id).sort()).toEqual([ids['Maria Muster'], ids['Vera Vogel']].sort());
-    expect(pushed[0].title).toBe('Chef hat dich in #projekt-x erwähnt');
+    expect(pushed[0].title).toBe('Chef mentioned you in #projekt-x');
     expect(pushed[0].url).toBe(`/app/team-chat/${ch}`);
     // Kai was not mentioned: no push for an ordinary channel message
     expect(pushed.some((p: any) => p.user_id === ids['Kai Klein'])).toBe(false);
@@ -427,12 +434,14 @@ describe('team chat: mentions, unread counters and notifications', () => {
     expect(pushed.some((p: any) => p.user_id === ids.Chef)).toBe(false);
   });
 
-  it('@alle reaches everybody in the channel; code and strangers do not count', async () => {
+  it('@everyone and legacy @alle reach everybody; code and strangers do not count', async () => {
     t.app.db.run('DELETE FROM push_log');
-    const m = await say(admin, ch, '@alle Meeting um 10');
+    const m = await say(admin, ch, '@everyone Meeting at 10');
     expect(m.mentions.sort()).toEqual([ids['Kai Klein'], ids['Maria Muster'], ids['Vera Vogel']].sort());
     await t.app.services.collabIdle();
     expect(t.app.db.get(`SELECT COUNT(*) n FROM push_log WHERE kind = 'chat'`)!.n).toBe(3);
+    const legacy = await say(admin, ch, '@alle Legacy mention');
+    expect(legacy.mentions.sort()).toEqual([ids['Kai Klein'], ids['Maria Muster'], ids['Vera Vogel']].sort());
     t.app.db.run('DELETE FROM push_log');
     const code = await say(admin, ch, 'Ein `@Maria Muster` im Code und ```\n@Vera\n``` auch');
     expect(code.mentions).toEqual([]);
@@ -581,7 +590,7 @@ describe('team chat: realtime (SSE + POST)', () => {
     expect((await maria('GET', '/api/team-chat/people')).data.map((p: any) => p.name)).not.toContain('Otto Anders');
     expect((await maria('GET', '/api/team-chat/people')).data.find((p: any) => p.name === 'Maria Muster')).toMatchObject({ online: true, me: true });
     // events of A never reach a stream of B
-    await say(admin, ids.allgemein, 'Nur in Firma A');
+    await say(admin, ids.general, 'Nur in Firma A');
     expect(await so.quiet(/Nur in Firma A/, 600)).toBe(true);
     const hub = t.app.services.chatHub;
     expect(hub.online(ids['Maria Muster'])).toBe(true);
@@ -629,7 +638,7 @@ describe('team chat: realtime (SSE + POST)', () => {
     expect(await s4.until(BYE)).toBe(true);
     // the own login was never touched: it stays and still gets the messages – the ended ones get nothing more
     expect(await own.quiet(/event: bye/)).toBe(true);
-    await say(admin, ids.allgemein, 'Nach dem Abmelden');
+    await say(admin, ids.general, 'Nach dem Abmelden');
     expect(await own.until(/Nach dem Abmelden/)).toBe(true);
     for (const s of [s1, s2, s3, s4]) expect(s.text()).not.toContain('Nach dem Abmelden');
     expect(hub.online(ids['Kai Klein'])).toBe(true);
@@ -682,8 +691,8 @@ describe('team chat: sub-account isolation', () => {
       expect(JSON.stringify((await c('GET', '/api/team-chat/summary')).data)).not.toContain(pub.id);
     }
     expect((await otto('GET', '/api/team-chat/channels', undefined, { 'x-location-id': loc })).status).toBe(403);
-    // the other side has its own #allgemein with its own messages
-    const ownOther = (await channels(otto)).find((c) => c.name === 'allgemein')!;
+    // the other side has its own #general with its own messages
+    const ownOther = (await channels(otto)).find((c) => c.name === 'general')!;
     await say(otto, ownOther.id, 'Hallo Firma B');
     expect((await maria('GET', `/api/team-chat/channels/${ownOther.id}/messages`)).status).toBe(404);
     expect((await maria('GET', '/api/team-chat/search?q=firma+b')).data).toEqual([]);
@@ -725,7 +734,7 @@ describe('team chat: search', () => {
 describe('team chat: retention, settings and Slack', () => {
   it('deletes what is older than the sub-account setting – pinned messages and other sub-accounts stay', async () => {
     const ch = await mkChannel(admin, 'aufbewahrung');
-    const och = (await channels(otto)).find((c) => c.name === 'allgemein')!;
+    const och = (await channels(otto)).find((c) => c.name === 'general')!;
     const old = await say(admin, ch.id, 'Alt');
     const pinned = await say(admin, ch.id, 'Alt und angepinnt');
     const fresh = await say(admin, ch.id, 'Neu');
@@ -818,6 +827,8 @@ describe('team chat: slash commands /aufgabe and /kontakt', () => {
     expect(parseTaskArgs('Test 2026-12-24', o).due).toBe('2026-12-24');
     expect(parseTaskArgs('Kein Datum hier', o).due).toBeNull();
     expect(parseTaskArgs('Morgenroutine planen', o).due).toBeNull(); // "Morgen" inside a word is not a date
+    expect(parseTaskArgs('Send the quote by tomorrow', o)).toEqual({ title: 'Send the quote', due: '2026-10-08', assignee: 'u1' });
+    expect(parseTaskArgs('Prepare report next Monday', o)).toEqual({ title: 'Prepare report', due: '2026-10-12', assignee: 'u1' });
     expect(parseTaskArgs('  ', o).title).toBe('');
   });
 
@@ -825,7 +836,7 @@ describe('team chat: slash commands /aufgabe and /kontakt', () => {
     const ch = await mkChannel(admin, 'befehle');
     await maria('POST', `/api/team-chat/channels/${ch.id}/join`);
     t.app.db.run('DELETE FROM push_log');
-    const r = await admin('POST', `/api/team-chat/channels/${ch.id}/messages`, { body: '/aufgabe Angebot schicken übermorgen @Maria' });
+    const r = await admin('POST', `/api/team-chat/channels/${ch.id}/messages`, { body: '/task Angebot schicken übermorgen @Maria' });
     expect(r.status, JSON.stringify(r.data)).toBe(200);
     expect(r.data.command).toBe('aufgabe');
     const task = t.app.db.get<any>('SELECT * FROM tasks WHERE id = ?', r.data.task.id)!;
@@ -846,7 +857,7 @@ describe('team chat: slash commands /aufgabe and /kontakt', () => {
     const before = (await admin('GET', `/api/team-chat/channels/${ch.id}/messages`)).data.messages.length;
     const bad = await admin('POST', `/api/team-chat/channels/${ch.id}/messages`, { body: '/aufgabe morgen' });
     expect(bad.status).toBe(400);
-    expect(bad.data.error).toContain('Titel');
+    expect(bad.data.error).toContain("Please give a title");
     expect((await admin('GET', `/api/team-chat/channels/${ch.id}/messages`)).data.messages.length).toBe(before);
     // people without the CRM's task right cannot create tasks from the chat (the regular guard applies)
     await vera('POST', `/api/team-chat/channels/${ch.id}/join`);
@@ -865,8 +876,8 @@ describe('team chat: slash commands /aufgabe and /kontakt', () => {
     const ch = await mkChannel(admin, 'kontakte-teilen');
     const a = (await admin('POST', '/api/contacts', { first_name: 'Karla', last_name: 'Kontakt', email: 'karla@kontakt.example', company: 'Kontakt AG' })).data;
     await admin('POST', '/api/contacts', { first_name: 'Karl', last_name: 'Kontakt', email: 'karl@kontakt.example' });
-    const one = await admin('POST', `/api/team-chat/channels/${ch.id}/messages`, { body: '/kontakt karla' });
-    expect(one.data.message.body).toBe(`👤 Kontakt: [Karla Kontakt](card:contact:${a.id})`);
+    const one = await admin('POST', `/api/team-chat/channels/${ch.id}/messages`, { body: '/contact karla' });
+    expect(one.data.message.body).toBe(`👤 Contact: [Karla Kontakt](card:contact:${a.id})`);
     expect(one.data.message.cards).toEqual([{ kind: 'contact', id: a.id, label: 'Karla Kontakt' }]);
     // several: nothing is posted, the choices come back; "id:" picks one
     const many = await admin('POST', `/api/team-chat/channels/${ch.id}/messages`, { body: '/kontakt Kontakt' });
@@ -919,32 +930,32 @@ describe('team chat: notes, MCP tools and the mobile API', () => {
     const tools = (await list.json()).result.tools;
     expect(tools.map((x: any) => x.name)).toEqual(expect.arrayContaining(['ghl_chat_post', 'ghl_chat_history']));
     expect(tools.find((x: any) => x.name === 'ghl_chat_post').annotations.readOnlyHint).toBe(false);
-    const ch = await mkChannel(admin, 'agenten');
-    const posted = await rpc('ghl_chat_post', { channel: '#agenten', text: 'Bericht fertig – cc @Maria Muster' });
+    const ch = await mkChannel(admin, 'agents');
+    const posted = await rpc('ghl_chat_post', { channel: '#agents', text: 'Bericht fertig – cc @Maria Muster' });
     expect(posted.isError, posted.content[0].text).toBe(false);
-    expect(posted.structuredContent).toMatchObject({ channel: '#agenten', mentions: [ids['Maria Muster']], link: `/app/team-chat/${ch.id}` });
+    expect(posted.structuredContent).toMatchObject({ channel: '#agents', mentions: [ids['Maria Muster']], link: `/app/team-chat/${ch.id}` });
     const hist = await rpc('ghl_chat_history', { channel: ch.id, limit: 5 });
     expect(hist.structuredContent.messages.at(-1)).toMatchObject({ author: 'API: Claude', kind: 'bot', text: 'Bericht fertig – cc @Maria Muster' });
-    const thread = await rpc('ghl_chat_post', { channel: 'agenten', text: 'Details im Thread', thread_id: posted.structuredContent.message_id });
-    expect((await rpc('ghl_chat_history', { channel: 'agenten', thread_id: posted.structuredContent.message_id })).structuredContent.messages.map((m: any) => m.text)).toEqual(['Bericht fertig – cc @Maria Muster', 'Details im Thread']);
+    const thread = await rpc('ghl_chat_post', { channel: 'agents', text: 'Details im Thread', thread_id: posted.structuredContent.message_id });
+    expect((await rpc('ghl_chat_history', { channel: 'agents', thread_id: posted.structuredContent.message_id })).structuredContent.messages.map((m: any) => m.text)).toEqual(['Bericht fertig – cc @Maria Muster', 'Details im Thread']);
     void thread;
-    expect((await rpc('ghl_chat_history', {})).structuredContent.channels.map((c: any) => c.name)).toEqual(expect.arrayContaining(['allgemein', 'agenten']));
+    expect((await rpc('ghl_chat_history', {})).structuredContent.channels.map((c: any) => c.name)).toEqual(expect.arrayContaining(['general', 'agents']));
     // private channels and DMs are not reachable for a key
-    const priv = await mkChannel(admin, 'agenten-privat', 'private');
+    const priv = await mkChannel(admin, 'agents-privat', 'private');
     const denied = await rpc('ghl_chat_post', { channel: priv.id, text: 'hallo' });
     expect(denied.isError).toBe(true);
-    expect(denied.content[0].text).toContain('nicht gefunden');
-    expect((await rpc('ghl_chat_history', { channel: 'agenten-privat' })).isError).toBe(true);
+    expect(denied.content[0].text).toContain('not found');
+    expect((await rpc('ghl_chat_history', { channel: 'agents-privat' })).isError).toBe(true);
     // keys cannot create channels or use other sub-accounts
     const r = await realFetch(`${t.base}/api/team-chat/channels`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'x-location-id': loc, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'bot-kanal' }) });
     expect(r.status).toBe(403);
-    const foreign = await realFetch(`${t.base}/mcp`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'ghl_chat_history', arguments: { location_id: other, channel: 'allgemein' } } }) });
+    const foreign = await realFetch(`${t.base}/mcp`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'ghl_chat_history', arguments: { location_id: other, channel: 'general' } } }) });
     expect((await foreign.json()).result.isError).toBe(true);
     // the audit log names the key
     expect(t.app.db.get(`SELECT via FROM audit_log WHERE via = 'mcp' AND route LIKE '%team-chat%' LIMIT 1`)).toBeTruthy();
     // mentions from a key notify too
     await t.app.services.collabIdle();
-    expect(t.app.db.get(`SELECT title FROM push_log WHERE kind = 'chat' AND user_id = ? ORDER BY created_at DESC LIMIT 1`, ids['Maria Muster'])).toMatchObject({ title: 'API: Claude hat dich in #agenten erwähnt' });
+    expect(t.app.db.get(`SELECT title FROM push_log WHERE kind = 'chat' AND user_id = ? ORDER BY created_at DESC LIMIT 1`, ids['Maria Muster'])).toMatchObject({ title: 'API: Claude mentioned you in #agents' });
   });
 
   it('mobile API: channels with unread counters, messages, posting, reading – and the wiki pages', async () => {

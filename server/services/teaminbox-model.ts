@@ -11,26 +11,26 @@ import { DAY_KEYS, defaultHours, slaDeadlines, type BusinessHours, type WorkCale
 
 export const STATUSES = ['open', 'waiting', 'closed'] as const;
 export type InboxStatus = (typeof STATUSES)[number];
-export const STATUS_LABEL: Record<InboxStatus, string> = { open: 'Offen', waiting: 'Wartet auf Kontakt', closed: 'Erledigt' };
+export const STATUS_LABEL: Record<InboxStatus, string> = { open: "Open", waiting: "Waiting for contact", closed: 'Closed' };
 
 export const PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const;
 export type InboxPriority = (typeof PRIORITIES)[number];
-export const PRIORITY_LABEL: Record<InboxPriority, string> = { low: 'Niedrig', normal: 'Normal', high: 'Hoch', urgent: 'Dringend' };
+export const PRIORITY_LABEL: Record<InboxPriority, string> = { low: "Low", normal: 'Normal', high: 'High', urgent: "Urgent" };
 export const PRIORITY_RANK: Record<InboxPriority, number> = { urgent: 0, high: 1, normal: 2, low: 3 };
 
 export const VIEWS = ['all', 'open', 'mine', 'unassigned', 'team', 'waiting', 'done', 'snoozed', 'sla', 'mentions'] as const;
 export type InboxView = (typeof VIEWS)[number];
 export const VIEW_LABEL: Record<InboxView, string> = {
-  all: 'Alle',
-  open: 'Offen',
-  mine: 'Mir zugewiesen',
-  unassigned: 'Nicht zugewiesen',
+  all: "All",
+  open: "Open",
+  mine: "Assigned to me",
+  unassigned: "Unassigned",
   team: 'Team',
-  waiting: 'Wartet auf Kontakt',
+  waiting: "Waiting for contact",
   done: 'Erledigt',
-  snoozed: 'Zurückgestellt',
-  sla: 'SLA gefährdet',
-  mentions: 'Erwähnungen',
+  snoozed: "Snoozed",
+  sla: "SLA at risk",
+  mentions: "Mentions",
 };
 
 export const isStatus = (v: unknown): v is InboxStatus => (STATUSES as readonly string[]).includes(String(v));
@@ -115,7 +115,7 @@ function cleanHours(v: unknown, current: BusinessHours): BusinessHours {
     if (!Object.keys(h).length) continue;
     const from = String(h.from ?? current[d].from);
     const to = String(h.to ?? current[d].to);
-    if (!HM.test(from) || !HM.test(to)) throw bad('Geschäftszeiten: Uhrzeiten als HH:MM angeben');
+    if (!HM.test(from) || !HM.test(to)) throw bad("Business hours: give the times as HH:MM");
     out[d] = { open: h.open === true || h.open === 'true', from, to };
   }
   return out;
@@ -178,10 +178,10 @@ export function cleanRule(v: unknown): AssignRule {
   const t = obj(r.target);
   const type = ['user', 'team', 'pool'].includes(t.type) ? (t.type as AssignTarget['type']) : 'pool';
   const target = { type, id: type === 'pool' ? '' : String(t.id ?? '').slice(0, 64) };
-  if (type !== 'pool' && !target.id) throw bad('Regel: Ziel (Person oder Team) fehlt');
+  if (type !== 'pool' && !target.id) throw bad("Rule: target (person or team) is missing");
   return {
     id: /^[A-Za-z0-9_-]{4,40}$/.test(String(r.id ?? '')) ? String(r.id) : newId(10),
-    name: String(r.name ?? '').trim().slice(0, 80) || 'Regel',
+    name: String(r.name ?? '').trim().slice(0, 80) || "Rule",
     enabled: r.enabled !== false,
     channels: strList(r.channels, 20, 20).map((c) => c.toLowerCase()),
     tags: strList(r.tags, 20, 60),
@@ -197,22 +197,22 @@ export function cleanSettings(body: unknown, current: InboxSettings): InboxSetti
   if (b.assignment !== undefined) {
     const a = obj(b.assignment);
     if (a.mode !== undefined) {
-      if (!['manual', 'round_robin', 'least_busy'].includes(a.mode)) throw bad('Zuweisung: unbekannter Modus');
+      if (!['manual', 'round_robin', 'least_busy'].includes(a.mode)) throw bad("Assignment: unknown mode");
       out.assignment.mode = a.mode;
     }
     if (a.pool !== undefined) {
-      if (!['all', 'team', 'users'].includes(a.pool)) throw bad('Zuweisung: unbekannter Personenkreis');
+      if (!['all', 'team', 'users'].includes(a.pool)) throw bad("Assignment: unknown group of people");
       out.assignment.pool = a.pool;
     }
     if (a.team_id !== undefined) out.assignment.team_id = String(a.team_id ?? '').slice(0, 64);
     if (a.user_ids !== undefined) {
-      if (!Array.isArray(a.user_ids)) throw bad('Zuweisung: Personen als Liste');
+      if (!Array.isArray(a.user_ids)) throw bad("Assignment: people as a list");
       out.assignment.user_ids = strList(a.user_ids, 200, 64);
     }
     for (const k of ['respect_availability', 'prefer_contact_owner', 'reassign_when_away', 'assign_on_reply'] as const) if (a[k] !== undefined) out.assignment[k] = a[k] === true || a[k] === 'true';
     if (a.rules !== undefined) {
-      if (!Array.isArray(a.rules)) throw bad('Regeln als Liste');
-      if (a.rules.length > 50) throw bad('Höchstens 50 Regeln');
+      if (!Array.isArray(a.rules)) throw bad("Rules as a list");
+      if (a.rules.length > 50) throw bad("At most 50 rules");
       out.assignment.rules = a.rules.map(cleanRule);
     }
   }
@@ -226,9 +226,9 @@ export function cleanSettings(body: unknown, current: InboxSettings): InboxSetti
   }
   if (b.business_hours !== undefined) out.business_hours = cleanHours(b.business_hours, out.business_hours);
   if (b.holidays !== undefined) {
-    if (!Array.isArray(b.holidays)) throw bad('Feiertage als Liste (JJJJ-MM-TT)');
+    if (!Array.isArray(b.holidays)) throw bad("Bank holidays as a list (YYYY-MM-DD)");
     const days = strList(b.holidays, 200, 10);
-    if (days.some((x) => !YMD.test(x))) throw bad('Feiertage: Format JJJJ-MM-TT');
+    if (days.some((x) => !YMD.test(x))) throw bad("Bank holidays: format YYYY-MM-DD");
     out.holidays = days.sort();
   }
   if (b.auto_close_days !== undefined) out.auto_close_days = int(b.auto_close_days, 0, 0, 365);

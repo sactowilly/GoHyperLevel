@@ -25,7 +25,7 @@ const short = (v: unknown, max = 70): string => {
   const s = typeof v === 'string' ? v : JSON.stringify(v);
   return s.length > max ? `${s.slice(0, max)}…` : s;
 };
-const OPS: Record<string, string> = { has: 'hat', not_has: 'hat nicht', equals: '=', not_equals: '≠', contains: 'enthält', empty: 'ist leer', not_empty: 'ist nicht leer', gt: '>', lt: '<', gte: '≥', lte: '≤', starts_with: 'beginnt mit', ends_with: 'endet mit', in: 'in', not_in: 'nicht in', between: 'zwischen', regex: 'passt auf', date_before: 'vor', date_after: 'nach' };
+const OPS: Record<string, string> = { has: 'hat', not_has: "does not have", equals: '=', not_equals: '≠', contains: 'enthält', empty: "is empty", not_empty: "is not empty", gt: '>', lt: '<', gte: '≥', lte: '≤', starts_with: "starts with", ends_with: "ends with", in: 'in', not_in: "not in", between: 'zwischen', regex: "matches", date_before: 'vor', date_after: 'nach' };
 /** One value as people read it: ids become names, conditions become sentences. */
 function show(v: unknown, names: Map<string, string>, max = 60): string {
   const t = tr('workflows');

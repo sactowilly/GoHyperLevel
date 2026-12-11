@@ -4,12 +4,12 @@ import { Badge, toastError } from '../ui';
 import './creator.css';
 
 /**
- * Small shared parts of the Creator & Commerce pages (Ratenzahlung, Mahnwesen, Quiz & Zertifikate, Kommentar-zu-DM): euro input,
+ * Small shared parts of the Creator & Commerce pages (installment plans, dunning, quizzes and certificates, comment-to-DM): euro input,
  * panels, list rows, a progress bar and status badges. Everything is sized for eye tracking plus pinch (hit targets of at least
  * 44 px, clear hover and focus states) and lays out as panels that spread over ultrawide screens (creator.css).
  */
 
-/** "99", "99,50", "99.50", "1.234,56", "1 234,56 €" → cents, or null when it is no amount. */
+/** Accepts dot or comma decimal input and common thousands separators; returns cents or null when input is not an amount. */
 export function parseEuro(input: string): number | null {
   let s = String(input ?? '').replace(/[€\s]/g, '');
   if (!s || !/^\d[\d.,]*$/.test(s)) return null;
@@ -22,8 +22,8 @@ export function parseEuro(input: string): number | null {
   return Number.isFinite(n) ? Math.round(n * 100) : null;
 }
 
-/** Cents as the text of an input ("99,50"). */
-export const euroText = (cents: number | null | undefined) => (cents === null || cents === undefined ? '' : (cents / 100).toFixed(2).replace('.', ','));
+/** Cents as English decimal input text ("99.50"). */
+export const euroText = (cents: number | null | undefined) => (cents === null || cents === undefined ? '' : (cents / 100).toFixed(2));
 
 export function Panel({ title, sub, actions, children, tour, wide }: { title: string; sub?: ReactNode; actions?: ReactNode; children: ReactNode; tour?: string; wide?: boolean }) {
   return (
@@ -95,26 +95,26 @@ export function Fold({ title, children, open: start = false, tour }: { title: Re
 }
 
 export const STATUS: Record<string, [string, 'gray' | 'green' | 'red' | 'blue' | 'yellow' | 'purple']> = {
-  active: ['läuft', 'blue'],
-  completed: ['abgeschlossen', 'green'],
-  defaulted: ['ausgefallen', 'red'],
-  canceled: ['beendet', 'gray'],
-  open: ['offen', 'yellow'],
-  failed: ['gescheitert', 'red'],
-  recovered: ['wieder bezahlt', 'green'],
-  closed: ['geschlossen', 'gray'],
-  pending: ['wartet auf Freigabe', 'yellow'],
-  sent: ['gesendet', 'green'],
-  dismissed: ['verworfen', 'gray'],
-  queued: ['wartet', 'gray'],
-  done: ['erledigt', 'green'],
-  skipped: ['übersprungen', 'gray'],
-  rate_limited: ['gebremst', 'yellow'],
-  submitted: ['abgegeben', 'yellow'],
-  approved: ['bestanden', 'green'],
-  rejected: ['überarbeiten', 'red'],
-  graded: ['ausgewertet', 'green'],
-  revoked: ['widerrufen', 'red'],
+  active: ['Active', 'blue'],
+  completed: ['Completed', 'green'],
+  defaulted: ['Defaulted', 'red'],
+  canceled: ['Canceled', 'gray'],
+  open: ['Open', 'yellow'],
+  failed: ['Failed', 'red'],
+  recovered: ['Recovered', 'green'],
+  closed: ['Closed', 'gray'],
+  pending: ["awaiting approval", 'yellow'],
+  sent: ['Sent', 'green'],
+  dismissed: ['Dismissed', 'gray'],
+  queued: ['Queued', 'gray'],
+  done: ['Done', 'green'],
+  skipped: ['Skipped', 'gray'],
+  rate_limited: ['Rate limited', 'yellow'],
+  submitted: ['Submitted', 'yellow'],
+  approved: ['Passed', 'green'],
+  rejected: ['Needs revision', 'red'],
+  graded: ['Graded', 'green'],
+  revoked: ['Revoked', 'red'],
 };
 
 export function StatusBadge({ status }: { status: string }) {
@@ -122,13 +122,13 @@ export function StatusBadge({ status }: { status: string }) {
   return <Badge tone={tone}>{label}</Badge>;
 }
 
-export const ACCESS_LABEL: Record<string, string> = { active: 'Zugang aktiv', paused: 'Zugang pausiert', revoked: 'Zugang entzogen' };
+export const ACCESS_LABEL: Record<string, string> = { active: 'Access active', paused: 'Access paused', revoked: "Access revoked" };
 
 /** Opens a file from an admin route (PDF, hand-in) in a new tab – or saves it under `saveAs`: the request carries the session, a plain link would not. */
 export async function openAuthed(path: string, saveAs?: string) {
   try {
     const r = await fetch(path, { headers: { 'x-pghl': '1', 'x-location-id': currentLocation() } });
-    if (!r.ok) throw new Error(((await r.json().catch(() => null)) as any)?.error ?? `Fehler ${r.status}`);
+    if (!r.ok) throw new Error(((await r.json().catch(() => null)) as any)?.error ?? `Error ${r.status}`);
     const url = URL.createObjectURL(await r.blob());
     if (saveAs) {
       const a = document.createElement('a');

@@ -29,7 +29,7 @@ export function pathSteps(items: PathItem[], opts: { sequential: boolean; unlock
     const step: PathStep = {
       ...it,
       state: pct >= 100 ? 'done' : locked ? 'locked' : 'open',
-      reason: locked ? `Schließe zuerst den Kurs „${blocker!.title}“ ab (${blocker!.percent ?? 0} % von ${need} %).` : '',
+      reason: locked ? `Complete the “${blocker!.title}” course first (${blocker!.percent ?? 0}% of ${need}%).` : '',
     };
     if (!blocker && pct < need) blocker = it;
     return step;
@@ -48,11 +48,11 @@ export const YMD = /^\d{4}-\d{2}-\d{2}$/;
 export function cleanYmd(v: unknown, what: string, required = true): string {
   const s = String(v ?? '').trim();
   if (!s) {
-    if (required) throw new Error(`${what} fehlt`);
+    if (required) throw new Error(`${what} is missing`);
     return '';
   }
   const d = new Date(`${s}T00:00:00Z`);
-  if (!YMD.test(s) || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s) throw new Error(`${what}: bitte als JJJJ-MM-TT angeben`);
+  if (!YMD.test(s) || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s) throw new Error(`${what}: please enter as YYYY-MM-DD`);
   return s;
 }
 

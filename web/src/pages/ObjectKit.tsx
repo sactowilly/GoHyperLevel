@@ -35,30 +35,30 @@ export interface User {
 
 export const TYPE_LABELS: Record<string, string> = {
   text: 'Text',
-  textarea: 'Mehrzeiliger Text',
-  number: 'Zahl',
-  currency: 'Währung (€)',
-  date: 'Datum',
-  datetime: 'Datum & Uhrzeit',
-  select: 'Auswahl',
-  multiselect: 'Mehrfachauswahl',
+  textarea: 'Multiline text',
+  number: "Number",
+  currency: 'Currency (€)',
+  date: "Date",
+  datetime: 'Date & time',
+  select: 'Dropdown',
+  multiselect: 'Multi-select',
   checkbox: 'Checkbox',
   url: 'URL',
-  email: 'E-Mail',
-  phone: 'Telefon',
-  user: 'Nutzer',
-  file: 'Datei',
+  email: 'Email',
+  phone: "Phone",
+  user: 'User',
+  file: "File",
 };
 
 export const LIFECYCLE: Record<string, string> = {
-  subscriber: 'Abonnent',
+  subscriber: "Subscriber",
   lead: 'Lead',
   mql: 'MQL',
   sql: 'SQL',
   opportunity: 'Opportunity',
-  customer: 'Kunde',
-  evangelist: 'Fürsprecher',
-  other: 'Sonstiges',
+  customer: "Customer",
+  evangelist: "Evangelist",
+  other: "Other",
 };
 
 export const objIcon = (name?: string): IconName => (name && name in ICONS ? (name as IconName) : 'layers');
@@ -78,7 +78,7 @@ export function useUsers(): User[] {
   return list;
 }
 
-const eur = (v: number) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(v || 0);
+const eur = (v: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' }).format(v || 0);
 
 /** A property value for reading (lists, record pages). */
 export function PropValue({ def, value, users }: { def: FieldDef; value: any; users?: User[] }): ReactNode {
@@ -95,7 +95,7 @@ export function PropValue({ def, value, users }: { def: FieldDef; value: any; us
     case 'phone':
       return <a href={`tel:${value}`}>{value}</a>;
     case 'checkbox':
-      return value ? <Badge tone="green">ja</Badge> : <Badge>nein</Badge>;
+      return value ? <Badge tone="green">yes</Badge> : <Badge>no</Badge>;
     case 'multiselect':
       return (
         <span className="chip-list">
@@ -111,7 +111,7 @@ export function PropValue({ def, value, users }: { def: FieldDef; value: any; us
     case 'currency':
       return <>{eur(Number(value))}</>;
     case 'number':
-      return <>{Number(value).toLocaleString('de-DE')}</>;
+      return <>{Number(value).toLocaleString('en-US')}</>;
     case 'date':
       return <>{d(value)}</>;
     case 'datetime':
@@ -121,7 +121,7 @@ export function PropValue({ def, value, users }: { def: FieldDef; value: any; us
     case 'file':
       return (
         <a href={value.url} target="_blank" rel="noreferrer noopener">
-          <Icon name="file" size={13} /> {value.name ?? 'Datei'}
+          <Icon name="file" size={13} /> {value.name ?? "File"}
         </a>
       );
     default:
@@ -176,10 +176,10 @@ export function PropInput({ def, value, onChange, users }: { def: FieldDef; valu
               <Icon name="file" size={13} /> {value.name}
             </a>
           ) : typeof value === 'string' && value ? (
-            <span className="muted small">hochgeladen</span>
+            <span className="muted small">uploaded</span>
           ) : null}
           <label className="btn small secondary" style={{ cursor: 'pointer' }}>
-            <Icon name="upload" size={13} /> {busy ? 'Lädt…' : 'Datei wählen'}
+            <Icon name="upload" size={13} /> {busy ? "Loading…" : 'Choose file'}
             <input
               type="file"
               hidden
@@ -200,7 +200,7 @@ export function PropInput({ def, value, onChange, users }: { def: FieldDef; valu
             />
           </label>
           {value && (
-            <button type="button" className="icon-btn" onClick={() => onChange('')} aria-label="Datei entfernen">
+            <button type="button" className="icon-btn" onClick={() => onChange('')} aria-label="Remove file">
               ✕
             </button>
           )}
@@ -230,7 +230,7 @@ export interface ViewConfig {
   q: string;
 }
 
-/** Saved list views of an object (own and shared ones) as chips; "Alle" resets. */
+/** Saved list views of an object (own and shared ones) as chips; "All" resets. */
 export function ViewsBar({ object, current, active, onApply }: { object: string; current: ViewConfig; active: string; onApply: (id: string, c?: ViewConfig) => void }) {
   const views = useLoad(() => api.get<any[]>(`/api/object-views?object=${encodeURIComponent(object)}`), [object]);
   const [saving, setSaving] = useState(false);
@@ -244,7 +244,7 @@ export function ViewsBar({ object, current, active, onApply }: { object: string;
       {/* "Alle" only when there is something else to switch to */}
       {!none && (
         <button className={`chip${!active ? ' on' : ''}`} onClick={() => onApply('')}>
-          Alle
+          All
         </button>
       )}
       {(views.data ?? []).map((v) => (
@@ -255,10 +255,10 @@ export function ViewsBar({ object, current, active, onApply }: { object: string;
             <button
               type="button"
               className="chip-x"
-              aria-label={`Ansicht ${v.name} löschen`}
+              aria-label={`Delete view ${v.name}`}
               onClick={async (e) => {
                 e.stopPropagation();
-                if (confirmAsk(`Ansicht „${v.name}“ löschen?`) && (await act(() => api.del(`/api/object-views/${v.id}`)))) {
+                if (confirmAsk(`Delete view “${v.name}”?`) && (await act(() => api.del(`/api/object-views/${v.id}`)))) {
                   if (active === v.id) onApply('');
                   views.reload();
                 }
@@ -270,23 +270,23 @@ export function ViewsBar({ object, current, active, onApply }: { object: string;
         </span>
       ))}
       {dirty && act0.mine && (
-        <button className="btn small secondary" onClick={() => act(() => api.patch(`/api/object-views/${act0.id}`, { config: current }), 'Ansicht gespeichert').then(views.reload)}>
-          Änderungen speichern
+        <button className="btn small secondary" onClick={() => act(() => api.patch(`/api/object-views/${act0.id}`, { config: current }), "View saved").then(views.reload)}>
+          Save changes
         </button>
       )}
       <button className="btn small ghost" onClick={() => setSaving(true)}>
-        <Icon name="bookmark" size={14} /> Ansicht speichern
+        <Icon name="bookmark" size={14} /> Save view
       </button>
       {saving && (
         <Modal
-          title="Ansicht speichern"
+          title="Save view"
           onClose={() => setSaving(false)}
           footer={
             <button
               className="btn"
               disabled={!name.trim()}
               onClick={async () => {
-                const v = await act(() => api.post('/api/object-views', { object, name, shared, config: current }), 'Ansicht gespeichert');
+                const v = await act(() => api.post('/api/object-views', { object, name, shared, config: current }), "View saved");
                 if (v) {
                   setSaving(false);
                   setName('');
@@ -295,15 +295,15 @@ export function ViewsBar({ object, current, active, onApply }: { object: string;
                 }
               }}
             >
-              Speichern
+              Save
             </button>
           }
         >
           <Field label="Name">
-            <Input value={name} onChange={setName} placeholder="z. B. Kunden in Berlin" autoFocus />
+            <Input value={name} onChange={setName} placeholder="e.g. Customers in Berlin" autoFocus />
           </Field>
-          <Check checked={shared} onChange={setShared} label="Für alle im Team sichtbar" />
-          <p className="muted small">Gespeichert werden Suche, Filter, Spalten und Sortierung.</p>
+          <Check checked={shared} onChange={setShared} label="Visible to the whole team" />
+          <p className="muted small">The search, filters, columns, and sort order will be saved.</p>
         </Modal>
       )}
     </div>
@@ -351,13 +351,13 @@ export function Pager({ total, page, size, onPage }: { total: number; page: numb
   return (
     <div className="row" style={{ marginTop: 12, justifyContent: 'center', alignItems: 'center' }}>
       <button className="btn small secondary" disabled={!page} onClick={() => onPage(page - 1)}>
-        ← Zurück
+        ← Back
       </button>
       <span className="muted">
-        Seite {page + 1} von {Math.ceil(total / size)}
+        Page {page + 1} of {Math.ceil(total / size)}
       </span>
       <button className="btn small secondary" disabled={(page + 1) * size >= total} onClick={() => onPage(page + 1)}>
-        Weiter →
+        Next →
       </button>
     </div>
   );
@@ -376,11 +376,11 @@ export function CsvImportModal({ title, url, hint, placeholder, onClose, onDone 
       footer={
         res ? (
           <button className="btn" onClick={() => (onDone(), onClose())}>
-            Fertig
+            Done
           </button>
         ) : (
           <button className="btn" disabled={!csv} onClick={async () => setRes(await act(() => api.post(url, { csv, triggerWorkflows: wf })))}>
-            Importieren
+            Import
           </button>
         )
       }
@@ -388,14 +388,14 @@ export function CsvImportModal({ title, url, hint, placeholder, onClose, onDone 
       {res ? (
         <>
           <p>
-            <strong>{res.created}</strong> neu, <strong>{res.updated}</strong> aktualisiert, <strong>{res.skipped}</strong> übersprungen.
+            <strong>{res.created}</strong> new, <strong>{res.updated}</strong> updated, <strong>{res.skipped}</strong> skipped.
           </p>
-          <p className="muted small">Erkannte Spalten: {res.mapped.join(', ') || '–'}</p>
+          <p className="muted small">Detected columns: {res.mapped.join(', ') || '–'}</p>
           {res.errors?.length > 0 && (
             <div className="card" style={{ padding: 10 }}>
               {res.errors.map((e: any) => (
                 <div key={e.row} className="small">
-                  Zeile {e.row}: {e.error}
+                  Row {e.row}: {e.error}
                 </div>
               ))}
             </div>
@@ -406,13 +406,13 @@ export function CsvImportModal({ title, url, hint, placeholder, onClose, onDone 
           <p className="muted" style={{ marginTop: 0 }}>
             {hint}
           </p>
-          <Field label="Datei">
+          <Field label="File">
             <input type="file" accept=".csv,text/csv" onChange={async (e) => { const f = e.target.files?.[0]; setCsv(f ? await readCsvFile(f) : ''); }} />
           </Field>
-          <Field label="…oder einfügen">
+          <Field label="…or paste">
             <Textarea value={csv} onChange={setCsv} rows={6} placeholder={placeholder} />
           </Field>
-          <Check checked={wf} onChange={setWf} label="Workflows auslösen" />
+          <Check checked={wf} onChange={setWf} label="Trigger workflows" />
         </>
       )}
     </Modal>
@@ -446,10 +446,10 @@ export function useAssocTypes() {
 export const refreshAssocTypes = () => void (typesCache = null);
 
 /**
- * "Verknüpfungen": every record linked to this one, grouped by type, with labels and the primary
+ * "Associations": every record linked to this one, grouped by type, with labels and the primary
  * flag. Adding and editing happen inline (no second dialog, so it also works inside a modal).
  */
-export function AssociationsPanel({ type, id, exclude = [], title = 'Verknüpfungen', onChange, compact }: { type: string; id: string; exclude?: string[]; title?: string; onChange?: () => void; compact?: boolean }) {
+export function AssociationsPanel({ type, id, exclude = [], title = "Left", onChange, compact }: { type: string; id: string; exclude?: string[]; title?: string; onChange?: () => void; compact?: boolean }) {
   const list = useLoad(() => api.get<Linked[]>(`/api/associations?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`), [type, id]);
   const types = useAssocTypes();
   const [adding, setAdding] = useState(false);
@@ -468,14 +468,14 @@ export function AssociationsPanel({ type, id, exclude = [], title = 'Verknüpfun
           <Icon name="link" /> {title}
         </h2>
         <button className="btn small secondary" data-tour="assoc-add" onClick={() => setAdding(!adding)} aria-expanded={adding}>
-          {adding ? 'Schließen' : '+ Verknüpfen'}
+          {adding ? "Close" : '+ Associate'}
         </button>
       </div>
       {adding && <AssocAdd from={{ type, id }} types={types.filter((t) => !exclude.includes(t.type))} onDone={() => (setAdding(false), reload())} />}
       {!list.data ? (
         <Spinner />
       ) : !groups.length ? (
-        <p className="muted small">Noch nichts verknüpft.</p>
+        <p className="muted small">No associations yet.</p>
       ) : (
         groups.map(([t, items]) => {
           const meta = types.find((x) => x.type === t);
@@ -489,7 +489,7 @@ export function AssociationsPanel({ type, id, exclude = [], title = 'Verknüpfun
                   <div className="grow">
                     {l.link ? <Link to={l.link}>{l.name}</Link> : <strong>{l.name}</strong>}
                     {l.primary && (l.primary_for === id || l.primary_for === l.record_id) && (
-                      <Badge tone="blue">{l.primary_for === id ? 'Primär' : type === 'company' ? 'Primäre Firma' : 'Primär (dort)'}</Badge>
+                      <Badge tone="blue">{l.primary_for === id ? 'Primary' : type === 'company' ? 'Primary company' : 'Primary (there)'}</Badge>
                     )}
                     {l.labels.map((x) => (
                       <Badge key={x.id} tone="purple">
@@ -500,10 +500,10 @@ export function AssociationsPanel({ type, id, exclude = [], title = 'Verknüpfun
                     {editing === l.association_id && <AssocEdit from={{ type, id }} item={l} onDone={() => (setEditing(''), reload())} />}
                   </div>
                   <span className="actions">
-                    <button className="icon-btn" data-tour="assoc-edit" title="Labels / primär" aria-label="Verknüpfung bearbeiten" onClick={() => setEditing(editing === l.association_id ? '' : l.association_id)}>
+                    <button className="icon-btn" data-tour="assoc-edit" title="Labels / primary" aria-label="Edit association" onClick={() => setEditing(editing === l.association_id ? '' : l.association_id)}>
                       <Icon name="edit" size={14} />
                     </button>
-                    <button className="icon-btn" title="Verknüpfung lösen" aria-label="Verknüpfung lösen" onClick={() => confirmAsk(`Verknüpfung mit „${l.name}“ lösen?`) && act(() => api.del(`/api/associations/${l.association_id}`)).then(reload)}>
+                    <button className="icon-btn" title="Remove association" aria-label="Remove association" onClick={() => confirmAsk(`Remove the association with “${l.name}”?`) && act(() => api.del(`/api/associations/${l.association_id}`)).then(reload)}>
                       <Icon name="unlink" size={14} />
                     </button>
                   </span>
@@ -543,7 +543,7 @@ function AssocAdd({ from, types, onDone }: { from: { type: string; id: string };
           <Select value={to} onChange={(v) => (setTo(v), setPick(undefined), setLabels([]))} options={searchable.map((t) => [t.type, t.label] as [string, string])} />
         </div>
         <div className="grow">
-          <Input value={q} onChange={setQ} placeholder="Suchen…" autoFocus />
+          <Input value={q} onChange={setQ} placeholder="Search…" autoFocus />
         </div>
       </div>
       {!pick ? (
@@ -555,14 +555,14 @@ function AssocAdd({ from, types, onDone }: { from: { type: string; id: string };
                 <strong>{f.name}</strong> <span className="muted small">{f.sub}</span>
               </button>
             ))}
-          {!found.length && <span className="muted small">Nichts gefunden.</span>}
+          {!found.length && <span className="muted small">Nothing found.</span>}
         </div>
       ) : (
         <>
           <p style={{ margin: '8px 0' }}>
             <strong>{pick.name}</strong>{' '}
             <a href="#" onClick={(e) => (e.preventDefault(), setPick(undefined))}>
-              ändern
+              change
             </a>
           </p>
           {(avail.data ?? []).length > 0 && (
@@ -574,15 +574,15 @@ function AssocAdd({ from, types, onDone }: { from: { type: string; id: string };
               ))}
             </div>
           )}
-          {canPrimary && <Check checked={primary} onChange={setPrimary} label="Als primäre Firma" />}
+          {canPrimary && <Check checked={primary} onChange={setPrimary} label="Set as primary company" />}
           <button
             className="btn small"
             onClick={async () => {
-              const r = await act(() => api.post('/api/associations', { from_type: from.type, from_id: from.id, to_type: to, to_id: pick.id, labels, primary }), 'Verknüpft');
+              const r = await act(() => api.post('/api/associations', { from_type: from.type, from_id: from.id, to_type: to, to_id: pick.id, labels, primary }), 'Associated');
               if (r) onDone();
             }}
           >
-            Verknüpfen
+            Associate
           </button>
         </>
       )}
@@ -609,21 +609,21 @@ function AssocEdit({ from, item, onDone }: { from: { type: string; id: string };
         </div>
       ) : (
         <p className="muted small" style={{ margin: '4px 0' }}>
-          Keine Labels für diese Verknüpfung – unter <Link to="properties">Eigenschaften</Link> anlegen.
+          No labels are available for this association. Add labels under <Link to="properties">Properties</Link> first.
         </p>
       )}
-      {canPrimary && <Check checked={primary} onChange={setPrimary} label="Primäre Firma" />}
-      {reverse && <Check checked={primaryOther} onChange={setPrimaryOther} label="Primäre Firma dieses Datensatzes" />}
+      {canPrimary && <Check checked={primary} onChange={setPrimary} label="Primary company" />}
+      {reverse && <Check checked={primaryOther} onChange={setPrimaryOther} label="Primary company for this record" />}
       <button
         className="btn small"
         onClick={async () => {
           const body: any = { labels };
           if (canPrimary) body.primary_for = primary ? from.id : item.primary_for === from.id ? '' : undefined;
           if (reverse) body.primary_for = primaryOther ? item.record_id : item.primary_for === item.record_id ? '' : undefined;
-          if (await act(() => api.patch(`/api/associations/${item.association_id}`, body), 'Gespeichert')) onDone();
+          if (await act(() => api.patch(`/api/associations/${item.association_id}`, body), "Saved")) onDone();
         }}
       >
-        Speichern
+        Save
       </button>
     </div>
   );
@@ -632,7 +632,7 @@ function AssocEdit({ from, item, onDone }: { from: { type: string; id: string };
 // --- timeline ---------------------------------------------------------------------------------------
 
 export function Timeline({ items }: { items: { id: string; at: string; summary: string; kind?: string; by?: string | null; contact_id?: string; contact_name?: string }[] }) {
-  if (!items.length) return <p className="muted">Noch keine Aktivität.</p>;
+  if (!items.length) return <p className="muted">No activity yet.</p>;
   return (
     <ul className="timeline rec-timeline">
       {items.map((a) => (
@@ -659,10 +659,10 @@ export function Notes({ notes, onAdd, onDelete }: { notes: any[]; onAdd: (body: 
   const [note, setNote] = useState('');
   return (
     <>
-      <Textarea value={note} onChange={setNote} placeholder="Notiz…" />
+      <Textarea value={note} onChange={setNote} placeholder="Note…" />
       <p>
         <button className="btn small" disabled={!note.trim()} onClick={async () => (await onAdd(note)) && setNote('')}>
-          Notiz speichern
+          Save note
         </button>
       </p>
       {notes.map((n) => (
@@ -672,8 +672,8 @@ export function Notes({ notes, onAdd, onDelete }: { notes: any[]; onAdd: (body: 
             <span>
               {n.user_name ?? 'Automation'} · {dt(n.created_at)}
             </span>
-            <a href="#" onClick={(e) => (e.preventDefault(), confirmAsk('Notiz löschen?') && onDelete(n.id))}>
-              löschen
+            <a href="#" onClick={(e) => (e.preventDefault(), confirmAsk("Delete the note?") && onDelete(n.id))}>
+              Delete
             </a>
           </div>
         </div>
@@ -733,15 +733,15 @@ export function PropertyCard({ id = 'props', title, fields, groups, values, edit
         {edit ? (
           <div className="actions">
             <button className="btn small secondary" onClick={() => setEdit(null)}>
-              Abbrechen
+              Cancel
             </button>
             <button className="btn small" onClick={async () => (await onSave(edit)) && setEdit(null)}>
-              Speichern
+              Save
             </button>
           </div>
         ) : (
           <button className="btn small secondary" onClick={() => setEdit(Object.fromEntries(fields.map((f) => [f.key, values[f.key] ?? (f.type === 'multiselect' ? [] : f.type === 'checkbox' ? false : '')])))}>
-            Bearbeiten
+            Edit
           </button>
         )}
       </div>
@@ -759,7 +759,7 @@ export function PropertyCard({ id = 'props', title, fields, groups, values, edit
       ) : fields.some(filled) ? (
         render(filled)
       ) : (
-        <p className="muted small">Noch keine Angaben – über „Bearbeiten“ ausfüllen.</p>
+        <p className="muted small">No details yet. Select “Edit” to add some.</p>
       )}
       {extra}
     </div>
@@ -769,12 +769,12 @@ export function PropertyCard({ id = 'props', title, fields, groups, values, edit
 // --- contacts list: filter by company --------------------------------------------------------------
 
 const COMPANY_FILTERS: [string, string][] = [
-  ['company.q', 'Firma (Name/Domain)'],
-  ['company.industry', 'Firma: Branche'],
-  ['company.lifecycle_stage', 'Firma: Phase'],
-  ['company.size', 'Firma: Größe'],
-  ['company.city', 'Firma: Ort'],
-  ['company.country', 'Firma: Land'],
+  ['company.q', "Company (name/domain)"],
+  ['company.industry', "Company: industry"],
+  ['company.lifecycle_stage', "Company: stage"],
+  ['company.size', "Company: size"],
+  ['company.city', "Company: city"],
+  ['company.country', "Company: country"],
 ];
 export type CompanyFilterValue = Record<string, string>;
 export const companyQs = (v: CompanyFilterValue) =>
@@ -821,8 +821,8 @@ export function DealProperties({ oppId }: { oppId: string }) {
   return (
     <div className="deal-props">
       {/* Einfach-Modus: folded under its own name unless a property is set */}
-      <MoreFields id="deal-props" label="Deal-Eigenschaften" values={Object.values(data.data.properties ?? {})}>
-      {!simple && <div className="prop-group">Deal-Eigenschaften</div>}
+      <MoreFields id="deal-props" label="Deal properties" values={Object.values(data.data.properties ?? {})}>
+      {!simple && <div className="prop-group">Deal properties</div>}
       <div className="grid2">
         {defs.map((f) =>
           f.type === 'checkbox' ? (
@@ -837,8 +837,8 @@ export function DealProperties({ oppId }: { oppId: string }) {
         )}
       </div>
       {vals && (
-        <button className="btn small" onClick={() => act(() => api.put(`/api/opportunities/${oppId}/properties`, { properties: vals }), 'Eigenschaften gespeichert').then((r) => r && (setVals(null), data.reload()))}>
-          Eigenschaften speichern
+        <button className="btn small" onClick={() => act(() => api.put(`/api/opportunities/${oppId}/properties`, { properties: vals }), 'Properties saved').then((r) => r && (setVals(null), data.reload()))}>
+          Save properties
         </button>
       )}
       </MoreFields>

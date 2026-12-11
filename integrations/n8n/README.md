@@ -1,24 +1,26 @@
-# HyperLevel für n8n (Workflow-Vorlagen)
+# HyperLevel for n8n (workflow templates)
 
-Importierbare Workflows nur mit Bordmitteln von n8n (Webhook-, HTTP-Request- und Manual-Trigger-Knoten) – keine Community-Nodes nötig.
+These importable workflows use only built-in n8n nodes (Webhook, HTTP Request, and Manual Trigger); no community nodes are required.
 
-| Datei | Was sie macht |
+| File | What it does |
 | --- | --- |
-| `01-ereignisse-abonnieren.json` | Einmal ausführen: registriert die URL eines n8n-Webhooks als REST-Hook (`POST /api/hooks`) |
-| `02-ereignisse-empfangen.json` | Webhook nimmt jede Zustellung an und schreibt eine Notiz an den Kontakt zurück |
-| `03-formular-zu-deal.json` | Formular eingereicht → Opportunity in „Vertrieb / Neuer Lead“ |
-| `04-deal-gewonnen-rechnung.json` | Deal gewonnen → Rechnungsentwurf (netto = Deal-Wert) + Aufgabe „Rechnung prüfen“ |
-| `05-externer-lead.json` | Lead aus beliebigem Tool → Kontakt anlegen/zusammenführen + Nachricht als Notiz |
-| `06-verpasster-anruf-aufgabe.json` | Anruf verpasst → Rückruf-Aufgabe in 2 Stunden + SMS an den Anrufer |
+| `01-subscribe-to-events.json` | Run once to register an n8n webhook URL as a REST webhook (`POST /api/hooks`) |
+| `02-receive-events.json` | Accepts each webhook delivery and adds a note to the contact as an example |
+| `03-form-to-opportunity.json` | Form submitted → create an opportunity in “Sales / New Lead” |
+| `04-won-deal-invoice.json` | Deal won → create an invoice draft (net amount = deal value) and a “Review invoice” task |
+| `05-external-lead.json` | Lead from any source → create or merge the contact and add the message as a note |
+| `06-missed-call-callback-task.json` | Missed call → create a callback task due in two hours and send an SMS to the caller |
 
-## Einrichten
+## Setup
 
-1. In HyperLevel unter **Einstellungen → API & Webhooks** einen API-Schlüssel anlegen (`pghl_…`).
-2. In n8n: **Credentials → New → Header Auth**, Name „HyperLevel API“, Header-Name `Authorization`, Wert `Bearer pghl_…`.
-3. **Workflows → Import from File** und eine Vorlage wählen; in den HTTP-Request-Knoten `https://DEINE-DOMAIN` durch deine Adresse ersetzen und die Zugangsdaten „HyperLevel API“ wählen.
-4. Empfangende Workflows (02–06) aktivieren und die **Production URL** des Webhook-Knotens kopieren.
-5. Vorlage 01 öffnen, `target_url` (diese URL) und `event` (z. B. `form.submitted`, `opportunity.won`, `call.missed` – Liste: `GET /api/hooks/triggers`) eintragen, einmal ausführen. Das Abo erscheint in HyperLevel mit der Quelle „n8n“.
+1. In HyperLevel, open **Settings → API & Webhooks** and create an API key (`pghl_…`).
+2. In n8n, open **Credentials → New → Header Auth**. Name the credential “HyperLevel API”, set header name `Authorization`, and value `Bearer pghl_…`.
+3. Choose **Workflows → Import from File** and select a template. In its HTTP Request nodes, replace `https://YOUR-DOMAIN` with your installation URL and select the “HyperLevel API” credential.
+4. Activate the receiving workflows (02–06) and copy the Webhook node’s **Production URL**.
+5. Open template 01, enter that URL as `target_url` and an event such as `form.submitted`, `opportunity.won`, or `call.missed` (see `GET /api/hooks/triggers`), then run it once. The subscription appears in HyperLevel with source “n8n”.
 
-Abbestellen: `DELETE /api/hooks/<id>` (ID aus der Antwort von Vorlage 01) oder in HyperLevel im Zustell-Protokoll löschen. Wer die Signatur prüfen will: `x-pghl-signature` = SHA-256 von `secret + body` (Secret aus der Antwort von `POST /api/hooks`), z. B. in einem Code-Knoten.
+To unsubscribe, call `DELETE /api/hooks/<id>` with the ID returned by template 01, or delete it from HyperLevel’s delivery log. To verify a signature, compute `x-pghl-signature` as SHA-256 of `secret + body`, using the secret returned by `POST /api/hooks`; for example, use a Code node.
 
-Tipp: n8n kann auch die OpenAPI-Beschreibung `https://DEINE-DOMAIN/api/openapi.json` lesen (HTTP-Request-Knoten → „Import cURL“ bzw. in Tools wie Postman).
+n8n can also read the OpenAPI specification at `https://YOUR-DOMAIN/api/openapi.json` (HTTP Request node → “Import cURL”, or a tool such as Postman).
+
+The template filenames are English. Existing webhook paths and payload fields, including the legacy `nachricht` alias, remain unchanged for compatibility.

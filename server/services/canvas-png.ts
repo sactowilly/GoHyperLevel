@@ -375,7 +375,7 @@ export const MAX_PIXELS = 24_000_000;
 export function rasterize(prims: Prim[], width: number, height: number, o: PngOptions = {}): Bitmap {
   const w = Math.max(1, Math.round(width));
   const h = Math.max(1, Math.round(height));
-  if (w * h > MAX_PIXELS) throw new Error('Bild zu groß – bitte kleineren Bereich oder Maßstab wählen');
+  if (w * h > MAX_PIXELS) throw new Error("Image too large; please choose a smaller area or scale");
   const r = new Raster(w, h);
   const bg = parseColor(o.background);
   if (bg) r.fill([[[0, 0], [w, 0], [w, h], [0, h]]], bg, 1, null);

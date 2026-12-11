@@ -107,6 +107,8 @@ describe('calendars & booking', () => {
     const page = await t.api.get(`/book/${cal.slug}`);
     expect(page.status).toBe(200);
     expect(page.data).toContain('Erstgespräch');
+    expect(page.data).toContain('First name *');
+    expect(page.data).toContain('Book appointment');
     const slots = (await t.api.get(`/api/public/calendars/${cal.slug}/slots?days=2`)).data;
     const start = slots.days.flatMap((d: any) => d.slots)[0];
     expect(start).toBeTruthy();
@@ -118,12 +120,16 @@ describe('calendars & booking', () => {
     expect(appts).toHaveLength(1);
     // Confirmation email went into Bea's conversation ('log' provider records it).
     const msgs = (await t.api.get(`/api/contacts/${appts[0].contact_id}/messages`)).data;
-    expect(msgs[0].subject).toContain('Termin bestätigt');
+    expect(msgs[0].subject).toBe('Appointment confirmed: Erstgespräch');
+    expect(msgs[0].body).toContain('Hi Bea,');
+    expect(msgs[0].body).toContain(`Manage or cancel your appointment: ${book.data.manageUrl}`);
     const ics = await t.api.get(book.data.icsUrl);
     expect(ics.data).toContain('BEGIN:VEVENT');
     const token = book.data.manageUrl.split('/').pop();
+    expect((await t.api.get(`/book/manage/${token}`)).data).toContain('Cancel appointment');
     expect((await t.api.post(`/api/public/appointments/${token}/cancel`)).status).toBe(200);
     expect((await t.api.get('/api/appointments')).data[0].status).toBe('cancelled');
+    expect((await t.api.get(`/book/manage/${token}`)).data).toContain('Book a new appointment');
   });
 });
 
@@ -143,7 +149,7 @@ describe('forms → workflow automation', () => {
     const lea = (await t.api.get(`/api/contacts/${sub.data.contactId}`)).data;
     expect(lea.tags).toEqual(expect.arrayContaining(['website', 'lead']));
     const msgs = (await t.api.get(`/api/contacts/${lea.id}/messages`)).data;
-    expect(msgs.some((m: any) => m.subject.includes('Danke für deine Anfrage, Lea'))).toBe(true);
+    expect(msgs.some((m: any) => m.subject.includes('Thanks for reaching out, Lea'))).toBe(true);
 
     const runs = (await t.api.get(`/api/workflows/${wf.id}/runs`)).data;
     expect(runs.runs[0].status).toBe('waiting');
@@ -153,7 +159,7 @@ describe('forms → workflow automation', () => {
     const after = (await t.api.get(`/api/workflows/${wf.id}/runs`)).data.runs[0];
     expect(after.status).toBe('completed');
     const msgs2 = (await t.api.get(`/api/contacts/${lea.id}/messages`)).data;
-    expect(msgs2.some((m: any) => m.subject === 'Kurze Rückfrage')).toBe(true);
+    expect(msgs2.some((m: any) => m.subject === 'A quick follow-up')).toBe(true);
     const subs = (await t.api.get(`/api/forms/${form.id}/submissions`)).data;
     expect(subs[0].meta.utm_source).toBe('google');
   });
@@ -221,13 +227,13 @@ describe('conversations', () => {
     const { unsubscribeToken } = await import('../server/services/messaging.js');
     const link = `/u/${c.id}/${unsubscribeToken(t.app, c.id)}`;
     // opening the link only asks (link scanners fetch every link of a mail); the button unsubscribes
-    expect((await t.api.get(link)).data).toContain('Ja, abmelden');
+    expect((await t.api.get(link)).data).toContain('Yes, unsubscribe');
     expect((await t.api.get(`/api/contacts/${c.id}`)).data.dnd).toBe(0);
     const r = await t.api.raw(link, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'confirm=1' });
-    expect(await r.text()).toContain('Abgemeldet');
+    expect(await r.text()).toContain('Unsubscribed');
     expect((await t.api.get(`/api/contacts/${c.id}`)).data.dnd).toBe(1);
-    expect((await t.api.get(link)).data).toContain('Abgemeldet');
-    expect((await t.api.get(`/u/${c.id}/falsch`)).data).toContain('ungültig');
+    expect((await t.api.get(link)).data).toContain('Unsubscribed');
+    expect((await t.api.get(`/u/${c.id}/falsch`)).data).toContain('not valid');
   });
 });
 
@@ -269,7 +275,7 @@ describe('payments', () => {
     expect(sent.data.number).toBe('RE-1001');
     const pub = await t.api.get(new URL(inv.url).pathname);
     expect(pub.data).toContain('DE02120300000000202051');
-    expect(pub.data).toContain('238,00');
+    expect(pub.data).toContain('€238.00');
     const paid = await t.api.patch(`/api/invoices/${inv.id}`, { status: 'paid' });
     expect(paid.data.paid_at).toBeTruthy();
     const next = (await t.api.post('/api/invoices', { contact_id: c.id, items: [{ name: 'X', price_cents: 100 }] })).data;
@@ -313,7 +319,7 @@ describe('funnels', () => {
     expect(page.data).toContain('<title>Gratis Leitfaden</title>');
     expect(page.headers.get('content-security-policy')).toContain('sandbox');
     expect(page.data).toContain(`pf_${form.id}`);
-    expect((await t.api.get(`/p/${f.slug}/danke`)).data).toContain('Danke!');
+    expect((await t.api.get(`/p/${f.slug}/danke`)).data).toContain('Thank you!');
     await t.api.patch(`/api/funnels/${f.id}`, { domain: 'https://www.meine-seite.de/' });
     // fetch() can't set Host, so ask with plain http.
     const { request } = await import('node:http');
@@ -325,7 +331,7 @@ describe('funnels', () => {
         res.on('end', () => resolve(s));
       }).on('error', reject).end();
     });
-    expect(body).toContain('Danke!');
+    expect(body).toContain('Thank you!');
     const list = (await t.api.get('/api/funnels')).data;
     expect(list.find((x: any) => x.id === f.id).views).toBe(3);
   });
@@ -394,7 +400,10 @@ describe('GHL import', () => {
     const client = new GhlClient('pit-test', fakeFetch, 0);
     const loc = t.api.location;
     const res = await importFromGhl(t.app, loc, client, 'L1', [...IMPORT_PARTS]);
-    expect(res.counts).toMatchObject({ custom_fields: 1, tags: 1, contacts: 1, pipelines: 1, opportunities: 1, calendars: 1, appointments: 1 });
+    expect(res.counts, res.log.join('\n')).toMatchObject({ custom_fields: 1, tags: 1, contacts: 1, pipelines: 1, opportunities: 1, calendars: 1, appointments: 1 });
+    expect(res.log.join('\n')).toContain('Contacts: 1');
+    expect(res.log.join('\n')).toContain('Appointments: 1');
+    expect(res.log.join('\n')).not.toMatch(/übersprungen|abgebrochen|Kontakte|Kalender|Termine/);
     await importFromGhl(t.app, loc, client, 'L1', [...IMPORT_PARTS]);
     const gina = (await t.api.get('/api/contacts?q=gina')).data;
     expect(gina.total).toBe(1);

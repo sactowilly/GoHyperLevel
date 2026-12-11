@@ -64,7 +64,7 @@ describe('MCP tools', () => {
     expect(patch.klassFor!({ ops: [{ op: 'add', type: 'actions' }] })).toBe('sensitive');
     // the check is a read route, the change is not
     expect(routeProblem('POST', '/api/boards/x/preview', 'read')).toBeNull();
-    expect(routeProblem('POST', '/api/boards/x/patch', 'read')).toMatch(/nur lesen/);
+    expect(routeProblem('POST', '/api/boards/x/patch', 'read')).toMatch(/read-only/);
     expect(routeProblem('POST', '/api/boards/x/patch', 'write')).toBeNull();
     for (const x of BOARD_TOOLS) expect(groupOf(x.name)).toBe('Boards');
   });
@@ -93,7 +93,7 @@ describe('MCP tools', () => {
     expect(r.data.widgets.filter((w: any) => !modWidgets.includes(w.type))).toHaveLength(13);
     expect(r.data.widgets.map((w: any) => w.type)).toEqual(expect.arrayContaining(modWidgets));
     const list = r.data.widgets.find((w: any) => w.type === 'list');
-    expect(list.fields.find((f: any) => f.key === 'min_value')).toMatchObject({ label: 'Mindestwert (€)', only_if: 'entity in deals' });
+    expect(list.fields.find((f: any) => f.key === 'min_value')).toMatchObject({ label: 'Minimum value (€)', only_if: 'entity in deals' });
     expect(list.fields.find((f: any) => f.key === 'entity').options).toContain('deals=Deals');
     expect(r.data.widgets.find((w: any) => w.type === 'embed').risk).toBe('high');
   });
@@ -108,10 +108,10 @@ describe('MCP tools', () => {
     expect(v).toMatchObject({ n: 2, kind: 'api', summary: 'Notiz vom Agenten', actor: 'API: Schlüssel A' });
     const stale = await mcp('ghl_board_apply_patch', { location_id: loc, board_id: shared.id, expected_version: 1, ops: [{ op: 'rename', name: 'Zu spät' }] });
     expect(stale.isError).toBe(true);
-    expect(stale.text).toMatch(/Version 2/);
+    expect(stale.text).toMatch(/version 2/i);
     const bad = await mcp('ghl_board_apply_patch', { location_id: loc, board_id: shared.id, ops: [{ op: 'add', type: 'hologramm' }] });
     expect(bad.isError).toBe(true);
-    expect(bad.text).toMatch(/Unbekanntes Widget/);
+    expect(bad.text).toMatch(/Unknown widget/);
     // the audit log names the key
     const log = (await t.api.get('/api/audit?limit=50')).data as any[];
     expect(log.some((a) => a.action === 'boards.patch' && a.actor === 'API: Schlüssel A' && a.via === 'mcp')).toBe(true);
@@ -138,7 +138,7 @@ describe('MCP tools', () => {
     expect(r.data).toMatchObject({ name: 'Aus dem Agenten', scope: 'shared', widgets: 9 });
     const personalByKey = await mcp('ghl_board_create', { location_id: loc, name: 'Persönlich', scope: 'personal' });
     expect(personalByKey.isError).toBe(true);
-    expect(personalByKey.text).toMatch(/geteilte/);
+    expect(personalByKey.text).toMatch(/shared/i);
   });
 
   it('keeps sub-accounts apart and respects read-only keys', async () => {

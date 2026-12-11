@@ -185,7 +185,7 @@ fun Header(
             }
         }
         if (env.auth == AuthStatus.ACTIVE) extra?.invoke(this)
-        IconButton(R.drawable.ic_refresh, actionRunCallback<RefreshAction>(), WC.header, "Aktualisieren", size = if (narrow) 30.dp else 34.dp, iconSize = 18.dp)
+        IconButton(R.drawable.ic_refresh, actionRunCallback<RefreshAction>(), WC.header, "Refresh", size = if (narrow) 30.dp else 34.dp, iconSize = 18.dp)
     }
 }
 
@@ -199,7 +199,7 @@ fun HeroHeader(title: String, icon: Int, env: WidgetEnv, fetchedAt: Long?, showA
         val ago = if (showAgo && env.auth == AuthStatus.ACTIVE) agoLabel(env, fetchedAt) else null
         Spacer(GlanceModifier.defaultWeight())
         if (ago != null) Text(ago, style = style(WC.onHeroFaint, WT.small), maxLines = 1)
-        if (refresh) IconButton(R.drawable.ic_refresh, actionRunCallback<RefreshAction>(), WC.onHeroMuted, "Aktualisieren", size = 28.dp, iconSize = 16.dp)
+        if (refresh) IconButton(R.drawable.ic_refresh, actionRunCallback<RefreshAction>(), WC.onHeroMuted, "Refresh", size = 28.dp, iconSize = 16.dp)
     }
 }
 
@@ -267,19 +267,19 @@ fun <T> Gate(env: WidgetEnv, loaded: Loaded<T>, hero: Boolean = false, compact: 
     val tint = if (hero) WC.onHero else WC.accent
     when {
         env.auth == AuthStatus.SIGNED_OUT -> StateMessage(
-            R.drawable.ic_lock, "In HyperLevel anmelden", "Einmal in der App einloggen – dann füllt sich das Widget.",
-            "Anmelden", actionStartActivity(Launch.signIn(ctx)), tint, textColor, subColor, compact,
+            R.drawable.ic_lock, "Sign in to HyperLevel", "Sign in to the app to show your data in the widget.",
+            "Sign in", actionStartActivity(Launch.signIn(ctx)), tint, textColor, subColor, compact,
         )
         env.auth == AuthStatus.EXPIRED -> StateMessage(
-            R.drawable.ic_lock, "Neu anmelden", "Die Anmeldung ist abgelaufen.",
-            "Neu anmelden", actionStartActivity(Launch.signIn(ctx)), tint, textColor, subColor, compact,
+            R.drawable.ic_lock, "Sign in again", "Your sign-in session has expired.",
+            "Sign in again", actionStartActivity(Launch.signIn(ctx)), tint, textColor, subColor, compact,
         )
         loaded.data != null -> content(loaded.data)
         loaded.error != null -> StateMessage(
-            R.drawable.ic_cloud_off, "Keine Daten", loaded.error,
-            "Erneut versuchen", actionRunCallback<RefreshAction>(), if (hero) WC.onHero else WC.danger, textColor, subColor, compact,
+            R.drawable.ic_cloud_off, "No data", loaded.error,
+            "Try again", actionRunCallback<RefreshAction>(), if (hero) WC.onHero else WC.danger, textColor, subColor, compact,
         )
-        else -> StateMessage(R.drawable.ic_sync, "Wird geladen…", null, null, actionRunCallback<RefreshAction>(), tint, textColor, subColor, compact)
+        else -> StateMessage(R.drawable.ic_sync, "Loading…", null, null, actionRunCallback<RefreshAction>(), tint, textColor, subColor, compact)
     }
 }
 
@@ -319,7 +319,7 @@ fun channelLabel(channel: String): String = when (channel.lowercase()) {
     "messenger" -> "Messenger"
     "facebook" -> "Facebook"
     "livechat", "chat", "webchat" -> "Live-Chat"
-    "call", "phone", "voice" -> "Telefon"
+    "call", "phone", "voice" -> "Phone"
     "x", "twitter" -> "X"
     "linkedin" -> "LinkedIn"
     "tiktok" -> "TikTok"

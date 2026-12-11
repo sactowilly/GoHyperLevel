@@ -8,7 +8,7 @@ import { applyWordFilter, cleanGroupSettings, decodeImage, levelFor, mentionHand
 let t: Awaited<ReturnType<typeof startTestApp>>;
 let loc = '';
 const events: { type: string; data: any }[] = [];
-const mails: { to: string; subject: string; text: string }[] = [];
+const mails: { to: string; subject: string; text: string; html?: string }[] = [];
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
 beforeAll(async () => {
@@ -63,7 +63,7 @@ describe('community rules', () => {
     expect(applyWordFilter('Spam hier', ['spam'], 'block')).toMatchObject({ blocked: true, text: 'Spam hier' });
     expect(mentionHandles('Hallo @anna-muster und @ben, mail an x@y.de, Link https://x.de/@nope')).toEqual(['anna-muster', 'ben']);
     expect(stripMarkdownImages('Schau ![pixel](https://evil.example/p.png)')).toBe('Schau [pixel](https://evil.example/p.png)');
-    expect(relTime(new Date(Date.now() - 3 * 36e5).toISOString())).toBe('vor 3 Std.');
+    expect(relTime(new Date(Date.now() - 3 * 36e5).toISOString())).toBe('3 hours ago');
     expect(() => cleanGroupSettings({ levels: [{ points: 0 }, { points: 10 }, { points: 5 }] })).toThrow(/Level 3/);
     expect(cleanGroupSettings({ posts_per_hour: -4, points: { like: 3 } })).toMatchObject({ posts_per_hour: 0, points: { post: 2, comment: 1, like: 3 } });
   });
@@ -71,8 +71,8 @@ describe('community rules', () => {
   it('accepts only real images within the size limit', () => {
     expect(decodeImage(PNG).mime).toBe('image/png');
     expect(() => decodeImage('data:image/svg+xml;base64,' + Buffer.from('<svg onload="x"/>').toString('base64'))).toThrow(/PNG, JPG/);
-    expect(() => decodeImage('data:image/png;base64,' + Buffer.from('<html>nope</html>').toString('base64'))).toThrow(/passt nicht/);
-    expect(() => decodeImage('data:image/jpeg;base64,' + Buffer.alloc(4 * 1024 * 1024, 0xff).toString('base64'))).toThrow(/größer als 3 MB/);
+    expect(() => decodeImage('data:image/png;base64,' + Buffer.from('<html>nope</html>').toString('base64'))).toThrow(/does not match/i);
+    expect(() => decodeImage('data:image/jpeg;base64,' + Buffer.alloc(4 * 1024 * 1024, 0xff).toString('base64'))).toThrow(/larger than 3 MB/);
   });
 
   it('maps routes and filters triggers', () => {
@@ -108,7 +108,7 @@ describe('community', () => {
     expect(r.status).toBe(200);
     gAll = r.data;
     expect(gAll).toMatchObject({ slug: 'mastermind', access: { mode: 'all' }, status: 'active' });
-    expect(gAll.channels.map((c: any) => c.name)).toEqual(['Allgemein', 'Vorstellungsrunde', 'Ankündigungen']);
+    expect(gAll.channels.map((c: any) => c.name)).toEqual(['General', 'Introductions', 'Announcements']);
     expect(gAll.channels[2].admin_only).toBe(1);
     expect(gAll.url).toBe(`http://localhost/portal/${loc}/community/g/mastermind`);
 
@@ -150,7 +150,7 @@ describe('community', () => {
     expect((await page(`${base()}/g/mastermind`, '')).status).toBe(401);
     const home = await page(`${base()}/g/mastermind`, annaC);
     expect(home.status).toBe(200);
-    expect(home.html).toContain('Schreib etwas');
+    expect(home.html).toContain('Write something');
     expect(home.html).toContain('<strong>alle</strong>'); // group description as Markdown
     expect(home.html).toContain('/portal-community.js');
     await settle();
@@ -223,7 +223,7 @@ describe('community', () => {
     // Disguised files are refused with a readable message.
     const bad = await submit(`${base()}/g/mastermind`, `${base()}/g/mastermind/posts`, [['title', 'Fake'], ['channel_id', gAll.channels[1].id], ['image', 'data:image/png;base64,' + Buffer.from('<html>').toString('base64')]], annaC);
     expect(bad.status).toBe(400);
-    expect(await bad.text()).toContain('Dateiinhalt passt nicht zum Bildtyp');
+    expect(await bad.text()).toContain('The file content does not match the image type');
     // Team-only channel.
     const team = await submit(`${base()}/g/mastermind`, `${base()}/g/mastermind/posts`, { title: 'Ich will', channel_id: gAll.channels[2].id }, annaC);
     expect(team.status).toBe(403);
@@ -277,9 +277,9 @@ describe('community', () => {
 
     // Bell in the top bar, list, open = read.
     const home = await page(`/portal/${loc}`, annaC);
-    expect(home.html).toMatch(/Benachrichtigungen \(\d+ neu\)/);
+    expect(home.html).toMatch(/Notifications \(\d+ new\)/);
     const list = await page(`${base()}/notifications`, annaC);
-    expect(list.html).toContain('hat dich in einem Kommentar');
+    expect(list.html).toContain('mentioned you in a comment');
     const link = list.html.match(/href="(\/portal\/[^"]+\/community\/notifications\/[^"]+)"/)![1];
     const open = await get(link, annaC);
     expect(open.status).toBe(302);
@@ -295,7 +295,7 @@ describe('community', () => {
     let feed = await page(`${base()}/g/mastermind`, annaC);
     const card = feed.html.split(`id="post-${benPost}"`)[1].split('</article>')[0];
     expect(card).toContain('cm-tag new');
-    expect(feed.html).toMatch(/Alle Beiträge<span class="cm-n">\d+<\/span>/);
+    expect(feed.html).toMatch(/All posts<span class="cm-n">\d+<\/span>/);
     await get(`${base()}/g/mastermind/p/${benPost}`, annaC);
     feed = await page(`${base()}/g/mastermind`, annaC);
     expect(feed.html.split(`id="post-${benPost}"`)[1].split('</article>')[0]).not.toContain('cm-tag new');
@@ -312,14 +312,14 @@ describe('community', () => {
     await submit(g, `${g}/posts`, { title: 'Zweiter', channel_id: ch }, benC);
     r = await submit(g, `${g}/posts`, { title: 'Dritter', channel_id: ch }, benC);
     expect(r.status).toBe(429);
-    expect(await r.text()).toContain('höchstens 2 Beiträge pro Stunde');
+    expect(await r.text()).toContain('write at most 2 posts per hour');
     await submit(`${g}/p/${pid}`, `${g}/p/${pid}/comments`, { body: 'eins' }, benC);
     expect((await submit(`${g}/p/${pid}`, `${g}/p/${pid}/comments`, { body: 'zwei' }, benC)).status).toBe(429);
 
     await t.api.patch(`/api/community/groups/${gTag.id}`, { settings: { filter_mode: 'block', posts_per_hour: 0 } });
     r = await submit(g, `${g}/posts`, { title: 'Mist', channel_id: ch }, benC);
     expect(r.status).toBe(400);
-    expect(await r.text()).toContain('nicht erlaubt');
+    expect(await r.text()).toContain('Your text contains words that are not allowed in this group.');
   });
 
   it('moderates: reports hide content, the team decides, bans keep members out', async () => {
@@ -332,6 +332,7 @@ describe('community', () => {
     expect(t.app.db.get('SELECT status FROM community_posts WHERE id = ?', annaPost)!.status).toBe('visible');
     r = await submit(postPath, `${postPath}/report`, {}, doraC);
     expect(t.app.db.get('SELECT status FROM community_posts WHERE id = ?', annaPost)!.status).toBe('hidden');
+    expect(t.app.db.get('SELECT hidden_reason FROM community_posts WHERE id = ?', annaPost)!.hidden_reason).toBe('2 reports');
     expect((await page(postPath, benC)).status).toBe(404);
 
     const reports = (await t.api.get('/api/community/reports')).data;
@@ -362,7 +363,7 @@ describe('community', () => {
     expect(benPosts()).toBe(0);
     const banned = await page(`${base()}/g/mastermind`, benC);
     expect(banned.status).toBe(403);
-    expect(banned.html).toContain('ausgeschlossen');
+    expect(banned.html).toContain('You have been removed from this group');
     const members = (await t.api.get(`/api/community/groups/${gAll.id}/members`)).data;
     expect(members.find((m: any) => m.contact_id === ben.id)).toMatchObject({ ban_reason: 'Spam' });
     await t.api.del(`/api/community/groups/${gAll.id}/members/${ben.id}/ban`);
@@ -425,7 +426,7 @@ describe('community', () => {
     const ics = await get(`${base()}/g/mastermind/events/${e.id}/ics`, annaC);
     expect(ics.headers.get('content-type')).toContain('text/calendar');
     expect(await ics.text()).toContain('SUMMARY:Live-Q&A <b>');
-    expect((await page(`${base()}/g/mastermind`, annaC)).html).toContain('Nächste Termine');
+    expect((await page(`${base()}/g/mastermind`, annaC)).html).toContain('Next appointments');
     expect((await t.api.patch(`/api/community/events/${e.id}`, { title: 'Live-Q&A' })).data.title).toBe('Live-Q&A');
   });
 
@@ -434,7 +435,7 @@ describe('community', () => {
     expect(r.status).toBe(400);
     r = await submit(`${base()}/profile`, `${base()}/profile`, [['display_name', 'Anna M.'], ['bio', 'Coach aus Köln'], ['digest', '0'], ['avatar', PNG]], annaC);
     expect(r.status).toBe(200);
-    expect(await r.text()).toContain('Gespeichert');
+    expect(await r.text()).toContain('Saved.');
     const pr = t.app.db.get('SELECT * FROM community_profiles WHERE contact_id = ?', anna.id)!;
     expect(pr).toMatchObject({ display_name: 'Anna M.', handle: 'anna-muster', digest: 0 });
     expect(pr.avatar_file_id).toBeTruthy();
@@ -458,8 +459,10 @@ describe('community', () => {
     expect(n).toBeGreaterThan(0);
     expect(mails.some((m) => m.to === 'anna@example.de')).toBe(false); // switched off in her profile
     const benMail = mails.find((m) => m.to === 'ben@example.de')!;
-    expect(benMail.subject).toMatch(/Neuigkeit/);
+    expect(benMail.subject).toMatch(/new item/);
     expect(benMail.text).toContain(`/portal/${loc}/community/notifications/`);
+    expect(benMail.text).toContain('Here is what is new in your community');
+    expect(benMail.html).toContain('New in your community');
     // Once a day.
     t.app.db.run('UPDATE community_notifications SET emailed_at = NULL');
     expect(await digest(new Date(later.getTime() + 36e5))).toBe(0);
@@ -469,6 +472,12 @@ describe('community', () => {
   });
 
   it('offers MCP tools to list and write posts as the team', async () => {
+    const mcpTools = t.app.services.mcpTools as any[];
+    expect(mcpTools.find((x) => x.name === 'ghl_list_community_posts')).toMatchObject({
+      title: 'Community posts',
+      description: expect.stringContaining('List recent posts'),
+    });
+    expect(mcpTools.find((x) => x.name === 'ghl_create_community_post')?.title).toBe('Create a community post');
     const key = (await t.api.post('/api/agency/api-keys', { name: 'Claude' })).data.key;
     const call = async (name: string, args: any) => {
       const res = await t.api.raw('/mcp', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) });

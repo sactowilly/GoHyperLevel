@@ -1,22 +1,16 @@
 # Roadmap
 
 What we plan next – roughly in this order. Priorities move with feedback: 👍 the matching issue or open a
-[feature request](https://github.com/BAISESYSTEMS/GoHyperLevel/issues/new?template=feature_request.yml) /
-[connector request](https://github.com/BAISESYSTEMS/GoHyperLevel/issues/new?template=connector_request.yml).
+[feature request](https://github.com/sactowilly/GoHyperLevel/issues/new?template=feature_request.yml) /
+[connector request](https://github.com/sactowilly/GoHyperLevel/issues/new?template=connector_request.yml).
 
 ## Now
 
-- **English UI, phase 3.** Phases 1 and 2 have shipped: a small language layer (German texts are the message ids, one
-  lazy catalog per area and language), a language per person with the browser's language as the default, and English
-  for the app shell, sign-in, dashboard, contacts, opportunities, inbox, calendar, settings and invoices, then for
-  workflows, email marketing, funnels/websites, forms, tasks and projects, reports, the helpdesk, the social planner,
-  wiki and team chat, and courses – see [translating.md](translating.md#what-is-translated). Next come the remaining
-  pages area by area (the community first, then calls, accounting, HR …; each one a namespace that
-  `npm run i18n:check` keeps complete), then the guided tours, the *Akademie* and the handbook, the server-rendered
-  public pages and e-mails, and machine-readable codes for the server's own error messages.
-- **Community translations.** Adding a language is a folder of catalogs plus two registry lines
-  ([how to add a language](translating.md#adding-a-language)) – pull requests for French, Spanish, Dutch … are
-  welcome; untranslated areas fall back to German.
+- **English-only fork.** The app interface, generated starter copy, emails, tours, public templates, and operational
+  documentation use English by default. Existing German message IDs and stored language preferences remain only as
+  compatibility details; see [translating.md](translating.md).
+- **Community translations.** This fork does not offer additional interface languages. The upstream project can continue
+  accepting language catalogs independently.
 - **Public demo instance.** Demo mode itself is done (`PGHL_DEMO_MODE=1`, see [demo-mode.md](demo-mode.md)); what is
   missing is a permanently running public instance of it.
 

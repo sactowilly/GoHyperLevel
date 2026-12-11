@@ -15,25 +15,25 @@ interface AdminPlugin extends PluginBrief {
   review: { verdict: string; version: string; created_at: string } | null;
   market_version: string;
 }
-const VERDICT: Record<string, { label: string; tone: 'green' | 'yellow' | 'red' }> = { pass: { label: 'bestanden', tone: 'green' }, warn: { label: 'mit Hinweisen', tone: 'yellow' }, fail: { label: 'durchgefallen', tone: 'red' } };
+const VERDICT: Record<string, { label: string; tone: 'green' | 'yellow' | 'red' }> = { pass: { label: 'Passed', tone: 'green' }, warn: { label: 'Passed with warnings', tone: 'yellow' }, fail: { label: 'Failed', tone: 'red' } };
 
 export function AgencyTab() {
   const l = useLoad(() => api.get<{ plugins: AdminPlugin[] }>('/api/marktplatz/admin/plugins'), []);
   if (l.loading && !l.data) return <Spinner />;
   const list = l.data?.plugins ?? [];
-  if (!list.length) return <Empty>Noch keine Plugins in der Agentur.</Empty>;
+  if (!list.length) return <Empty>No plugins in the agency yet.</Empty>;
   return (
     <div className="table-wrap" data-tour="wk-agency">
       <table>
         <thead>
           <tr>
             <th>Plugin</th>
-            <th>Verfügbar für</th>
+            <th>Available to</th>
             <th>Installationen</th>
-            <th>Nutzung 30 T.</th>
-            <th>Fehler 7 T.</th>
-            <th>Stimmen</th>
-            <th>Prüfung</th>
+            <th>Usage (30 days)</th>
+            <th>Errors (7 days)</th>
+            <th>Votes</th>
+            <th>Check</th>
           </tr>
         </thead>
         <tbody>
@@ -98,23 +98,23 @@ interface Sandbox {
 function SandboxCard({ s }: { s: Sandbox }) {
   return (
     <div className="card" data-tour="wk-sandbox">
-      <h3>Sandbox für Skripte</h3>
+      <h3>Script sandbox</h3>
       {s.ok ? (
         <p>
-          <Badge tone="green">bereit</Badge> Node {s.node} · Netzwerk:{' '}
-          {s.network === 'namespace' ? 'eigener Netzwerk-Namensraum (stärkste Isolation)' : 'nur durch die Sperre im Prozess (Node blockiert das Netzwerk im Rechtemodell nicht selbst)'}
+          <Badge tone="green">Ready</Badge> Node {s.node} · Network:{' '}
+          {s.network === 'namespace' ? 'separate network namespace (strongest isolation)' : 'in-process blocking only (Node does not block network access through its permission model)'}
         </p>
       ) : (
         <p>
-          <Badge tone="red">nicht verfügbar</Badge> {s.reason}
+          <Badge tone="red">Unavailable</Badge> {s.reason}
         </p>
       )}
       <p className="muted small">
-        {s.ok ? 'Skripte laufen in einem eigenen Prozess ohne Dateizugriff, ohne Unterprozesse und mit Speicher- und Zeitlimit; alle Daten gehen durch die Brücke, die die Berechtigungen prüft.' : 'Ohne Sandbox laufen nur deklarative Plugins (Schritte ohne Code). Plugins mit Skript lassen sich dann nicht aktivieren.'}
+        {s.ok ? 'Scripts run in a separate process without file access or child processes, with memory and time limits. All data passes through the permission-checking bridge.' : 'Without the sandbox, only declarative plugins (steps without code) can run. Plugins containing scripts cannot be enabled.'}
       </p>
       {s.probe && (
         <details>
-          <summary>Prüfprotokoll</summary>
+          <summary>Check log</summary>
           <ul className="wk-entries">
             {Object.entries(s.probe).map(([k, v]) => (
               <li key={k}>
@@ -137,49 +137,49 @@ export function PolicyTab() {
   const set = (patch: Partial<Policy>) => setP({ ...p, ...patch });
   const save = async () => {
     setBusy(true);
-    const r = await act(() => api.put<{ policy: Policy }>('/api/werkstatt/policy', p), 'Richtlinie gespeichert');
+    const r = await act(() => api.put<{ policy: Policy }>('/api/werkstatt/policy', p), 'Policy saved');
     setBusy(false);
     if (r) setP(r.policy);
   };
   return (
     <>
       <div className="card" data-tour="wk-policy">
-        <h3>Wer darf bauen lassen?</h3>
-        <Field label="Berechtigt">
+        <h3>Who can request builds?</h3>
+        <Field label="Access">
           <Select
             value={p.who}
             onChange={(v) => set({ who: v as Policy['who'] })}
             options={[
-              ['admins', 'Nur Admins (Standard)'],
-              ['team', 'Das Team (Personen mit Zugriff auf die Einstellungen)'],
-              ['everyone', 'Alle Personen eines Sub-Accounts'],
+              ['admins', 'Admins only (default)'],
+              ['team', 'The team (people with access to settings)'],
+              ['everyone', 'Everyone in a sub-account'],
             ]}
           />
         </Field>
         <PickList
-          title="Zusätzlich erlaubte Personen"
+          title="Additional allowed users"
           items={l.data.users.filter((u) => u.role !== 'admin').map((u) => ({ id: u.id, label: `${u.name} (${u.email}${u.locations.length ? ` · ${u.locations.join(', ')}` : ''})` }))}
           value={p.allow_users}
           onChange={(v) => set({ allow_users: v })}
           tour="wk-policy-users"
         />
-        <PickList title="Zusätzlich erlaubte Sub-Accounts (alle dort)" items={l.data.locations.map((x) => ({ id: x.id, label: x.name }))} value={p.allow_locations} onChange={(v) => set({ allow_locations: v })} tour="wk-policy-locations" />
+        <PickList title="Additional allowed sub-accounts (everyone there)" items={l.data.locations.map((x) => ({ id: x.id, label: x.name }))} value={p.allow_locations} onChange={(v) => set({ allow_locations: v })} tour="wk-policy-locations" />
         <p className="muted small">
-          Wer hier angehakt ist, darf bauen lassen – auch wenn oben „Nur Admins“ steht. Für alle anderen ändert sich nichts. Admins dürfen immer.
+          Selected users can request builds even when “Admins only” is selected above. This does not change access for anyone else. Admins always have access.
         </p>
-        <Check checked={p.approval} onChange={(v) => set({ approval: v })} label="Aufträge von Nicht-Admins brauchen die Freigabe eines Admins (mit Benachrichtigung per App, Push und E-Mail)" tour="wk-policy-approval" />
-        <Field label="KI-Budget je Sub-Account und Monat (US-Dollar)" hint="Alle KI-Kosten der Werkstatt (Plan, Bau, Änderungen, Prüfungen) zählen dazu. Ist es aufgebraucht, startet nichts Neues.">
+        <Check checked={p.approval} onChange={(v) => set({ approval: v })} label="Requests from non-admins require admin approval (with in-app, push, and email notifications)" tour="wk-policy-approval" />
+        <Field label="AI budget per sub-account per month (USD)" hint="Includes all Werkstatt AI costs (planning, builds, changes, and checks). No new work starts when the budget is used up.">
           <Input type="number" min={0} step={0.5} value={p.budget_usd} onChange={(v) => set({ budget_usd: Number(v) })} />
         </Field>
         <details>
-          <summary>Eigenes Budget je Sub-Account</summary>
+          <summary>Custom budget per sub-account</summary>
           <div className="table-wrap">
             <table>
               <tbody>
                 {l.data.locations.map((loc) => (
                   <tr key={loc.id}>
                     <td>{loc.name}</td>
-                    <td className="muted small">diesen Monat {usd(loc.spent_usd)}</td>
+                    <td className="muted small">This month: {usd(loc.spent_usd)}</td>
                     <td style={{ width: 130 }}>
                       <input
                         type="number"
@@ -204,14 +204,14 @@ export function PolicyTab() {
         </details>
       </div>
       <div className="card" data-tour="wk-model-policy">
-        <h3>Mindest-Modell für die {NAMES.werkstatt}</h3>
+        <h3>Minimum model for {NAMES.werkstatt}</h3>
         <p className="muted small">
-          Code schreiben und Code prüfen können nur Spitzenmodelle zuverlässig. Die {NAMES.werkstatt} arbeitet deshalb nur mit einem der folgenden (auch hinter OpenRouter-Vorsilben wie <code>anthropic/</code>). Welches Modell dient, stellst du unter Einstellungen → KI-Anbieter → „Werkstatt“ ein.
+          Only top-tier models can reliably write and review code. {NAMES.werkstatt} therefore uses only one of the following (including OpenRouter prefixes such as <code>anthropic/</code>). Choose the model under Settings → AI providers → “{NAMES.werkstatt}.”
         </p>
-        <Check checked={p.model_gate.enabled} onChange={(v) => set({ model_gate: { ...p.model_gate, enabled: v } })} label="Nur Spitzenmodelle zulassen (empfohlen)" tour="wk-gate-on" />
+        <Check checked={p.model_gate.enabled} onChange={(v) => set({ model_gate: { ...p.model_gate, enabled: v } })} label="Allow top-tier models only (recommended)" tour="wk-gate-on" />
         {p.model_gate.enabled && (
           <>
-            <div className="wk-pick" role="group" aria-label="Erlaubte Modell-Familien">
+            <div className="wk-pick" role="group" aria-label="Allowed model families">
               {l.data.gate_families.map((f) => (
                 <Check
                   key={f.id}
@@ -225,65 +225,65 @@ export function PolicyTab() {
                 />
               ))}
             </div>
-            <Check checked={p.model_gate.newer} onChange={(v) => set({ model_gate: { ...p.model_gate, newer: v } })} label="Auch neuere Versionen dieser Familien (z. B. GPT-7 Sol, Claude Opus 5.6, Fable 6)" />
-            <Check checked={p.model_gate.stage1_normal} onChange={(v) => set({ model_gate: { ...p.model_gate, stage1_normal: v } })} label="Einrichtungen (Stufe 1, ohne Code) dürfen mit dem normalen Modell geplant und gebaut werden" />
-            <Field label="Eigene Muster" hint="Modell-IDs mit * als Platzhalter, ohne Groß-/Kleinschreibung, z. B. *mein-modell*. Mindestens drei feste Zeichen.">
-              <TagInput value={p.model_gate.extra} onChange={(v) => set({ model_gate: { ...p.model_gate, extra: v } })} placeholder="Muster + Enter" />
+            <Check checked={p.model_gate.newer} onChange={(v) => set({ model_gate: { ...p.model_gate, newer: v } })} label="Include newer versions of these families (e.g. GPT-7 Sol, Claude Opus 5.6, Fable 6)" />
+            <Check checked={p.model_gate.stage1_normal} onChange={(v) => set({ model_gate: { ...p.model_gate, stage1_normal: v } })} label="Allow planning and building setups (stage 1, no code) with the regular model" />
+            <Field label="Custom patterns" hint="Model IDs with * as a wildcard, case-insensitive; for example, *my-model*. At least three fixed characters.">
+              <TagInput value={p.model_gate.extra} onChange={(v) => set({ model_gate: { ...p.model_gate, extra: v } })} placeholder="Pattern + Enter" />
             </Field>
           </>
         )}
         <p className="muted small">
-          Mehr Rechenzeit, bessere Ergebnisse: Die {NAMES.werkstatt} fragt nie unter der Denkstufe „hoch“ an (Einstellungen → KI-Anbieter → Denkstufe). Versteht ein Modell die Stufe nicht, steht im Protokoll, was stattdessen gesendet wurde.
+          More reasoning time can improve results: {NAMES.werkstatt} never requests a reasoning level below “high” (Settings → AI providers → Reasoning level). If a model does not support the level, the log shows what was sent instead.
         </p>
       </div>
       <div className="card">
-        <h3>Plugins und Sicherheit</h3>
-        <Field label="Server-Logik (Jobs und Automations-Schritte)" hint="Skripte laufen in der Sandbox. „Nur deklarativ“ erlaubt ausschließlich Schritte ohne Code.">
+        <h3>Plugins and security</h3>
+        <Field label="Server logic (jobs and automation steps)" hint="Scripts run in the sandbox. “Declarative only” allows steps without code.">
           <Select
             value={p.server_logic}
             onChange={(v) => set({ server_logic: v as Policy['server_logic'] })}
             options={[
-              ['script', 'Skripte und deklarative Schritte'],
-              ['declarative', 'Nur deklarative Schritte'],
-              ['off', 'Aus'],
+              ['script', 'Scripts and declarative steps'],
+              ['declarative', 'Declarative steps only'],
+              ['off', "Off"],
             ]}
           />
         </Field>
-        <Field label="Externe Hosts, die Plugins nutzen dürfen" hint="Nur Namen wie cdn.example.com. Ein Plugin darf nur Hosts nutzen, die es im Manifest nennt und die hier stehen.">
+        <Field label="External hosts plugins may use" hint="Enter hostnames such as cdn.example.com. A plugin may use only hosts listed in its manifest and here.">
           <TagInput value={p.allowed_hosts} onChange={(v) => set({ allowed_hosts: v })} placeholder="Host + Enter" />
         </Field>
-        <Field label="Korrekturrunden der KI" hint="Liefert das Modell eine unbrauchbare Antwort oder fällt eine Prüfung durch, bekommt es den Fehler und darf es so oft noch einmal versuchen (0–4). Danach bricht der Bau mit einer lesbaren Meldung ab; das Protokoll bleibt.">
+        <Field label="AI repair attempts" hint="If the model returns an unusable answer or a check fails, the model receives the error and can try again this many times (0–4). The build then stops with a readable message, and the log is retained.">
           <Input type="number" min={0} max={4} value={p.repair_rounds} onChange={(v) => set({ repair_rounds: Number(v) })} />
         </Field>
-        <h4>Notausschalter</h4>
+        <h4>Automatic shutdown</h4>
         <div className="row">
-          <Field label="Fehler">
+          <Field label="Error">
             <Input type="number" min={3} value={p.kill.errors} onChange={(v) => set({ kill: { ...p.kill, errors: Number(v) } })} />
           </Field>
-          <Field label="in Minuten">
+          <Field label="within (minutes)">
             <Input type="number" min={1} value={p.kill.window_min} onChange={(v) => set({ kill: { ...p.kill, window_min: Number(v) } })} />
           </Field>
-          <Field label="Anteil aller Aufrufe (0,1–1)">
+          <Field label="Share of all calls (0.1–1)">
             <Input type="number" min={0.1} max={1} step={0.1} value={p.kill.ratio} onChange={(v) => set({ kill: { ...p.kill, ratio: Number(v) } })} />
           </Field>
         </div>
         <div className="row">
-          <Field label="Antwortzeit im Schnitt (ms, 0 = aus)">
+          <Field label="Average response time (ms, 0 = off)">
             <Input type="number" min={0} step={500} value={p.kill.latency_ms} onChange={(v) => set({ kill: { ...p.kill, latency_ms: Number(v) } })} />
           </Field>
-          <Field label="frühestens nach … Aufrufen">
+          <Field label="Minimum number of calls …">
             <Input type="number" min={3} value={p.kill.min_calls} onChange={(v) => set({ kill: { ...p.kill, min_calls: Number(v) } })} />
           </Field>
         </div>
         <p className="muted small">
-          Ab {p.kill.errors} Fehlern in {p.kill.window_min} Minuten (und mindestens {Math.round(p.kill.ratio * 100)} % aller Aufrufe){p.kill.latency_ms ? `, oder wenn die Antworten im Schnitt länger als ${p.kill.latency_ms} ms dauern (ab ${p.kill.min_calls} Aufrufen)` : ''} wird ein Plugin automatisch abgeschaltet. Admins und die Autorin bzw. der Autor werden benachrichtigt (App, Push, E-Mail) und können mit einem Klick auf die Vorversion zurückrollen.
+          A plugin is automatically disabled after {p.kill.errors} errors within {p.kill.window_min} minutes (and at least {Math.round(p.kill.ratio * 100)}% of all calls){p.kill.latency_ms ? `, or if average response time exceeds ${p.kill.latency_ms} ms (after ${p.kill.min_calls} calls)` : ''}. Admins and the author are notified (in-app, push, and email) and can roll back to the previous version with one click.
         </p>
-        <Check checked={p.second_opinion} onChange={(v) => set({ second_opinion: v })} label={<>Vor dem Veröffentlichen eine Zweitmeinung eines anderen Spitzenmodells verlangen <ProMark /> (nur wenn dafür ein zweites Modell eingestellt ist: KI-Anbieter → „Werkstatt: Zweitmeinung“)</>} />
+        <Check checked={p.second_opinion} onChange={(v) => set({ second_opinion: v })} label={<>Require a second opinion from another top-tier model before publishing <ProMark /> (only when a second model is configured: AI providers → “{NAMES.werkstatt}: Second opinion”)</>} />
       </div>
       <div className="card" data-tour="wk-trusted-keys">
-        <h3>Signierte Plugins</h3>
+        <h3>Signed plugins</h3>
         <p className="muted small">
-          Plugin-Pakete können mit Ed25519 signiert sein. Die Schlüssel von HyperLevel sind eingebaut; hier trägst du die öffentlichen Schlüssel weiterer Herausgeber ein, deren Pakete als „signiert“ gelten. Alles ohne gültige Signatur ist „ungeprüft“ und wird nur nach ausdrücklicher Bestätigung installiert. Installieren signierter Plugins ist eine Pro-Funktion <ProMark />.
+          Plugin packages can be signed with Ed25519. HyperLevel keys are built in; add public keys from other publishers here to mark their packages as “signed.” Packages without a valid signature are “unverified” and install only after explicit confirmation. Installing signed plugins is a Pro feature <ProMark />.
         </p>
         {p.trusted_keys.map((k, i) => (
           <div className="row" key={k.id} style={{ alignItems: 'center' }}>
@@ -291,14 +291,14 @@ export function PolicyTab() {
               <strong>{k.label}</strong> <code className="small">{k.id}</code>
             </span>
             <button className="btn ghost small" onClick={() => set({ trusted_keys: p.trusted_keys.filter((_, j) => j !== i) })}>
-              Entfernen
+              Remove
             </button>
           </div>
         ))}
         <NewKey onAdd={(k) => set({ trusted_keys: [...p.trusted_keys, k] })} />
       </div>
       <div className="card">
-        <h3>Kernfeatures (Stufe 3)</h3>
+        <h3>Core features (stage 3)</h3>
         <div className="row">
           <Field label="GitHub-Repository" hint="besitzer/name">
             <Input value={p.core.repo} onChange={(v) => set({ core: { ...p.core, repo: v } })} placeholder="acme/gohigh" />
@@ -306,14 +306,14 @@ export function PolicyTab() {
           <Field label="Coding-Agent">
             <Select value={p.core.agent} onChange={(v) => set({ core: { ...p.core, agent: v as 'codex' | 'claude' } })} options={[['codex', '@codex'], ['claude', '@claude']]} />
           </Field>
-          <Field label="Sub-Account mit GitHub-Zugang" hint="Einstellungen → KI-Werkzeuge → GitHub">
+          <Field label="Sub-account with GitHub access" hint="Settings → AI tools → GitHub">
             <Select value={p.core.location_id} onChange={(v) => set({ core: { ...p.core, location_id: v } })} options={l.data.locations.map((x) => [x.id, x.name] as [string, string])} placeholder="automatisch" />
           </Field>
         </div>
       </div>
       <div className="actions" style={{ margin: '14px 0' }}>
         <button className="btn" disabled={busy} onClick={save}>
-          Speichern
+          Save
         </button>
       </div>
       <SandboxCard s={l.data.sandbox} />
@@ -348,7 +348,7 @@ function NewKey({ onAdd }: { onAdd: (k: { id: string; label: string; public_key:
   const [key, setKey] = useState('');
   return (
     <details>
-      <summary>Schlüssel hinzufügen</summary>
+      <summary>Add key</summary>
       <div className="row">
         <Field label="Kennung" hint="a-z, 0-9, . _ -">
           <Input value={id} onChange={setId} placeholder="acme-2026" />
@@ -357,11 +357,11 @@ function NewKey({ onAdd }: { onAdd: (k: { id: string; label: string; public_key:
           <Input value={label} onChange={setLabel} placeholder="Acme GmbH" />
         </Field>
       </div>
-      <Field label="Öffentlicher Schlüssel" hint="base64 (SPKI) oder PEM – von „node scripts/werkstatt-sign.mjs keygen“">
+      <Field label="Public key" hint="base64 (SPKI) or PEM — generated by “node scripts/werkstatt-sign.mjs keygen”">
         <Input value={key} onChange={setKey} />
       </Field>
       <button className="btn secondary small" disabled={!id.trim() || key.trim().length < 20} onClick={() => (onAdd({ id: id.trim(), label: label.trim(), public_key: key.trim() }), setId(''), setLabel(''), setKey(''))}>
-        Hinzufügen (danach speichern)
+        Add (then save)
       </button>
     </details>
   );
@@ -376,23 +376,23 @@ export function FlagsTab() {
   return (
     <>
       <p className="muted">
-        Kernfunktionen führen sich hier stufenweise ein: erst für ausgewählte Personen (privat), dann ausgewählte Sub-Accounts, dann ein Prozentsatz aller Sub-Accounts, dann für alle. Neue Funktionen starten ausgeschaltet.
+        Core features roll out in stages here: first to selected users (private), then selected sub-accounts, then a percentage of all sub-accounts, and finally everyone. New features start disabled.
       </p>
       <div className="actions" style={{ justifyContent: 'flex-end', marginBottom: 10 }}>
         <button className="btn secondary" onClick={() => setEdit('new')}>
-          Neues Flag
+          New flag
         </button>
       </div>
       {!d.flags.length ? (
-        <Empty>Noch keine Funktionen mit Flag. Kernfunktionen legen ihr Flag selbst an (<code>app.services.flags.define</code>).</Empty>
+        <Empty>No features with flags yet. Core features define their own flags (<code>app.services.flags.define</code>).</Empty>
       ) : (
         <div className="table-wrap" data-tour="wk-flags">
           <table>
             <thead>
               <tr>
                 <th>Funktion</th>
-                <th>Stufe</th>
-                <th>Für mich</th>
+                <th>Stage</th>
+                <th>For me</th>
                 <th />
               </tr>
             </thead>
@@ -408,13 +408,13 @@ export function FlagsTab() {
                     {f.stage === 'percent' && ` · ${f.percent} %`}
                     {d.pro_stages?.includes(f.stage) && <ProMark />}
                     <div className="muted small">
-                      {f.users.length} Personen · {f.locations.length} Sub-Accounts
+                      {f.users.length} users · {f.locations.length} sub-accounts
                     </div>
                   </td>
-                  <td>{f.on_for_me ? <Badge tone="green">an</Badge> : <Badge tone="gray">aus</Badge>}</td>
+                  <td>{f.on_for_me ? <Badge tone="green">On</Badge> : <Badge tone="gray">Off</Badge>}</td>
                   <td>
                     <button className="btn secondary small" onClick={() => setEdit(f)}>
-                      Bearbeiten
+                      Edit
                     </button>
                   </td>
                 </tr>
@@ -433,7 +433,7 @@ function PickList({ title, items, value, onChange, tour }: { title: string; item
   const shown = items.filter((i) => i.label.toLowerCase().includes(q.toLowerCase()));
   return (
     <Field label={`${title} (${value.length})`} tour={tour}>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtern …" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter …" />
       <div className="wk-pick">
         {shown.map((i) => (
           <Check key={i.id} checked={value.includes(i.id)} onChange={(on) => onChange(on ? [...value, i.id] : value.filter((x) => x !== i.id))} label={i.label} />
@@ -452,48 +452,48 @@ function FlagModal({ flag, data, onClose, onDone }: { flag?: Flag; data: FlagDat
   const [locs, setLocs] = useState<string[]>(flag?.locations ?? []);
   const save = async () => {
     const body = { description: desc, stage, percent, users, locations: locs };
-    const r = await act(() => (flag ? api.put(`/api/flags/${flag.name}`, body) : api.post('/api/flags', { name, ...body })), 'Gespeichert');
+    const r = await act(() => (flag ? api.put(`/api/flags/${flag.name}`, body) : api.post('/api/flags', { name, ...body })), "Saved");
     if (r) onDone();
   };
   return (
     <Modal
-      title={flag ? `Flag ${flag.name}` : 'Neues Flag'}
+      title={flag ? `Flag ${flag.name}` : 'New flag'}
       onClose={onClose}
       footer={
         <>
           {flag && (
-            <button className="btn danger" style={{ marginRight: 'auto' }} onClick={() => confirmAsk('Flag löschen? Die Funktion gilt danach als ausgeschaltet.') && act(() => api.del(`/api/flags/${flag.name}`), 'Gelöscht').then((x) => x && onDone())}>
-              Löschen
+            <button className="btn danger" style={{ marginRight: 'auto' }} onClick={() => confirmAsk('Delete this flag? The feature will be considered disabled.') && act(() => api.del(`/api/flags/${flag.name}`), 'Deleted').then((x) => x && onDone())}>
+              Delete
             </button>
           )}
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" onClick={save}>
-            Speichern
+            Save
           </button>
         </>
       }
     >
       {!flag && (
         <Field label="Name" hint="a–z, 0–9, Punkt, Unterstrich, Bindestrich">
-          <Input value={name} onChange={setName} placeholder="core.mein-feature" />
+          <Input value={name} onChange={setName} placeholder="core.my-feature" />
         </Field>
       )}
-      <Field label="Beschreibung">
+      <Field label="Description">
         <Input value={desc} onChange={setDesc} />
       </Field>
-      <Field label="Stufe" hint="Jede Stufe schließt die davor ein.">
+      <Field label="Stage" hint="Each stage includes the previous stages.">
         <Select value={stage} onChange={setStage} options={data.stages.map(([k, l]) => [k, data.pro_stages?.includes(k) ? `${l} (Pro)` : l] as [string, string])} />
-        {data.pro_stages?.includes(stage) && data.license && !data.license.pro && <p className="muted small">Der Rollout nach Prozent ist eine Pro-Funktion – dafür fehlt hier die Lizenz.</p>}
+        {data.pro_stages?.includes(stage) && data.license && !data.license.pro && <p className="muted small">Percentage rollouts are a Pro feature. A license is required.</p>}
       </Field>
       {stage === 'percent' && (
-        <Field label={`Anteil der Sub-Accounts: ${percent} %`} hint="Stabil: wer drin ist, bleibt drin, wenn der Anteil wächst.">
+        <Field label={`Share of sub-accounts: ${percent}%`} hint="Stable assignment: users already included stay included as the percentage grows.">
           <input type="range" min={0} max={100} value={percent} onChange={(e) => setPercent(Number(e.target.value))} />
         </Field>
       )}
-      {stage !== 'off' && stage !== 'all' && <PickList title="Ausgewählte Personen" items={data.users.map((u) => ({ id: u.id, label: `${u.name} (${u.email})` }))} value={users} onChange={setUsers} />}
-      {(stage === 'location' || stage === 'percent') && <PickList title="Ausgewählte Sub-Accounts" items={data.sub_accounts.map((s) => ({ id: s.id, label: s.name }))} value={locs} onChange={setLocs} />}
+      {stage !== 'off' && stage !== 'all' && <PickList title="Selected users" items={data.users.map((u) => ({ id: u.id, label: `${u.name} (${u.email})` }))} value={users} onChange={setUsers} />}
+      {(stage === 'location' || stage === 'percent') && <PickList title="Selected sub-accounts" items={data.sub_accounts.map((s) => ({ id: s.id, label: s.name }))} value={locs} onChange={setLocs} />}
     </Modal>
   );
 }
@@ -522,12 +522,12 @@ interface CoreRow {
   health: Health | null;
 }
 const CORE_STATUS: Record<string, { label: string; tone: 'gray' | 'blue' | 'yellow' | 'green' | 'purple' | 'red' }> = {
-  spec: { label: 'Spezifikation fertig', tone: 'gray' },
-  issue_open: { label: 'Issue offen', tone: 'blue' },
-  in_progress: { label: 'Pull Request in Arbeit', tone: 'yellow' },
-  merged: { label: 'gemerged – wartet auf Auslieferung', tone: 'purple' },
+  spec: { label: 'Specification ready', tone: 'gray' },
+  issue_open: { label: 'Issue open', tone: 'blue' },
+  in_progress: { label: 'Pull request in progress', tone: 'yellow' },
+  merged: { label: 'Merged — awaiting release', tone: 'purple' },
   shipped: { label: NAMES.inCore, tone: 'green' },
-  closed: { label: 'geschlossen', tone: 'red' },
+  closed: { label: 'Closed', tone: 'red' },
 };
 
 export function CoreTab() {
@@ -538,11 +538,11 @@ export function CoreTab() {
   return (
     <>
       <p className="muted">
-        Beliebte Plugins können als {NAMES.stage3} vorgeschlagen werden: Die KI schreibt aus Wunsch, Plugin-Code und Nutzungsdaten eine Spezifikation, daraus wird ein GitHub-Issue für {d.core.agent === 'claude' ? '@claude' : '@codex'}. Erscheint die Funktion im Kern, gilt das Plugin als „{NAMES.inCore}“.
+        Popular plugins can be proposed as {NAMES.stage3}: AI turns the request, plugin code, and usage data into a specification, then creates a GitHub issue for {d.core.agent === 'claude' ? '@claude' : '@codex'}. Once the feature is part of the core product, the plugin is marked “{NAMES.inCore}.”
       </p>
-      {!d.github && <div className="card notice-card">GitHub ist noch nicht eingerichtet (Einstellungen → KI-Werkzeuge → GitHub für Codex). Vorschläge entstehen trotzdem; das Issue legst du später an.</div>}
+      {!d.github && <div className="card notice-card">GitHub is not configured yet (Settings → AI tools → GitHub for Codex). You can still create proposals and add the issue later.</div>}
       {!d.proposals.length ? (
-        <Empty tour="wk-core-empty">Noch keine Vorschläge. Öffne ein Plugin und wähle „Als Kernfeature vorschlagen“.</Empty>
+        <Empty tour="wk-core-empty">No proposals yet. Open a plugin and select “Propose as a core feature.”</Empty>
       ) : (
         <div className="wk-list" data-tour="wk-core-list">
           {d.proposals.map((r) => (
@@ -584,27 +584,27 @@ function CoreCard({ r, onChange }: { r: CoreRow; onChange: () => void }) {
               <a href={x.url} target="_blank" rel="noreferrer noopener">
                 PR #{x.number}
               </a>{' '}
-              ({x.merged ? 'gemerged' : x.state === 'open' ? 'offen' : 'geschlossen'})
+              ({x.merged ? 'merged' : x.state === 'open' ? 'open' : 'closed'})
             </span>
           ))}
-          {r.last_checked_at && <span className="muted"> · geprüft {ago(r.last_checked_at)}</span>}
+          {r.last_checked_at && <span className="muted"> · checked {ago(r.last_checked_at)}</span>}
         </p>
       )}
       {r.error && <p className="small" style={{ color: 'var(--red)' }}>{r.error}</p>}
       <details>
-        <summary>Spezifikation</summary>
+        <summary>Specification</summary>
         <pre className="wk-spec">{r.spec}</pre>
       </details>
       {r.status !== 'shipped' && (
         <div className="row" style={{ alignItems: 'flex-end', marginTop: 8 }}>
-          <Field label="Kommt in Version" hint="z. B. 0.0.30">
+          <Field label="Included in version" hint="e.g. 0.0.30">
             <Input value={target} onChange={setTarget} placeholder="0.0.30" />
           </Field>
-          <Field label="Wenn ausgeliefert">
-            <Select value={action} onChange={setAction} options={[['migrate', 'Plugin ausschalten, Daten behalten'], ['retire', 'Plugin und Installationen entfernen']]} />
+          <Field label="After release">
+            <Select value={action} onChange={setAction} options={[['migrate', 'Disable plugin, keep data'], ['retire', 'Remove plugin and installations']]} />
           </Field>
-          <button className="btn secondary small" onClick={() => run(() => api.put(`/api/werkstatt/core/${r.id}`, { target_version: target, core_action: action }), 'Gespeichert')}>
-            Speichern
+          <button className="btn secondary small" onClick={() => run(() => api.put(`/api/werkstatt/core/${r.id}`, { target_version: target, core_action: action }), "Saved")}>
+            Save
           </button>
         </div>
       )}
@@ -615,25 +615,25 @@ function CoreCard({ r, onChange }: { r: CoreRow; onChange: () => void }) {
             onClick={async () => {
               const x = await act(() => api.post<{ issue_error?: string }>(`/api/werkstatt/core/${r.id}/issue`));
               if (x?.issue_error) toast(x.issue_error);
-              else if (x) toast('Issue angelegt');
+              else if (x) toast('Issue created');
               onChange();
             }}
           >
-            GitHub-Issue anlegen
+            Create GitHub issue
           </button>
         )}
         {r.issue_number && r.status !== 'shipped' && (
-          <button className="btn secondary small" onClick={() => run(() => api.post(`/api/werkstatt/core/${r.id}/refresh`), 'Status aktualisiert')}>
-            Status prüfen
+          <button className="btn secondary small" onClick={() => run(() => api.post(`/api/werkstatt/core/${r.id}/refresh`), 'Status updated')}>
+            Check status
           </button>
         )}
         {r.status !== 'shipped' && (
           <button className="btn secondary small" onClick={() => setShip(true)}>
-            Als ausgeliefert markieren
+            Mark as released
           </button>
         )}
-        <button className="btn ghost small" onClick={() => confirmAsk('Vorschlag entfernen?') && run(() => api.del(`/api/werkstatt/core/${r.id}`), 'Entfernt')}>
-          Entfernen
+        <button className="btn ghost small" onClick={() => confirmAsk('Remove this proposal?') && run(() => api.del(`/api/werkstatt/core/${r.id}`), 'Removed')}>
+          Remove
         </button>
       </div>
       {ship && <ShipModal r={r} action={action} onClose={() => setShip(false)} onDone={() => (setShip(false), onChange())} />}
@@ -645,23 +645,23 @@ function ShipModal({ r, action, onClose, onDone }: { r: CoreRow; action: string;
   const [version, setVersion] = useState(r.target_version);
   return (
     <Modal
-      title={`„${r.plugin}“ ist im Kern`}
+      title={`“${r.plugin}” is part of the core`}
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
-          <button className="btn" disabled={!/^\d+\.\d+\.\d+$/.test(version)} onClick={async () => (await act(() => api.post(`/api/werkstatt/core/${r.id}/ship`, { version, action }), 'Als „im Kern enthalten“ markiert')) && onDone()}>
-            Bestätigen
+          <button className="btn" disabled={!/^\d+\.\d+\.\d+$/.test(version)} onClick={async () => (await act(() => api.post(`/api/werkstatt/core/${r.id}/ship`, { version, action }), 'Marked as “included in core”')) && onDone()}>
+            Confirm
           </button>
         </>
       }
     >
       <p>
-        Ab dieser Version gehört die Funktion fest zum Produkt. {action === 'retire' ? 'Das Plugin und alle Installationen werden entfernt.' : 'Das Plugin wird überall ausgeschaltet, die Daten bleiben erhalten.'} Alle, die es installiert hatten, werden benachrichtigt.
+        Starting with this version, the feature becomes part of the product. {action === 'retire' ? 'The plugin and all installations will be removed.' : 'The plugin will be disabled everywhere, and its data will be kept.'} Everyone who installed it will be notified.
       </p>
-      <Field label="Ausgeliefert in Version">
+      <Field label="Released in version">
         <Input value={version} onChange={setVersion} placeholder="0.0.30" />
       </Field>
     </Modal>
@@ -683,42 +683,42 @@ export function CoreProposalModal({ plugin, onClose, onDone }: { plugin: { id: s
     const r = await act(() => api.post<{ issue_error?: string; issue_url?: string }>(`/api/werkstatt/plugins/${plugin.id}/core-proposal`, { agent: agent || undefined, repo: repo || undefined, target_version: target || undefined, core_action: action, create_issue: issue && !!gh.data?.ready }));
     setBusy(false);
     if (r) {
-      if (r.issue_error) toast(`Spezifikation gespeichert – Issue nicht angelegt: ${r.issue_error}`);
-      else toast(r.issue_url ? 'Spezifikation erstellt und Issue angelegt' : 'Spezifikation erstellt');
+      if (r.issue_error) toast(`Specification saved — issue not created: ${r.issue_error}`);
+      else toast(r.issue_url ? 'Specification created and issue opened' : 'Specification created');
       onDone();
     }
   };
   const d = pol.data?.policy.core;
   return (
     <Modal
-      title={`„${plugin.name}“ als ${NAMES.stage3} vorschlagen`}
+      title={`Propose “${plugin.name}” as ${NAMES.stage3}`}
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" disabled={busy} onClick={go}>
-            <Icon name="rocket" size={14} /> {busy ? 'Spezifikation wird erstellt …' : 'Vorschlagen'}
+            <Icon name="rocket" size={14} /> {busy ? 'Creating specification …' : 'Propose'}
           </button>
         </>
       }
     >
-      <p className="muted small">Die KI schreibt aus dem Wunsch, dem Plugin-Code und den Nutzungsdaten eine Spezifikation. Damit wird ein GitHub-Issue für den Coding-Agenten angelegt; dort entsteht der Pull Request. Das kostet etwas KI-Budget.</p>
+      <p className="muted small">AI uses the request, plugin code, and usage data to write a specification. It creates a GitHub issue for the coding agent, where the pull request will be created. This uses some of your AI budget.</p>
       <div className="row">
-        <Field label="Coding-Agent">
+          <Field label="Coding agent">
           <Select value={agent} onChange={setAgent} options={[['codex', '@codex'], ['claude', '@claude']]} placeholder={`Standard (${d?.agent === 'claude' ? '@claude' : '@codex'})`} />
         </Field>
         <Field label="Repository" hint="besitzer/name">
-          <Input value={repo} onChange={setRepo} placeholder={d?.repo || 'aus der Richtlinie'} />
+          <Input value={repo} onChange={setRepo} placeholder={d?.repo || 'from policy'} />
         </Field>
       </div>
       <div className="row">
-        <Field label="Geplante Version (optional)">
+          <Field label="Planned version (optional)">
           <Input value={target} onChange={setTarget} placeholder="0.0.30" />
         </Field>
-        <Field label="Wenn ausgeliefert">
-          <Select value={action} onChange={setAction} options={[['migrate', 'Plugin ausschalten, Daten behalten'], ['retire', 'Plugin und Installationen entfernen']]} />
+        <Field label="After release">
+          <Select value={action} onChange={setAction} options={[['migrate', 'Disable plugin, keep data'], ['retire', 'Remove plugin and installations']]} />
         </Field>
       </div>
       {gh.data && !gh.data.ready && (
@@ -726,7 +726,7 @@ export function CoreProposalModal({ plugin, onClose, onDone }: { plugin: { id: s
           {gh.data.hint}
         </div>
       )}
-      <Check checked={issue && !!gh.data?.ready} onChange={setIssue} label="Gleich ein GitHub-Issue anlegen" />
+      <Check checked={issue && !!gh.data?.ready} onChange={setIssue} label="Create a GitHub issue now" />
     </Modal>
   );
 }

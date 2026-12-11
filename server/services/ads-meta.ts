@@ -30,11 +30,11 @@ export function metaApi(f: FetchLike, version: string, token: string, timeoutMs 
 /** Meta's text plus what usually helps with the ads-specific codes. */
 function adsHint(e: MetaApiError): string {
   const code = e.code;
-  if (code === 200 || code === 10 || code === 283) return `${e.message} – dem Zugang fehlt eine Berechtigung (ads_management bzw. Seitenrechte); neu verbinden und alle Rechte erlauben`;
-  if (code === 2635 || code === 2690) return `${e.message} – das Werbekonto ist deaktiviert oder gesperrt`;
-  if (code === 17 || code === 80004 || code === 613) return 'Meta drosselt gerade die Anfragen – bitte in ein paar Minuten noch einmal';
-  if (code === 2667 || code === 3858081) return `${e.message} – für Ziele in der EU braucht Meta Angaben zu Begünstigtem und Zahler`;
-  if (code === 190) return 'Der Meta-Zugang ist abgelaufen oder wurde entzogen – bitte unter Anzeigen → Verbindungen neu verbinden';
+  if (code === 200 || code === 10 || code === 283) return `${e.message} – the account is missing a permission (ads_management or page access); reconnect and grant all permissions`;
+  if (code === 2635 || code === 2690) return `${e.message} – the ad account is disabled or restricted`;
+  if (code === 17 || code === 80004 || code === 613) return 'Meta is rate limiting requests; try again in a few minutes';
+  if (code === 2667 || code === 3858081) return `${e.message} – for EU targeting, Meta requires beneficiary and payer information`;
+  if (code === 190) return 'The Meta access token expired or was revoked; reconnect it under Ads → Connections';
   return e.message;
 }
 
@@ -129,7 +129,7 @@ export function adsetPayload(spec: AdSpec, campaignId: string, ctx: MetaContext)
   const opt = optimisation(spec, ctx);
   const amount = Math.round((spec.budget.amount_cents / 100) * ctx.divisor);
   const p: Record<string, any> = {
-    name: `${spec.name} – Anzeigengruppe`,
+    name: `${spec.name} – Ad set`,
     campaign_id: campaignId,
     status: 'PAUSED',
     billing_event: 'IMPRESSIONS',
@@ -177,7 +177,7 @@ export function creativePayload(spec: AdSpec, ctx: MetaContext) {
   return { name: `${spec.name} – Creative`, object_story_spec: story, ...(ctx.urlTags ? { url_tags: ctx.urlTags } : {}) };
 }
 
-export const adPayload = (spec: AdSpec, adsetId: string, creativeId: string) => ({ name: `${spec.name} – Anzeige`, adset_id: adsetId, creative: { creative_id: creativeId }, status: 'PAUSED' });
+export const adPayload = (spec: AdSpec, adsetId: string, creativeId: string) => ({ name: `${spec.name} – Ad`, adset_id: adsetId, creative: { creative_id: creativeId }, status: 'PAUSED' });
 
 // --- publishing ----------------------------------------------------------------------------------------
 
@@ -202,14 +202,14 @@ export interface MediaFile {
 
 const idOf = (r: any, what: string): string => {
   const v = String(r?.id ?? '');
-  if (!v) throw new AdsError(`Meta hat keine ${what}-ID geliefert`);
+  if (!v) throw new AdsError(`Meta did not return a ${what} ID`);
   return v;
 };
 
 export async function uploadImage(api: MetaApi, adAccountId: string, base64: string): Promise<string> {
   const r = await api.call<any>('POST', `act_${adAccountId}/adimages`, { bytes: base64 });
   const hash = Object.values(r?.images ?? {}).map((x: any) => x?.hash).find(Boolean);
-  if (!hash) throw new AdsError('Meta hat das Bild nicht angenommen');
+  if (!hash) throw new AdsError('Meta did not accept the image');
   return String(hash);
 }
 
@@ -221,10 +221,10 @@ export async function uploadVideo(api: MetaApi, adAccountId: string, url: string
     const s = await api.call<any>('GET', `${video}?fields=status`);
     const st = String(s?.status?.video_status ?? '');
     if (st === 'ready') return video;
-    if (st === 'error') throw new AdsError('Meta konnte das Video nicht verarbeiten');
+    if (st === 'error') throw new AdsError('Meta could not process the video');
     await sleep(5000);
   }
-  throw new AdsError('Das Video wird bei Meta noch verarbeitet – bitte in ein paar Minuten noch einmal veröffentlichen');
+  throw new AdsError('Meta is still processing the video; try publishing again in a few minutes');
 }
 
 /**
@@ -239,12 +239,12 @@ export async function publishMeta(api: MetaApi, adAccountId: string, spec: AdSpe
     if (media.image?.base64) c.imageHash = out.image_hash = await uploadImage(api, adAccountId, media.image.base64);
     if (media.thumbnail?.base64) c.thumbnailHash = await uploadImage(api, adAccountId, media.thumbnail.base64);
     if (media.video?.url) c.videoId = out.video_id = await uploadVideo(api, adAccountId, media.video.url, media.video.name, sleep);
-    if (!c.imageHash && !c.videoId) throw new AdsError('Bild oder Video fehlt');
-    out.campaign_id = idOf(await api.call('POST', `act_${adAccountId}/campaigns`, campaignPayload(spec)), 'Kampagnen');
+    if (!c.imageHash && !c.videoId) throw new AdsError("Image or video is missing");
+    out.campaign_id = idOf(await api.call('POST', `act_${adAccountId}/campaigns`, campaignPayload(spec)), "Campaigns");
     created.push(out.campaign_id);
     out.adset_id = idOf(await api.call('POST', `act_${adAccountId}/adsets`, adsetPayload(spec, out.campaign_id, c)), 'Anzeigengruppen');
     out.creative_id = idOf(await api.call('POST', `act_${adAccountId}/adcreatives`, creativePayload(spec, c)), 'Creative');
-    out.ad_id = idOf(await api.call('POST', `act_${adAccountId}/ads`, adPayload(spec, out.adset_id, out.creative_id)), 'Anzeigen');
+    out.ad_id = idOf(await api.call('POST', `act_${adAccountId}/ads`, adPayload(spec, out.adset_id, out.creative_id)), "Ads");
     return out as MetaPublished;
   } catch (e) {
     // Deleting the campaign removes its ad sets and ads with it.
@@ -273,11 +273,11 @@ export async function budgetTarget(api: MetaApi, campaignId: string): Promise<Me
   if (Number(c?.lifetime_budget) > 0) return { id: campaignId, kind: 'campaign', type: 'lifetime', amount: Number(c.lifetime_budget) };
   const sets = await api.call<any>('GET', `${campaignId}/adsets?fields=id,daily_budget,lifetime_budget,effective_status&limit=25`);
   const live = (Array.isArray(sets?.data) ? sets.data : []).filter((s: any) => s.effective_status !== 'ARCHIVED' && s.effective_status !== 'DELETED');
-  if (live.length !== 1) throw new AdsError(live.length ? 'Die Kampagne hat mehrere Anzeigengruppen mit eigenem Budget – bitte direkt in Meta ändern' : 'Die Kampagne hat keine Anzeigengruppe');
+  if (live.length !== 1) throw new AdsError(live.length ? 'The campaign has multiple ad sets with their own budgets; change it directly in Meta' : 'The campaign has no ad set');
   const s = live[0];
   if (Number(s.daily_budget) > 0) return { id: s.id, kind: 'adset', type: 'daily', amount: Number(s.daily_budget) };
   if (Number(s.lifetime_budget) > 0) return { id: s.id, kind: 'adset', type: 'lifetime', amount: Number(s.lifetime_budget) };
-  throw new AdsError('Für diese Kampagne ist bei Meta kein Budget gesetzt');
+  throw new AdsError('No budget is set for this campaign in Meta');
 }
 
 export const setBudget = (api: MetaApi, t: MetaBudgetTarget, minorUnits: number) => api.call('POST', t.id, t.type === 'daily' ? { daily_budget: minorUnits } : { lifetime_budget: minorUnits });
@@ -328,7 +328,7 @@ export interface MetaOptions {
   pages: { id: string; name: string; token: string }[];
 }
 
-const ACCOUNT_STATUS: Record<number, string> = { 1: 'aktiv', 2: 'deaktiviert', 3: 'Zahlung offen', 7: 'wird geprüft', 8: 'Zahlungsfrist', 9: 'Nachfrist', 100: 'wird geschlossen', 101: 'geschlossen', 201: 'beliebig aktiv', 202: 'beliebig geschlossen' };
+const ACCOUNT_STATUS: Record<number, string> = { 1: 'Active', 2: 'Disabled', 3: 'Payment due', 7: 'Under review', 8: 'Payment grace period', 9: 'Extended grace period', 100: 'Closing', 101: 'Closed', 201: 'Any active status', 202: 'Any closed status' };
 
 export async function discover(api: MetaApi): Promise<MetaOptions> {
   const me = await api.call<any>('GET', 'me?fields=id,name');
@@ -349,13 +349,13 @@ export async function pixels(api: MetaApi, adAccountId: string): Promise<{ id: s
 // --- targeting search ----------------------------------------------------------------------------------------
 
 export async function searchInterests(api: MetaApi, q: string) {
-  const r = await api.call<any>('GET', `search?type=adinterest&q=${encodeURIComponent(q)}&limit=25&locale=de_DE`);
+  const r = await api.call<any>('GET', `search?type=adinterest&q=${encodeURIComponent(q)}&limit=25&locale=en_US`);
   return (Array.isArray(r?.data) ? r.data : []).map((i: any) => ({ id: String(i.id), name: String(i.name ?? ''), path: Array.isArray(i.path) ? i.path.join(' › ') : '', audience: [Number(i.audience_size_lower_bound) || 0, Number(i.audience_size_upper_bound) || 0] }));
 }
 
 export async function searchLocations(api: MetaApi, q: string): Promise<GeoTarget[]> {
   const types = encodeURIComponent(JSON.stringify(['country', 'region', 'city', 'zip']));
-  const r = await api.call<any>('GET', `search?type=adgeolocation&q=${encodeURIComponent(q)}&location_types=${types}&limit=25&locale=de_DE`);
+  const r = await api.call<any>('GET', `search?type=adgeolocation&q=${encodeURIComponent(q)}&location_types=${types}&limit=25&locale=en_US`);
   return (Array.isArray(r?.data) ? r.data : [])
     .map((l: any): GeoTarget => ({ type: (['country', 'region', 'city', 'zip'].includes(l.type) ? l.type : 'city') as GeoTarget['type'], key: String(l.key ?? ''), name: [l.name, l.region && l.type === 'city' ? l.region : '', l.country_name].filter(Boolean).join(', '), country: l.country_code ? String(l.country_code).toUpperCase() : undefined }))
     .filter((l: GeoTarget) => l.key);
@@ -421,18 +421,18 @@ export function leadFormPayload(f: LeadFormSpec) {
     name: f.name.slice(0, 200),
     locale: f.locale || 'DE_DE',
     questions: f.questions.map((q) => (typeof q === 'string' ? { type: q } : { type: 'CUSTOM', key: q.key, label: q.label })),
-    privacy_policy: { url: f.privacy_url, link_text: 'Datenschutz' },
+    privacy_policy: { url: f.privacy_url, link_text: "Privacy" },
     follow_up_action_url: f.thank_you?.url || f.privacy_url,
   };
-  if (f.headline || f.description) p.context_card = { title: (f.headline || f.name).slice(0, 60), style: 'PARAGRAPH_STYLE', content: [(f.description || '').slice(0, 500)].filter(Boolean), button_text: 'Weiter' };
+  if (f.headline || f.description) p.context_card = { title: (f.headline || f.name).slice(0, 60), style: 'PARAGRAPH_STYLE', content: [(f.description || '').slice(0, 500)].filter(Boolean), button_text: "Next" };
   if (f.thank_you?.title || f.thank_you?.body) {
-    p.thank_you_page = { title: (f.thank_you.title || 'Danke!').slice(0, 60), body: (f.thank_you.body || '').slice(0, 200), button_type: 'VIEW_WEBSITE', button_text: (f.thank_you.button_text || 'Zur Website').slice(0, 30), website_url: f.thank_you.url || f.privacy_url };
+    p.thank_you_page = { title: (f.thank_you.title || 'Thank you!').slice(0, 60), body: (f.thank_you.body || '').slice(0, 200), button_type: 'VIEW_WEBSITE', button_text: (f.thank_you.button_text || "Go to website").slice(0, 30), website_url: f.thank_you.url || f.privacy_url };
   }
   return p;
 }
 
 export async function createLeadForm(api: MetaApi, pageId: string, f: LeadFormSpec): Promise<string> {
-  return idOf(await api.call('POST', `${pageId}/leadgen_forms`, leadFormPayload(f)), 'Formular');
+  return idOf(await api.call('POST', `${pageId}/leadgen_forms`, leadFormPayload(f)), "Form");
 }
 
 /** Subscribes the page to the app's `leadgen` webhook, keeping the fields the app already gets (messages …). */
@@ -472,10 +472,10 @@ async function tokenCall(f: FetchLike, version: string, params: Record<string, s
   try {
     r = await f(`https://graph.facebook.com/${version}/oauth/access_token?${new URLSearchParams(params)}`, { signal: AbortSignal.timeout(20_000) });
   } catch (e) {
-    throw new AdsError(`Meta nicht erreichbar: ${(e as Error).message}`);
+    throw new AdsError(`Meta is unavailable: ${(e as Error).message}`);
   }
   const j: any = await r.json().catch(() => ({}));
-  if (!r.ok || !j.access_token) throw new AdsError(`Meta: ${j.error?.message ?? `Anmeldung fehlgeschlagen (HTTP ${r.status})`}`.slice(0, 300));
+  if (!r.ok || !j.access_token) throw new AdsError(`Meta: ${j.error?.message ?? `Sign-in failed (HTTP ${r.status})`}`.slice(0, 300));
   return { access_token: String(j.access_token), expires_in: Number(j.expires_in) > 0 ? Number(j.expires_in) : 60 * 86400 };
 }
 

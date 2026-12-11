@@ -140,7 +140,7 @@ describe('a campaign reaches every recipient once', () => {
     expect(sentTo(e)).toBe(0);
     const row = t.app.db.get<any>('SELECT status, error FROM campaign_recipients WHERE campaign_id = ?', c.id)!;
     expect(row.status).toBe('failed');
-    expect(row.error).toMatch(/unterbrochen/);
+    expect(row.error).toMatch(/Sending interrupted/);
     expect(t.app.db.get<any>('SELECT status FROM campaigns WHERE id = ?', c.id)!.status).toBe('sent');
   });
 });
@@ -164,7 +164,7 @@ describe('a dunning notice goes out once', () => {
     } finally {
       delayMs = 0;
     }
-    expect(sentTo(email, /Zahlungserinnerung/)).toBe(1);
+    expect(sentTo(email, /Payment reminder/)).toBe(1);
     expect(answers.map((a) => a.status).sort()).toEqual([200, 409]);
     expect(t.app.db.get<any>('SELECT status FROM dunning_notices WHERE id = ?', notice.id)!.status).toBe('sent');
   });
@@ -380,10 +380,10 @@ describe('paying an invoice online', () => {
     expect((await sendEvent(t, 'checkout.session.completed', { ...session, status: 'complete', payment_status: 'unpaid', payment_intent: 'pi_sepa_1' })).data.handled).toBe('pending');
     const page = await (await t.api.raw(`/i/${inv.public_token}`)).text();
     expect(page).not.toContain('Jetzt bezahlen');
-    expect(page).toContain('in Bearbeitung');
+    expect(page).toContain('processing');
     const again = await pay(inv);
     expect(again.status).toBe(409);
-    expect(await again.text()).toContain('in Bearbeitung');
+    expect(await again.text()).toContain('processing');
     expect(sessionsOf(inv)).toHaveLength(1);
     // the debit failed: paying online is possible again
     expect((await sendEvent(t, 'checkout.session.async_payment_failed', { ...session, status: 'complete', payment_status: 'unpaid' })).status).toBe(200);
@@ -433,7 +433,7 @@ describe('a planned mail whose answer got lost is not sent again', () => {
     expect(sent('Angekommen?')).toBe(1);
     const row = m.t.app.db.get<any>('SELECT status, error FROM mailbox_scheduled WHERE id = ?', id)!;
     expect(row.status).toBe('failed');
-    expect(row.error).toMatch(/Gesendet/);
+    expect(row.error).toMatch(/“Sent” folder/);
   });
 
   it('a refused send (the provider answered with an error) is still tried again', async () => {
@@ -479,7 +479,7 @@ describe('a discount code with a limit is not used more often than allowed', () 
     // while the first buyer is still on Stripe's page the code is taken
     const c = await t.api.raw(`/buy/${p.id}`, form({ coupon: 'LAUNCH', email: 'drei@kunde.example' }));
     expect(c.status).toBe(400);
-    expect(await c.text()).toContain('aufgebraucht');
+    expect(await c.text()).toContain('used up');
     expect((await t.api.get(`/api/public/buy/${p.id}/coupon?code=LAUNCH`)).data.ok).toBe(false);
     // the first buyer gives up (the page expires): the code is free again
     const [held] = withCode('LAUNCH');

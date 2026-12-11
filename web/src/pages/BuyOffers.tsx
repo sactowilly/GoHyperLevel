@@ -3,7 +3,7 @@ import { api, d, money } from '../api';
 import { Icon } from '../icons';
 import { Badge, Check, Field, Input, Select, Textarea, act, useLoad } from '../ui';
 
-/** „Kauf-Link“ dialog: order bump, one-click upsell and discount codes of a product. */
+/** “Purchase link” dialog: order bump, one-click upsell, and discount codes for a product. */
 
 const fields = ['bump_product_id', 'bump_title', 'bump_text', 'upsell_product_id', 'upsell_title', 'upsell_text', 'stripe_promo'] as const;
 
@@ -37,7 +37,7 @@ function BuyOffersFields({ product, data, setData }: { product: any; data: any; 
   const u = data.upsells ?? {};
   const addCode = async () => {
     const value = code.kind === 'amount' ? Math.round(Number(String(code.value).replace(',', '.')) * 100) : Number(code.value);
-    const r = await act(() => api.post(`/api/buy-offers/${product.id}/coupons`, { ...code, value, max_uses: code.max_uses || null, expires_at: code.expires_at || null }), 'Code angelegt');
+    const r = await act(() => api.post(`/api/buy-offers/${product.id}/coupons`, { ...code, value, max_uses: code.max_uses || null, expires_at: code.expires_at || null }), 'Code created');
     if (r) {
       setData({ ...data, coupons: r.coupons });
       setCode({ code: '', kind: code.kind, value: '', max_uses: '', expires_at: '' });
@@ -52,16 +52,16 @@ function BuyOffersFields({ product, data, setData }: { product: any; data: any; 
     <div className="offers" data-tour="buy-offers">
       <div className="offer-sec">
         <h4>
-          <Icon name="products" size={16} /> Order-Bump <span className="muted small">– Zusatzprodukt als Häkchen auf der Kaufseite</span>
+          <Icon name="products" size={16} /> Order bump <span className="muted small">– optional product on the checkout page</span>
         </h4>
-        <Select value={data.bump_product_id} onChange={(v) => set({ bump_product_id: v })} placeholder="kein Order-Bump" options={opts} />
+        <Select value={data.bump_product_id} onChange={(v) => set({ bump_product_id: v })} placeholder="No order bump" options={opts} />
         {bump && (
           <div className="grid2">
-            <Field label="Text am Häkchen">
-              <Input value={data.bump_title} onChange={(v) => set({ bump_title: v })} placeholder={`Ja, „${bump.name}“ für … dazunehmen (automatisch mit Preis)`} />
+            <Field label="Checkbox text">
+              <Input value={data.bump_title} onChange={(v) => set({ bump_title: v })} placeholder={`Yes, add “${bump.name}” for … (price is added automatically)`} />
             </Field>
-            <Field label="Beschreibung (optional)">
-              <Input value={data.bump_text} onChange={(v) => set({ bump_text: v })} placeholder={bump.description || 'Warum sich das lohnt …'} />
+            <Field label="Description (optional)">
+              <Input value={data.bump_text} onChange={(v) => set({ bump_text: v })} placeholder={bump.description || 'Why this is useful …'} />
             </Field>
           </div>
         )}
@@ -69,32 +69,31 @@ function BuyOffersFields({ product, data, setData }: { product: any; data: any; 
 
       <div className="offer-sec">
         <h4>
-          <Icon name="sparkles" size={16} /> One-Click-Upsell <span className="muted small">– Angebot direkt nach dem Kauf</span>
+          <Icon name="sparkles" size={16} /> One-click upsell <span className="muted small">– offer immediately after purchase</span>
         </h4>
         {product.recurring ? (
-          <p className="muted small">Upsells gehen nur nach Einmalkäufen, nicht nach Abos.</p>
+          <p className="muted small">Upsells are available after one-time purchases, not subscriptions.</p>
         ) : (
           <>
-            <Select value={data.upsell_product_id} onChange={(v) => set({ upsell_product_id: v })} placeholder="kein Upsell" options={opts} />
+            <Select value={data.upsell_product_id} onChange={(v) => set({ upsell_product_id: v })} placeholder="No upsell" options={opts} />
             {upsell && (
               <>
                 <div className="grid2">
-                  <Field label="Überschrift">
+                  <Field label="Heading">
                     <Input value={data.upsell_title} onChange={(v) => set({ upsell_title: v })} placeholder={upsell.name} />
                   </Field>
                   <Field label="Text (optional)">
-                    <Textarea value={data.upsell_text} onChange={(v) => set({ upsell_text: v })} rows={2} placeholder={upsell.description || 'Was der Käufer zusätzlich bekommt …'} />
+                    <Textarea value={data.upsell_text} onChange={(v) => set({ upsell_text: v })} rows={2} placeholder={upsell.description || 'What the buyer gets …'} />
                   </Field>
                 </div>
                 <p className="muted small" style={{ marginTop: 0 }}>
-                  Stripe speichert beim Kauf die Zahlungsart; „Ja, hinzufügen“ bucht mit einem Klick ab und schickt eine eigene Rechnung. Will die Bank eine Bestätigung (3-D Secure), geht es über eine normale
-                  Stripe-Bezahlseite weiter.
+                  Stripe saves the payment method at checkout. “Yes, add it” charges the customer with one click and sends a separate invoice. If the bank requires confirmation (3-D Secure), checkout continues on a standard Stripe payment page.
                 </p>
               </>
             )}
             {u.offered > 0 && (
               <p className="small" style={{ margin: '4px 0 0' }}>
-                Bisher {u.offered}× angeboten · <Badge tone="green">{u.accepted} angenommen</Badge> · {u.declined} abgelehnt{u.fallback ? ` · ${u.fallback} über Bezahlseite` : ''}
+                Offered {u.offered} times · <Badge tone="green">{u.accepted} accepted</Badge> · {u.declined} declined{u.fallback ? ` · ${u.fallback} through checkout` : ''}
               </p>
             )}
           </>
@@ -103,11 +102,11 @@ function BuyOffersFields({ product, data, setData }: { product: any; data: any; 
 
       <div className="offer-sec">
         <h4>
-          <Icon name="tag" size={16} /> Rabattcodes
+          <Icon name="tag" size={16} /> Discount codes
         </h4>
-        <Check checked={!!data.stripe_promo} onChange={(v) => set({ stripe_promo: v })} label="Gutscheincodes aus Stripe (Promotion Codes) auf der Bezahlseite erlauben" />
+        <Check checked={!!data.stripe_promo} onChange={(v) => set({ stripe_promo: v })} label="Allow Stripe promotion codes at checkout" />
         {product.recurring ? (
-          <p className="muted small">Eigene Codes gibt es für Einmal-Produkte; für Abos die Stripe-Gutscheine nutzen.</p>
+          <p className="muted small">Custom codes are available for one-time products. Use Stripe coupons for subscriptions.</p>
         ) : (
           <>
             {data.coupons.length > 0 && (
@@ -115,10 +114,10 @@ function BuyOffersFields({ product, data, setData }: { product: any; data: any; 
                 <thead>
                   <tr>
                     <th>Code</th>
-                    <th>Rabatt</th>
-                    <th>Genutzt</th>
-                    <th>Gültig bis</th>
-                    <th>Aktiv</th>
+                    <th>Discount</th>
+                    <th>Used</th>
+                    <th>Valid until</th>
+                    <th>Active</th>
                     <th />
                   </tr>
                 </thead>
@@ -135,10 +134,10 @@ function BuyOffersFields({ product, data, setData }: { product: any; data: any; 
                       </td>
                       <td>{c.expires_at ? d(c.expires_at) : '–'}</td>
                       <td>
-                        <input type="checkbox" checked={c.active} onChange={(e) => couponAct(() => api.patch(`/api/buy-coupons/${c.id}`, { active: e.target.checked }))} aria-label={`${c.code} aktiv`} />
+                        <input type="checkbox" checked={c.active} onChange={(e) => couponAct(() => api.patch(`/api/buy-coupons/${c.id}`, { active: e.target.checked }))} aria-label={`${c.code} active`} />
                       </td>
                       <td>
-                        <button className="icon-btn" aria-label={`${c.code} löschen`} title="Löschen" onClick={() => couponAct(() => api.del(`/api/buy-coupons/${c.id}`))}>
+                        <button className="icon-btn" aria-label={`Delete ${c.code}`} title="Delete" onClick={() => couponAct(() => api.del(`/api/buy-coupons/${c.id}`))}>
                           <Icon name="trash" size={14} />
                         </button>
                       </td>
@@ -148,7 +147,7 @@ function BuyOffersFields({ product, data, setData }: { product: any; data: any; 
               </table>
             )}
             <div className="coupon-add">
-              <Input value={code.code} onChange={(v) => setCode({ ...code, code: v.toUpperCase() })} placeholder="CODE, z. B. SOMMER20" aria-label="Neuer Code" />
+              <Input value={code.code} onChange={(v) => setCode({ ...code, code: v.toUpperCase() })} placeholder="CODE, e.g. SUMMER20" aria-label="New code" />
               <Select
                 value={code.kind}
                 onChange={(v) => setCode({ ...code, kind: v })}
@@ -157,15 +156,15 @@ function BuyOffersFields({ product, data, setData }: { product: any; data: any; 
                   ['amount', product.currency === 'EUR' ? '€' : product.currency],
                 ]}
               />
-              <Input value={code.value} onChange={(v) => setCode({ ...code, value: v })} placeholder={code.kind === 'amount' ? 'Betrag' : 'Prozent'} inputMode="decimal" aria-label="Rabatt" />
-              <Input value={code.max_uses} onChange={(v) => setCode({ ...code, max_uses: v.replace(/\D/g, '') })} placeholder="max. Einlösungen" inputMode="numeric" aria-label="Höchstens einlösbar" />
-              <Input type="date" value={code.expires_at} onChange={(v) => setCode({ ...code, expires_at: v })} aria-label="Gültig bis" />
+              <Input value={code.value} onChange={(v) => setCode({ ...code, value: v })} placeholder={code.kind === 'amount' ? "Amount" : "Percent"} inputMode="decimal" aria-label="Discount" />
+              <Input value={code.max_uses} onChange={(v) => setCode({ ...code, max_uses: v.replace(/\D/g, '') })} placeholder="Max uses" inputMode="numeric" aria-label="Maximum uses" />
+              <Input type="date" value={code.expires_at} onChange={(v) => setCode({ ...code, expires_at: v })} aria-label="Valid until" />
               <button className="btn small secondary" disabled={!code.code || !code.value} onClick={addCode}>
                 + Code
               </button>
             </div>
             <p className="muted small" style={{ margin: '4px 0 0' }}>
-              Käufer geben den Code auf der Kaufseite ein; der Rabatt steht als eigene Zeile auf der Rechnung. Beträge sind Brutto-Beträge.
+              Buyers enter the code at checkout. The discount appears as a separate line on the invoice. Amounts include tax.
             </p>
           </>
         )}

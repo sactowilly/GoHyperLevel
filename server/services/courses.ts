@@ -26,9 +26,9 @@ export interface CourseAccess {
   welcome_body: string;
 }
 
-export const DEFAULT_WELCOME_SUBJECT = 'Dein Zugang zu „{{course.title}}“';
+export const DEFAULT_WELCOME_SUBJECT = 'Your access to “{{course.title}}”';
 export const DEFAULT_WELCOME_BODY =
-  'Hallo {{contact.first_name|du}},\n\ndein Zugang zum Kurs „{{course.title}}“ ist freigeschaltet.\n\nHier geht es zum Mitgliederbereich – einfach mit dieser E-Mail-Adresse anmelden, du bekommst dann einen Login-Link:\n{{portal_url}}\n\nViel Erfolg!\n{{location.name}}';
+  'Hello {{contact.first_name|there}},\n\nYou now have access to “{{course.title}}”.\n\nOpen the member portal and sign in with this email address to receive a login link:\n{{portal_url}}\n\nGood luck!\n{{location.name}}';
 
 export function cleanAccess(input: any, cur: Partial<CourseAccess> = {}): CourseAccess {
   const v = { ...cur, ...(input ?? {}) };
@@ -166,7 +166,7 @@ export function portalUrl(app: App, locationId: string): string {
   return `${app.baseUrl()}/portal/${encodeURIComponent(slug || locationId)}`;
 }
 
-const SOURCE_LABEL: Record<string, string> = { manual: 'manuell', tag: 'Tag', workflow: 'Workflow', purchase: 'Kauf', api: 'API', community: 'Community-Level' };
+const SOURCE_LABEL: Record<string, string> = { manual: 'manuell', tag: 'Tag', workflow: "workflow", purchase: 'Kauf', api: 'API', community: "community level" };
 
 /**
  * Gives a contact access to a course. Re-granting revoked access restores it with the old progress.
@@ -174,9 +174,9 @@ const SOURCE_LABEL: Record<string, string> = { manual: 'manuell', tag: 'Tag', wo
  */
 export function grantAccess(app: App, locationId: string, courseId: string, contactId: string, source = 'manual', ref = '') {
   const course = getCourse(app, locationId, courseId);
-  if (!course) throw new Error('Kurs nicht gefunden');
+  if (!course) throw new Error("Course not found");
   const contact = getContact(app, locationId, contactId);
-  if (!contact) throw new Error('Kontakt nicht gefunden');
+  if (!contact) throw new Error("Contact not found");
   const cur = getEnrollment(app, courseId, contactId);
   let changed: 'created' | 'reactivated' | null = null;
   if (!cur) {
@@ -188,7 +188,7 @@ export function grantAccess(app: App, locationId: string, courseId: string, cont
   }
   const enrollment = getEnrollment(app, courseId, contactId)!;
   if (changed) {
-    logActivity(app, locationId, contactId, 'course.enrolled', `Kurszugang „${course.title}“ ${changed === 'created' ? 'erhalten' : 'wieder freigeschaltet'} (${SOURCE_LABEL[source] ?? source})`);
+    logActivity(app, locationId, contactId, 'course.enrolled', `Access to “${course.title}” ${changed === 'created' ? 'granted' : 'restored'} (${SOURCE_LABEL[source] ?? source})`);
     app.events.emit(locationId, 'course.enrolled', { contactId, courseId, course: { id: course.id, title: course.title, slug: course.slug }, source });
     if (course.access?.welcome_email) void sendWelcome(app, locationId, course, contactId);
   }
@@ -200,7 +200,7 @@ export function revokeAccess(app: App, locationId: string, courseId: string, con
   if (!cur || cur.status !== 'active' || cur.location_id !== locationId) return false;
   app.db.run(`UPDATE course_enrollments SET status = 'revoked', revoked_at = ? WHERE id = ?`, now(), cur.id);
   const course = getCourse(app, locationId, courseId);
-  logActivity(app, locationId, contactId, 'course.revoked', `Kurszugang „${course?.title ?? ''}“ entzogen${why ? ` (${why})` : ''}`);
+  logActivity(app, locationId, contactId, 'course.revoked', `Access to “${course?.title ?? ''}” revoked${why ? ` (${why})` : ''}`);
   app.events.emit(locationId, 'course.access_revoked', { contactId, courseId, course: course ? { id: course.id, title: course.title } : undefined });
   return true;
 }
@@ -215,7 +215,7 @@ async function sendWelcome(app: App, locationId: string, course: any, contactId:
       channel: 'email',
       subject: render(course.access.welcome_subject || DEFAULT_WELCOME_SUBJECT, vars),
       body: render(course.access.welcome_body || DEFAULT_WELCOME_BODY, vars),
-      source: 'Kurse',
+      source: 'Courses',
       // Access details are transactional: sent even with „Nicht stören“.
       ignoreDnd: true,
     });

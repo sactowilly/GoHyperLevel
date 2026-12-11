@@ -175,12 +175,12 @@ export const loginPolicyModule: Module = {
     function refusal(u: any, o: FinishOptions, host?: HostInfo): string | null {
       if (breakGlass() && u.role === 'admin') return null;
       const sso = enforced(u.email);
-      if (sso && !(o.method === 'sso' && o.provider === sso.id)) return `Für @${emailDomain(u.email)} ist die Anmeldung über „${sso.label}“ vorgeschrieben`;
+      if (sso && !(o.method === 'sso' && o.provider === sso.id)) return `For @${emailDomain(u.email)}, signing in via “${sso.label}” is required`;
       if (host) {
         const m = hostMethods(policy(), host.locationId);
-        if (o.method === 'password' && !m.password) return 'Anmelden mit Passwort ist hier ausgeschaltet';
-        if (o.method === 'passkey' && !m.passkey) return 'Anmelden mit Passkey ist hier ausgeschaltet';
-        if (o.method === 'magic' && !m.magic_link) return 'Anmelden per E-Mail-Link ist hier ausgeschaltet';
+        if (o.method === 'password' && !m.password) return 'Password sign-in is turned off here';
+        if (o.method === 'passkey' && !m.passkey) return "Signing in with a passkey is turned off here";
+        if (o.method === 'magic' && !m.magic_link) return "Signing in by email link is turned off here";
       }
       return null;
     }
@@ -221,7 +221,7 @@ export const loginPolicyModule: Module = {
       const known = new Set(db.all('SELECT id FROM locations').map((l) => l.id));
       const u = { id: id(), email: o.email, name: o.name || o.email, password_hash: hashPassword(token(24)), role: o.role, locations: o.locations.filter((l) => known.has(l)), permissions: o.role === 'admin' ? null : o.permissions, created_at: now(), password_set: 0 };
       db.insert('users', u);
-      app.services.audit?.({ action: 'user.provisioned', summary: `${o.email} (${o.via})`, userId: u.id, actor: 'Anmeldung' });
+      app.services.audit?.({ action: 'user.provisioned', summary: `${o.email} (${o.via})`, userId: u.id, actor: 'Sign-in' });
       return userRow(u.id);
     }
     /** Social login / magic link for an unknown e-mail: invite or allowed domain → new member, else null. */
@@ -230,7 +230,7 @@ export const loginPolicyModule: Module = {
       const inv = inviteOf(email);
       if (!signupAllowed(p, email, !!inv)) return null;
       const user = inv
-        ? createUser({ email, name, role: 'member', locations: inv.locations, permissions: inv.permissions, via: `${via}, Einladung` })
+        ? createUser({ email, name, role: 'member', locations: inv.locations, permissions: inv.permissions, via: `${via}, invitation` })
         : createUser({ email, name, role: 'member', locations: p.signup.locations, permissions: p.signup.permissions, via });
       if (inv) db.run('DELETE FROM login_invites WHERE email = ?', email);
       return user;
@@ -253,9 +253,9 @@ export const loginPolicyModule: Module = {
     app.services.passwordRefused = (ctx: Ctx, email: string): string | null => {
       if (breakGlass() && db.get(`SELECT id FROM users WHERE email = ? AND role = 'admin'`, email)) return null;
       const m = hostMethods(policy(), hostInfo(app, ctx).locationId);
-      if (!m.password) return 'Anmelden mit Passwort ist ausgeschaltet – bitte eine andere Anmeldeart wählen';
+      if (!m.password) return 'Password sign-in is turned off. Choose another sign-in method.';
       const sso = enforced(email);
-      return sso ? `Für @${emailDomain(email)} ist die Anmeldung über „${sso.label}“ vorgeschrieben` : null;
+      return sso ? `For @${emailDomain(email)}, signing in via “${sso.label}” is required` : null;
     };
 
     // --- 2FA duty for admins: until set up, only the setup screens work ---------------------------------
@@ -271,7 +271,7 @@ export const loginPolicyModule: Module = {
     app.guards.push((ctx) => {
       if (ctx.path === '/api/me' && ctx.method === 'GET') return;
       if (GATE_OPEN.some((p) => ctx.path === p || ctx.path.startsWith(p + '/'))) return;
-      if (gated(ctx)) throw new HttpError(403, 'Zwei-Faktor-Login ist für Admins Pflicht – bitte zuerst einrichten');
+      if (gated(ctx)) throw new HttpError(403, "Two-factor sign-in is required for admins; please set it up first");
     });
     router.get('/api/auth/gate', 'user', (ctx) => {
       const row = userRow(ctx.user!.id);
@@ -293,8 +293,8 @@ export const loginPolicyModule: Module = {
       list.push(t);
       discoverHits.set(ctx.ip, list);
       if (discoverHits.size > 20_000) discoverHits.clear();
-      if (list.length > 60) throw new HttpError(429, 'Zu viele Anfragen – bitte kurz warten');
-      const email = str(ctx.body.email, 'E-Mail', { max: 200 }).toLowerCase();
+      if (list.length > 60) throw new HttpError(429, 'Too many requests. Wait a moment and try again.');
+      const email = str(ctx.body.email, 'Email', { max: 200 }).toLowerCase();
       const sso = email.includes('@') ? enforced(email) : null;
       const m = hostMethods(policy(), hostInfo(app, ctx).locationId);
       return { sso: sso && !breakGlass() ? sso : null, password: m.password && !(sso && !breakGlass()) };
@@ -304,19 +304,19 @@ export const loginPolicyModule: Module = {
     router.post('/api/auth/second-factor', 'public', (ctx) => {
       const t = String(ctx.body.token ?? '');
       const tk = tickets.peek(t, 'second_factor');
-      if (!tk) throw new HttpError(410, 'Die Anmeldung ist abgelaufen – bitte noch einmal anmelden');
+      if (!tk) throw new HttpError(410, "The sign-in has expired; please sign in again");
       const u = userRow(tk.user_id);
-      if (!u) throw new HttpError(410, 'Konto nicht gefunden');
+      if (!u) throw new HttpError(410, "Account not found");
       const r = app.services.secondFactor?.(u, ctx.body.code, ctx) ?? 'ok';
-      if (r === 'needed') throw bad('Bitte den Code eingeben oder mit Passkey bestätigen');
+      if (r === 'needed') throw bad("Please enter the code or confirm with a passkey");
       if (r === 'invalid') {
         if (tickets.failed(t) >= 5) {
           tickets.drop(t);
-          throw new HttpError(429, 'Zu viele Fehlversuche – bitte neu anmelden');
+          throw new HttpError(429, "Too many failed attempts; please sign in again");
         }
-        throw new HttpError(401, 'Code falsch');
+        throw new HttpError(401, "Wrong code");
       }
-      if (!tickets.take(t, 'second_factor')) throw new HttpError(410, 'Die Anmeldung ist abgelaufen – bitte noch einmal anmelden');
+      if (!tickets.take(t, 'second_factor')) throw new HttpError(410, "The sign-in has expired; please sign in again");
       return complete(ctx, u, { method: tk.data.method, provider: tk.data.provider ?? undefined, mfa: true, next: tk.data.next });
     });
 
@@ -356,12 +356,12 @@ export const loginPolicyModule: Module = {
       }
       if (so.apple) {
         for (const k of ['client_id', 'team_id', 'key_id'] as const) if (so.apple[k] !== undefined) next.social.apple[k] = str(so.apple[k], `Apple ${k}`, { max: k === 'client_id' ? 200 : 20 });
-        if (next.social.apple.team_id && !/^[A-Z0-9]{10}$/.test(next.social.apple.team_id)) throw bad('Apple Team-ID: 10 Zeichen (A–Z, 0–9)');
-        if (next.social.apple.key_id && !/^[A-Z0-9]{10}$/.test(next.social.apple.key_id)) throw bad('Apple Key-ID: 10 Zeichen (A–Z, 0–9)');
+        if (next.social.apple.team_id && !/^[A-Z0-9]{10}$/.test(next.social.apple.team_id)) throw bad("Apple team ID: 10 characters (A–Z, 0–9)");
+        if (next.social.apple.key_id && !/^[A-Z0-9]{10}$/.test(next.social.apple.key_id)) throw bad("Apple key ID: 10 characters (A–Z, 0–9)");
         if (so.apple.private_key === null) delete next.social.apple.private_key;
         else if (typeof so.apple.private_key === 'string' && so.apple.private_key.trim() && so.apple.private_key !== MASK) {
           const pem = so.apple.private_key.trim();
-          if (!/^-----BEGIN PRIVATE KEY-----[\s\S]+-----END PRIVATE KEY-----$/.test(pem) || pem.length > 2000) throw bad('Apple-Schlüssel: Inhalt der .p8-Datei einfügen (BEGIN PRIVATE KEY …)'); // oss-check: allow
+          if (!/^-----BEGIN PRIVATE KEY-----[\s\S]+-----END PRIVATE KEY-----$/.test(pem) || pem.length > 2000) throw bad("Apple key: paste the content of the .p8 file (BEGIN PRIVATE KEY …)"); // oss-check: allow
           next.social.apple.private_key = sealSecret(app, pem);
         }
       }
@@ -372,18 +372,18 @@ export const loginPolicyModule: Module = {
         throw bad((e as Error).message);
       }
       save(next);
-      app.services.audit?.({ ctx, action: 'login_policy.update', summary: 'Anmelde-Einstellungen geändert' });
+      app.services.audit?.({ ctx, action: 'login_policy.update', summary: 'Sign-in settings updated' });
       return out();
     });
 
     // --- invites (sign-up mode "invite") ------------------------------------------------------------
     router.post('/api/agency/login/invites', 'admin', async (ctx) => {
-      const email = str(ctx.body.email, 'E-Mail', { required: true, max: 200 }).toLowerCase();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad('E-Mail ungültig');
-      if (db.get('SELECT id FROM users WHERE email = ?', email)) throw bad('Für diese E-Mail gibt es schon ein Konto');
-      if (policy().signup.mode === 'closed') throw bad('Neue Konten sind geschlossen – stelle die Registrierung erst auf „Nur mit Einladung“');
+      const email = str(ctx.body.email, 'Email', { required: true, max: 200 }).toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad("Invalid email");
+      if (db.get('SELECT id FROM users WHERE email = ?', email)) throw bad("There is already an account for this email");
+      if (policy().signup.mode === 'closed') throw bad("New accounts are closed; set registration to “Invitation only” first");
       const locations = Array.isArray(ctx.body.locations) ? ctx.body.locations.map(String) : [];
-      for (const l of locations) if (!app.location(l)) throw notFound('Sub-Account nicht gefunden');
+      for (const l of locations) if (!app.location(l)) throw notFound("Sub-account not found");
       const days = Math.min(90, Math.max(1, Number(ctx.body.days) || 14));
       db.run(
         `INSERT INTO login_invites (email, locations, permissions, invited_by, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)

@@ -111,7 +111,7 @@ describe('Deepgram', () => {
     expect(r.seen[0].url).toBe('https://api.deepgram.com/v1/speak?model=aura-2-julius-de&encoding=mp3');
     expect(header(r.seen[0], 'authorization')).toBe('Token key-123');
     expect(r.seen[0].json).toEqual({ text: 'Guten Tag' });
-    expect(step).toMatchObject({ status: 'done', cost: { amount: 9, unit: 'Zeichen' } });
+    expect(step).toMatchObject({ status: 'done', cost: { amount: 9, unit: 'characters' } });
     expect((step as any).outputs[0].data).toEqual(MP3);
     // a model that is no Aura voice is ignored
     await deepgramAdapter.submit(r.ctx({ provider: 'deepgram', baseUrl: 'https://api.eu.deepgram.com' }, 'audio_tts', { prompt: 'x' }, 'nova-3'));
@@ -127,7 +127,7 @@ describe('Deepgram', () => {
     expect(q.get('language')).toBe('de');
     expect(q.get('smart_format')).toBe('true');
     expect(header(r.seen[0], 'content-type')).toBe('audio/wav');
-    expect(step).toMatchObject({ status: 'done', text: 'Hallo Welt', cost: { amount: 12, unit: 'Sekunden Audio' } });
+    expect(step).toMatchObject({ status: 'done', text: 'Hallo Welt', cost: { amount: 12, unit: 'seconds of audio' } });
     await deepgramAdapter.submit(r.ctx({ provider: 'deepgram' }, 'stt', { audio: { url: 'x' } }, 'nova-2'));
     const q2 = new URL(r.seen[1].url).searchParams;
     expect(q2.get('detect_language')).toBe('true');
@@ -135,14 +135,15 @@ describe('Deepgram', () => {
   });
 
   it('explains errors and empty answers; lists the Aura voices with their language', async () => {
-    await expect(deepgramAdapter.submit(rig(() => res(401, { err_msg: 'INVALID_AUTH' })).ctx({ provider: 'deepgram' }, 'audio_tts', { prompt: 'x' }))).rejects.toThrow(/HTTP 401.*Schlüssel prüfen/);
-    await expect(deepgramAdapter.submit(rig(() => res(200, { results: {} })).ctx({ provider: 'deepgram' }, 'stt', { audio: { url: 'x' } }))).rejects.toThrow('keinen Text');
-    await expect(deepgramAdapter.submit(rig(() => res(200, {})).ctx({ provider: 'deepgram' }, 'stt', {}))).rejects.toThrow('Audio');
-    await expect(deepgramAdapter.submit(rig(() => res(200, {})).ctx({ provider: 'deepgram' }, 'image', { prompt: 'x' }))).rejects.toThrow('kann das nicht');
+    await expect(deepgramAdapter.submit(rig(() => res(401, { err_msg: 'INVALID_AUTH' })).ctx({ provider: 'deepgram' }, 'audio_tts', { prompt: 'x' }))).rejects.toThrow(/HTTP 401/i);
+    await expect(deepgramAdapter.submit(rig(() => res(200, { results: {} })).ctx({ provider: 'deepgram' }, 'stt', { audio: { url: 'x' } }))).rejects.toThrow('did not return a transcript');
+    await expect(deepgramAdapter.submit(rig(() => res(200, {})).ctx({ provider: 'deepgram' }, 'stt', {}))).rejects.toThrow('audio or video');
+    await expect(deepgramAdapter.submit(rig(() => res(200, {})).ctx({ provider: 'deepgram' }, 'image', { prompt: 'x' }))).rejects.toThrow('does not support this operation');
     const voices = await deepgramAdapter.voices!({ conn: { connectionId: 'c', provider: 'deepgram', apiKey: 'k' }, fetch: rig(() => undefined).fetch });
     expect(voices).toBe(DEEPGRAM_VOICES);
     expect(voices.filter((v) => v.lang === 'de').length).toBeGreaterThanOrEqual(5);
     expect(voices.every((v) => /^aura-2-[a-z]+-(de|en)$/.test(v.id))).toBe(true);
+    expect(voices.every((v) => !/\b(Deutsch|Englisch)\b/.test(v.name))).toBe(true);
   });
 });
 
@@ -150,7 +151,7 @@ describe('Cartesia', () => {
   it('speaks with a voice id (required), model, language and – for Sonic 3 – speed', async () => {
     const r = rig(() => res(200, MP3));
     const conn = { provider: 'cartesia', authStyle: 'header:x-api-key' };
-    await expect(cartesiaAdapter.submit(r.ctx(conn, 'audio_tts', { prompt: 'Hallo' }))).rejects.toThrow('Stimme');
+    await expect(cartesiaAdapter.submit(r.ctx(conn, 'audio_tts', { prompt: 'Hallo' }))).rejects.toThrow('Choose a voice');
     const step = await cartesiaAdapter.submit(r.ctx(conn, 'audio_tts', { prompt: 'Hallo', voice: 'v-123', language: 'de-DE', speed: 1.2 }, 'sonic-3'));
     expect(r.seen[0].url).toBe('https://api.cartesia.ai/tts/bytes');
     expect(header(r.seen[0], 'x-api-key')).toBe('key-123');
@@ -193,7 +194,7 @@ describe('AssemblyAI', () => {
     expect(r.seen[1].json).toMatchObject({ audio_url: 'https://cdn.assemblyai.com/upload/abc', language_code: 'de', speech_models: ['universal'], word_boost: ['Müller', 'Schmidt', 'Praxis Dr. Sonne'] });
     expect(first).toMatchObject({ status: 'pending', state: { id: 'tr-1' } });
     const done = await assemblyaiAdapter.poll!(ctx, (first as any).state);
-    expect(done).toMatchObject({ status: 'done', text: 'Fertig.', cost: { amount: 30, unit: 'Sekunden Audio' } });
+    expect(done).toMatchObject({ status: 'done', text: 'Fertig.', cost: { amount: 30, unit: 'seconds of audio' } });
   });
 
   it('keeps polling while processing, reports job errors and detects the language when none is set', async () => {
@@ -205,7 +206,7 @@ describe('AssemblyAI', () => {
     await assemblyaiAdapter.submit(r.ctx({ provider: 'assemblyai' }, 'stt', { audio: { url: 'x' } }));
     expect(r.seen[1].json.language_detection).toBe(true);
     expect(r.seen[1].json.language_code).toBeUndefined();
-    await expect(assemblyaiAdapter.submit(r.ctx({ provider: 'assemblyai' }, 'audio_tts', { prompt: 'x' }))).rejects.toThrow('nur transkribieren');
+    await expect(assemblyaiAdapter.submit(r.ctx({ provider: 'assemblyai' }, 'audio_tts', { prompt: 'x' }))).rejects.toThrow('supports transcription only');
   });
 });
 
@@ -219,7 +220,7 @@ describe('Azure Speech', () => {
     expect(azureEndpoints('https://westeurope.tts.speech.microsoft.com/').tts).toBe('https://westeurope.tts.speech.microsoft.com/cognitiveservices/v1');
     // a custom domain keeps its own host
     expect(azureEndpoints('https://sprache.example.com/').tts).toBe('https://sprache.example.com/tts/cognitiveservices/v1');
-    expect(() => azureEndpoints('')).toThrow('Adresse der Ressource');
+    expect(() => azureEndpoints('')).toThrow('resource endpoint');
   });
 
   it('writes escaped SSML with language from the voice name and the speed as prosody', () => {
@@ -247,7 +248,7 @@ describe('Azure Speech', () => {
     const stt = await azureSpeechAdapter.submit(r.ctx(conn, 'stt', { audio: { url: 'x' }, language: 'de' }));
     expect(r.seen[1].url).toContain('speechtotext/transcriptions:transcribe');
     expect(String(r.seen[1].init.body)).toContain('"locales":["de-DE"]');
-    expect(stt).toMatchObject({ status: 'done', text: 'Guten Tag zusammen', cost: { amount: 4, unit: 'Sekunden Audio' } });
+    expect(stt).toMatchObject({ status: 'done', text: 'Guten Tag zusammen', cost: { amount: 4, unit: 'seconds of audio' } });
     const voices = await azureSpeechAdapter.voices!({ conn: { connectionId: 'c', provider: 'azure_speech', apiKey: 'k', baseUrl: conn.baseUrl, authStyle: conn.authStyle }, fetch: r.fetch, language: 'de' });
     expect(voices).toEqual([{ id: 'de-DE-KatjaNeural', name: 'Katja (de-DE)', lang: 'de-DE', gender: 'Female' }]);
   });
@@ -260,7 +261,7 @@ describe('Google Cloud Speech', () => {
     expect(googleAudioConfig('audio/mpeg', 'de', '').encoding).toBe('MP3');
     expect(googleAudioConfig('audio/flac', 'de', '').encoding).toBe('FLAC');
     expect(googleAudioConfig('audio/wav', 'de', '').encoding).toBe('ENCODING_UNSPECIFIED');
-    expect(() => googleAudioConfig('audio/mp4', 'de', '')).toThrow('WAV, MP3, FLAC, WebM und Ogg');
+    expect(() => googleAudioConfig('audio/mp4', 'de', '')).toThrow('WAV, MP3, FLAC, WebM, and Ogg');
   });
 
   it('speaks with the voice\'s language and speaking rate, and transcribes', async () => {
@@ -282,7 +283,7 @@ describe('Google Cloud Speech', () => {
     const voices = await googleSpeechAdapter.voices!({ conn: { connectionId: 'c', provider: 'google_speech', apiKey: 'k', authStyle: conn.authStyle }, fetch: r.fetch, language: 'de' });
     expect(r.seen[2].url).toBe('https://texttospeech.googleapis.com/v1/voices?languageCode=de-DE');
     expect(voices[0]).toMatchObject({ id: 'de-DE-Neural2-F', lang: 'de-DE', gender: 'female' });
-    await expect(googleSpeechAdapter.submit(rig(() => res(200, {})).ctx(conn, 'audio_tts', { prompt: 'x' }))).rejects.toThrow('keine Sprachausgabe');
+    await expect(googleSpeechAdapter.submit(rig(() => res(200, {})).ctx(conn, 'audio_tts', { prompt: 'x' }))).rejects.toThrow('did not return speech output');
   });
 });
 
@@ -298,7 +299,7 @@ describe('OpenAI-compatible speech servers (Kokoro, Piper, Whisper, Groq, Azure 
     const stt = await openaiCompatAdapter.submit(r.ctx(conn, 'stt', { audio: { url: 'x' }, language: 'de' }, 'whisper-1'));
     expect(r.seen[1].url).toBe('http://localhost:8880/v1/audio/transcriptions');
     expect(stt).toMatchObject({ text: 'lokal erkannt' });
-    await expect(openaiCompatAdapter.submit(r.ctx({ provider: 'speech_local', baseUrl: '' }, 'audio_tts', { prompt: 'x' }))).rejects.toThrow('Adresse');
+    await expect(openaiCompatAdapter.submit(r.ctx({ provider: 'speech_local', baseUrl: '' }, 'audio_tts', { prompt: 'x' }))).rejects.toThrow('server URL');
   });
 
   it('lists the voices of servers that have a voice endpoint (Kokoro) and returns none otherwise', async () => {
@@ -322,7 +323,7 @@ describe('OpenAI-compatible speech servers (Kokoro, Piper, Whisper, Groq, Azure 
     const stt = await openaiCompatAdapter.submit(r.ctx(conn, 'stt', { audio: { url: 'x' } }, 'whisper-deploy'));
     expect(r.seen[1].url).toContain('/openai/deployments/whisper-deploy/audio/transcriptions?api-version=');
     expect(stt).toMatchObject({ text: 'azure erkannt' });
-    await expect(openaiCompatAdapter.submit(r.ctx(conn, 'audio_tts', { prompt: 'x' }, ''))).rejects.toThrow('Deployments');
+    await expect(openaiCompatAdapter.submit(r.ctx(conn, 'audio_tts', { prompt: 'x' }, ''))).rejects.toThrow('deployment name');
     await openaiCompatAdapter.submit(r.ctx({ ...conn, baseUrl: 'https://mein-azure.openai.azure.com/openai/v1' }, 'audio_tts', { prompt: 'x' }, 'gpt-4o-mini-tts'));
     expect(r.seen[2].url).toBe('https://mein-azure.openai.azure.com/openai/v1/audio/speech');
   });

@@ -26,9 +26,9 @@ describe('GiroCode (EPC069-12)', () => {
 
   it('refuses what the standard does not allow', () => {
     expect(() => epcPayload({ ...base, iban: 'DE02120300000000202052' })).toThrow(/IBAN/);
-    expect(() => epcPayload({ ...base, amount_cents: 0 })).toThrow(/Betrag/);
-    expect(() => epcPayload({ ...base, amount_cents: -100 })).toThrow(/Betrag/);
-    expect(() => epcPayload({ ...base, amount_cents: 100_000_000_000 })).toThrow(/Betrag/);
+    expect(() => epcPayload({ ...base, amount_cents: 0 })).toThrow(/Amount/i);
+    expect(() => epcPayload({ ...base, amount_cents: -100 })).toThrow(/amount/i);
+    expect(() => epcPayload({ ...base, amount_cents: 100_000_000_000 })).toThrow(/amount/i);
     expect(() => epcPayload({ ...base, name: '  ' })).toThrow(/name/i);
     expect(() => epcPayload({ ...base, bic: 'XX' })).toThrow(/BIC/);
     expect(girocodeFor({ ...base, currency: 'USD' })).toBeNull();
@@ -65,7 +65,7 @@ describe('invoice PDF', () => {
     expect(s.trimEnd().endsWith('%%EOF')).toBe(true);
     expect(s).toContain('/MediaBox [0 0 595.5 842.25]');
     expect(pageCount(pdf)).toBe(1);
-    for (const needle of ['Rechnung RE-2026-0001', 'Muster Beratung GmbH', 'Musterstra\\337e 1', 'Beratung', 'Workshop vor Ort', '275,34', '19 % USt. auf 200,00', '7 % USt. auf 34,90', 'DE02 1203 0000 0000 2020 51', 'DE811569869', 'Seite 1 von 1', '05.10.2026', '19.10.2026']) {
+    for (const needle of ['Invoice RE-2026-0001', 'Muster Beratung GmbH', 'Musterstra\\337e 1', 'Beratung', 'Workshop vor Ort', '275.34', 'Plus 19% VAT on 200.00', 'Plus 7% VAT on 34.90', 'DE02 1203 0000 0000 2020 51', 'DE811569869', 'Page 1 of 1', '2026-10-05', '2026-10-19']) {
       expect(s, needle).toContain(needle);
     }
     // the same document gives the same bytes
@@ -79,18 +79,18 @@ describe('invoice PDF', () => {
     const pdf = invoicePdf(doc({ items }));
     const n = pageCount(pdf);
     expect(n).toBeGreaterThanOrEqual(3);
-    expect(text(pdf)).toContain(`Seite ${n} von ${n}`);
+    expect(text(pdf)).toContain(`Page ${n} of ${n}`);
     expect(text(pdf)).toContain('Position Nummer 60');
-    expect(text(pdf)).toContain('Gesamtbetrag');
+    expect(text(pdf)).toContain('Total');
   });
 
   it('marks a draft, prints credit notes with their reference and negative amounts', () => {
-    expect(text(invoicePdf(doc({ number: '' }), { draft: true }))).toContain('ENTWURF');
+    expect(text(invoicePdf(doc({ number: '' }), { draft: true }))).toContain('DRAFT');
     const credit = invoicePdf(doc({ kind: 'credit_note', credit_type: 'storno', number: 'ST-2026-0001', items: negateItems(ITEMS), ref: { id: 'o', number: 'RE-2026-0001', issued_at: '2026-10-05T10:00:00Z' } }));
     const s = text(credit);
-    expect(s).toContain('Stornorechnung ST-2026-0001');
-    expect(s).toContain('Storno der Rechnung RE-2026-0001 vom 05.10.2026');
-    expect(s).toContain('-275,34');
+    expect(s).toContain('Cancellation invoice ST-2026-0001');
+    expect(s).toContain('Cancellation of invoice RE-2026-0001 dated 2026-10-05');
+    expect(s).toContain('-275.34');
     expect(s).not.toContain('GiroCode');
   });
 
@@ -110,11 +110,11 @@ describe('invoice PDF', () => {
       { url: 'https://example.test/i/abc' },
     );
     const s = text(pdf);
-    expect(s).toContain('Steuerschuldnerschaft des Leistungsempf');
-    expect(s).toContain('01.09.2026 \\226 30.09.2026');
-    expect(s).toContain('2 % Skonto');
-    expect(s).toContain('abzgl. Abschlagsrechnung RE-2026-0002');
-    expect(s).toContain('Noch zu zahlen');
+    expect(s).toContain('Reverse charge');
+    expect(s).toContain('2026-09-01 \\226 2026-09-30');
+    expect(s).toContain('2% early payment discount');
+    expect(s).toContain('Less Partial invoice RE-2026-0002 dated 2026-09-01');
+    expect(s).toContain('Still to pay');
     expect(s).toContain('FR12345678901');
     expect(s).toContain('https://example.test/i/abc');
   });
@@ -122,17 +122,17 @@ describe('invoice PDF', () => {
   it('survives characters the base fonts do not have and a seller without bank data', () => {
     const pdf = invoicePdf(doc({ items: [{ name: 'Beratung ✓ → 日本語 emoji 😀', qty: 1, price_cents: 1000, tax_rate: 19 }], bank: { iban: '', bic: '', bank: '' }, seller: { ...SELLER, phone: '', footer: 'Geschäftsführer: A. Muster · Amtsgericht Berlin HRB 1' } }));
     expect(pdf.length).toBeGreaterThan(1500);
-    expect(text(pdf)).not.toContain('Zahlungsinformationen');
+    expect(text(pdf)).not.toContain('Payment details');
     expect(text(pdf)).toContain('Amtsgericht Berlin');
   });
 
   it('keeps the bank block off paid-up documents and draws no QR for non-EUR invoices', () => {
     const usd = text(invoicePdf(doc({ currency: 'USD' })));
-    expect(usd).toContain('Zahlungsinformationen');
+    expect(usd).toContain('Payment details');
     expect(usd).not.toContain('GiroCode');
-    const paid = text(invoicePdf(doc(), { open_cents: 0, status: { text: 'Bezahlt am 20.10.2026', color: '#15803d' } }));
-    expect(paid).not.toContain('Zahlungsinformationen');
-    expect(paid).toContain('Bezahlt am 20.10.2026');
+    const paid = text(invoicePdf(doc(), { open_cents: 0, status: { text: 'Paid on 2026-10-20', color: '#15803d' } }));
+    expect(paid).not.toContain('Payment details');
+    expect(paid).toContain('Paid on 2026-10-20');
     void BANK;
   });
 });

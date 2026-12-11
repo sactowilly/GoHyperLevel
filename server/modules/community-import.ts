@@ -14,7 +14,7 @@ export const communityImportModule: Module = {
     const { router } = app;
     const mustGroup = (loc: string, gid: string) => {
       const g = getGroup(app, loc, gid);
-      if (!g) throw notFound('Gruppe nicht gefunden');
+      if (!g) throw notFound("Group not found");
       return g as unknown as { id: string; location_id: string; name: string; slug: string; [k: string]: any };
     };
     const input = (b: any): MemberInput => ({ csv: b?.csv, mapping: b?.mapping && typeof b.mapping === 'object' ? b.mapping : undefined, date_order: b?.date_order, tier_id: b?.tier_id ? String(b.tier_id) : undefined, tier_map: b?.tier_map && typeof b.tier_map === 'object' ? b.tier_map : undefined });
@@ -29,9 +29,9 @@ export const communityImportModule: Module = {
     router.post('/api/community/groups/:id/import/members', 'location', async (ctx) => {
       const g = mustGroup(ctx.locationId, ctx.params.id);
       const b = ctx.body ?? {};
-      if (b.confirm_rights !== true) throw bad('Bitte bestätige, dass du die Personen aus der Liste kontaktieren und speichern darfst (z. B. weil sie deiner Community selbst beigetreten sind)');
+      if (b.confirm_rights !== true) throw bad("Please confirm that you may contact and store the people on the list (e.g. because they joined your community themselves)");
       const plan = planMembers(app, g, input(b));
-      if (!plan.counts.new && !plan.counts.contact_exists) throw bad('Es gibt nichts zu importieren – alle Zeilen sind ungültig, doppelt oder schon Mitglied');
+      if (!plan.counts.new && !plan.counts.contact_exists) throw bad("There is nothing to import; all rows are invalid, duplicates or already members");
       const res = await runMembers(app, g, plan, { trigger_workflows: !!b.trigger_workflows, send_mail: !!b.send_mail, grant_tier_access: b.grant_tier_access !== false, import_points: !!b.import_points, by: ctx.user?.name ?? 'Import' });
       return { ...res, counts: plan.counts };
     });
@@ -49,11 +49,11 @@ export const communityImportModule: Module = {
 
     router.get('/api/community/groups/:id/export/members.csv', 'location', (ctx): RawResult => {
       const g = mustGroup(ctx.locationId, ctx.params.id);
-      return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${g.slug}-mitglieder.csv"`, 'cache-control': 'no-store' }, body: exportMembersCsv(app, g) };
+      return { __raw: true, status: 200, headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${g.slug}-members.csv"`, 'cache-control': 'no-store' }, body: exportMembersCsv(app, g) };
     });
     router.get('/api/community/groups/:id/export/posts.json', 'location', (ctx): RawResult => {
       const g = mustGroup(ctx.locationId, ctx.params.id);
-      return { __raw: true, status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="${g.slug}-beitraege.json"`, 'cache-control': 'no-store' }, body: JSON.stringify(exportPostsJson(app, g), null, 2) };
+      return { __raw: true, status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="${g.slug}-posts.json"`, 'cache-control': 'no-store' }, body: JSON.stringify(exportPostsJson(app, g), null, 2) };
     });
   },
 };

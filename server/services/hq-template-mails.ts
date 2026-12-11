@@ -1,5 +1,5 @@
 /**
- * The e-mails of the „Software- & SaaS-Firma (HQ)“ template (server/services/hq-template.ts): German, du, friendly and honest –
+ * The emails of the "Software & SaaS company (HQ)" template (server/services/hq-template.ts): friendly and honest –
  * no fake scarcity, no invented numbers. Plain text with merge fields; the workflows send the same texts the templates hold,
  * so editing one place is enough to start with. `{{location.name}}` is the company's name in the sub-account.
  */
@@ -10,148 +10,148 @@ export interface HqMail {
   body: string;
 }
 
-const sign = '\n\nLiebe Grüße\n{{location.name}}';
+const sign = '\n\nBest regards,\n{{location.name}}';
 
 export const HQ_MAILS = {
   waitlistWelcome: {
-    name: 'Warteliste 1 – Willkommen',
-    subject: 'Du bist auf der Warteliste 🎉',
-    body: `Hallo {{contact.first_name|}},
+    name: 'Waitlist 1 – Welcome',
+    subject: 'You are on the waitlist 🎉',
+    body: `Hello {{contact.first_name|}},
 
-danke, dass du deine Anmeldung bestätigt hast – du stehst jetzt auf der Warteliste für HyperLevel Cloud.
+Thank you for confirming your signup. You are now on the HyperLevel Cloud waitlist.
 
-Kurz, was dich erwartet:
-- Wir laden in Wellen ein, damit der Support für alle gut bleibt.
-- Du bekommst von uns ungefähr eine Mail pro Woche, nicht mehr.
-- HyperLevel ist Open Source (AGPL). Du kannst es jederzeit auch selbst hosten – kostenlos.
+Here is what to expect:
+- We invite people in waves so we can provide good support to everyone.
+- You will receive about one email a week from us, no more.
+- HyperLevel is open source (AGPL). You can also self-host it at any time, free of charge.
 
-Eine Bitte: Antworte kurz auf diese Mail und erzähl mir, welches Tool du heute nutzt und was dich daran am meisten nervt. Ich lese jede Antwort selbst.${sign}`,
+One request: reply to this email and tell me which tool you use today and what frustrates you most about it. I read every reply myself.${sign}`,
   },
   waitlistWhy: {
-    name: 'Warteliste 2 – Warum wir das bauen',
-    subject: 'Warum wir HyperLevel bauen',
-    body: `Hallo {{contact.first_name|}},
+    name: 'Waitlist 2 – Why we are building this',
+    subject: 'Why we are building HyperLevel',
+    body: `Hello {{contact.first_name|}},
 
-viele kleine Firmen zahlen für CRM, Newsletter, Termine, Rechnungen und Helpdesk fünf verschiedene Abos – und keins davon kennt die Daten der anderen.
+Many small businesses pay for five different subscriptions for CRM, newsletters, appointments, invoices, and help desk software, and none of them share data with the others.
 
-HyperLevel bringt das in eine Oberfläche, gehostet in Deutschland oder auf deinem eigenen Server. Wir nutzen es selbst, um unsere Firma zu führen – jede Mail, die du von uns bekommst, kommt aus HyperLevel.
+HyperLevel brings everything into one interface, hosted in Germany or on your own server. We use it to run our own company; every email you receive from us comes from HyperLevel.
 
-Was wir (noch) nicht können, sagen wir dir ehrlich. Die Roadmap ist öffentlich, und Wünsche aus der Warteliste kommen bei uns zuerst auf den Tisch.${sign}`,
+We will be honest about what we cannot do yet. Our roadmap is public, and requests from the waitlist get priority.${sign}`,
   },
   waitlistInvite: {
-    name: 'Warteliste 3 – Einladung',
-    subject: 'Dein Zugang zu HyperLevel Cloud ist frei',
-    body: `Hallo {{contact.first_name|}},
+    name: 'Waitlist 3 – Invitation',
+    subject: 'Your access to HyperLevel Cloud is ready',
+    body: `Hello {{contact.first_name|}},
 
-es ist so weit: Du kannst HyperLevel Cloud jetzt 14 Tage kostenlos testen. Keine Kreditkarte, kein automatischer Vertrag – nach der Testphase entscheidest du.
+It is time: you can now try HyperLevel Cloud free for 14 days. No credit card and no automatic contract; you decide what to do after the trial.
 
-Die Tarife (pro Monat):
+Plans (per month):
 - Solo: 49,99 €
 - Team & Company: 99,99 €
 - Agency: 199 €
-Selbst hosten bleibt kostenlos.
+Self-hosting remains free.
 
-Wenn du Fragen hast, antworte einfach auf diese Mail.${sign}`,
+If you have questions, just reply to this email.${sign}`,
   },
   trialDay0: {
-    name: 'Testphase Tag 0 – Los geht’s',
-    subject: 'Willkommen – so startest du in 10 Minuten',
-    body: `Hallo {{contact.first_name|}},
+    name: 'Trial day 0 – Get started',
+    subject: 'Welcome – get started in 10 minutes',
+    body: `Hello {{contact.first_name|}},
 
-schön, dass du HyperLevel testest! Drei Dinge reichen für den Anfang:
-1. Firmendaten und Logo eintragen (Einstellungen → Firma).
-2. Deine Kontakte importieren – als CSV oder direkt aus HighLevel/HubSpot (Umzug).
-3. Eine Pipeline anlegen oder unsere Vorlage nehmen.
+Thanks for trying HyperLevel! Start with these three steps:
+1. Add your company details and logo (Settings → Company).
+2. Import your contacts from a CSV file or directly from HighLevel/HubSpot (Migration).
+3. Create a pipeline or use one of our templates.
 
-In der Akademie zeigt dir eine geführte Tour jeden Schritt direkt in der App.${sign}`,
+The Academy has a guided tour for each step, right in the app.${sign}`,
   },
   trialDay1: {
-    name: 'Testphase Tag 1 – Erste Automation',
-    subject: 'Deine erste Automation (dauert 5 Minuten)',
-    body: `Hallo {{contact.first_name|}},
+    name: 'Trial day 1 – First automation',
+    subject: 'Your first automation (takes 5 minutes)',
+    body: `Hello {{contact.first_name|}},
 
-heute ein kleiner Schritt mit großer Wirkung: Lass HyperLevel neue Anfragen automatisch begrüßen.
+Here is a small step with a big impact: let HyperLevel automatically welcome new inquiries.
 
-Automationen → Neuer Workflow → Auslöser „Formular abgeschickt“ → Aktion „E-Mail senden“. Fertig.
+Automations → New workflow → Trigger "Form submitted" → Action "Send email". Done.
 
-Tipp: Teste ihn mit dem Trockenlauf, bevor du ihn aktivierst – dann geht garantiert nichts an echte Kunden.${sign}`,
+Tip: test it with a dry run before activating it so nothing is sent to real customers.${sign}`,
   },
   trialDay3: {
-    name: 'Testphase Tag 3 – Umzug',
-    subject: 'Kommst du von HighLevel oder HubSpot?',
-    body: `Hallo {{contact.first_name|}},
+    name: 'Trial day 3 – Migration',
+    subject: 'Are you moving from HighLevel or HubSpot?',
+    body: `Hello {{contact.first_name|}},
 
-der Umzug ist meistens der größte Brocken. Darum gibt es den Bereich „Umzug“: Er holt Kontakte, Pipelines, Termine und mehr aus HighLevel, HubSpot und anderen Tools – mit Vorschau und Rückgängig.
+Migration is often the biggest task. That is why there is a Migration section: it imports contacts, pipelines, appointments, and more from HighLevel, HubSpot, and other tools, with preview and undo.
 
-Wenn etwas nicht passt, schreib uns. Wir helfen dir beim Umzug, auch per Bildschirmteilen.${sign}`,
+If something does not look right, write to us. We can help with the migration, including by screen sharing.${sign}`,
   },
   trialDay7: {
-    name: 'Testphase Tag 7 – Halbzeit',
-    subject: 'Halbzeit: Wie läuft es bei dir?',
-    body: `Hallo {{contact.first_name|}},
+    name: 'Trial day 7 – Halfway point',
+    subject: 'Halfway through: how is it going?',
+    body: `Hello {{contact.first_name|}},
 
-eine Woche ist um. Ganz ehrlich: Passt HyperLevel zu deiner Firma – oder fehlt etwas?
+One week has passed. Honestly, does HyperLevel work for your company, or is something missing?
 
-Antworte mit einem Satz, gern auch kritisch. Wenn du magst, machen wir einen 15-Minuten-Call und richten gemeinsam ein, was noch hakt.${sign}`,
+Reply with one sentence, even if it is critical. If you like, we can have a 15-minute call and set up anything that is still getting in the way.${sign}`,
   },
   trialDay12: {
-    name: 'Testphase Tag 12 – Endspurt',
-    subject: 'Noch zwei Tage Testphase',
-    body: `Hallo {{contact.first_name|}},
+    name: 'Trial day 12 – Final days',
+    subject: 'Two days left in your trial',
+    body: `Hello {{contact.first_name|}},
 
-deine Testphase endet in zwei Tagen. Danach passiert nichts automatisch – du entscheidest:
-- Weiter mit Cloud: Solo 49,99 €, Team & Company 99,99 € oder Agency 199 € pro Monat.
-- Selbst hosten: kostenlos, deine Daten nimmst du mit.
-- Oder Pause: Deine Daten kannst du vorher jederzeit exportieren.
+Your trial ends in two days. Nothing happens automatically; you decide:
+- Continue with Cloud: Solo €49.99, Team & Company €99.99, or Agency €199 per month.
+- Self-host for free and take your data with you.
+- Or pause: you can export your data at any time beforehand.
 
-Fragen? Antworte einfach.${sign}`,
+Questions? Just reply.${sign}`,
   },
   trialOffer: {
-    name: 'Testphase endet – Angebot',
-    subject: 'Deine Testphase endet bald – unser Angebot',
-    body: `Hallo {{contact.first_name|}},
+    name: 'Trial ending – Offer',
+    subject: 'Your trial is ending soon – our offer',
+    body: `Hello {{contact.first_name|}},
 
-in drei Tagen endet deine Testphase. Wenn du jetzt in einen Cloud-Tarif wechselst, richten wir dir in einem gemeinsamen Termin (30 Minuten) deine Pipeline und die erste Automation ein – ohne Aufpreis.
+Your trial ends in three days. If you switch to a Cloud plan now, we will set up your pipeline and first automation with you in a 30-minute call at no extra charge.
 
-Kein Druck: Wenn HyperLevel nicht passt, sag es uns gern – das hilft uns mehr als jede Bewertung.${sign}`,
+No pressure: if HyperLevel is not a fit, please tell us. That helps us more than any review.${sign}`,
   },
   churnSorry: {
-    name: 'Kündigung – Danke und eine Frage',
-    subject: 'Schade, dass du gehst – eine kurze Frage',
-    body: `Hallo {{contact.first_name|}},
+    name: 'Cancellation – Thank you and one question',
+    subject: 'Sorry to see you go – one quick question',
+    body: `Hello {{contact.first_name|}},
 
-deine Kündigung ist angekommen. Danke, dass du HyperLevel ausprobiert hast.
+We received your cancellation. Thank you for trying HyperLevel.
 
-Darf ich fragen, woran es lag? Eine Zeile reicht – wir lesen jede Antwort und ändern wirklich Dinge daran.
+May we ask why you are leaving? One line is enough. We read every reply and use the feedback to make real changes.
 
-Deine Daten kannst du bis zum Vertragsende unter Einstellungen exportieren. Und falls du selbst hosten willst: Das bleibt kostenlos.${sign}`,
+You can export your data under Settings until your subscription ends. Self-hosting remains free if you prefer.${sign}`,
   },
   winback: {
-    name: 'Rückgewinnung – Was sich geändert hat',
-    subject: 'Was sich seit deinem Abschied geändert hat',
-    body: `Hallo {{contact.first_name|}},
+    name: 'Win-back – What has changed',
+    subject: 'What has changed since you left',
+    body: `Hello {{contact.first_name|}},
 
-vor ein paar Wochen hast du HyperLevel verlassen. Seitdem haben wir einiges verbessert – auch dank Rückmeldungen wie deiner.
+You left HyperLevel a few weeks ago. Since then, we have made several improvements, including thanks to feedback like yours.
 
-Wenn du noch einmal reinschauen willst: Antworte auf diese Mail, dann schalten wir dir 14 Tage kostenlos frei. Wenn nicht, ist das völlig okay – dann melden wir uns nicht mehr.${sign}`,
+If you would like to take another look, reply to this email and we will give you 14 days free. If not, that is completely fine; we will not contact you again.${sign}`,
   },
   supportReceived: {
-    name: 'Support – Anfrage erhalten',
-    subject: 'Wir haben deine Anfrage erhalten',
-    body: `Hallo {{contact.first_name|}},
+    name: 'Support – Request received',
+    subject: 'We received your request',
+    body: `Hello {{contact.first_name|}},
 
-danke für deine Nachricht – sie ist als Ticket bei uns angekommen. Wir antworten an Werktagen in der Regel innerhalb von 8 Arbeitsstunden, bei dringenden Problemen schneller.
+Thank you for your message. We received it as a support ticket. On business days, we usually respond within 8 business hours and faster for urgent issues.
 
-Viele Antworten findest du auch im Hilfe-Center (Cloud vs. Self-Hosting, Preise, Umzug, Datenschutz).${sign}`,
+You can also find many answers in the Help Center (Cloud vs. self-hosting, pricing, migration, and privacy).${sign}`,
   },
   featureThanks: {
-    name: 'Feature-Wunsch – Danke',
-    subject: 'Danke für deinen Wunsch',
-    body: `Hallo {{contact.first_name|}},
+    name: 'Feature request – Thank you',
+    subject: 'Thank you for your suggestion',
+    body: `Hello {{contact.first_name|}},
 
-danke für deinen Vorschlag! Er steht jetzt auf unserer Roadmap-Liste. Wir schauen jede Woche, was die meisten brauchen – und melden uns, wenn sich bei deinem Wunsch etwas tut.
+Thank you for your suggestion! It is now on our roadmap. Each week, we review what people need most and will let you know if there is an update on your request.
 
-Ehrlich gesagt: Nicht jeder Wunsch wird gebaut. Aber jeder wird gelesen.${sign}`,
+To be honest, we cannot build every request, but we read them all.${sign}`,
   },
 } satisfies Record<string, HqMail>;
 

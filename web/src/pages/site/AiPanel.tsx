@@ -40,7 +40,7 @@ export function SiteAiPanel({ page, blocks, selId, onApply, onClose }: { page: a
   const section = useMemo(() => sectionOf(blocks, selId), [blocks, selId]);
   const [scope, setScope] = useState<'section' | 'page'>(section ? 'section' : 'page');
   const [address, setAddress] = useState('du');
-  const [language, setLanguage] = useState(page.layout?.lang === 'en' ? 'en' : 'de');
+  const [language] = useState('en');
   const [tone, setTone] = useState('freundlich');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState('');
@@ -111,10 +111,10 @@ export function SiteAiPanel({ page, blocks, selId, onApply, onClose }: { page: a
 
   const sectionChips: [string, string][] = (status.data?.commands ?? []).map((c) => [c.id, t(c.label)]);
   const PAGE_CHIPS: [string, string, string][] = [
-    ['write', t('Seite neu schreiben'), 'Schreibe diese Seite neu: klare Struktur mit Hero, Nutzen, Ablauf, häufigen Fragen und einem Aufruf am Ende.'], // i18n-ignore – instruction for the AI, not shown
-    ['trust', t('Mehr Vertrauen'), 'Ergänze Abschnitte, die Vertrauen schaffen (Ablauf, FAQ, Garantie) – für Kundenstimmen nur klar markierte Platzhalter.'], // i18n-ignore – instruction for the AI, not shown
-    ['short', t('Kürzer & klarer'), 'Mach die ganze Seite kürzer und klarer, ohne Inhalte zu erfinden.'], // i18n-ignore – instruction for the AI, not shown
-    ['du', t('Alles in Du-Form'), 'Schreibe alle Texte der Seite in die Du-Form um.'], // i18n-ignore – instruction for the AI, not shown
+    ['write', t('Seite neu schreiben'), 'Rewrite this page with a clear structure: hero, benefits, process, FAQs, and a call to action at the end.'], // i18n-ignore – instruction for the AI, not shown
+    ['trust', t('Mehr Vertrauen'), 'Add sections that build trust (process, FAQ, guarantee); use clearly marked placeholders for testimonials.'], // i18n-ignore – instruction for the AI, not shown
+    ['short', t('Kürzer & klarer'), 'Make the whole page shorter and clearer without inventing content.'], // i18n-ignore – instruction for the AI, not shown
+    ['du', t('Alles in Du-Form'), 'Rewrite all page copy in a friendly, direct tone.'], // i18n-ignore – instruction for the AI, not shown
   ];
 
   return (
@@ -167,7 +167,7 @@ export function SiteAiPanel({ page, blocks, selId, onApply, onClose }: { page: a
             <details>
               <summary className="small">{t('Ton, Anrede und Sprache')}</summary>
               <RadioCards name="ai-addr" label={t('Anrede')} small value={address} onChange={setAddress} options={[{ value: 'du', title: t('Du') }, { value: 'sie', title: t('Sie') }]} />
-              <RadioCards name="ai-language" label={t('Sprache')} small value={language} onChange={setLanguage} options={[{ value: 'de', title: t('Deutsch') }, { value: 'en', title: t('Englisch') }]} />
+              <div className="ai-label">{t('Sprache')}: {t('Englisch')}</div>
               <RadioCards name="ai-tone2" label={t('Ton')} small value={tone} onChange={setTone} options={[{ value: 'freundlich', title: t('Freundlich') }, { value: 'professionell', title: t('Professionell') }, { value: 'locker', title: t('Locker') }, { value: 'premium', title: t('Premium') }]} />
             </details>
             {msgs.map((m, i) => (

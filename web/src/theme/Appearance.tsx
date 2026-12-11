@@ -21,36 +21,36 @@ import { LookStyle } from './LookStyle';
 
 const ACCENTS = ['#2563eb', '#0ea5e9', '#06b6d4', '#14b8a6', '#16a34a', '#84cc16', '#eab308', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#6366f1', '#475569'];
 const MODE_LABEL: [Mode, string][] = [
-  ['light', 'Hell'],
-  ['dark', 'Dunkel'],
-  ['system', 'Wie das System'],
+  ['light', "Light"],
+  ['dark', "Dark"],
+  ['system', 'System setting'],
 ];
-const DEPT_LEVEL_LABEL: Record<DeptLevel, string> = { off: 'Aus', subtle: 'Dezent', clear: 'Klar', vibrant: 'Vibrant' };
+const DEPT_LEVEL_LABEL: Record<DeptLevel, string> = { off: "Off", subtle: "Subtle", clear: 'Clear', vibrant: 'Vibrant' };
 const DEPT_LEVEL_HINT: Record<DeptLevel, string> = {
-  off: 'Keine Bereichsfarben – alles in der Akzentfarbe.',
-  subtle: 'Farbige Symbole, ein Streifen an der offenen Seite und am Seitenkopf.',
-  clear: 'Getönte Menüpunkte und ein getönter Seitenkopf.',
-  vibrant: 'Verlauf im offenen Menüpunkt und im Seitenkopf.',
+  off: 'No section colors — everything uses the accent color.',
+  subtle: 'Colored icons, a stripe beside the open section, and a colored page header.',
+  clear: 'Tinted menu items and page header.',
+  vibrant: 'Gradient on the open menu item and page header.',
 };
 const PALETTE_LABEL: Record<DeptPalette, [string, string]> = {
-  harmonic: ['Harmonisch', 'Farben rund um deine Akzentfarbe – ein ruhiges Gesamtbild.'],
-  rainbow: ['Regenbogen', 'Gleichmäßig verteilt und kräftig – am leichtesten zu unterscheiden.'],
-  muted: ['Gedeckt', 'Dieselbe Verteilung, aber zurückgenommen.'],
+  harmonic: ['Harmonious', 'Colors based on your accent color for a calm overall look.'],
+  rainbow: ['Rainbow', 'Evenly distributed and vivid — easiest to distinguish.'],
+  muted: ['Muted', 'The same distribution with softer colors.'],
 };
 const PACKS: Record<IconPackId, [string, string]> = {
-  line: ['Linien', 'Der Standard: klare Linien.'],
-  fine: ['Fein', 'Dünne, leichte Linien.'],
-  bold: ['Kräftig', 'Dicke, abgerundete Linien.'],
-  square: ['Eckig', 'Kantig wie ein Pixel-Raster.'],
-  duotone: ['Duotone', 'Linien mit zarter Farbfläche in der Bereichsfarbe.'],
-  solid: ['Gefüllt', 'Handgezeichnete, gefüllte Symbole für das Menü.'],
+  line: ['Line', 'The default: clean outlines.'],
+  fine: ['Fine', 'Thin, lightweight outlines.'],
+  bold: ["Strong", 'Thick, rounded strokes.'],
+  square: ["Square", 'Angular, like a pixel grid.'],
+  duotone: ['Duotone', 'Outlines with a subtle fill in the section color.'],
+  solid: ['Filled', 'Hand-drawn, filled menu icons.'],
 };
 const SAMPLE_ICONS: IconName[] = ['dashboard', 'contacts', 'calendars', 'invoices', 'settings'];
 
 function Lock({ on }: { on?: boolean }) {
   return on ? (
-    <span className="ap-lock" title="Von deiner Agentur festgelegt">
-      <Icon name="lock" size={13} /> Festgelegt
+    <span className="ap-lock" title="Set by your agency">
+      <Icon name="lock" size={13} /> Locked
     </span>
   ) : null;
 }
@@ -137,32 +137,32 @@ function AccentPicker({ p, lock }: { p: Prefs; lock: boolean }) {
   useEffect(() => setPicked(accent), [accent]);
   return (
     <>
-      <div className="ap-swatches" role="radiogroup" aria-label="Akzentfarbe">
-        <button className={`ap-swatch${!p.accent ? ' on' : ''}`} style={{ background: `linear-gradient(135deg, ${modeTokens(p.theme, false).accent} 50%, ${modeTokens(p.theme, true).accent} 50%)` }} onClick={() => void update({ accent: null })} disabled={lock} title="Standard des Themes" aria-label="Standard des Themes" role="radio" aria-checked={!p.accent} />
+      <div className="ap-swatches" role="radiogroup" aria-label="Accent color">
+        <button className={`ap-swatch${!p.accent ? ' on' : ''}`} style={{ background: `linear-gradient(135deg, ${modeTokens(p.theme, false).accent} 50%, ${modeTokens(p.theme, true).accent} 50%)` }} onClick={() => void update({ accent: null })} disabled={lock} title="Theme default" aria-label="Theme default" role="radio" aria-checked={!p.accent} />
         {ACCENTS.map((c) => (
-          <button key={c} className={`ap-swatch${p.accent === c ? ' on' : ''}`} style={{ background: c, color: contrast('#fff', c) >= contrast('#000', c) ? '#fff' : '#000' }} onClick={() => void update({ accent: c })} disabled={lock} title={c} aria-label={`Akzentfarbe ${c}`} role="radio" aria-checked={p.accent === c}>
+          <button key={c} className={`ap-swatch${p.accent === c ? ' on' : ''}`} style={{ background: c, color: contrast('#fff', c) >= contrast('#000', c) ? '#fff' : '#000' }} onClick={() => void update({ accent: c })} disabled={lock} title={c} aria-label={`Accent color ${c}`} role="radio" aria-checked={p.accent === c}>
             {p.accent === c && <Icon name="ok" size={15} />}
           </button>
         ))}
         <label className="check small" style={{ margin: '0 0 0 8px' }}>
-          Eigene Farbe
-          <input type="color" value={isHex(picked) ? picked : '#2563eb'} disabled={lock} onChange={(e) => (setPicked(e.target.value), void update({ accent: e.target.value }, 350))} aria-label="Eigene Akzentfarbe" style={{ width: 44, height: 30, padding: 1 }} />
+          Custom colour
+          <input type="color" value={isHex(picked) ? picked : '#2563eb'} disabled={lock} onChange={(e) => (setPicked(e.target.value), void update({ accent: e.target.value }, 350))} aria-label="Custom accent color" style={{ width: 44, height: 30, padding: 1 }} />
         </label>
       </div>
       <div className="ap-accent-preview" data-tour="appearance-accent-preview">
         <button className="btn" type="button">
-          Speichern
+          Save
         </button>
         <button className="btn secondary" type="button">
-          Abbrechen
+          Cancel
         </button>
         <a href="#" onClick={(e) => e.preventDefault()}>
-          Ein Link
+          A link
         </a>
         <span className="tag">Tag</span>
-        <input type="text" defaultValue="Fokus-Ring" style={{ width: 150 }} aria-label="Beispiel-Eingabefeld" />
+        <input type="text" defaultValue="Focus ring" style={{ width: 150 }} aria-label="Example input field" />
         <span className="muted small">
-          Text auf der Farbe: {a.on === '#ffffff' ? 'Weiß' : 'Schwarz'} ({contrast(a.on, a.brand).toFixed(1)}:1) – Links {contrast(a.text, k.panel).toFixed(1)}:1
+          Text on color: {a.on === '#ffffff' ? 'White' : 'Black'} ({contrast(a.on, a.brand).toFixed(1)}:1) — links {contrast(a.text, k.panel).toFixed(1)}:1
         </span>
       </div>
     </>
@@ -173,8 +173,8 @@ function DeptSection({ p, lock }: { p: Prefs; lock: boolean }) {
   const look = useLook();
   const dark = resolveDark(p.mode);
   return (
-    <Section title="Bereichsfarben" tour="appearance-dept" lock={lock} hint="Jeder Bereich hat seine eigene Farbe, damit du dich auf einen Blick zurechtfindest.">
-      <Seg label="Intensität" value={p.dept} options={DEPT_LEVELS.map((l) => [l, DEPT_LEVEL_LABEL[l]] as [DeptLevel, string])} onChange={(v) => void update({ dept: v })} disabled={lock} />
+    <Section title="Section colors" tour="appearance-dept" lock={lock} hint="Each section has its own color so you can find it at a glance.">
+      <Seg label="Intensity" value={p.dept} options={DEPT_LEVELS.map((l) => [l, DEPT_LEVEL_LABEL[l]] as [DeptLevel, string])} onChange={(v) => void update({ dept: v })} disabled={lock} />
       <p className="muted small">{DEPT_LEVEL_HINT[p.dept]}</p>
       <div className="ap-pal" role="radiogroup" aria-label="Palette">
         {DEPT_PALETTES.map((id) => {
@@ -192,7 +192,7 @@ function DeptSection({ p, lock }: { p: Prefs; lock: boolean }) {
           );
         })}
       </div>
-      <Check checked={p.dept_tint} onChange={(v) => void update({ dept_tint: v })} label="Auch Buttons, Links und Reiter auf den Seiten eines Bereichs in dessen Farbe" tour="appearance-dept-tint" />
+      <Check checked={p.dept_tint} onChange={(v) => void update({ dept_tint: v })} label="Also color buttons, links, and tabs on section pages to match" tour="appearance-dept-tint" />
       <div className="ap-dept-row">
         {DEPTS.map((d) => (
           <span key={d.id} className="ap-dept-chip" data-dept={d.id}>
@@ -232,31 +232,31 @@ function Modules({ p, lock }: { p: Prefs; lock: boolean }) {
   };
   return (
     <Section
-      title="Sichtbare Bereiche"
+      title="Visible sections"
       tour="appearance-modules"
       lock={lock}
       hint={
         <>
-          Blende aus, was du nicht brauchst: ausgeblendete Bereiche verschwinden aus Menü, Suche, Strg K und Dashboard. Das ist nur eine Ansicht – <b>keine Berechtigung</b>: nichts wird gelöscht, die Rechte der Agentur bleiben gleich, und über „Alle Bereiche anzeigen“ unten im Menü (oder die Adresse) ist alles erreichbar.
+          Hide sections you do not need. Hidden sections disappear from the menu, search, Ctrl+K, and dashboard. This changes only the view — <b>not your permissions</b>: nothing is deleted, agency permissions stay the same, and everything remains available through “Show all sections” at the bottom of the menu or by entering its URL.
         </>
       }
     >
-      <h3 style={{ margin: '4px 0 8px' }}>Starter-Profil</h3>
+      <h3 style={{ margin: '4px 0 8px' }}>Starter profile</h3>
       <ProfileGrid value={pick?.id ?? p.profile} onPick={setPick} disabled={lock} />
       {pick && (
         <div style={{ marginTop: 10 }}>
           <ProfilePreview profile={pick} />
           <div className="actions" style={{ marginTop: 8 }}>
             <button className="btn" disabled={lock} onClick={async () => (await update({ hidden: hiddenForProfile(pick.id), profile: pick.id, asked: true }), setPick(null))} data-tour="profile-apply">
-              „{pick.label}“ übernehmen
+              Apply “{pick.label}”
             </button>
             <button className="btn secondary" onClick={() => setPick(null)}>
-              Abbrechen
+              Cancel
             </button>
           </div>
         </div>
       )}
-      <h3 style={{ margin: '16px 0 4px' }}>Einzeln</h3>
+      <h3 style={{ margin: '16px 0 4px' }}>Choose individually</h3>
       {MODULE_SECTIONS.map((s) => (
         <div key={s.id} className="ap-mod-sec">
           <h3>{s.label}</h3>
@@ -269,10 +269,10 @@ function Modules({ p, lock }: { p: Prefs; lock: boolean }) {
       ))}
       <div className="actions" style={{ marginTop: 10 }}>
         <button className="btn secondary small" disabled={lock || !hidden.size} onClick={() => void update({ hidden: [], profile: 'all' })}>
-          Alle einblenden
+          Show all
         </button>
         <button className="btn secondary small" onClick={() => setShowAll(!look.showAll)}>
-          {look.showAll ? 'Ausgeblendete im Menü verbergen' : 'Im Menü vorübergehend alles zeigen'}
+          {look.showAll ? 'Hide hidden sections in the menu' : 'Temporarily show everything in the menu'}
         </button>
       </div>
     </Section>
@@ -285,42 +285,42 @@ export function Appearance() {
   const L = look.locks;
   return (
     <div style={{ maxWidth: 1100 }}>
-      <p className="muted">Deine Darstellung gilt für dein Konto – auf jedem Gerät. Jede Änderung wirkt sofort{Object.values(L).some(Boolean) ? '; was deine Agentur festgelegt hat, ist gesperrt' : ''}.</p>
+      <p className="muted">Your appearance settings apply to your account on every device. Changes take effect immediately{Object.values(L).some(Boolean) ? '; settings locked by your agency cannot be changed' : ''}.</p>
 
       <GoalCard goals={p.goals} locked={!!L.modules} />
 
-      <Section title="Theme" tour="appearance-theme" lock={L.theme} hint="Jedes Theme gibt es hell und dunkel; links die helle, rechts die dunkle Ansicht.">
+      <Section title="Theme" tour="appearance-theme" lock={L.theme} hint="Each theme has a light and dark mode. The light preview is on the left, the dark preview on the right.">
         <div data-tour="appearance-mode" style={{ marginBottom: 12 }}>
-          <Seg label="Modus" value={p.mode} options={MODE_LABEL} onChange={(v) => void update({ mode: v })} disabled={L.theme} />
+          <Seg label="Mode" value={p.mode} options={MODE_LABEL} onChange={(v) => void update({ mode: v })} disabled={L.theme} />
         </div>
         <Themes p={p} lock={!!L.theme} />
       </Section>
 
-      <Section title="Stil & Fenster" tour="appearance-style" lock={L.style} hint="Wie Fenster, Karten, Leisten und Hintergrund aussehen – unabhängig von den Farben. Ein Klick auf eine Voreinstellung, darunter fein abstimmen.">
+      <Section title="Style & surfaces" tour="appearance-style" lock={L.style} hint="Choose how panels, cards, bars, and backgrounds look, independently of the colors. Select a preset, then fine-tune it below.">
         <LookStyle p={p} lock={!!L.style} />
       </Section>
 
-      <Section title="Akzentfarbe" tour="appearance-accent" lock={L.accent} hint="Für Buttons, Links, Auswahl und Fokus. Hover-Farbe und lesbare Schrift (schwarz oder weiß) werden automatisch abgeleitet.">
+      <Section title="Accent color" tour="appearance-accent" lock={L.accent} hint="Used for buttons, links, selections, and focus. Hover colors and readable text (black or white) are chosen automatically.">
         <AccentPicker p={p} lock={!!L.accent} />
       </Section>
 
       <DeptSection p={p} lock={!!L.dept} />
 
-      <Section title="Seitenleiste" tour="appearance-sidebar" lock={L.sidebar} hint="„Nur Symbole“ macht die Leiste schmal – Namen erscheinen beim Darüberfahren. Umschalten mit Strg B (⌘ B). Am Handy bleibt das ausklappbare Menü.">
+      <Section title="Sidebar" tour="appearance-sidebar" lock={L.sidebar} hint="“Icons only” narrows the sidebar; names appear on hover. Toggle with Ctrl+B (⌘B). On phones, the collapsible menu remains available.">
         <Seg
-          label="Seitenleiste"
+          label="Sidebar"
           value={p.sidebar}
           options={[
-            ['full', 'Voll'],
-            ['rail', 'Nur Symbole'],
+            ['full', 'Full'],
+            ['rail', 'Icons only'],
           ]}
           onChange={(v) => void update({ sidebar: v })}
           disabled={L.sidebar}
         />
       </Section>
 
-      <Section title="Icon-Pack" tour="appearance-icons" lock={L.icons}>
-        <div className="ap-packs" role="radiogroup" aria-label="Icon-Pack">
+      <Section title="Icon set" tour="appearance-icons" lock={L.icons}>
+        <div className="ap-packs" role="radiogroup" aria-label="Icon set">
           {ICON_PACKS.map((id) => (
             <button key={id} className={`ap-pack${p.icons === id ? ' on' : ''}`} onClick={() => void update({ icons: id })} disabled={!!L.icons} role="radio" aria-checked={p.icons === id} data-tour={`pack-${id}`}>
               <b>{PACKS[id][0]}</b>
@@ -331,19 +331,19 @@ export function Appearance() {
         </div>
       </Section>
 
-      <Section title="Dichte und Schrift" tour="appearance-density" lock={L.density}>
+      <Section title="Density and typography" tour="appearance-density" lock={L.density}>
         <div className="row">
           <div>
             <div className="small muted" style={{ marginBottom: 4 }}>
-              Dichte
+              Density
             </div>
             <Seg
-              label="Dichte"
+              label="Density"
               value={p.density}
               options={[
-                ['compact', 'Kompakt'],
+                ['compact', 'Compact'],
                 ['normal', 'Normal'],
-                ['comfortable', 'Komfortabel'],
+                ['comfortable', 'Comfortable'],
               ]}
               onChange={(v) => void update({ density: v })}
               disabled={L.density}
@@ -351,16 +351,16 @@ export function Appearance() {
           </div>
           <div>
             <div className="small muted" style={{ marginBottom: 4 }}>
-              Schriftgröße
+              Font size
             </div>
             <Seg
-              label="Schriftgröße"
+              label="Font size"
               value={p.font}
               options={[
-                ['small', 'Klein'],
+                ['small', "Small"],
                 ['normal', 'Normal'],
-                ['large', 'Groß'],
-                ['xlarge', 'Sehr groß'],
+                ['large', "Large"],
+                ['xlarge', 'Very large'],
               ]}
               onChange={(v) => void update({ font: v })}
               disabled={L.density}
@@ -378,9 +378,9 @@ export function Appearance() {
           className="btn secondary"
           onClick={() => void update(Object.fromEntries(PREF_KEYS.filter((k) => k !== 'asked' && k !== 'goal_asked' && k !== 'tile_order').map((k) => [k, null])) as { [K in keyof Prefs]?: null })}
         >
-          <Icon name="reset" size={15} /> Auf Standard zurücksetzen
+          <Icon name="reset" size={15} /> Reset to defaults
         </button>
-        <span className="muted small">Setzt alles zurück, was du selbst gewählt hast (nicht, was die Agentur festgelegt hat).</span>
+        <span className="muted small">Resets your choices, but keeps settings controlled by your agency.</span>
       </div>
     </div>
   );

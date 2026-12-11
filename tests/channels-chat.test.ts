@@ -2,7 +2,7 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp } from './helpers.js';
 import { DiscordGateway, parseMessage, verifyInteraction, type WsLike } from '../server/services/discord.js';
-import { fromSlack, signSlack, slackQuote, verifySlack } from '../server/services/slack.js';
+import { fromSlack, signSlack, slackCall, slackQuote, verifySlack } from '../server/services/slack.js';
 
 // --- fakes ---------------------------------------------------------------------------------------
 
@@ -107,7 +107,7 @@ describe('Discord: pure helpers', () => {
     expect(parseMessage({ ...base, webhook_id: '1' })).toBeNull();
     expect(parseMessage({ ...base, type: 7 })).toBeNull();
     const img = parseMessage({ ...base, content: '', attachments: [{ url: 'https://cdn.discordapp.com/attachments/1/2/wand.png?ex=1', content_type: 'image/png', filename: 'wand.png' }, { url: 'https://evil.example/x.png', filename: 'x.png' }] });
-    expect(img).toMatchObject({ body: '📷 Bild', media: { kind: 'image', filename: 'wand.png' } });
+    expect(img).toMatchObject({ body: '📷 Image', media: { kind: 'image', filename: 'wand.png' } });
   });
 
   it('gateway: identify, heartbeat, resume after a drop, stop on fatal codes', async () => {
@@ -182,7 +182,7 @@ describe('Discord: settings, gateway messages, replies, /support', () => {
     expect(r.status).toBe(400);
     await t.api.put('/api/settings/channels/discord', { reply_in_channel: false });
     r = await t.api.post('/api/messages', { contact_id: c.id, channel: 'discord', body: 'dm-blocked' });
-    expect(r.data).toMatchObject({ status: 'failed', error: expect.stringContaining('Direktnachrichten') });
+    expect(r.data).toMatchObject({ status: 'failed', error: expect.stringContaining('direct messages') });
   });
 
   it('/support slash command: signed interactions only', async () => {
@@ -202,6 +202,10 @@ describe('Discord: settings, gateway messages, replies, /support', () => {
 });
 
 describe('Slack: team notifications and replies from threads', () => {
+  it('returns English provider errors', async () => {
+    await expect(slackCall(async () => json({ ok: false, error: 'invalid_auth' }), SLACK_TOKEN, 'auth.test')).rejects.toThrow('Bot token is invalid');
+  });
+
   it('pure: signature, quoting, Slack → plain text', () => {
     const ts = String(Math.floor(Date.now() / 1000));
     const raw = '{"type":"event_callback"}';
@@ -235,7 +239,7 @@ describe('Slack: team notifications and replies from threads', () => {
     const posts = calls.slice(n).filter((c) => c.url.endsWith('chat.postMessage'));
     expect(posts).toHaveLength(2);
     expect(posts[0].body).toMatchObject({ channel: 'C0123ABCD' });
-    expect(posts[0].body.text).toContain('über *SMS*');
+    expect(posts[0].body.text).toContain('via *SMS*');
     expect(posts[0].body.text).toContain('> Haben Sie morgen Zeit?');
     expect(posts[0].body.thread_ts).toBeUndefined();
     expect(posts[1].body.thread_ts).toBe(`${slackTs - 1}.000100`);
@@ -266,7 +270,7 @@ describe('Slack: team notifications and replies from threads', () => {
     // DND: the reply fails and Slack gets a warning in the thread
     t.app.db.run('UPDATE contacts SET dnd = 1 WHERE id = (SELECT contact_id FROM conversations WHERE id = ?)', thread.conversation_id);
     r = await post(event('Noch eine Frage?', '2000.0004'));
-    expect(calls.at(-1)).toMatchObject({ url: 'https://slack.com/api/chat.postMessage', body: { thread_ts: thread.thread_ts, text: expect.stringContaining('Nicht gesendet') } });
+    expect(calls.at(-1)).toMatchObject({ url: 'https://slack.com/api/chat.postMessage', body: { thread_ts: thread.thread_ts, text: expect.stringContaining('Not sent') } });
   });
 
   it('webhook mode only notifies', async () => {
@@ -276,7 +280,7 @@ describe('Slack: team notifications and replies from threads', () => {
     await t.api.raw(`/hooks/${loc}/email?key=${(await t.api.get('/api/settings/inbound')).data.email.split('key=')[1]}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: 'Kim <kim@example.com>', subject: 'Angebot', text: 'Bitte Angebot schicken' }) });
     await t.app.events.flush();
     const hookCall = calls.slice(n).find((c) => c.url.startsWith('https://hooks.slack.com/'));
-    expect(hookCall?.body.text).toContain('über *E-Mail*');
+    expect(hookCall?.body.text).toContain('via *Email*');
     const cat = await t.api.get('/api/integrations/catalog');
     expect(cat.data.items.find((x: any) => x.key === 'slack')).toMatchObject({ status: 'ok' });
     expect(cat.data.items.find((x: any) => x.key === 'discord')).toBeTruthy();

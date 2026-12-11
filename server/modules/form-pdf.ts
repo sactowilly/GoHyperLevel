@@ -39,7 +39,7 @@ export function submissionPdf(app: App, sub: Row): Buffer {
     page = new Page();
     pages.push(page);
     page.rect(0, 0, A4.w, 8, { fill: '#1e3a8a' });
-    page.text(A4.w - 60, A4.h - 40, latin(`${loc.name} · ${form?.name ?? 'Formular'} · Seite ${pages.length}`), 8.5, { color: '#94a3b8', anchor: 'end' });
+    page.text(A4.w - 60, A4.h - 40, latin(`${loc.name} · ${form?.name ?? "Form"} · Page ${pages.length}`), 8.5, { color: '#94a3b8', anchor: 'end' });
     y = 52;
   };
   const lines = (s: string, size: number) => Math.max(1, s.split('\n').reduce((n, part) => n + Math.ceil(Math.max(1, part.length) / Math.max(12, Math.floor(W / (size * 0.52)))), 0));
@@ -52,32 +52,32 @@ export function submissionPdf(app: App, sub: Row): Buffer {
     page.line(L, y - 5, L + W, y - 5, { stroke: '#e2e8f0' });
   };
   fresh();
-  page.text(L, y, latin(form?.name ?? 'Formular'), 19, { bold: true, color: '#1e3a8a' });
+  page.text(L, y, latin(form?.name ?? "Form"), 19, { bold: true, color: '#1e3a8a' });
   y += 30;
   const who = contact ? [contact.first_name, contact.last_name].filter(Boolean).join(' ') || contact.email : '';
-  const head = [`Eingegangen am ${formatInTz(sub.created_at, loc.timezone, { weekday: undefined })} Uhr`, who ? `Kontakt: ${who}${contact?.email && who !== contact.email ? ` (${contact.email})` : ''}` : '', `Einsendung ${sub.id}`].filter(Boolean).join('\n');
+  const head = [`Received on ${formatInTz(sub.created_at, loc.timezone, { weekday: undefined })}`, who ? `Contact: ${who}${contact?.email && who !== contact.email ? ` (${contact.email})` : ''}` : '', `Submission ${sub.id}`].filter(Boolean).join('\n');
   y += page.para(L, y, latin(head), W, 10, { color: '#64748b' }) + 14;
   for (const [k, v] of Object.entries(data)) block(k, answerText(v));
   const extra: [string, unknown][] = [
-    ['Punkte', meta.score],
-    ['Ergebnis', meta.result],
-    ['Seite', meta.page],
-    ['Quelle', [meta.utm_source, meta.utm_campaign].filter(Boolean).join(' / ')],
+    ['Score', meta.score],
+    ["Result", meta.result],
+    ["Page", meta.page],
+    ["Source", [meta.utm_source, meta.utm_campaign].filter(Boolean).join(' / ')],
   ];
   for (const [k, v] of extra) if (v !== undefined && v !== null && v !== '') block(k, answerText(v));
-  return pdfOf(pages, { title: `${form?.name ?? 'Formular'} – Einsendung` });
+  return pdfOf(pages, { title: `${form?.name ?? "Form"} – Einsendung` });
 }
 
 
-const LOC = { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' } };
+const LOC = { location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' } };
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties: props, required, additionalProperties: false });
 const RO = { readOnlyHint: true, openWorldHint: false };
 
 export const FORM_TOOLS: Tool[] = [
   {
     name: 'ghl_forms',
-    title: 'Formulare und Umfragen',
-    description: 'Die Formulare/Umfragen eines Sub-Accounts mit Anzahl der Einsendungen und öffentlichem Link.',
+    title: 'Forms and surveys',
+    description: 'List a sub-account’s forms and surveys with submission counts and public links.',
     inputSchema: obj({ ...LOC }, ['location_id']),
     annotations: RO,
     run: async (call, a) => {
@@ -87,9 +87,9 @@ export const FORM_TOOLS: Tool[] = [
   },
   {
     name: 'ghl_form_submission_pdfs',
-    title: 'Einsendungen eines Formulars mit PDF-Link',
-    description: 'Die letzten Einsendungen eines Formulars (neueste zuerst) mit Kontakt, Antworten (Frage → Antwort) und dem Link zum PDF der Einsendung (pdf_url, für Menschen in der App).',
-    inputSchema: obj({ ...LOC, form_id: { type: 'string', description: 'Formular-ID (aus ghl_forms)' }, limit: { type: 'integer', minimum: 1, maximum: 100, description: 'Anzahl, Standard 20' } }, ['location_id', 'form_id']),
+    title: 'Form submissions with PDF links',
+    description: 'List a form’s latest submissions, newest first, with contact details, answers (question → answer), and a PDF link (pdf_url) for people using the app.',
+    inputSchema: obj({ ...LOC, form_id: { type: 'string', description: 'Form ID (from ghl_forms)' }, limit: { type: 'integer', minimum: 1, maximum: 100, description: 'Number of submissions (default 20)' } }, ['location_id', 'form_id']),
     annotations: RO,
     run: async (call, a) => {
       const list = await call.api('GET', `/api/forms/${encodeURIComponent(a.form_id)}/submissions`, { location: a.location_id });
@@ -111,7 +111,7 @@ export const formPdfModule: Module = {
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...FORM_TOOLS];
     app.router.get('/api/forms/:id/submissions/:sid/pdf', 'location', (ctx) => {
       const sub = app.db.get<Row>('SELECT * FROM form_submissions WHERE id = ? AND form_id = ? AND location_id = ?', ctx.params.sid, ctx.params.id, ctx.locationId);
-      if (!sub) throw notFound('Einsendung nicht gefunden');
+      if (!sub) throw notFound("Submission not found");
       const day = sub.created_at.slice(0, 10);
       return {
         __raw: true,
@@ -122,7 +122,7 @@ export const formPdfModule: Module = {
     });
     app.router.get('/api/forms/:id/submissions/:sid', 'location', (ctx) => {
       const sub = app.db.get<Row>('SELECT * FROM form_submissions WHERE id = ? AND form_id = ? AND location_id = ?', ctx.params.sid, ctx.params.id, ctx.locationId);
-      if (!sub) throw notFound('Einsendung nicht gefunden');
+      if (!sub) throw notFound("Submission not found");
       return { ...sub, data: parse(sub.data), meta: parse(sub.meta), pdf_url: `/api/forms/${sub.form_id}/submissions/${sub.id}/pdf` };
     });
   },

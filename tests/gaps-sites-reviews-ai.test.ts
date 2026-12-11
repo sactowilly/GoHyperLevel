@@ -39,7 +39,7 @@ describe('video testimonials', () => {
     await t.api.put('/api/video-testimonials/page', { active: true });
     const slug = g.page.slug;
     const page = await (await t.api.raw(`/testimonials/${slug}`)).text();
-    expect(page).toContain('Video senden');
+    expect(page).toContain('Submit video');
     expect(page).toContain('capture="user"');
     const start = (b: any) => t.api.raw(`/testimonials/${slug}/start`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
     expect((await start({ name: 'Anna', size: 100 })).status).toBe(400);
@@ -195,7 +195,7 @@ describe('appointments in the customer portal', () => {
     expect(html).not.toContain('Termin von Otto');
     expect(html).toContain(`/book/${cal.slug}`);
     const home = await (await t.api.raw(`/portal/${loc}`, { headers: { cookie: cookieOf(anna.id) } })).text();
-    expect(home).toContain('Meine Termine');
+    expect(home).toContain('My appointments');
     expect((await t.api.raw(`/portal/${loc}/appointments`, { redirect: 'manual' })).status).toBe(401);
   });
 });
@@ -229,7 +229,7 @@ describe('course with AI', () => {
     const o = await t.api.post('/api/course-ai/outline', { topic: 'Social Media für Handwerker', modules: 2, lessons_per_module: 2 });
     expect(o.status).toBe(200);
     expect(o.data.modules).toHaveLength(2);
-    expect(JSON.stringify(calls.at(-1).system)).toContain('Kurs-Designer');
+    expect(JSON.stringify(calls.at(-1).system)).toContain('You design online courses');
     const c = (await t.api.post('/api/course-ai/create', { outline: o.data })).data;
     expect(c).toMatchObject({ title: 'Social Media für Handwerker', modules: 2, lessons: 3 });
     const course = (await t.api.get(`/api/courses/${c.id}`)).data;

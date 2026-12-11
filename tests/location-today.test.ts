@@ -66,7 +66,7 @@ describe('HR uses the sub-account day', () => {
       expect((await t.api.get('/api/hr/calendar')).data.from).toBe('2026-09-01');
       const past = await staff.call('POST', '/api/me/hr/absences', { type: 'vacation', start_date: '2026-08-31' });
       expect(past.status).toBe(400);
-      expect(past.data.error).toMatch(/Vergangenheit/);
+      expect(past.data.error).toMatch(/Only HR can enter holiday in the past/);
     });
   });
 

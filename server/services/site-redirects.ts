@@ -41,30 +41,30 @@ export function cleanSource(raw: unknown): { source: string; wildcard: boolean }
       /* falls through to the check below */
     }
   }
-  if (!s) throw new Error('Quelle fehlt – z. B. /alte-seite');
-  if (s.length > 300 || /[\s"'<>\\?#]/.test(s)) throw new Error('Quelle: nur ein Pfad ohne Leerzeichen, ? und # (z. B. /alte-seite oder /blog/*)');
+  if (!s) throw new Error("Source is missing, e.g. /old-page");
+  if (s.length > 300 || /[\s"'<>\\?#]/.test(s)) throw new Error("Source: only a path without spaces, ? and # (e.g. /old-page or /blog/*)");
   const source = normPath(s).replace(/%2a/gi, '*');
   const wildcard = source.includes('*');
-  if (source === '/' && !wildcard) throw new Error('Die Startseite lässt sich nicht umleiten');
+  if (source === '/' && !wildcard) throw new Error("The home page cannot be redirected");
   // The app's own paths (a connected domain passes them through to the app, see funnels.ts).
-  if (/^\/api(\/|$)|^\/(f|book|uploads|uploads-opt|i|r|u|chat|l|t|s)\//.test(source)) throw new Error('Dieser Pfad gehört der App und kann nicht umgeleitet werden');
+  if (/^\/api(\/|$)|^\/(f|book|uploads|uploads-opt|i|r|u|chat|l|t|s)\//.test(source)) throw new Error("This path belongs to the app and cannot be redirected");
   return { source, wildcard };
 }
 
 /** Target as typed: a path of the site or an https/http address. */
 export function cleanTarget(raw: unknown): string {
   const s = String(raw ?? '').trim();
-  if (!s) throw new Error('Ziel fehlt – ein Pfad wie /neue-seite oder eine https-Adresse');
-  if (s.length > 800 || /[\s"'<>\\]/.test(s.replace(/\$\d|:splat/g, ''))) throw new Error('Ziel: keine Leerzeichen oder Sonderzeichen');
+  if (!s) throw new Error("Target is missing: a path such as /new-page or an https address");
+  if (s.length > 800 || /[\s"'<>\\]/.test(s.replace(/\$\d|:splat/g, ''))) throw new Error("Target: no spaces or special characters");
   if (/^https?:\/\/[^\s/]+/i.test(s)) {
     try {
       new URL(s.replace(/\$\d|:splat/g, 'x'));
     } catch {
-      throw new Error('Ziel ist keine gültige Adresse');
+      throw new Error("The target is not a valid address");
     }
     return s;
   }
-  if (!s.startsWith('/') || s.startsWith('//')) throw new Error('Ziel: ein Pfad mit / am Anfang (z. B. /neue-seite) oder eine https-Adresse');
+  if (!s.startsWith('/') || s.startsWith('//')) throw new Error("Target: a path starting with / (e.g. /new-page) or an https address");
   return s;
 }
 
@@ -109,14 +109,14 @@ export function findLoop(rules: RedirectRule[], next: RedirectRule): string | un
   for (let i = 0; i < 10; i++) {
     if (/^https?:\/\//i.test(to)) return undefined;
     const path = normPath(to.replace(/\$\d|:splat/g, 'x'));
-    if (seen.has(path)) return `Umleitungs-Schleife: ${[...seen, path].join(' → ')}`;
+    if (seen.has(path)) return `Redirect loop: ${[...seen, path].join(' → ')}`;
     seen.add(path);
     const m = matchRedirect(all, path);
     if (!m) return undefined;
     to = m.to;
     at = path;
   }
-  return `Zu viele Umleitungen hintereinander ab ${at}`;
+  return `Too many redirects in a row starting at ${at}`;
 }
 
 /** The absolute address the visitor is sent to: relative targets live on the site's own root. */
@@ -142,7 +142,7 @@ export function parseRuleLines(text: string): { rules: { source: string; target:
       try {
         rules.push({ source: cleanSource(parts[0]).source, target: cleanTarget(parts[1]), code });
       } catch (e) {
-        errors.push(`Zeile ${i + 1}: ${(e as Error).message}`);
+        errors.push(`Row ${i + 1}: ${(e as Error).message}`);
       }
     });
   return { rules, errors };

@@ -13,13 +13,13 @@ import { ContactDocuments, NoteFiles } from './ContactDocuments';
  */
 
 const COLORS: [string, string][] = [
-  ['', 'Ohne Farbe'],
-  ['yellow', 'Gelb'],
-  ['green', 'Grün'],
-  ['blue', 'Blau'],
-  ['red', 'Rot'],
-  ['purple', 'Lila'],
-  ['gray', 'Grau'],
+  ['', "No colour"],
+  ['yellow', "Yellow"],
+  ['green', "Green"],
+  ['blue', "Blue"],
+  ['red', "Red"],
+  ['purple', "Purple"],
+  ['gray', "Grey"],
 ];
 
 interface Note {

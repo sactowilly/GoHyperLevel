@@ -178,9 +178,9 @@ describe('mapping (pure)', () => {
 
   it('validates the mapping options and spaces the retries', () => {
     expect(cleanOptions({ contact_match: 'collective', attach_pdf: false })).toMatchObject({ contact_match: 'collective', attach_pdf: false, pull_payments: true });
-    expect(() => cleanOptions({ contact_match: 'random' })).toThrow(/Kontakt-Abgleich/);
-    expect(() => cleanOptions({ category_id: 'nope' })).toThrow(/Buchungskategorie/);
-    expect(() => cleanOptions({ sev_user_id: 'abc' })).toThrow(/nur Ziffern/);
+    expect(() => cleanOptions({ contact_match: 'random' })).toThrow(/Contact matching/i);
+    expect(() => cleanOptions({ category_id: 'nope' })).toThrow(/Booking category/);
+    expect(() => cleanOptions({ sev_user_id: 'abc' })).toThrow(/digits only/);
     expect(backoffMs(1)).toBe(60_000);
     expect(backoffMs(3)).toBe(900_000);
     expect(backoffMs(MAX_ATTEMPTS)).toBeNull();
@@ -199,7 +199,7 @@ describe('rate limiter and HTTP client', () => {
     expect(await rl.wait('lex:a', 500)).toBe(0);
   });
 
-  it('retries 429 after Retry-After and 5xx with backoff, then gives up with a German error', async () => {
+  it('retries 429 after Retry-After and 5xx with backoff, then gives up with an English error', async () => {
     const sl: number[] = [];
     let n = 0;
     const replies: Reply[] = [{ status: 429, headers: { 'retry-after': '2' } }, { status: 503 }, { status: 200, body: { companyName: 'X' } }];
@@ -209,10 +209,10 @@ describe('rate limiter and HTTP client', () => {
     expect(sl).toEqual([2000, 2000]);
     n = 0;
     replies.splice(0, 3, { status: 500 }, { status: 500 }, { status: 500 }, { status: 500 });
-    await expect(c.call('GET', '/profile')).rejects.toThrow(/Lexware Office antwortet mit Fehler 500/);
+    await expect(c.call('GET', '/profile')).rejects.toThrow(/Lexware Office request failed \(500\)/);
     expect(n).toBe(4);
     const unauthorized = new BooksClient({ ...deps, fetch: async () => ({ status: 401, ok: false, headers: {}, text: async () => '{}' }) }, 'sevdesk', SEV_KEY);
-    await expect(unauthorized.call('GET', '/SevUser')).rejects.toMatchObject({ status: 401, fatal: true, message: expect.stringMatching(/sevDesk: API-Schlüssel ungültig/) });
+    await expect(unauthorized.call('GET', '/SevUser')).rejects.toMatchObject({ status: 401, fatal: true, message: expect.stringMatching(/sevDesk: API key is invalid or expired \(401\)/) });
   });
 
   it('builds a multipart body with the PDF bytes intact', () => {
@@ -235,7 +235,7 @@ describe('Lexware Office live sync', () => {
     expect(row.secret_sealed).toMatch(/^v\d:/);
     expect(JSON.stringify((await t.api.get('/api/books-sync')).data)).not.toContain(LEX_KEY);
     const test = await t.api.post('/api/books-sync/test');
-    expect(test.data).toEqual({ ok: true, detail: 'Verbunden mit Muster Beratung GmbH' });
+    expect(test.data).toEqual({ ok: true, detail: 'Connected to Muster Beratung GmbH' });
     expect(calls[0].headers.authorization).toBe(`Bearer ${LEX_KEY}`);
   });
 
@@ -292,7 +292,7 @@ describe('Lexware Office live sync', () => {
     expect(Date.parse(j.next_at) - Date.now()).toBeGreaterThan(50_000);
     const log = (await t.api.get('/api/books-sync/log')).data;
     expect(log[0]).toMatchObject({ level: 'error', invoice_id: inv.id });
-    expect(log[0].message).toMatch(/Lexware Office antwortet mit Fehler 502 – neuer Versuch in 1 Min/);
+    expect(log[0].message).toMatch(/Lexware Office request failed \(502\) – retrying in 1 min/);
     // the voucher goes through, the file upload fails: the remote id is kept, the next run only uploads the file
     override = (c) => (c.method === 'POST' && /\/files$/.test(c.path) ? { status: 500 } : undefined);
     t.app.db.run('UPDATE books_sync_jobs SET next_at = ? WHERE id = ?', new Date(Date.now() - 1000).toISOString(), j.id);
@@ -316,7 +316,7 @@ describe('Lexware Office live sync', () => {
     const inv = await issued();
     expect(posts(/\/v1\/vouchers$/)).toHaveLength(1);
     expect(job(inv.id)).toMatchObject({ status: 'failed', attempts: 1 });
-    expect(job(inv.id).last_error).toMatch(/invalid_field voucherItems/);
+    expect(job(inv.id).last_error).toMatch(/Lexware Office request failed \(406\)/);
     const jobs = (await t.api.get('/api/books-sync/jobs?status=failed')).data;
     expect(jobs.some((x: any) => x.invoice_id === inv.id && x.number === inv.number)).toBe(true);
     const cat = (await t.api.get('/api/integrations/catalog')).data.items.find((x: any) => x.key === 'books_lexware');
@@ -397,7 +397,7 @@ describe('sevDesk live sync', () => {
       sev.ways.push({ id: 'w-other', type: 'EMAIL', value: 'someone@else.example', contact: { id: '1', objectName: 'Contact' } });
       expect((await t.api.put('/api/books-sync', { provider: 'sevdesk', api_key: SEV_KEY })).status).toBe(200);
       const test = await t.api.post('/api/books-sync/test');
-      expect(test.data.detail).toMatch(/Erika Muster/);
+      expect(test.data.detail).toMatch(/invoice contact: Erika Muster/);
       expect((await t.api.get('/api/books-sync')).data.options.sev_user_id).toBe('501');
       expect(calls[0].headers.authorization).toBe(SEV_KEY);
       const inv = await issued([item(10000), item(2000, { name: 'Material', qty: 3 })], who);

@@ -56,6 +56,6 @@ test('subscribe, unsubscribe and perform', async () => {
 });
 
 test('errors become readable messages', async () => {
-  const z = fakeZ(() => ({ status: 401, data: { error: 'Ungültiger API-Schlüssel' } }));
-  await assert.rejects(App.authentication.test(z, bundle), /Ungültiger API-Schlüssel/);
+  const z = fakeZ(() => ({ status: 401, data: { error: 'Invalid API key' } }));
+  await assert.rejects(App.authentication.test(z, bundle), /Invalid API key/);
 });

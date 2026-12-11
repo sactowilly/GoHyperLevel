@@ -22,9 +22,9 @@ import type { WsLike } from './voice-ws.js';
 export const phoneTiming = {
   /** `start` must arrive (and be authorised) within this time after the socket opened. */
   startMs: 8000,
-  /** The agent needs longer than this: say "Einen Moment bitte" once. */
+  /** If the agent needs longer than this, say "One moment, please" once. */
   fillerMs: 3000,
-  /** Nobody says anything this long after the agent finished: "Sind Sie noch da?". */
+  /** Nobody says anything this long after the agent finishes: "Are you still there?". */
   silenceMs: 12_000,
   /** Extra wait for Twilio's `mark` after the audio should have been played. */
   markExtraMs: 3000,
@@ -38,7 +38,7 @@ export const phoneTiming = {
   quietMs: 2000,
 };
 
-export const FILLER = 'Einen Moment bitte.';
+export const FILLER = 'One moment, please.';
 const MAX_BUFFERED_FRAMES = 150;
 
 export interface StartInfo {
@@ -162,7 +162,7 @@ export class PhoneSession {
     const s = m.start ?? {};
     const streamSid = String(s.streamSid ?? m.streamSid ?? '');
     const callSid = String(s.callSid ?? '');
-    if (!STREAM_SID.test(streamSid) || !callSid) return this.stop(1008, 'Ungültiger Start');
+    if (!STREAM_SID.test(streamSid) || !callSid) return this.stop(1008, 'Invalid start');
     this.phase = 'starting';
     this.streamSid = streamSid;
     const params: Record<string, string> = {};
@@ -179,7 +179,7 @@ export class PhoneSession {
       })
       .catch((e) => {
         console.error('[voice-phone] start', (e as Error).message);
-        this.stop(1011, 'Fehler beim Start');
+        this.stop(1011, 'Startup failed');
       });
   }
 
@@ -195,7 +195,8 @@ export class PhoneSession {
       this.stt = await call.openStt(this.handlers());
     } catch (e) {
       // Without speech recognition there is no own-voice call: Twilio's voices take over, starting with the greeting.
-      return void this.degradeNow(call.greeting, `Spracherkennung: ${(e as Error).message}`);
+      console.error('[voice-phone] speech recognition startup failed');
+      return void this.degradeNow(call.greeting, 'Speech recognition failed; switched to the Twilio voice.');
     }
     if (this.phase !== 'live') return this.stt.close();
     for (const f of this.early.splice(0)) this.onAudio(f);
@@ -220,7 +221,7 @@ export class PhoneSession {
     const retryable = (e as any).retryable === true;
     if (retryable && this.sttRetries < 2) {
       this.sttRetries++;
-      call.note('stt_retry', true, `Spracherkennung neu verbunden: ${e.message.slice(0, 160)}`);
+      call.note('stt_retry', true, 'Speech recognition reconnected.');
       try {
         this.stt?.close();
         this.stt = await call.openStt(this.handlers());
@@ -229,7 +230,8 @@ export class PhoneSession {
         /* falls through to the fallback */
       }
     }
-    void this.degradeNow('', `Spracherkennung: ${e.message}`);
+    console.error('[voice-phone] speech recognition failed');
+    void this.degradeNow('', 'Speech recognition failed; switched to the Twilio voice.');
   }
 
   private onAudio(ulaw: Buffer) {
@@ -301,14 +303,15 @@ export class PhoneSession {
         reply = await r.job;
       }
     } catch (e) {
-      call.note('turn_error', false, (e as Error).message.slice(0, 200));
+      console.error('[voice-phone] AI turn failed');
+      call.note('turn_error', false, 'The AI response failed.');
     } finally {
       clearTimeout(this.timers.filler);
     }
     m.llm_ms = Math.max(0, this.now() - tText);
     this.busy = false;
     if (this.phase !== 'live') return;
-    if (!reply) return void this.degradeNow('', 'Antwort des Agenten fehlt');
+    if (!reply) return void this.degradeNow('', 'The agent did not return a response');
     await this.deliver(reply, { metrics: m, stoppedAt });
     if (this.phase === 'live' && !this.busy && this.queued) {
       const q = this.queued;
@@ -322,7 +325,6 @@ export class PhoneSession {
     const call = this.call!;
     const t0 = this.now();
     let outcome: 'done' | 'interrupted' | 'error' | 'none' = 'none';
-    let error = '';
     if (reply.say.trim()) {
       const r = await this.say(reply.say, (at) => {
         if (o.metrics) {
@@ -331,7 +333,6 @@ export class PhoneSession {
         }
       });
       outcome = r.outcome;
-      error = r.error;
     }
     if (o.metrics) {
       if (outcome === 'interrupted') o.metrics.interrupted = true;
@@ -339,9 +340,10 @@ export class PhoneSession {
     }
     if (this.phase !== 'live') return;
     if (outcome === 'error') {
-      call.note('tts_error', false, error.slice(0, 200));
+      console.error('[voice-phone] text-to-speech failed');
+      call.note('tts_error', false, 'Text-to-speech failed.');
       // The line is spoken by Twilio's voice instead; the call goes on (or ends the way the agent wanted).
-      if (reply.then === 'listen') return void this.degradeNow(reply.say, `Sprachausgabe: ${error}`);
+      if (reply.then === 'listen') return void this.degradeNow(reply.say, 'Text-to-speech failed; switched to the Twilio voice.');
       return void this.finish(reply.twiml || reply.next, `${reply.then}-fallback`);
     }
     if (reply.then === 'listen') return this.armSilence();
@@ -402,7 +404,7 @@ export class PhoneSession {
       }
       if (!sp.ac.signal.aborted) push(out.flush());
     } catch (e) {
-      if (!sp.ac.signal.aborted) error = (e as Error).message || 'Fehler';
+      if (!sp.ac.signal.aborted) error = (e as Error).message || "Error";
     }
     if (error) {
       // Whatever was queued at Twilio so far is cut; the caller does not hear half a word and then Twilio's voice.

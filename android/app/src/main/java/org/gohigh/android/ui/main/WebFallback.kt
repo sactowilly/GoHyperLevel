@@ -34,7 +34,7 @@ import org.gohigh.android.ui.common.IconCircle
 /**
  * Native error screen over the WebView: the page did not start (empty page, the web app's own failure page, page never
  * finished, render process lost over and over, server error). Says why, shows the last errors and the WebView version,
- * and has the four ways out: Neu laden, Cache & Offline-Daten löschen, Im Browser öffnen, Diagnose senden.
+ * and has four recovery actions: Reload, Clear cache and offline data, Open in browser, and Send diagnostics.
  * An outdated Android System WebView gets its own hint with a link to its Play Store page.
  */
 @Composable
@@ -69,16 +69,16 @@ private fun ColumnScope.FallbackContent(info: FallbackInfo, sending: Boolean, ac
         Spacer(Modifier.height(16.dp))
         Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("„Android System WebView“ ist zu alt", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                Text("Android System WebView is out of date", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onErrorContainer)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Installiert ist Version ${info.webView.versionName}, HyperLevel braucht mindestens $MIN_WEBVIEW_MAJOR. Bitte aktualisiere „Android System WebView“ (oder Chrome) im Play Store und öffne HyperLevel danach neu.",
+                    "Version ${info.webView.versionName} is installed. HyperLevel needs version $MIN_WEBVIEW_MAJOR or later. Update Android System WebView or Chrome in the Play Store, then reopen HyperLevel.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                 )
                 info.updatePackage?.let { pkg ->
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = { actions.updateWebView(pkg) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Im Play Store aktualisieren") }
+                    Button(onClick = { actions.updateWebView(pkg) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Update in Play Store") }
                 }
             }
         }
@@ -96,7 +96,7 @@ private fun ColumnScope.FallbackContent(info: FallbackInfo, sending: Boolean, ac
         Spacer(Modifier.height(12.dp))
         Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Letzte Fehler", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Recent errors", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 info.errors.forEach { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }
             }
         }
@@ -106,26 +106,26 @@ private fun ColumnScope.FallbackContent(info: FallbackInfo, sending: Boolean, ac
     Button(onClick = actions::reload, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Icon(painterResource(R.drawable.ic_refresh), null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text("Neu laden")
+        Text("Reload")
     }
     Spacer(Modifier.height(8.dp))
-    OutlinedButton(onClick = actions::clearData, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Cache & Offline-Daten löschen") }
+    OutlinedButton(onClick = actions::clearData, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Clear cache and offline data") }
     Spacer(Modifier.height(8.dp))
     OutlinedButton(onClick = actions::openInBrowser, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Icon(painterResource(R.drawable.ic_open_in_new), null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text("Im Browser öffnen")
+        Text("Open in browser")
     }
     Spacer(Modifier.height(8.dp))
     OutlinedButton(onClick = actions::sendDiagnostics, enabled = !sending, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         if (sending) {
             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             Spacer(Modifier.width(8.dp))
-            Text("Wird gesendet …")
+            Text("Sending…")
         } else {
             Icon(painterResource(R.drawable.ic_bug_report), null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Diagnose senden")
+            Text("Send diagnostics")
         }
     }
 }

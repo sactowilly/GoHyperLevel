@@ -29,7 +29,7 @@ const HEAD = `<style>
 .ap-tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-decoration:none;color:inherit;display:block}.ap-tile:hover{border-color:var(--brand)}
 @media (max-width:600px){.ap-link span{display:none}}
 </style>`;
-const STATUS: Record<string, string> = { confirmed: 'Bestätigt', showed: 'Wahrgenommen', noshow: 'Nicht erschienen', cancelled: 'Abgesagt' };
+const STATUS: Record<string, string> = { confirmed: "Confirmed", showed: 'Attended', noshow: "No-show", cancelled: "Cancelled" };
 
 export const portalAppointmentsModule: Module = {
   name: 'portal-appointments',
@@ -37,7 +37,7 @@ export const portalAppointmentsModule: Module = {
     const { db, router } = app;
     const kit = (): Kit => {
       const k = app.services.portalKit;
-      if (!k) throw new HttpError(501, 'Mitgliederbereich nicht verfügbar');
+      if (!k) throw new HttpError(501, "Members' area not available");
       return k;
     };
     const base = (p: Portal) => `${p.base}/appointments`;
@@ -64,19 +64,19 @@ export const portalAppointmentsModule: Module = {
     };
     const card = (a: any, past: boolean) => {
       const where = place(a);
-      const link = /^https?:\/\//.test(where) ? `<a href="${escapeHtml(where)}" target="_blank" rel="noopener noreferrer">${a.meeting_url ? 'Zum Videocall' : escapeHtml(where)}</a>` : escapeHtml(where);
-      const manage = !past && a.status === 'confirmed' ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn secondary" href="/book/ticket/${encodeURIComponent(a.manage_token)}">Ticket</a><a class="btn secondary" href="/book/manage/${encodeURIComponent(a.manage_token)}">Verschieben oder absagen</a></div>` : '';
-      return `<div class="ap-card${past ? ' past' : ''}"><div><div class="when">${escapeHtml(when(a))} Uhr</div><div>${escapeHtml(a.calendar)}${a.title && a.title !== a.calendar ? ` · ${escapeHtml(a.title)}` : ''}</div>${where ? `<div class="ap-st">${link}</div>` : ''}<div class="ap-st">${escapeHtml(STATUS[a.status] ?? a.status)}</div></div>${manage}</div>`;
+      const link = /^https?:\/\//.test(where) ? `<a href="${escapeHtml(where)}" target="_blank" rel="noopener noreferrer">${a.meeting_url ? 'Join video call' : escapeHtml(where)}</a>` : escapeHtml(where);
+      const manage = !past && a.status === 'confirmed' ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn secondary" href="/book/ticket/${encodeURIComponent(a.manage_token)}">Ticket</a><a class="btn secondary" href="/book/manage/${encodeURIComponent(a.manage_token)}">Reschedule or cancel</a></div>` : '';
+      return `<div class="ap-card${past ? ' past' : ''}"><div><div class="when">${escapeHtml(when(a))}</div><div>${escapeHtml(a.calendar)}${a.title && a.title !== a.calendar ? ` · ${escapeHtml(a.title)}` : ''}</div>${where ? `<div class="ap-st">${link}</div>` : ''}<div class="ap-st">${escapeHtml(STATUS[a.status] ?? a.status)}</div></div>${manage}</div>`;
     };
 
-    app.services.portalHeader = [...(app.services.portalHeader ?? []), (p: Portal, m: Member) => (hasAny(p.locationId, m.contact.id) ? `<a class="ap-link" href="${base(p)}" aria-label="Meine Termine">${ICON}<span>Meine Termine</span></a>` : '')];
+    app.services.portalHeader = [...(app.services.portalHeader ?? []), (p: Portal, m: Member) => (hasAny(p.locationId, m.contact.id) ? `<a class="ap-link" href="${base(p)}" aria-label="My appointments">${ICON}<span>My appointments</span></a>` : '')];
     app.services.portalHead = [...(app.services.portalHead ?? []), () => HEAD];
     app.services.portalDashboard = [
       ...(app.services.portalDashboard ?? []),
       (p: Portal, m: Member) => {
         const next = appointmentsOf(p.locationId, m.contact.id).find((a) => a.status === 'confirmed' && a.end_at >= new Date().toISOString());
         if (!next) return '';
-        return `<section class="ap-dash"><h2>${ICON} Nächster Termin</h2>${card(next, false)}<a href="${base(p)}">Alle Termine</a></section>`;
+        return `<section class="ap-dash"><h2>${ICON} Next appointment</h2>${card(next, false)}<a href="${base(p)}">All appointments</a></section>`;
       },
     ];
     app.services.portalMemberCheck = [...(app.services.portalMemberCheck ?? []), (loc: string, cid: string) => hasAny(loc, cid)];
@@ -103,11 +103,11 @@ export const portalAppointmentsModule: Module = {
         ...menus.map((x) => `<a class="ap-tile" href="/book/s/${encodeURIComponent(x.slug)}"><strong>${escapeHtml(x.name)}</strong>${x.intro ? `<div class="ap-st">${escapeHtml(String(x.intro).slice(0, 120))}</div>` : ''}</a>`),
         ...calendars.map((c) => `<a class="ap-tile" href="/book/${encodeURIComponent(c.slug)}"><strong>${escapeHtml(c.name)}</strong><div class="ap-st">${c.duration} Min.${c.description ? ` · ${escapeHtml(String(c.description).slice(0, 100))}` : ''}</div></a>`),
       ].join('');
-      const body = `<div class="crumb"><a href="${p.base}">Start</a></div><h1>Meine Termine</h1>
-${upcoming.length ? upcoming.map((a) => card(a, false)).join('') : '<div class="panel empty"><p class="muted">Gerade steht kein Termin an.</p></div>'}
-${book ? `<h2 class="ap-h" style="margin-top:28px">${ICON} Neuen Termin buchen</h2><div class="ap-grid">${book}</div>` : ''}
-${past.length ? `<h2 style="margin-top:28px">Vergangene Termine</h2>${past.map((a) => card(a, true)).join('')}` : ''}`;
-      return k.page(p, { title: 'Meine Termine', body, member: m });
+      const body = `<div class="crumb"><a href="${p.base}">Home</a></div><h1>My appointments</h1>
+${upcoming.length ? upcoming.map((a) => card(a, false)).join('') : '<div class="panel empty"><p class="muted">You have no upcoming appointments.</p></div>'}
+${book ? `<h2 class="ap-h" style="margin-top:28px">${ICON} Book an appointment</h2><div class="ap-grid">${book}</div>` : ''}
+${past.length ? `<h2 style="margin-top:28px">Past appointments</h2>${past.map((a) => card(a, true)).join('')}` : ''}`;
+      return k.page(p, { title: 'My appointments', body, member: m });
     });
   },
 };

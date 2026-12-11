@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { berlinDay, startTestApp } from './helpers.js';
 import { receiveMessage } from '../server/services/messaging.js';
 import { normalizeFingerprint } from '../server/modules/mobile-app.js';
+import { MOBILE_CAPTURE_SYSTEM_PROMPT } from '../server/modules/mobile.js';
 
 const CERT = '12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0';
 import { retry } from '../server/services/anthropic.js';
@@ -80,7 +81,7 @@ describe('pairing & device tokens', () => {
     expect(Date.parse(me.data.server_time)).toBeGreaterThan(0);
     expect((await get('/api/contacts')).status).toBe(403);
     expect((await get('/api/mobile/me', 'ghm_unknown')).status).toBe(401);
-    expect((await get('/api/mobile/me', 'ghm_unknown')).data.error).toContain('neu anmelden');
+    expect((await get('/api/mobile/me', 'ghm_unknown')).data.error).toContain('sign in again');
   });
 
   it('lists devices (session and bearer) and revokes them', async () => {
@@ -192,9 +193,9 @@ describe('read endpoints', () => {
     expect(appts[0]).toMatchObject({ id: expect.any(String), title: expect.any(String), start: expect.any(String), end: expect.any(String), status: 'confirmed', contact_id: contactId, contact_name: 'Anna Alt', phone: '+491701112233', meeting_url: 'https://meet.example.com/abc', address: null, calendar_name: 'Beratung', location_id: loc1, location_name: 'Testfirma' });
     const d = (await get('/api/mobile/deals')).data;
     const p = d.pipelines.find((x: any) => x.location_id === loc1);
-    expect(p).toMatchObject({ name: 'Vertrieb', location_name: 'Testfirma' });
-    expect(p.stages[0]).toEqual({ id: stageIds[0], name: 'Neuer Lead', count: 1, value_cents: 150000 });
-    expect(d.top).toEqual([expect.objectContaining({ id: oppId, name: 'Website Alt', value_cents: 150000, stage_id: stageIds[0], stage_name: 'Neuer Lead', pipeline_id: p.id, contact_name: 'Anna Alt', location_id: loc1, location_name: 'Testfirma', updated_at: expect.any(String) })]);
+    expect(p).toMatchObject({ name: 'Sales', location_name: 'Testfirma' });
+    expect(p.stages[0]).toEqual({ id: stageIds[0], name: 'New lead', count: 1, value_cents: 150000 });
+    expect(d.top).toEqual([expect.objectContaining({ id: oppId, name: 'Website Alt', value_cents: 150000, stage_id: stageIds[0], stage_name: 'New lead', pipeline_id: p.id, contact_name: 'Anna Alt', location_id: loc1, location_name: 'Testfirma', updated_at: expect.any(String) })]);
     const calls = (await get('/api/mobile/calls?missed=1')).data;
     expect(calls).toEqual([expect.objectContaining({ id: 'call1', direction: 'in', status: 'voicemail', from: '+491701112233', to: '+4930123', contact_id: contactId, contact_name: 'Anna Alt', at: expect.any(String), duration_s: 0, has_voicemail: true, summary: 'Bitte zurückrufen' })]);
   });
@@ -223,7 +224,7 @@ describe('read endpoints', () => {
       expect(r.status).toBe(200);
       expect(r.data).toMatchObject({ direction: 'out', channel: 'sms', body: 'Ja, morgen um 10?', status: 'logged', conversation_id: convId });
       const email = await post(`/api/mobile/conversations/${convId}/reply`, { body: 'Details per Mail', channel: 'email' });
-      expect(email.data).toMatchObject({ channel: 'email', subject: 'Nachricht von Testfirma', status: 'logged' });
+      expect(email.data).toMatchObject({ channel: 'email', subject: 'Message from Testfirma', status: 'logged' });
       expect((await post(`/api/mobile/conversations/${convId}/reply`, { body: 'x', channel: 'fax' })).status).toBe(400);
       expect((await post(`/api/mobile/conversations/${convId}/reply`, {})).status).toBe(400);
       const audit = t.app.db.get(`SELECT * FROM audit_log WHERE action = 'messages.create' ORDER BY at DESC LIMIT 1`)!;
@@ -249,7 +250,7 @@ describe('read endpoints', () => {
 
     it('moves deals and sets their status', async () => {
       const moved = await post(`/api/mobile/deals/${oppId}/stage`, { stage_id: stageIds[2] });
-      expect(moved.data).toMatchObject({ id: oppId, stage_id: stageIds[2], stage_name: 'Termin gebucht', status: 'open' });
+      expect(moved.data).toMatchObject({ id: oppId, stage_id: stageIds[2], stage_name: 'Appointment booked', status: 'open' });
       expect((await post(`/api/mobile/deals/${oppId}/stage`, { stage_id: 'falsch' })).status).toBe(400);
       expect((await post(`/api/mobile/deals/${oppId}/status`, { status: 'gewonnen' })).status).toBe(400);
       expect((await post(`/api/mobile/deals/${oppId}/status`, { status: 'won' })).data).toMatchObject({ status: 'won' });
@@ -273,7 +274,7 @@ describe('read endpoints', () => {
     it('click-to-call explains missing telephony', async () => {
       const r = await post('/api/mobile/calls', { contact_id: contactId });
       expect(r.status).toBe(400);
-      expect(r.data.error).toContain('Telefonie ist noch nicht eingerichtet');
+      expect(r.data.error).toContain('Telephony is not set up yet');
     });
 
     it('sets an appointment status', async () => {
@@ -290,6 +291,7 @@ describe('read endpoints', () => {
 
     it('captures with the AI assistant: task with due date, or a note on a named contact', async () => {
       expect((await t.api.put('/api/ai/settings', { api_key: 'sk-ant-api03-testkey-abcdefghijklmnopqrstuvwxyz0123', enabled: true })).status).toBe(200);
+      expect(MOBILE_CAPTURE_SYSTEM_PROMPT).toContain('Write title, description, and note in English regardless of the voice note language');
       aiReply = { kind: 'task', title: 'Anna zurückrufen', description: 'Wegen Termin', due_date: '2030-03-01', due_time: '10:00', contact_name: 'Anna Alt', note: '' };
       const task = await post('/api/mobile/capture', { location_id: loc1, text: 'morgen 10 Uhr Anna zurückrufen wegen Termin' });
       expect(task.data).toMatchObject({ kind: 'task', ai: true, item: { title: 'Anna zurückrufen', due_at: '2030-03-01T09:00:00.000Z', contact_id: contactId, contact_name: 'Anna Alt' } });
@@ -344,12 +346,12 @@ describe('client users only see their sub-accounts', () => {
     expect((await t.api.put(`/api/saas/locations/${loc2}`, { plan_id: plan.id })).status).toBe(200);
     const inbox = await get('/api/mobile/inbox', memberToken);
     expect(inbox.status).toBe(403);
-    expect(inbox.data.error).toContain('Tarif');
+    expect(inbox.data.error).toContain('not included in your');
     expect((await get('/api/mobile/tasks', memberToken)).status).toBe(200);
     await t.api.put(`/api/saas/locations/${loc2}`, { plan_id: plan.id, status: 'paused' });
     const w = await post('/api/mobile/tasks', { location_id: loc2, title: 'Gesperrt' }, memberToken);
     expect(w.status).toBe(403);
-    expect(w.data.error).toContain('pausiert');
+    expect(w.data.error).toContain('paused');
     // The agency is never held back by the plan.
     expect((await post('/api/mobile/tasks', { location_id: loc2, title: 'Agentur darf' })).status).toBe(200);
     expect((await get(`/api/mobile/inbox?location=${loc2}`)).status).toBe(200);
@@ -377,8 +379,8 @@ describe('feed', () => {
     const types = r.events.map((e: any) => e.type);
     expect(types).toEqual(expect.arrayContaining(['lead', 'message', 'payment', 'website_down', 'call_missed', 'review']));
     const msg = r.events.find((e: any) => e.type === 'message');
-    expect(msg).toEqual({ id: expect.stringMatching(/^\d+$/), type: 'message', title: 'Neue E-Mail von Nina Neu', body: 'Anfrage – Ich hätte gern ein Angebot', location_id: loc1, location_name: 'Testfirma', deep_link: expect.stringMatching(new RegExp(`^/app/conversations\\?c=\\w+&loc=${loc1}$`)), at: expect.any(String) });
-    expect(r.events.find((e: any) => e.type === 'payment').title).toMatch(/^Zahlung erhalten: 50,00\s€$/);
+    expect(msg).toEqual({ id: expect.stringMatching(/^\d+$/), type: 'message', title: 'New email from Nina Neu', body: 'Anfrage – Ich hätte gern ein Angebot', location_id: loc1, location_name: 'Testfirma', deep_link: expect.stringMatching(new RegExp(`^/app/conversations\\?c=\\w+&loc=${loc1}$`)), at: expect.any(String) });
+    expect(r.events.find((e: any) => e.type === 'payment').title).toMatch(/^Payment received:/);
     expect(r.events.find((e: any) => e.type === 'website_down').deep_link).toBe(`/app/project?loc=${loc1}`);
     expect(Number(r.cursor)).toBeGreaterThan(Number(first.cursor));
     expect((await get(`/api/mobile/feed?since=${r.cursor}`)).data.events).toEqual([]);
@@ -397,7 +399,7 @@ describe('feed', () => {
     expect(t.app.services.mobileScanDue()).toBe(1);
     expect(t.app.services.mobileScanDue()).toBe(0);
     const ev = (await get(`/api/mobile/feed?since=${cursor}`)).data.events;
-    expect(ev).toEqual([expect.objectContaining({ type: 'task_due', title: 'Fällig: Gleich fällig', deep_link: `/app/tasks?loc=${loc1}` })]);
+    expect(ev).toEqual([expect.objectContaining({ type: 'task_due', title: 'Due: Gleich fällig', deep_link: `/app/tasks?loc=${loc1}` })]);
   });
 });
 
@@ -410,7 +412,7 @@ describe('APK distribution & App Links', () => {
     expect((await t.api.raw('/api/mobile/app')).status).toBe(404);
     expect((await t.api.raw('/downloads/hyperlevel.apk')).status).toBe(404);
     const page = await (await t.api.raw('/android')).text();
-    expect(page).toContain('noch nicht verfügbar');
+    expect(page).toContain('not available yet');
   });
 
   it('takes an admin upload (raw body, > 10 MB) and serves it with its SHA-256', async () => {
@@ -440,18 +442,22 @@ describe('APK distribution & App Links', () => {
     expect((await app('PUT', '/api/mobile/app', adminToken)).status).toBe(403);
   });
 
-  it('shows a branded German download page with an inline QR code', async () => {
+  it('shows a branded English download page with an inline QR code', async () => {
+    const pageApk = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), randomBytes(1020)]);
+    expect((await put(pageApk, { 'x-version-code': '3', 'x-version-name': '1.0.0' })).status).toBe(200);
     await t.api.patch('/api/agency/branding', { name: 'HyperLevel', color: '#0f766e' });
     const r = await t.api.raw('/android');
     const page = await r.text();
     expect(r.headers.get('content-type')).toContain('text/html');
-    expect(page).toContain('HyperLevel fürs Handy');
+    expect(page).toContain('HyperLevel for Android');
     expect(page).toContain('Version 1.0.0 (3)');
     expect(page).toContain('<svg');
     expect(page).toContain('href="/downloads/hyperlevel.apk"');
+    expect(page).toContain('>Download app</a>');
+    expect(page).not.toContain('App herunterladen');
     // the brand mark is the app icon unless the agency uploaded its own logo – never a bare letter
     expect(page).toMatch(/<img src="\/icon\.svg"/);
-    expect(page).toContain('Apps aus dieser Quelle zulassen');
+    expect(page).toContain('Allow apps from this source');
     expect(r.headers.get('content-security-policy')).toContain("default-src 'none'");
   });
 

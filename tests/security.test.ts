@@ -255,8 +255,8 @@ describe('cross-tenant fixes', () => {
 
   it('callRoute refuses to switch into a sub-account the caller does not belong to', async () => {
     const ctx: any = { user: { id: 'm', role: 'member', locations: [t.api.location], permissions: null }, locationId: t.api.location, via: 'session', req: { headers: {} }, cookies: {} };
-    await expect(callRoute(t.app, ctx, 'GET', '/api/contacts', {}, { locationId: other })).rejects.toThrow(/Kein Zugriff/);
-    await expect(callRoute(t.app, { ...ctx, user: undefined, via: 'api_key' }, 'GET', '/api/contacts', {}, { locationId: other })).rejects.toThrow(/Kein Zugriff/);
+    await expect(callRoute(t.app, ctx, 'GET', '/api/contacts', {}, { locationId: other })).rejects.toThrow(/No access/);
+    await expect(callRoute(t.app, { ...ctx, user: undefined, via: 'api_key' }, 'GET', '/api/contacts', {}, { locationId: other })).rejects.toThrow(/No access/);
     expect(Array.isArray((await callRoute(t.app, ctx, 'GET', '/api/contacts')).contacts ?? [])).toBe(true);
   });
 });

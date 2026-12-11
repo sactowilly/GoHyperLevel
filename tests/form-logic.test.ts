@@ -150,20 +150,20 @@ describe('formulas', () => {
     expect(ev('MAX(1, 2)')).toBe(2);
   });
 
-  it('refuses what cannot be calculated, in German', () => {
+  it('explains invalid formulas in English', () => {
     const bad = (src: string, msg: RegExp) => expect(() => parseFormula(src), src).toThrow(msg);
-    bad('', /leer/);
-    bad('1 +', /endet unerwartet/);
-    bad('(1 + 2', /„\)“ fehlt/);
-    bad('1 + * 2', /Unerwartetes/);
-    bad('1 $ 2', /Unerwartetes Zeichen/);
-    bad('foo(1)', /Funktion „foo“ gibt es nicht/);
-    bad('round()', /braucht 1 bis 2 Werte/);
-    bad('pow(1)', /braucht 2 Werte/);
-    bad('1 2', /Unerwartetes/);
-    bad('x'.repeat(301), /zu lang/);
-    bad('('.repeat(50) + '1' + ')'.repeat(50), /verschachtelt/);
-    bad(Array.from({ length: 150 }, () => '1').join('+'), /verschachtelt/);
+    bad('', /formula is empty/i);
+    bad('1 +', /ends unexpectedly/);
+    bad('(1 + 2', /Missing “\)”/);
+    bad('1 + * 2', /Unexpected token “\*”/);
+    bad('1 $ 2', /Unexpected character “\$”/);
+    bad('foo(1)', /Unknown function “foo”/);
+    bad('round()', /expects 1 to 2 arguments/);
+    bad('pow(1)', /expects 2 arguments/);
+    bad('1 2', /Unexpected token “2”/);
+    bad('x'.repeat(301), /too long/);
+    bad('('.repeat(50) + '1' + ')'.repeat(50), /nested too deeply/);
+    bad(Array.from({ length: 150 }, () => '1').join('+'), /too complex/);
     expect(() => parseFormula('1 +')).toThrow(FormulaError);
     expect([...formulaVars(parseFormula('a * (b + max(c, 1)) > d ? e : 0'))].sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
   });
@@ -236,11 +236,11 @@ describe('values of answers, variables, endings', () => {
     expect(pickEnding(undefined, {})).toBeUndefined();
   });
 
-  it('writes numbers the German way', () => {
-    expect(formatValue(1234.5)).toBe('1.234,5');
-    expect(formatValue(1234.567, 'currency')).toBe('1.234,57 €');
+  it('formats generated numbers in English', () => {
+    expect(formatValue(1234.5)).toBe('1,234.5');
+    expect(formatValue(1234.567, 'currency')).toBe('1,234.57 €');
     expect(formatValue(12, 'percent')).toBe('12 %');
-    expect(interpolate('Du hast {{score}} von {{max}} Punkten {{unbekannt}}.', { score: 7.25, max: 12 })).toBe('Du hast 7,25 von 12 Punkten .');
+    expect(interpolate('You scored {{score}} out of {{max}} points {{unknown}}.', { score: 7.25, max: 12 })).toBe('You scored 7.25 out of 12 points .');
   });
 });
 
@@ -389,22 +389,27 @@ describe('fields as the editor sends them', () => {
 
   it('refuses logic that cannot work', () => {
     const bad = (fields: any[], re: RegExp, mode: 'classic' | 'typeform' = 'typeform', ctx = {}) => expect(() => cleanFields(fields, { mode, ...ctx }), JSON.stringify(fields).slice(0, 80)).toThrow(re);
-    bad([{ id: 'a', type: 'text', label: 'A', name: 'a', jumps: [{ op: 'eq', value: 'x', goto: 'gibtsnicht' }] }], /Sprungziel gibt es nicht/);
-    bad([{ id: 'a', type: 'text', label: 'A', name: 'a' }, { id: 'b', type: 'text', label: 'B', name: 'b', jumps: [{ op: 'filled', goto: 'a' }] }], /nur vorwärts/);
-    bad([{ id: 'a', type: 'text', label: 'A', name: 'a', jumps: [{ op: 'filled', goto: 'a' }] }], /nur vorwärts/);
-    bad([{ id: 'a', type: 'text', label: 'A', name: 'a' }, { id: 'a', type: 'text', label: 'B', name: 'b' }], /dieselbe ID/);
-    bad([{ id: 'a', type: 'calculator', label: 'Preis', name: 'preis', formula: 'flaeche * 2' }], /Variable „flaeche“ gibt es nicht/);
-    bad([{ id: 'a', type: 'calculator', label: 'Preis', name: 'preis', formula: '' }], /Formel fehlt/);
-    bad([{ id: 'a', type: 'calculator', label: 'Preis', name: 'preis', formula: '1 +' }], /Preis: Die Formel endet unerwartet/);
-    bad([{ id: 'a', type: 'payment', label: 'Z', name: 'z', product_id: 'p1' }, { id: 'b', type: 'payment', label: 'Z2', name: 'z2', product_id: 'p1' }], /nur ein Zahlungsfeld/);
-    bad([{ id: 'a', type: 'payment', label: 'Z', name: 'z', product_id: 'fremd' }], /Produkt nicht gefunden/, 'typeform', { productOk: () => false });
-    expect(() => cleanFields('kaputt')).toThrow(/Felder fehlen/);
+    bad([{ id: 'a', type: 'text', label: 'A', name: 'a', jumps: [{ op: 'eq', value: 'x', goto: 'gibtsnicht' }] }], /jump target does not exist/);
+    bad([{ id: 'a', type: 'text', label: 'A', name: 'a' }, { id: 'b', type: 'text', label: 'B', name: 'b', jumps: [{ op: 'filled', goto: 'a' }] }], /jump can only go forwards/);
+    bad([{ id: 'a', type: 'text', label: 'A', name: 'a', jumps: [{ op: 'filled', goto: 'a' }] }], /jump can only go forwards/);
+    bad([{ id: 'a', type: 'text', label: 'A', name: 'a' }, { id: 'a', type: 'text', label: 'B', name: 'b' }], /same ID/);
+    bad([{ id: 'a', type: 'calculator', label: 'Preis', name: 'preis', formula: 'flaeche * 2' }], /Unknown variable “flaeche”/);
+    bad([{ id: 'a', type: 'calculator', label: 'Preis', name: 'preis', formula: '' }], /formula is missing/);
+    bad([{ id: 'a', type: 'calculator', label: 'Preis', name: 'preis', formula: '1 +' }], /Preis: Formula ends unexpectedly/);
+    bad([{ id: 'a', type: 'payment', label: 'Z', name: 'z', product_id: 'p1' }, { id: 'b', type: 'payment', label: 'Z2', name: 'z2', product_id: 'p1' }], /only have one payment field/);
+    bad([{ id: 'a', type: 'payment', label: 'Z', name: 'z', product_id: 'fremd' }], /Product not found/, 'typeform', { productOk: () => false });
+    expect(() => cleanFields('kaputt')).toThrow(/Fields are missing/);
     // page jumps and jumps to the end are fine; a jump in classic mode is checked per page
     expect(() => cleanFields([{ id: 'a', type: 'text', label: 'A', name: 'a', jumps: [{ op: 'filled', goto: 'page:2' }] }, { id: 'p', type: 'page_break', label: '', name: 'p' }, { id: 'b', type: 'text', label: 'B', name: 'b' }], { mode: 'classic' })).not.toThrow();
-    expect(() => cleanFields([{ id: 'a', type: 'text', label: 'A', name: 'a' }, { id: 'b', type: 'text', label: 'B', name: 'b', jumps: [{ op: 'filled', goto: 'a' }] }], { mode: 'classic' })).toThrow(/vorwärts/);
+    expect(() => cleanFields([{ id: 'a', type: 'text', label: 'A', name: 'a' }, { id: 'b', type: 'text', label: 'B', name: 'b', jumps: [{ op: 'filled', goto: 'a' }] }], { mode: 'classic' })).toThrow(/forwards/);
     // two questions on one classic page cannot jump to each other
-    expect(() => cleanFields([{ id: 'a', type: 'text', label: 'A', name: 'a', jumps: [{ op: 'filled', goto: 'b' }] }, { id: 'b', type: 'text', label: 'B', name: 'b' }], { mode: 'classic' })).toThrow(/vorwärts/);
+    expect(() => cleanFields([{ id: 'a', type: 'text', label: 'A', name: 'a', jumps: [{ op: 'filled', goto: 'b' }] }, { id: 'b', type: 'text', label: 'B', name: 'b' }], { mode: 'classic' })).toThrow(/forwards/);
     expect(() => cleanFields([{ id: 'a', type: 'text', label: 'A', name: 'a', jumps: [{ op: 'filled', goto: 'b' }] }, { id: 'b', type: 'text', label: 'B', name: 'b' }], { mode: 'typeform' })).not.toThrow();
+  });
+
+  it('preserves an authored field label in an English validation error', () => {
+    const field = { id: 'price', type: 'calculator', name: 'preis', label: 'Gesamtpreis (€)', formula: 'menge * 2' };
+    expect(() => cleanFields([field])).toThrow('Gesamtpreis (€): Unknown variable “menge”');
   });
 
   it('cleans the new settings', () => {
@@ -421,17 +426,17 @@ describe('fields as the editor sends them', () => {
       },
       fields,
     );
-    expect(ok).toMatchObject({ mode: 'typeform', show_progress: false, welcome: { title: 'Hallo', button: 'Los geht’s' }, captcha: { enabled: true }, tags: ['a'] });
+    expect(ok).toMatchObject({ mode: 'typeform', show_progress: false, welcome: { title: 'Hallo', text: 'Los', button: 'Let’s go' }, captcha: { enabled: true }, tags: ['a'] });
     expect(ok.endings[0]).toMatchObject({ var: 'plus', min: 5, max: null });
     expect(cleanFormSettings({ mode: 'komisch', welcome: { title: '', text: '' } }, fields)).toMatchObject({ mode: 'classic', welcome: null });
     const bad = (s: any, re: RegExp) => expect(() => cleanFormSettings(s, fields), JSON.stringify(s)).toThrow(re);
-    bad({ variables: 'x' }, /Liste erwartet/);
-    bad({ variables: [{ name: '1x', formula: '1' }] }, /Variablen-Namen/);
-    bad({ variables: [{ name: 'a', formula: '1' }, { name: 'a', formula: '2' }] }, /doppelt/);
-    bad({ variables: [{ name: 'a', formula: 'zz + 1' }] }, /Variable „zz“ gibt es nicht/);
-    bad({ endings: [{ var: 'nix', title: 't' }] }, /Variable „nix“ gibt es nicht/);
-    bad({ endings: [{ min: 5, max: 2, title: 't' }] }, /größer als/);
-    bad({ endings: [{ min: 'x', title: 't' }] }, /Zahlen/);
+    bad({ variables: 'x' }, /list expected/);
+    bad({ variables: [{ name: '1x', formula: '1' }] }, /Variable names/);
+    bad({ variables: [{ name: 'a', formula: '1' }, { name: 'a', formula: '2' }] }, /appears twice/);
+    bad({ variables: [{ name: 'a', formula: 'zz + 1' }] }, /Unknown variable “zz”/);
+    bad({ endings: [{ var: 'nix', title: 't' }] }, /variable “nix” does not exist/);
+    bad({ endings: [{ min: 5, max: 2, title: 't' }] }, /greater than/);
+    bad({ endings: [{ min: 'x', title: 't' }] }, /must be numbers/);
     bad({ endings: [{ redirect_url: 'javascript:alert(1)', title: 't' }] }, /https/);
   });
 });
@@ -440,32 +445,32 @@ describe('answers per type', () => {
   const a = (type: string, extra: Record<string, any>, v: unknown) => cleanAnswer({ id: 'x', type: type as any, label: 'Frage', name: 'x', ...extra }, v);
   it('accepts only what fits', () => {
     expect(a('email', {}, ' a@b.de ')).toBe('a@b.de');
-    expect(() => a('email', {}, 'a@b')).toThrow(/gültige E-Mail/);
+    expect(() => a('email', {}, 'a@b')).toThrow(/valid email/i);
     expect(a('number', { min: 1, max: 10 }, '3,5')).toBe('3.5');
-    expect(() => a('number', { min: 1 }, '0')).toThrow(/mindestens 1/);
-    expect(() => a('number', { max: 10 }, '11')).toThrow(/höchstens 10/);
-    expect(() => a('number', {}, 'abc')).toThrow(/Zahl/);
+    expect(() => a('number', { min: 1 }, '0')).toThrow(/at least 1/);
+    expect(() => a('number', { max: 10 }, '11')).toThrow(/at most 10/);
+    expect(() => a('number', {}, 'abc')).toThrow(/enter a number/);
     expect(a('rating', { max: 5 }, '4')).toBe('4');
-    expect(() => a('rating', { max: 5 }, '6')).toThrow(/1 bis 5/);
+    expect(() => a('rating', { max: 5 }, '6')).toThrow(/1 to 5/);
     expect(() => a('rating', { max: 5 }, '2.5')).toThrow();
     expect(a('nps', {}, '0')).toBe('0');
-    expect(() => a('nps', {}, '11')).toThrow(/0 bis 10/);
+    expect(() => a('nps', {}, '11')).toThrow(/0 to 10/);
     expect(a('scale', { min: 1, max: 10, step: 3 }, '4')).toBe('4');
-    expect(() => a('scale', { min: 1, max: 10, step: 3 }, '5')).toThrow(/ungültig/);
+    expect(() => a('scale', { min: 1, max: 10, step: 3 }, '5')).toThrow(/invalid value/);
     expect(a('date', {}, '2026-10-05')).toBe('2026-10-05');
-    expect(() => a('date', {}, '5.10.2026')).toThrow(/Datum/);
-    expect(() => a('date', {}, '2026-02-31')).toThrow(/Datum/);
-    expect(a('date_range', {}, '2026-10-01/2026-10-05')).toBe('01.10.2026 – 05.10.2026');
-    expect(() => a('date_range', {}, '2026-10-05/2026-10-01')).toThrow(/Zeitraum/);
-    expect(() => a('date_range', {}, 'x')).toThrow(/Zeitraum/);
+    expect(() => a('date', {}, '5.10.2026')).toThrow(/enter a date/);
+    expect(() => a('date', {}, '2026-02-31')).toThrow(/enter a date/);
+    expect(a('date_range', {}, '2026-10-01/2026-10-05')).toBe('10/01/2026 – 10/05/2026');
+    expect(() => a('date_range', {}, '2026-10-05/2026-10-01')).toThrow(/enter a date range/);
+    expect(() => a('date_range', {}, 'x')).toThrow(/enter a date range/);
     expect(a('ranking', { options: ['A', 'B', 'C'] }, ['C', 'A', 'B'])).toEqual(['C', 'A', 'B']);
-    expect(() => a('ranking', { options: ['A', 'B', 'C'] }, ['A', 'B'])).toThrow(/Reihenfolge/);
-    expect(() => a('ranking', { options: ['A', 'B'] }, ['A', 'A'])).toThrow(/Reihenfolge/);
-    expect(() => a('ranking', { options: ['A', 'B'] }, ['A', 'X'])).toThrow(/Reihenfolge/);
+    expect(() => a('ranking', { options: ['A', 'B', 'C'] }, ['A', 'B'])).toThrow(/put all items in order/);
+    expect(() => a('ranking', { options: ['A', 'B'] }, ['A', 'A'])).toThrow(/put all items in order/);
+    expect(() => a('ranking', { options: ['A', 'B'] }, ['A', 'X'])).toThrow(/put all items in order/);
     expect(a('picture_choice', { options: ['A', 'B'] }, 'B')).toBe('B');
-    expect(() => a('picture_choice', { options: ['A', 'B'] }, ['A', 'B'])).toThrow(/Auswahl/);
+    expect(() => a('picture_choice', { options: ['A', 'B'] }, ['A', 'B'])).toThrow(/make a choice/);
     expect(a('picture_choice', { options: ['A', 'B'], multiple: true }, ['A', 'B'])).toEqual(['A', 'B']);
-    expect(() => a('picture_choice', { options: ['A'] }, 'Z')).toThrow(/Auswahl/);
+    expect(() => a('picture_choice', { options: ['A'] }, 'Z')).toThrow(/make a choice/);
     expect(a('radio', { options: ['A'] }, 'beliebig')).toBe('beliebig');
     expect(a('textarea', {}, 'x'.repeat(20000)) as string).toHaveLength(10000);
   });
@@ -484,21 +489,21 @@ describe('themes', () => {
   });
 
   it('refuses colours, fonts and pictures it does not know', () => {
-    expect(() => cleanTheme({ color: 'red' })).toThrow(/Farbe als #rrggbb/);
+    expect(() => cleanTheme({ color: 'red' })).toThrow(/colour as #rrggbb/i);
     expect(() => cleanTheme({ background: '#fff' })).toThrow(/#rrggbb/);
-    expect(() => cleanTheme({ font: 'Comic Sans' })).toThrow(/Schriftart/);
-    expect(() => cleanTheme({ preset: 'nope' })).toThrow(/Vorlage/);
+    expect(() => cleanTheme({ font: 'Comic Sans' })).toThrow(/Unknown font/);
+    expect(() => cleanTheme({ preset: 'nope' })).toThrow(/Unknown appearance template/);
     expect(() => cleanTheme({ bg_image: 'javascript:alert(1)' })).toThrow(/https/);
     expect(() => cleanTheme({ bg_image: 'https://x.com/a.jpg")}body{display:none' })).toThrow(/https/);
   });
 
-  it('measures contrast and warns about hard-to-read looks', () => {
+  it('measures contrast and warns about hard-to-read looks in English', () => {
     expect(contrast('#000000', '#ffffff')).toBe(21);
     expect(contrast('#ffffff', '#ffffff')).toBe(1);
     const bad = cleanTheme({ text: '#bbbbbb', card: '#ffffff', color: '#ffff00' });
     const w = contrastWarnings(bad);
-    expect(w.some((x) => x.startsWith('Text auf Karte'))).toBe(true);
-    expect(w.some((x) => x.startsWith('Akzentfarbe'))).toBe(true);
+    expect(w.some((x) => x.startsWith('Text on card'))).toBe(true);
+    expect(w.some((x) => x.startsWith('Accent color on card'))).toBe(true);
     expect(themeOf(undefined).preset).toBe('standard');
     expect(themeOf({ color: '#123456' }).color).toBe('#123456');
     expect(themeOf({ theme: { preset: 'kaputt' } }).preset).toBe('standard');
@@ -507,10 +512,10 @@ describe('themes', () => {
 });
 
 describe('template gallery', () => {
-  it('has at least 20 German templates that all open as valid forms', () => {
+  it('has at least 20 English templates that all open as valid forms', () => {
     expect(TEMPLATES.length).toBeGreaterThanOrEqual(20);
     expect(new Set(TEMPLATES.map((x) => x.id)).size).toBe(TEMPLATES.length);
-    for (const name of ['Lead-Qualifizierung', 'Kundenumfrage mit NPS', 'Bewerbung', 'Event-Anmeldung', 'Quiz mit Auswertung', 'Angebotsanfrage Handwerk', 'Coaching-Erstgespräch']) expect(TEMPLATES.map((x) => x.name), name).toContain(name);
+    for (const name of ['Lead qualification', 'Customer survey with NPS', 'Job application', 'Event registration', 'Scored quiz', 'Quote request for trades', 'Introductory coaching call']) expect(TEMPLATES.map((x) => x.name), name).toContain(name);
     for (const t of TEMPLATES) {
       const where = `${t.id}`;
       const draft = t.fields.map((x) => (x.type === 'payment' ? { ...x, product_id: 'p1' } : x));
@@ -538,10 +543,10 @@ describe('template gallery', () => {
 
   it('scores the lead template the way its text promises', () => {
     const t = templateById('lead-qualifizierung')!;
-    const { values } = computeValues(t.fields, t.settings, { team: '6 bis 20', budget: '1.000 bis 5.000 €', start: 'Sofort', entscheider: 'Ja, allein' });
+    const { values } = computeValues(t.fields, t.settings, { team: '6 to 20', budget: '€1,000 to €5,000', start: 'Right away', entscheider: 'I will decide on my own' });
     expect(values.score).toBe(10);
-    expect(pickEnding(t.settings.endings, values)?.tag).toBe('lead:heiss');
-    expect(pickEnding(t.settings.endings, computeValues(t.fields, t.settings, { team: 'Nur ich', budget: 'Kein Budget' }).values)?.tag).toBe('lead:kalt');
+    expect(pickEnding(t.settings.endings, values)?.tag).toBe('lead:hot');
+    expect(pickEnding(t.settings.endings, computeValues(t.fields, t.settings, { team: 'Only me', budget: 'No budget' }).values)?.tag).toBe('lead:cold');
     const quiz = templateById('wissensquiz')!;
     const full = Object.fromEntries(quiz.fields.filter((x) => x.points).map((x) => [x.name, Object.keys(x.points!)[0]]));
     expect(computeValues(quiz.fields, quiz.settings, full).values.score).toBe(5);
@@ -566,7 +571,7 @@ describe('analytics reports', () => {
     expect(cleanReport({ s: 'abcdefgh12', e: Array.from({ length: 200 }, () => ['o', '', 0]) }, ids)?.events).toHaveLength(60);
   });
 
-  it('turns counts into rates, funnel and the worst place', () => {
+  it('uses English analytics stages and preserves user labels in the funnel', () => {
     const fields = [f('heading', 'h', { id: 'h' }), f('text', 'a', { id: 'a', label: 'Name' }), f('email', 'b', { id: 'b', label: 'E-Mail' })];
     const out = assemble(fields, { opened: 10, started: 8, submitted: 4, avg_submit_ms: 61_000, views: { a: 9, b: 6 }, answered: { a: 8, b: 4 }, avg_ms: { a: 3500, b: 400_000 }, dropoffs: { a: 1, b: 2 } });
     expect(out.totals).toEqual({ opened: 10, started: 8, submitted: 4, completion_percent: 40, abandon_percent: 60, avg_submit_seconds: 61 });
@@ -574,7 +579,7 @@ describe('analytics reports', () => {
       { id: 'a', label: 'Name', type: 'text', position: 1, views: 9, answered: 8, answer_percent: 89, dropoffs: 1, dropoff_percent: 11, avg_seconds: 3.5 },
       { id: 'b', label: 'E-Mail', type: 'email', position: 2, views: 6, answered: 4, answer_percent: 67, dropoffs: 2, dropoff_percent: 33, avg_seconds: 300 },
     ]);
-    expect(out.funnel.map((x) => [x.step, x.count, x.percent])).toEqual([['Geöffnet', 10, 100], ['Begonnen', 8, 80], ['Name', 9, 90], ['E-Mail', 6, 60], ['Abgeschickt', 4, 40]]);
+    expect(out.funnel.map((x) => [x.step, x.count, x.percent])).toEqual([['Opened', 10, 100], ['Started', 8, 80], ['Name', 9, 90], ['E-Mail', 6, 60], ['Submitted', 4, 40]]);
     expect(out.worst_dropoff).toEqual({ id: 'b', label: 'E-Mail', count: 2 });
     expect(assemble(fields, { opened: 0, started: 0, submitted: 0, avg_submit_ms: 0, views: {}, answered: {}, avg_ms: {}, dropoffs: {} }).totals.abandon_percent).toBe(0);
   });

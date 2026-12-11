@@ -4,17 +4,17 @@ import { api, dt } from '../api';
 import { Badge, Check, Empty, Field, Input, Modal, Select, Spinner, Textarea, act, confirmAsk, useLoad } from '../ui';
 import { Callout, Item, Panel, StatusBadge, lessonOptions, openAuthed } from './CreatorKit';
 
-/** Aufgaben (assignments with a text and/or file hand-in) and the review queue for short answers and hand-ins. */
+/** Assignments with text or file submissions, plus the review queues for quiz answers and submissions. */
 
 const RESULT: [string, string, 'green' | 'yellow' | 'red'][] = [
-  ['passed', 'Bestanden', 'green'],
-  ['revision', 'Bitte überarbeiten', 'yellow'],
-  ['failed', 'Nicht bestanden', 'red'],
+  ['passed', 'Passed', 'green'],
+  ['revision', 'Needs revision', 'yellow'],
+  ['failed', 'Failed', 'red'],
 ];
 const KIND: [string, string][] = [
-  ['both', 'Text und/oder Datei'],
-  ['text', 'Nur Text'],
-  ['file', 'Nur Datei'],
+  ['both', 'Text and/or file'],
+  ['text', 'Text only'],
+  ['file', 'File only'],
 ];
 
 function AssignmentDialog({ assignment, onClose, onSaved }: { assignment?: any; onClose: () => void; onSaved: () => void }) {
@@ -27,50 +27,50 @@ function AssignmentDialog({ assignment, onClose, onSaved }: { assignment?: any; 
   const [kind, setKind] = useState(assignment?.kind ?? 'both');
   const [passRequired, setPassRequired] = useState(assignment ? !!assignment.pass_required : true);
   const [gate, setGate] = useState(assignment ? !!assignment.gate : true);
-  const problem = !assignment && !lessonId ? 'Bitte Kurs und Lektion wählen.' : '';
+  const problem = !assignment && !lessonId ? 'Choose a course and lesson.' : '';
   const save = async () => {
     const body = { title, instructions, kind, pass_required: passRequired, gate, ...(assignment ? {} : { course_id: courseId, lesson_id: lessonId }) };
-    if (await act(() => (assignment ? api.put(`/api/assignments/${assignment.id}`, body) : api.post('/api/assignments', body)), 'Aufgabe gespeichert')) {
+    if (await act(() => (assignment ? api.put(`/api/assignments/${assignment.id}`, body) : api.post('/api/assignments', body)), 'Assignment saved')) {
       onSaved();
       onClose();
     }
   };
   return (
     <Modal
-      title={assignment ? `Aufgabe: ${assignment.title}` : 'Neue Aufgabe'}
+      title={assignment ? `Assignment: ${assignment.title}` : "New task"}
       onClose={onClose}
       footer={
         <>
           <button className="btn secondary" onClick={onClose}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn" disabled={!!problem} title={problem} onClick={save}>
-            Speichern
+            Save
           </button>
         </>
       }
     >
       {!assignment && (
         <div className="cr-form-row">
-          <Field label="Kurs *">
-            <Select value={courseId} onChange={(v) => (setCourseId(v), setLessonId(''))} options={(courses.data ?? []).map((c) => [c.id, c.title] as [string, string])} placeholder="Kurs wählen …" />
+          <Field label="Course *">
+            <Select value={courseId} onChange={(v) => (setCourseId(v), setLessonId(''))} options={(courses.data ?? []).map((c) => [c.id, c.title] as [string, string])} placeholder="Choose a course …" />
           </Field>
-          <Field label="Lektion *" hint="Die Aufgabe ersetzt den Inhalt dieser Lektion.">
-            <Select value={lessonId} onChange={setLessonId} options={lessonOptions(course.data?.modules)} placeholder={courseId ? 'Lektion wählen …' : 'Erst Kurs wählen'} />
+          <Field label="Lesson *" hint="The assignment replaces the content of this lesson.">
+            <Select value={lessonId} onChange={setLessonId} options={lessonOptions(course.data?.modules)} placeholder={courseId ? 'Choose a lesson …' : 'Choose a course first'} />
           </Field>
         </div>
       )}
-      <Field label="Titel">
-        <Input value={title} onChange={setTitle} maxLength={160} placeholder="Praxisaufgabe: Dein Konzept" />
+      <Field label="Title">
+        <Input value={title} onChange={setTitle} maxLength={160} placeholder="Practical assignment: Your concept" />
       </Field>
-      <Field label="Anleitung" hint="Markdown ist erlaubt: **fett**, Listen, Links.">
+      <Field label="Instructions" hint="Markdown is supported: **bold**, lists, and links.">
         <Textarea value={instructions} onChange={setInstructions} rows={7} maxLength={10000} />
       </Field>
-      <Field label="Abgabe">
+      <Field label="Submission type">
         <Select value={kind} onChange={setKind} options={KIND} />
       </Field>
-      <Check checked={passRequired} onChange={setPassRequired} label="Die Lektion gilt erst als abgeschlossen, wenn die Abgabe bestanden ist" />
-      <Check checked={gate} onChange={setGate} label="Die nächste Lektion bleibt gesperrt, bis die Aufgabe bestanden ist" />
+      <Check checked={passRequired} onChange={setPassRequired} label="The lesson is complete only after the submission passes" />
+      <Check checked={gate} onChange={setGate} label="Lock the next lesson until the assignment passes" />
     </Modal>
   );
 }
@@ -81,13 +81,13 @@ function ReviewBox({ s, onDone }: { s: any; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const decide = async (status: string) => {
     setBusy(true);
-    const r = await act(() => api.post(`/api/assignments/submissions/${s.id}/review`, { status, feedback }), 'Rückmeldung gesendet');
+    const r = await act(() => api.post(`/api/assignments/submissions/${s.id}/review`, { status, feedback }), 'Feedback sent');
     setBusy(false);
     if (r) onDone();
   };
   return (
     <div style={{ marginTop: 10 }} data-tour="review-box">
-      <Field label="Rückmeldung an die Person (optional)">
+      <Field label="Feedback to the learner (optional)">
         <Textarea value={feedback} onChange={setFeedback} rows={3} maxLength={5000} />
       </Field>
       <div className="actions">
@@ -104,21 +104,21 @@ function ReviewBox({ s, onDone }: { s: any; onDone: () => void }) {
 function SubmissionsDialog({ assignment, onClose, onChanged }: { assignment: any; onClose: () => void; onChanged: () => void }) {
   const { data, reload } = useLoad(() => api.get<any[]>(`/api/assignments/${assignment.id}/submissions`), [assignment.id]);
   return (
-    <Modal title={`Abgaben: ${assignment.title}`} wide onClose={onClose}>
+      <Modal title={`Submissions: ${assignment.title}`} wide onClose={onClose}>
       {!data ? (
         <Spinner />
       ) : data.length ? (
         <div className="cr-list">
           {data.map((s) => (
             <Item key={s.id} tone={s.status === 'submitted' ? 'warn' : s.status === 'passed' ? 'ok' : undefined} side={<StatusBadge status={s.status === 'passed' ? 'approved' : s.status === 'failed' || s.status === 'revision' ? 'rejected' : 'submitted'} />}>
-              <strong>{s.contact.name}</strong> · Abgabe {s.attempt_no} · {dt(s.submitted_at)}
+              <strong>{s.contact.name}</strong> · Submission {s.attempt_no} · {dt(s.submitted_at)}
               {s.text && <p className="cr-pre" style={{ marginTop: 8 }}>{s.text}</p>}
               {s.has_file && (
                 <button className="btn small secondary" onClick={() => openAuthed(`/api/assignments/submissions/${s.id}/file`, s.file_name || 'abgabe')}>
-                  <Icon name="download" /> {s.file_name || 'Datei'} herunterladen
+                  <Icon name="download" /> Download {s.file_name || 'file'}
                 </button>
               )}
-              {s.feedback && <div className="cr-sub">Rückmeldung: {s.feedback}</div>}
+              {s.feedback && <div className="cr-sub">Feedback: {s.feedback}</div>}
               {s.status === 'submitted' && (
                 <ReviewBox
                   s={s}
@@ -132,7 +132,7 @@ function SubmissionsDialog({ assignment, onClose, onChanged }: { assignment: any
           ))}
         </div>
       ) : (
-        <Empty>Noch keine Abgaben.</Empty>
+        <Empty>No submissions yet.</Empty>
       )}
     </Modal>
   );
@@ -143,18 +143,18 @@ export function AssignmentsTab() {
   const [editing, setEditing] = useState<any>(null);
   const [subs, setSubs] = useState<any>(null);
   const remove = async (a: any) => {
-    if (!confirmAsk(`Die Aufgabe „${a.title}“ mit allen Abgaben löschen?`)) return;
-    if (await act(() => api.del(`/api/assignments/${a.id}`), 'Aufgabe gelöscht')) list.reload();
+    if (!confirmAsk(`Delete the assignment “${a.title}” and all its submissions?`)) return;
+    if (await act(() => api.del(`/api/assignments/${a.id}`), 'Assignment deleted')) list.reload();
   };
   return (
     <Panel
-      title="Aufgaben"
-      sub="Teilnehmende geben Text oder eine Datei ab; du prüfst und gibst Rückmeldung."
+      title="Tasks"
+      sub="Learners submit text or a file for you to review and provide feedback."
       wide
       tour="assignment-list"
       actions={
         <button className="btn" onClick={() => setEditing({})} data-tour="assignment-new">
-          + Neue Aufgabe
+          + New assignment
         </button>
       }
     >
@@ -169,7 +169,7 @@ export function AssignmentsTab() {
               onClick={() => setEditing(a)}
               side={
                 <>
-                  {a.stats.waiting > 0 && <Badge tone="yellow">{a.stats.waiting} zu prüfen</Badge>}
+                  {a.stats.waiting > 0 && <Badge tone="yellow">{a.stats.waiting} to review</Badge>}
                   <button
                     className="btn small secondary"
                     onClick={(e) => {
@@ -177,7 +177,7 @@ export function AssignmentsTab() {
                       setSubs(a);
                     }}
                   >
-                    Abgaben ({a.stats.submissions})
+                    Submissions ({a.stats.submissions})
                   </button>
                   <button
                     className="btn small ghost danger-text"
@@ -186,7 +186,7 @@ export function AssignmentsTab() {
                       void remove(a);
                     }}
                   >
-                    Löschen
+                    Delete
                   </button>
                 </>
               }
@@ -194,16 +194,16 @@ export function AssignmentsTab() {
               <strong>{a.title}</strong>
               <div className="cr-sub">
                 {a.course_title} › {a.lesson_title} · {KIND.find((k) => k[0] === a.kind)?.[1]}
-                {a.gate ? ' · sperrt die nächste Lektion' : ''}
+                {a.gate ? ' · locks the next lesson' : ''}
               </div>
               <div className="cr-sub">
-                {a.stats.passed} bestanden · {a.stats.waiting} warten auf Prüfung
+                {a.stats.passed} passed · {a.stats.waiting} awaiting review
               </div>
             </Item>
           ))}
         </div>
       ) : (
-        <Empty action={<button className="btn" onClick={() => setEditing({})}>Erste Aufgabe anlegen</button>}>Noch keine Aufgabe. Lege eine an einer Lektion deines Kurses an.</Empty>
+        <Empty action={<button className="btn" onClick={() => setEditing({})}>Create your first assignment</button>}>No assignments yet. Create one for a lesson in your course.</Empty>
       )}
       {editing && <AssignmentDialog assignment={editing.id ? editing : undefined} onClose={() => setEditing(null)} onSaved={list.reload} />}
       {subs && <SubmissionsDialog assignment={subs} onClose={() => setSubs(null)} onChanged={list.reload} />}
@@ -219,7 +219,7 @@ function QuizReview({ a, onDone }: { a: any; onDone: () => void }) {
   const ready = a.questions.every((q: any) => typeof marks[q.id]?.correct === 'boolean');
   const send = async () => {
     const answers = Object.fromEntries(a.questions.map((q: any) => [q.id, { correct: !!marks[q.id].correct, comment: marks[q.id].comment }]));
-    if (await act(() => api.post(`/api/quizzes/attempts/${a.id}/review`, { answers, comment }), 'Bewertung gespeichert')) onDone();
+    if (await act(() => api.post(`/api/quizzes/attempts/${a.id}/review`, { answers, comment }), 'Review saved')) onDone();
   };
   return (
     <Item tone="warn" tour="review-quiz">
@@ -229,24 +229,24 @@ function QuizReview({ a, onDone }: { a: any; onDone: () => void }) {
           <div className="cr-sub" style={{ fontWeight: 600, color: 'var(--text)' }}>
             {q.text}
           </div>
-          <p className="cr-pre" style={{ marginTop: 6 }}>{q.answer || '(keine Antwort)'}</p>
-          {q.accepted?.length > 0 && <div className="cr-sub">Erwartet: {q.accepted.join(' / ')}</div>}
-          {q.explanation && <div className="cr-sub">Hinweis: {q.explanation}</div>}
+          <p className="cr-pre" style={{ marginTop: 6 }}>{q.answer || '(no answer)'}</p>
+          {q.accepted?.length > 0 && <div className="cr-sub">Expected: {q.accepted.join(' / ')}</div>}
+          {q.explanation && <div className="cr-sub">Explanation: {q.explanation}</div>}
           <div className="actions" style={{ marginTop: 6 }}>
             <button className={`btn small${marks[q.id]?.correct === true ? '' : ' secondary'}`} aria-pressed={marks[q.id]?.correct === true} onClick={() => setMarks({ ...marks, [q.id]: { ...marks[q.id], comment: marks[q.id]?.comment ?? '', correct: true } })}>
-              ✓ Richtig
+              ✓ Correct
             </button>
             <button className={`btn small${marks[q.id]?.correct === false ? ' danger' : ' secondary'}`} aria-pressed={marks[q.id]?.correct === false} onClick={() => setMarks({ ...marks, [q.id]: { ...marks[q.id], comment: marks[q.id]?.comment ?? '', correct: false } })}>
-              ✕ Falsch
+              ✕ Incorrect
             </button>
           </div>
         </div>
       ))}
-      <Field label="Rückmeldung (optional)">
+      <Field label="Feedback (optional)">
         <Input value={comment} onChange={setComment} maxLength={1000} />
       </Field>
       <button className="btn" disabled={!ready} onClick={send}>
-        Bewertung abschließen
+        Submit review
       </button>
     </Item>
   );
@@ -258,7 +258,7 @@ export function ReviewsTab({ data, loading, reload }: { data: any; loading: bool
   const subs: any[] = data?.assignment_submissions ?? [];
   return (
     <div className="cr-panels two" data-tour="reviews">
-      <Panel title="Kurzantworten im Quiz" sub="Antworten, die du von Hand bewertest. Das Ergebnis des Quiz steht erst danach fest.">
+      <Panel title="Quiz short answers" sub="Answers you grade manually. The quiz result is finalized after your review.">
         {quiz.length ? (
           <div className="cr-list">
             {quiz.map((a) => (
@@ -266,15 +266,15 @@ export function ReviewsTab({ data, loading, reload }: { data: any; loading: bool
             ))}
           </div>
         ) : (
-          <Empty>Keine Kurzantwort wartet auf dich.</Empty>
+          <Empty>No short answers are waiting for review.</Empty>
         )}
       </Panel>
-      <Panel title="Abgaben zu Aufgaben" sub="Prüfe die Abgabe und gib Rückmeldung.">
+      <Panel title="Assignment submissions" sub="Review submissions and provide feedback.">
         {subs.length ? (
           <div className="cr-list">
             {subs.map((s) => (
               <Item key={s.id} tone="warn" tour="review-assignment">
-                <strong>{s.contact.name}</strong> · {s.assignment_title} <span className="muted">({s.course_title}, Abgabe {s.attempt_no}, {dt(s.submitted_at)})</span>
+                <strong>{s.contact.name}</strong> · {s.assignment_title} <span className="muted">({s.course_title}, submission {s.attempt_no}, {dt(s.submitted_at)})</span>
                 {s.text && <p className="cr-pre" style={{ marginTop: 8 }}>{s.text}</p>}
                 {s.file_name && (
                   <button className="btn small secondary" onClick={() => openAuthed(`/api/assignments/submissions/${s.id}/file`, s.file_name)}>
@@ -286,10 +286,10 @@ export function ReviewsTab({ data, loading, reload }: { data: any; loading: bool
             ))}
           </div>
         ) : (
-          <Empty>Keine Abgabe wartet auf dich.</Empty>
+          <Empty>No submissions are waiting for review.</Empty>
         )}
       </Panel>
-      {!quiz.length && !subs.length && <Callout tone="info">Alles geprüft – du bekommst eine Mitteilung, sobald etwas Neues eingeht.</Callout>}
+      {!quiz.length && !subs.length && <Callout tone="info">Everything is reviewed. You’ll be notified when something new arrives.</Callout>}
     </div>
   );
 }

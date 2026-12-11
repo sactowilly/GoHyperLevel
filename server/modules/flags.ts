@@ -49,24 +49,24 @@ export const flagsModule: Module = {
 
     const clean = (b: Record<string, any>, cur?: FlagRow) => {
       const patch: Record<string, any> = { updated_at: now() };
-      if (b.description !== undefined) patch.description = str(b.description, 'Beschreibung', { max: 300 });
+      if (b.description !== undefined) patch.description = str(b.description, "Description", { max: 300 });
       if (b.stage !== undefined) {
-        if (!FLAG_STAGES.some(([k]) => k === b.stage)) throw bad('Stufe: off, private, location, percent oder all.');
+        if (!FLAG_STAGES.some(([k]) => k === b.stage)) throw bad("Level: off, private, location, percent or all.");
         // Rolling out to a share of the sub-accounts is the advanced rollout (Pro); privat, Sub-Account and alle are free.
         if (PRO_STAGES.includes(b.stage) && b.stage !== cur?.stage) requirePro(app, 'rollout');
         patch.stage = b.stage as FlagStage;
       }
       if (b.percent !== undefined) {
         const n = Math.round(Number(b.percent));
-        if (!Number.isFinite(n) || n < 0 || n > 100) throw bad('Prozent: 0 bis 100.');
+        if (!Number.isFinite(n) || n < 0 || n > 100) throw bad("Per cent: 0 to 100.");
         patch.percent = n;
       }
       const ids = (v: unknown, what: string) => {
-        if (!Array.isArray(v)) throw bad(`${what} als Liste angeben.`);
+        if (!Array.isArray(v)) throw bad(`Give ${what} as a list.`);
         return [...new Set(v.map((x) => String(x).trim()).filter(Boolean))].slice(0, 500);
       };
-      if (b.users !== undefined) patch.users = JSON.stringify(ids(b.users, 'Nutzer').filter((u) => db.get('SELECT 1 FROM users WHERE id = ?', u)));
-      if (b.locations !== undefined) patch.locations = JSON.stringify(ids(b.locations, 'Sub-Accounts').filter((l) => app.location(l)));
+      if (b.users !== undefined) patch.users = JSON.stringify(ids(b.users, 'users').filter((u) => db.get('SELECT 1 FROM users WHERE id = ?', u)));
+      if (b.locations !== undefined) patch.locations = JSON.stringify(ids(b.locations, "Sub-accounts").filter((l) => app.location(l)));
       return patch;
     };
 
@@ -80,8 +80,8 @@ export const flagsModule: Module = {
     }));
     router.post('/api/flags', 'admin', (ctx) => {
       const name = String(ctx.body?.name ?? '').trim().toLowerCase();
-      if (!FLAG_NAME_RE.test(name)) throw bad('Name: a-z, 0-9 und . _ -, mit Buchstabe beginnend (2–60 Zeichen).');
-      if (get(name)) throw bad('Dieses Flag gibt es schon.');
+      if (!FLAG_NAME_RE.test(name)) throw bad("Name: a-z, 0-9 and . _ -, starting with a letter (2–60 characters).");
+      if (get(name)) throw bad("This flag already exists.");
       db.insert('feature_flags', { name, description: '', stage: 'off', percent: 0, users: '[]', locations: '[]', created_at: now(), updated_at: now() });
       const patch = clean(ctx.body ?? {});
       db.run(`UPDATE feature_flags SET ${Object.keys(patch).map((k) => `${k} = ?`).join(', ')} WHERE name = ?`, ...Object.values(patch), name);
@@ -89,13 +89,13 @@ export const flagsModule: Module = {
     });
     router.put('/api/flags/:name', 'admin', (ctx) => {
       const cur = get(ctx.params.name);
-      if (!cur) throw notFound('Flag nicht gefunden');
+      if (!cur) throw notFound("Flag not found");
       const patch = clean(ctx.body ?? {}, cur);
       db.run(`UPDATE feature_flags SET ${Object.keys(patch).map((k) => `${k} = ?`).join(', ')} WHERE name = ?`, ...Object.values(patch), cur.name);
       return get(cur.name);
     });
     router.delete('/api/flags/:name', 'admin', (ctx) => {
-      if (!db.run('DELETE FROM feature_flags WHERE name = ?', ctx.params.name).changes) throw notFound('Flag nicht gefunden');
+      if (!db.run('DELETE FROM feature_flags WHERE name = ?', ctx.params.name).changes) throw notFound("Flag not found");
       return { ok: true };
     });
     /** Which flags are on for the signed-in user in the current sub-account (for gating UI of a core feature). */

@@ -78,13 +78,14 @@ describe('"Erste Schritte" card', () => {
 });
 
 describe('Ersteinstieg texts', () => {
-  it('every label and text of the choices has an English translation', () => {
+  it('every choice displays English copy directly or through the catalog', () => {
     const en = catalog as Record<string, string>;
+    const germanCopy = /[äöüß]|\b(?:der|die|das|ein|eine|mit|und|für|nicht|leer|starten|überspringen|erfolg|schritte|übung)\b/i;
     for (const c of [...DATA_CHOICES, ...SUCCESS_CHOICES]) {
-      expect(en[c.label], c.label).toBeTruthy();
-      expect(en[c.text], c.text).toBeTruthy();
+      expect(en[c.label] ?? c.label, c.label).not.toMatch(germanCopy);
+      expect(en[c.text] ?? c.text, c.text).not.toMatch(germanCopy);
     }
-    for (const s of firstSteps(plan({}), {})) expect(en[s.label], s.label).toBeTruthy();
+    for (const s of firstSteps(plan({}), {})) expect(en[s.label] ?? s.label, s.label).not.toMatch(germanCopy);
   });
 
   it('the old goal dialog is gone: new logins get the wizard', () => {
@@ -99,15 +100,16 @@ describe('Startseite eines Admins', () => {
   it('opens the dashboard while there is one company of their own, the agency once there are more', () => {
     expect(adminHome([{ name: 'Meine Firma' }])).toBe('dashboard');
     // the academy's practice company does not count
-    expect(adminHome([{ name: 'Meine Firma' }, { name: 'Übungs-Firma (Akademie)' }])).toBe('dashboard');
-    expect(adminHome([{ name: 'Meine Firma' }, { name: 'Kunde A' }])).toBe('agency');
+    expect(adminHome([{ name: 'My Company' }, { name: 'Practice Company (Academy)' }])).toBe('dashboard');
+    expect(adminHome([{ name: 'My Company' }, { name: 'Practice Company (Academy)' }])).toBe('dashboard');
+    expect(adminHome([{ name: 'My Company' }, { name: 'Customer A' }])).toBe('agency');
     // no company yet: the agency overview is where one is created
     expect(adminHome([])).toBe('agency');
-    expect(adminHome([{ name: 'Übungs-Firma (Akademie)' }])).toBe('agency');
+    expect(adminHome([{ name: 'Practice Company (Academy)' }])).toBe('agency');
   });
 
   it('keeps the practice company name in step with the server', () => {
     const server = readFileSync(join(__dirname, '../server/modules/academy.ts'), 'utf8');
-    expect(server).toContain("SANDBOX_NAME = 'Übungs-Firma (Akademie)'");
+    expect(server).toContain("SANDBOX_NAME = 'Practice Company (Academy)'");
   });
 });

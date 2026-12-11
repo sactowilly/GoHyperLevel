@@ -20,16 +20,16 @@ const HOURLY_CAP = 60;
 const TOOLS: Tool[] = [
   {
     name: 'ghl_suggest_review_reply',
-    title: 'KI-Antwort für Google-Bewertung',
+    title: 'Suggest a reply to a Google review',
     description:
-      'Schreibt mit dem KI-Assistenten einen Antwortvorschlag auf eine Google-Rezension (Tonfall und Markenstimme des Projekts) und legt ihn als Entwurf an der Rezension ab. Veröffentlicht NICHTS – dafür ghl_reply_google_review nach Prüfung. review_id kommt aus ghl_google_reviews. Zählt aufs KI-Monatslimit.',
+      'Use the AI assistant to draft a reply to a Google review in the project’s tone and brand voice. The draft is saved on the review but is not published. After reviewing it, use ghl_reply_google_review to publish. Get review_id from ghl_google_reviews. Counts toward the monthly AI limit.',
     inputSchema: {
       type: 'object',
       properties: {
-        location_id: { type: 'string', description: 'Sub-Account/Projekt-ID (aus ghl_list_projects)' },
-        review_id: { type: 'string', description: 'ID der Rezension (aus ghl_google_reviews)' },
-        tone: { type: 'string', enum: Object.keys(TONES), description: 'Tonfall (Standard: Einstellung des Projekts)' },
-        instruction: { type: 'string', description: 'Optionaler Hinweis, z. B. „Rückruf anbieten“' },
+        location_id: { type: 'string', description: 'Sub-account/project ID (from ghl_list_projects)' },
+        review_id: { type: 'string', description: 'Review ID (from ghl_google_reviews)' },
+        tone: { type: 'string', enum: Object.keys(TONES), description: 'Tone (defaults to the project setting)' },
+        instruction: { type: 'string', description: 'Optional instruction, for example “offer a callback”' },
       },
       required: ['location_id', 'review_id'],
       additionalProperties: false,
@@ -59,10 +59,10 @@ export const reviewRepliesModule: Module = {
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...TOOLS];
 
     const settingsOf = (loc: string): ReplySettings => withReplyDefaults(db.get('SELECT * FROM review_reply_settings WHERE location_id = ?', loc));
-    const aiProblem = (loc: string): string | null => (app.services.aiReady?.(loc) as string | null | undefined) ?? (app.services.aiRun ? null : 'Der KI-Assistent ist nicht verfügbar.');
+    const aiProblem = (loc: string): string | null => (app.services.aiReady?.(loc) as string | null | undefined) ?? (app.services.aiRun ? null : "The AI assistant is not available.");
     const reviewOf = (loc: string, rid: string) => {
       const r = db.get('SELECT * FROM google_reviews WHERE id = ? AND location_id = ?', rid, loc);
-      if (!r) throw notFound('Bewertung nicht gefunden');
+      if (!r) throw notFound("Rating not found");
       return r;
     };
     /** The assistant's persona and facts: the brand voice. */
@@ -82,9 +82,9 @@ export const reviewRepliesModule: Module = {
      * Throws when the AI is off, over budget or over the hourly cap.
      */
     async function suggest(loc: string, review: { author: string; rating: number | null; text: string; language?: string; published_at?: string | null; platform?: string }, o: { tone?: unknown; instruction?: string; userId?: string | null } = {}) {
-      if (!app.services.aiRun) throw new HttpError(409, 'Der KI-Assistent ist nicht verfügbar');
+      if (!app.services.aiRun) throw new HttpError(409, "The AI assistant is not available");
       const used = db.get<{ n: number }>(`SELECT COUNT(*) n FROM ai_calls WHERE location_id = ? AND purpose = ? AND created_at >= ?`, loc, PURPOSE, new Date(Date.now() - 3600_000).toISOString())!.n;
-      if (used >= HOURLY_CAP) throw new HttpError(429, 'Zu viele Vorschläge in kurzer Zeit – bitte in einer Stunde noch einmal');
+      if (used >= HOURLY_CAP) throw new HttpError(429, "Too many suggestions in a short time; please try again in an hour");
       const s = settingsOf(loc);
       const tone = pickTone(o.tone, s.tone);
       const l = app.location(loc)!;
@@ -98,7 +98,7 @@ export const reviewRepliesModule: Module = {
         userId: o.userId ?? null,
       });
       const text = finishReply(r.text, s.signature);
-      if (!text) throw new HttpError(502, 'Die KI hat keinen Text geliefert – bitte noch einmal versuchen');
+      if (!text) throw new HttpError(502, "The AI did not return any text; please try again");
       return { text, tone, model: String(r.model ?? '') };
     }
     // Other review sources (modules/review-sources.ts) share tone, brand voice, budget and the auto-draft switch.
@@ -133,14 +133,14 @@ export const reviewRepliesModule: Module = {
     // --- suggestion and draft ---------------------------------------------------------------------
     router.post('/api/google-reviews/:id/suggest-reply', 'location', async (ctx) => {
       const review = reviewOf(ctx.locationId, ctx.params.id);
-      const instruction = str(ctx.body?.instruction, 'Hinweis', { max: 500 });
+      const instruction = str(ctx.body?.instruction, "Note", { max: 500 });
       const out = await draftFor(ctx.locationId, review, { tone: ctx.body?.tone, instruction, source: 'ai', userId: ctx.user?.id ?? null });
       return { ...out, review: db.get('SELECT * FROM google_reviews WHERE id = ?', review.id) };
     });
     router.put('/api/google-reviews/:id/reply-draft', 'location', (ctx) => {
       const review = reviewOf(ctx.locationId, ctx.params.id);
-      const text = str(ctx.body?.text, 'Entwurf', { max: MAX_REPLY });
-      if (!text) throw bad('Entwurf ist leer – zum Löschen die Löschen-Funktion nutzen');
+      const text = str(ctx.body?.text, 'Draft', { max: MAX_REPLY });
+      if (!text) throw bad("The draft is empty; use the delete function to delete it");
       // An edited suggestion is the team's text now; "ai" stays only while nobody touched it.
       db.run('UPDATE google_reviews SET reply_draft = ?, reply_draft_at = ?, reply_draft_source = ?, updated_at = ? WHERE id = ? AND location_id = ?', text, now(), review.reply_draft === text ? review.reply_draft_source : 'edited', now(), review.id, ctx.locationId);
       return db.get('SELECT * FROM google_reviews WHERE id = ?', review.id);

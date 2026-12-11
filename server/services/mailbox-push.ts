@@ -13,26 +13,26 @@ import { JoseError, decodeJwt, verifyJws, type JwksCache } from './jose.js';
 export const GOOGLE_JWKS = 'https://www.googleapis.com/oauth2/v3/certs';
 const GOOGLE_ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
 
-/** Verifies the Bearer token of a Pub/Sub push request. Throws a JoseError (German) when anything is off. */
+/** Verifies the Bearer token of a Pub/Sub push request. Throws a JoseError when anything is invalid. */
 export async function verifyPubSubJwt(token: string, o: { jwks: JwksCache; audience: string; serviceAccount: string; now?: number; leewaySec?: number }): Promise<{ email: string }> {
-  if (!o.serviceAccount) throw new JoseError('Kein Pub/Sub-Dienstkonto hinterlegt');
-  if (!o.audience) throw new JoseError('Keine Pub/Sub-Zielgruppe (audience) hinterlegt');
+  if (!o.serviceAccount) throw new JoseError('No Pub/Sub service account is configured');
+  if (!o.audience) throw new JoseError('No Pub/Sub audience is configured');
   const jwt = decodeJwt(token);
   // Google signs these with RS256; nothing else is accepted (no "none", no HMAC).
-  if (jwt.header.alg !== 'RS256' || jwt.header.crit !== undefined) throw new JoseError('Signaturverfahren nicht erlaubt');
+  if (jwt.header.alg !== 'RS256' || jwt.header.crit !== undefined) throw new JoseError('Signature algorithm is not allowed');
   const jwk = await o.jwks.keyFor(GOOGLE_JWKS, jwt.header);
-  if (!verifyJws(jwt, jwk)) throw new JoseError('Signatur des Pub/Sub-Tokens ist ungültig');
+  if (!verifyJws(jwt, jwk)) throw new JoseError('The Pub/Sub token signature is invalid');
   const c = jwt.payload;
   const now = Math.floor((o.now ?? Date.now()) / 1000);
   const leeway = o.leewaySec ?? 60;
-  if (!GOOGLE_ISSUERS.includes(String(c.iss))) throw new JoseError('Pub/Sub-Token stammt nicht von Google (iss)');
+  if (!GOOGLE_ISSUERS.includes(String(c.iss))) throw new JoseError('The Pub/Sub token was not issued by Google (iss)');
   const aud = Array.isArray(c.aud) ? c.aud : [c.aud];
-  if (!aud.includes(o.audience)) throw new JoseError('Pub/Sub-Token ist für eine andere Adresse ausgestellt (aud)');
-  if (typeof c.exp !== 'number' || c.exp <= now - leeway) throw new JoseError('Pub/Sub-Token ist abgelaufen');
-  if (typeof c.iat === 'number' && c.iat > now + leeway) throw new JoseError('Pub/Sub-Token hat ein Ausstellungsdatum in der Zukunft');
-  if (c.email_verified !== true && c.email_verified !== 'true') throw new JoseError('Die E-Mail-Adresse des Dienstkontos ist nicht bestätigt');
+  if (!aud.includes(o.audience)) throw new JoseError('The Pub/Sub token was issued for a different address (aud)');
+  if (typeof c.exp !== 'number' || c.exp <= now - leeway) throw new JoseError('The Pub/Sub token has expired');
+  if (typeof c.iat === 'number' && c.iat > now + leeway) throw new JoseError('The Pub/Sub token issue time is in the future');
+  if (c.email_verified !== true && c.email_verified !== 'true') throw new JoseError('The service account email address is not verified');
   const email = String(c.email ?? '').toLowerCase();
-  if (!email || email !== o.serviceAccount.toLowerCase()) throw new JoseError('Pub/Sub-Token gehört nicht zum hinterlegten Dienstkonto');
+  if (!email || email !== o.serviceAccount.toLowerCase()) throw new JoseError('The Pub/Sub token does not belong to the configured service account');
   return { email };
 }
 

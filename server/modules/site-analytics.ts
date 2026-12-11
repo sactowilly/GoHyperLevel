@@ -28,7 +28,7 @@ import type { Tool } from './mcp.js';
  */
 
 const BEATS = new Map<string, number[]>();
-const WIDGET_RANGES: [string, string][] = [['7', 'Letzte 7 Tage'], ['30', 'Letzte 30 Tage'], ['90', 'Letzte 90 Tage']];
+const WIDGET_RANGES: [string, string][] = [['7', "Last 7 days"], ['30', "Last 30 days"], ['90', "Last 90 days"]];
 
 export const siteAnalyticsModule: Module = {
   name: 'site-analytics',
@@ -61,7 +61,7 @@ export const siteAnalyticsModule: Module = {
 
     const funnelOr404 = (ctx: Ctx, fid = ctx.params.id) => {
       const f = parseJson(db.get('SELECT * FROM funnels WHERE id = ? AND location_id = ?', fid, ctx.locationId), ['settings']);
-      if (!f) throw notFound('Website nicht gefunden');
+      if (!f) throw notFound("Website not found");
       return f;
     };
 
@@ -214,7 +214,7 @@ export const siteAnalyticsModule: Module = {
       for (const r of db.all(`SELECT device, COUNT(*) AS n FROM (SELECT DISTINCT visitor, day, device FROM site_hits WHERE funnel_id = ? AND day BETWEEN ? AND ?) GROUP BY device`, ...q)) if (r.device in devices) devices[r.device] = Number(r.n);
       const sources = db
         .all(`SELECT source, COUNT(*) AS n FROM (SELECT source, ROW_NUMBER() OVER (PARTITION BY visitor, day ORDER BY first_at, rowid) AS rn FROM site_hits WHERE funnel_id = ? AND day BETWEEN ? AND ?) WHERE rn = 1 GROUP BY source ORDER BY n DESC LIMIT 8`, ...q)
-        .map((r) => ({ source: String(r.source || 'direkt'), visitors: Number(r.n) }));
+        .map((r) => ({ source: String(r.source || 'direct'), visitors: Number(r.n) }));
       const daily = db
         .all(
           `SELECT h.day, COUNT(DISTINCT h.visitor) AS visitors, (SELECT COUNT(*) FROM site_conversions c WHERE c.funnel_id = h.funnel_id AND c.day = h.day) AS conversions
@@ -287,8 +287,8 @@ export const siteAnalyticsModule: Module = {
       const { from, to } = rangeFrom(ctx, f.location_id);
       const { steps } = report(f, from, to);
       const csv = toCsv([
-        ['Schritt', 'Seite', 'Aufrufe', 'Besucher', 'Weiter zum nächsten Schritt', 'Absprung', 'Formulare', 'Termine', 'Käufe', 'Conversion', 'Umsatz (EUR)', 'Ø Sekunden', 'Ø Scroll %'],
-        ...steps.map((s, i) => [i + 1, s.name, s.views, s.visitors, s.continued, `${Math.round(s.drop_off * 100)} %`, s.conversions.form, s.conversions.booking, s.conversions.purchase, `${(s.conv_rate * 100).toFixed(1).replace('.', ',')} %`, (s.revenue_cents / 100).toFixed(2).replace('.', ','), s.avg_seconds, s.avg_scroll]),
+        ["Step", "Page", 'Views', "Visitors", 'Continued to next step', 'Drop-off', "Forms", "Appointments", "Purchases", "Conversion", 'Revenue (EUR)', 'Avg. seconds', 'Avg. scroll %'],
+        ...steps.map((s, i) => [i + 1, s.name, s.views, s.visitors, s.continued, `${Math.round(s.drop_off * 100)}%`, s.conversions.form, s.conversions.booking, s.conversions.purchase, `${(s.conv_rate * 100).toFixed(1)}%`, (s.revenue_cents / 100).toFixed(2), s.avg_seconds, s.avg_scroll]),
       ]);
       const r = text(`﻿${csv}`, 'text/csv; charset=utf-8');
       r.headers['content-disposition'] = `attachment; filename="funnel-${f.slug}-${from}-${to}.csv"`;
@@ -332,36 +332,36 @@ export const siteAnalyticsModule: Module = {
     });
 
     // --- board widget -----------------------------------------------------------------------------------------------------------
-    const euro = (c: number) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(c / 100);
-    const rate = (v: number) => `${(v * 100).toFixed(1).replace('.', ',')} %`;
+    const euro = (c: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(c / 100);
+    const rate = (v: number) => `${(v * 100).toFixed(1)}%`;
     try {
       boardWidgets(app).register({
         type: 'funnel_overview',
         source: 'site-analytics',
-        label: 'Funnel-Auswertung',
-        description: 'Besucher, Conversion und Umsatz deiner Funnels und Websites im Vergleich – je Seite des Funnels siehst du den Absprung im Funnel-Editor.',
+        label: 'Funnel analytics',
+        description: 'Compare visitors, conversions, and revenue across funnels and websites. See drop-off by page in the funnel editor.',
         icon: 'funnels',
         category: 'zahlen',
-        keywords: ['funnel', 'website', 'conversion', 'besucher', 'absprung'],
+        keywords: ['funnel', 'website', 'conversion', 'visitors', 'drop-off'],
         access: '/api/funnels',
-        accessLabel: 'Funnels & Websites',
+        accessLabel: "Funnels & websites",
         size: { w: 6, h: 4 },
-        fields: [{ key: 'range', label: 'Zeitraum', type: 'select', options: WIDGET_RANGES, default: '30' }],
+        fields: [{ key: 'range', label: "Period", type: 'select', options: WIDGET_RANGES, default: '30' }],
         data: (w, config): View => {
           const days = Number(config.range) || 30;
           const rows = overview(w.locationId, days).filter((r) => r.views > 0 || r.conversions > 0);
           return {
             kind: 'table',
-            title: 'Funnel-Auswertung',
+            title: 'Funnel analytics',
             columns: [
               { key: 'name', label: 'Funnel' },
-              { key: 'visitors', label: 'Besucher', align: 'right' },
-              { key: 'reach', label: 'Bis zum Ende', align: 'right' },
-              { key: 'conv', label: 'Conversion', align: 'right' },
-              { key: 'revenue', label: 'Umsatz', align: 'right' },
+              { key: 'visitors', label: "Visitors", align: 'right' },
+              { key: 'reach', label: 'Reached the end', align: 'right' },
+              { key: 'conv', label: "Conversion", align: 'right' },
+              { key: 'revenue', label: "Revenue", align: 'right' },
             ],
             rows: rows.map((r) => ({ name: r.name, visitors: r.visitors, reach: r.pages > 1 ? rate(r.reach_last) : '–', conv: rate(r.conv_rate), revenue: euro(r.revenue_cents) })),
-            empty: 'Noch keine Besucher gezählt – sobald deine Seiten aufgerufen werden, erscheinen sie hier.',
+            empty: 'No visitors have been counted yet. They will appear here when people visit your pages.',
             url: 'funnels',
           };
         },
@@ -374,10 +374,10 @@ export const siteAnalyticsModule: Module = {
     const TOOLS: Tool[] = [
       {
         name: 'ghl_funnel_analytics',
-        title: 'Funnel-Auswertung (Schritte, Absprung, Umsatz)',
+        title: 'Funnel analytics (steps, drop-off, revenue)',
         description:
-          'Auswertung je Seite (Schritt) eines Funnels oder einer Website: Besucher, Aufrufe, wie viele zum nächsten Schritt weitergingen (Absprung), Conversions (Formular, Termin, Kauf) mit Umsatz, Zeit auf der Seite, A/B-Test je Schritt und der Umsatz laut Attribution. Ohne funnel_id: Vergleich aller Funnels des Projekts. from/to als YYYY-MM-DD (Standard: letzte 30 Tage).',
-        inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-Account/Projekt-ID' }, funnel_id: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' } }, required: ['location_id'], additionalProperties: false },
+          'Analytics by page (step) for a funnel or website: visitors, views, progression to the next step (drop-off), conversions (form, appointment, purchase) and revenue, time on page, A/B test by step, and attributed revenue. Without funnel_id, compare all funnels in the project. Use from/to as YYYY-MM-DD (defaults to the last 30 days).',
+        inputSchema: { type: 'object', properties: { location_id: { type: 'string', description: 'Sub-account/project ID' }, funnel_id: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' } }, required: ['location_id'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
         run: (call, a) => {
           if (!a.funnel_id) return call.api('GET', '/api/funnel-analytics', { location: a.location_id });

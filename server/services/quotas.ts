@@ -12,7 +12,7 @@ export const PERIODS = ['month', 'quarter'] as const;
 export type PeriodKind = (typeof PERIODS)[number];
 export const METRICS = ['won_value', 'won_count'] as const;
 export type Metric = (typeof METRICS)[number];
-export const METRIC_LABEL: Record<Metric, string> = { won_value: 'Gewonnener Umsatz', won_count: 'Gewonnene Deals' };
+export const METRIC_LABEL: Record<Metric, string> = { won_value: "Won revenue", won_count: "Won deals" };
 
 export interface PeriodRange {
   kind: PeriodKind;
@@ -25,7 +25,7 @@ export interface PeriodRange {
   endUtc: string;
 }
 
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /** The first day of the month or quarter that contains `ymd`. */
 export function periodStart(kind: PeriodKind, ymd: string): string {
@@ -60,7 +60,7 @@ export function progress(range: PeriodRange, at: Date): { elapsed_pct: number; d
 }
 
 export type Pace = 'reached' | 'ahead' | 'on_track' | 'behind' | 'closed' | 'none';
-export const PACE_LABEL: Record<Pace, string> = { reached: 'Quote erreicht', ahead: 'Vorn', on_track: 'Im Plan', behind: 'Im Rückstand', closed: 'Nicht erreicht', none: 'Keine Quote' };
+export const PACE_LABEL: Record<Pace, string> = { reached: 'Quota reached', ahead: 'Ahead', on_track: 'On schedule', behind: 'Behind pace', closed: 'Not reached', none: 'No quota' };
 
 /** Where a person stands: a pace of 100 % means exactly the share of the target that the elapsed time asks for. */
 export function paceOf(attainmentPct: number | null, elapsedPct: number): Pace {
