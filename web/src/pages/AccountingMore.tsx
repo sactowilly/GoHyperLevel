@@ -603,7 +603,7 @@ export function ExportTab({ st, onChange }: { st: any; onChange: () => void }) {
           </a>
         </div>
         <p className="muted small">
-          Format: EXTF 700, posting batch (category 21, format version 13), Windows-1252, semicolon-delimited, tax via BU codes, and document links (BEDI). The receipt ZIP contains DATEV <code>document.xml</code> for inbound and outbound invoices (Belegtransfer / Unternehmen online). Cost centers are not included. Test the import with your tax advisor first; this export is not DATEV-certified.
+          Format: EXTF 700, posting batch (category 21, format version 13), Windows-1252, semicolon-delimited, tax via BU codes, and document links (BEDI). The receipt ZIP contains DATEV <code>document.xml</code> files for incoming and outgoing invoices. Cost centers are not included. Test the import with your tax advisor first; this export is not DATEV-certified.
         </p>
       </div>
       <div className="card" data-tour="acc-lock">

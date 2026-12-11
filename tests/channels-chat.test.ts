@@ -107,7 +107,7 @@ describe('Discord: pure helpers', () => {
     expect(parseMessage({ ...base, webhook_id: '1' })).toBeNull();
     expect(parseMessage({ ...base, type: 7 })).toBeNull();
     const img = parseMessage({ ...base, content: '', attachments: [{ url: 'https://cdn.discordapp.com/attachments/1/2/wand.png?ex=1', content_type: 'image/png', filename: 'wand.png' }, { url: 'https://evil.example/x.png', filename: 'x.png' }] });
-    expect(img).toMatchObject({ body: '📷 Bild', media: { kind: 'image', filename: 'wand.png' } });
+    expect(img).toMatchObject({ body: '📷 Image', media: { kind: 'image', filename: 'wand.png' } });
   });
 
   it('gateway: identify, heartbeat, resume after a drop, stop on fatal codes', async () => {
