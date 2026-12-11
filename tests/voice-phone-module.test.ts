@@ -526,6 +526,7 @@ describe('voicemail with the own speech recognition', () => {
 
   it('transcribes the voicemail and adds a summary when the sub-account wants it', async () => {
     await setVoice({ voicemail_transcribe: true, call_summary: true });
+    const contact = (await t.api.post('/api/contacts', { first_name: 'Alex', phone: '+4917022222' })).data;
     transcript = 'Hier ist Frau Beispiel, bitte rufen Sie mich wegen eines Termins zurück.';
     const sid = callSid(30);
     await leaveVoicemail(sid, `RE${'f'.repeat(32)}`);
@@ -538,6 +539,8 @@ describe('voicemail with the own speech recognition', () => {
     // the automatic change is in the audit log
     const call = t.app.db.get<any>('SELECT id FROM calls WHERE sid = ?', sid)!;
     expect(t.app.db.get<any>(`SELECT summary FROM audit_log WHERE action = 'voice.voicemail.transcribe' AND entity_id = ?`, call.id)?.summary).toBe('Voicemail transcribed and summarized');
+    expect(t.app.db.get<any>(`SELECT summary FROM activities WHERE contact_id = ? AND type = 'call.voicemail_text'`, contact.id)?.summary)
+      .toBe(`Voicemail transcript: ${transcript.slice(0, 160)}`);
     expect(providerCalls.some((x) => x.url.includes('deepgram.com/v1/listen'))).toBe(true);
   });
 

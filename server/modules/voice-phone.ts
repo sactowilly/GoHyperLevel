@@ -348,7 +348,7 @@ export const voicePhoneModule: Module = {
       app.services.audit?.({ action: 'voice.voicemail.transcribe', actor: 'Voice (automated)', locationId: e.locationId, entityId: call.id, route: 'event call.voicemail', summary: vs.call_summary ? 'Voicemail transcribed and summarized' : 'Voicemail transcribed' });
       const fresh = db.get<any>('SELECT * FROM calls WHERE id = ?', call.id);
       if (fresh) syncMessage(app, fresh);
-      if (call.contact_id) logActivity(app, e.locationId, call.contact_id, 'call.voicemail_text', `Voicemail transkribiert: ${heard.slice(0, 160)}`);
+      if (call.contact_id) logActivity(app, e.locationId, call.contact_id, 'call.voicemail_text', `Voicemail transcript: ${heard.slice(0, 160)}`);
     });
 
     // --- housekeeping ----------------------------------------------------------------------------------------------------
