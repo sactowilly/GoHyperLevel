@@ -3,7 +3,7 @@
 Everything about running, using and extending HyperLevel – the open-source business OS your AI agents run on.
 New here? Start with the [quick start](../README.md#quick-start) or try the [live demo](https://demo.gohyperlevel.com/demo).
 
-The app interface defaults to English in this fork. Historical changelog entries, some source examples and comments, compatibility identifiers, and visual assets still need review; see the [English coverage report](english-coverage.md) for the audit status.
+The app interface defaults to English in this fork. Some German terms remain in stable compatibility identifiers, test data, and region-specific legal or export formats; see the [English coverage report](english-coverage.md) for the audit scope and remaining limits.
 
 ## Get started
 

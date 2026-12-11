@@ -140,7 +140,7 @@ describe('the repository documentation', () => {
     for (const file of ['README.md']) {
       const row = read(file)
         .split('\n')
-        .find((l) => /^\| (Switching over|Umzug) /.test(l));
+        .find((l) => /^\| Switch-over /.test(l));
       expect(row, `${file}: the Umzug row`).toBeTruthy();
       for (const label of labels) expect(row, `${file}: ${label}`).toContain(label);
     }

@@ -74,7 +74,10 @@ async function waitUp() {
 
 try {
   await waitUp();
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({
+    ...(process.env.PGHL_CHROMIUM ? { executablePath: process.env.PGHL_CHROMIUM } : {}),
+    args: process.env.PGHL_CHROMIUM_NO_SANDBOX === '1' ? ['--no-sandbox'] : [],
+  });
   const login = async (context) => {
     const r = await context.request.post(`${base}/api/auth/login`, { data: { email: 'demo@example.com', password: 'demo1234' }, headers: { 'x-pghl': '1' } });
     if (!r.ok()) throw new Error(`login failed: ${r.status()}`);
